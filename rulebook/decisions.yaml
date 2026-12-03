@@ -5,3 +5,77 @@ decisions:
     text: "The history before publication is replaced by one restart entry that keeps the digest of the old history's last entry and the digests of the book's files."
     who: gragas history restart
     date: "2026-12-03"
+  - slug: private-sources-leave
+    title: Rules backed only by sources a reader cannot open go back to proposed
+    text: "Before the book went public, the 30 sources a reader cannot open (27 archive notes and 3 links into a repository now private) left it: 6 rules that also cite a public source stopped citing them, and the 63 active rules with no other source went back to proposed until a public source backs them; after this, 0 sources and 0 active rules rest on a source a reader cannot open."
+    rejected:
+      - "keep the 30 sources: a reader cannot check a claim against a source they cannot open, and the book is public"
+      - "keep the 63 rules active with no source: an active rule cites at least one source"
+      - "cite a nearby public source for each of the 63: a source must back the rule's own claim, not only its topic"
+    cites:
+      rules:
+        - agents.delivery.1
+        - agents.delivery.4
+        - agents.guards.2
+        - agents.guards.3
+        - agents.guards.6
+        - agents.review.6
+        - agents.tickets.2
+        - agents.tickets.3
+        - agents.tickets.4
+        - arch.layers.7
+        - arch.layers.8
+        - arch.layers.9
+        - arch.measures.1
+        - arch.measures.2
+        - arch.structure.1
+        - arch.structure.3
+        - arch.templates.2
+        - code.duplication.3
+        - code.size.7
+        - docs.glossary.1
+        - docs.glossary.2
+        - docs.spelling.1
+        - docs.spelling.2
+        - gates.command.30
+        - gates.measures.1
+        - gates.measures.5
+        - gates.quality.2
+        - gates.ratchets.8
+        - gates.registry.5
+        - gates.registry.7
+        - gates.registry.8
+        - gates.registry.9
+        - supply.age.3
+        - supply.install.1
+        - supply.install.2
+        - supply.intake.1
+        - supply.intake.6
+        - tests.admission.3
+        - tests.admission.6
+        - tests.flakes.1
+        - tests.flakes.3
+        - tests.isolation.1
+        - tests.journeys.3
+        - tests.runners.7
+        - tests.selection.6
+        - aws.iam.2
+        - postgres.migrations.7
+        - postgres.queries.4
+        - store.consistency.1
+        - store.consistency.3
+        - store.recovery.1
+        - store.recovery.2
+        - store.schemas.2
+        - store.schemas.5
+        - store.seams.2
+        - store.seams.3
+        - store.seams.6
+        - service.bootstrap.1
+        - service.consumers.4
+        - service.contract.3
+        - service.contract.8
+        - web.content.2
+        - web.delivery.11
+    who: gragas decision new
+    date: "2026-12-03"
