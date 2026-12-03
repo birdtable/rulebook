@@ -160,7 +160,11 @@ jobs:
           gragas plugin list
       - name: gragas validate
         run: gragas validate
+      # gragas check holds the book's history to its merge base with the branch a pull request goes
+      # into, or with main on a push to main; the full clone holds each as origin/<branch>.
       - name: gragas check
+        env:
+          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.ref_name }}
         run: gragas check
       # The secret scan reads every commit of every ref the clone holds, and is red unless gitleaks
       # ran and scanned at least one. Its rules are the .gitleaks.toml of the base a pull request
