@@ -1,7 +1,17 @@
 version: 1
 plugins:
   -
+    name: eslint
+    version: 1.0.1
+    source: local
+    digest: "sha256:9849879a00e664feec2c3cd86e0997e35a8aab80b7f24acce5d080a601b8c9a2"
+  -
     name: golangci-lint
     version: 1.0.2
     source: local
     digest: "sha256:4f4a86c3f0bbe017410d5b7535aeb4f62f3e091b0f32db4d8fed567c00811570"
+  -
+    name: tsc
+    version: 1.0.1
+    source: local
+    digest: "sha256:297616fee07aacbecee372d22c9b4cf241ac6cb4aa3c6ce1b5323fa142dac1a7"

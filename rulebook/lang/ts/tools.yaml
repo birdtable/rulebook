@@ -25,6 +25,16 @@ tools:
     lost:
       - name: native compiler (tsgo, TypeScript 7)
         why: Blocked by two peer ranges; planned as a shadow run in ts.compiler.6.
+    open:
+      - >-
+        The generated base holds the strict core of ts.compiler.3. Its two module modes (nodenext with
+        composite and declarations to dist; bundler with no emit) set the same keys to different values, and the
+        tsc plugin writes one preset file, so binding both would be an entry conflict: the modes wait for a
+        preset per mode.
+      - >-
+        ts.compiler.2, ts.compiler.4 and ts.compiler.5 are checks on the committed compiler files, not options,
+        and stay planned. `isolatedDeclarations` (ts.type-safety.10) needs declaration emit, which the bundler
+        mode turns off, so that rule is held by its ESLint entry alone.
   - key: strictest-published-tsconfig
     name: "compiler base: strictest published tsconfig"
     role: >-
@@ -57,6 +67,24 @@ tools:
       - name: other linters as the only engine
         why: >-
           They lack the plugin ecosystem; the fast type-aware tool runs beside ESLint, not instead.
+    open:
+      - >-
+        Rules that name an ESLint entry and stay planned, because no one entry holds them: ts.runtime.2,
+        ts.runtime.3, ts.type-safety.11, react.client-state.2 and react.config.1 are held by
+        `no-restricted-imports` or `no-restricted-syntax`, one entry whose list every rule fills, and a binding
+        per rule with its own list would conflict on that entry.
+      - >-
+        ts.modules.3 needs `import-x/extensions` with the positional `ignorePackages` argument, and
+        react.components.4 needs `react/forbid-dom-props` with `forbid` as a list: a binding's options are
+        name=value pairs, so neither form can be written yet.
+      - >-
+        ts.gates.1: `n/no-process-exit` holds only its exit clause; the handler order, the empty-subject refusal
+        and `process.exitCode` have no entry. ts.lint-config.5 is a file override for tests, not an entry.
+        astro.lint.1: `astro/no-unsafe-inline-scripts` holds the script half; the style half is Stylelint's,
+        which has no plugin.
+      - >-
+        react.lint.3 binds the jsx-a11y-x rules its definition names; the rest of the strict preset is not
+        bound one by one.
   - key: typescript-eslint-strict-type-checked
     name: "type-aware lint preset: typescript-eslint strict-type-checked"
     role: >-

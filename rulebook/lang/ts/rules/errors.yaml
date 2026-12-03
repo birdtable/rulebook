@@ -20,6 +20,25 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: no-empty
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-floating-promises"
+        severity: error
+        rung: 1
+        run_point: land
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/only-throw-error"
+        severity: error
+        rung: 1
+        run_point: land
   - id: ts.errors.2
     statement: A rethrown error keeps the original as its cause.
     strength: must
@@ -35,6 +54,13 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: preserve-caught-error
+        severity: error
+        rung: 1
+        run_point: commit
   - id: ts.errors.3
     statement: No catch clause only rethrows.
     strength: must
@@ -50,6 +76,13 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: no-useless-catch
+        severity: error
+        rung: 1
+        run_point: commit
   - id: ts.errors.4
     statement: Shipped code has no console output.
     strength: must
@@ -65,3 +98,10 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: no-console
+        severity: error
+        rung: 1
+        run_point: commit

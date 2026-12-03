@@ -26,6 +26,37 @@ rules:
         backs: rule
       - ref: decision-65-react
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: react-hooks/rules-of-hooks
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: react-hooks/exhaustive-deps
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: react-hooks/incompatible-library
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: "@tanstack/query/stable-query-client"
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: "@tanstack/query/exhaustive-deps"
+        severity: error
+        rung: 1
+        run_point: commit
   - id: react.lint.2
     statement: "The React lint set carries the plugin's recommended rules (keys, no nested component definitions, no `dangerouslySetInnerHTML`) beside the hooks and query plugins."
     strength: must
@@ -44,6 +75,25 @@ rules:
         backs: rule
       - ref: decision-65-react
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: react/jsx-key
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: react/no-unstable-nested-components
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: react/no-danger
+        severity: error
+        rung: 1
+        run_point: commit
   - id: react.lint.3
     statement: "JSX meets the strict accessibility lint set, covering labels, roles, keyboard handlers, alt text, ambiguous link text and links that open elsewhere."
     strength: must
@@ -67,3 +117,70 @@ rules:
         backs: rule
       - ref: decision-65-react
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/alt-text
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/aria-role
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/role-has-required-aria-props
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/label-has-associated-control
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/click-events-have-key-events
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/tabindex-no-positive
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/anchor-has-content
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/anchor-ambiguous-text
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/iframe-has-title
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: jsx-a11y-x/no-autofocus
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: react/jsx-no-target-blank
+        severity: error
+        rung: 1
+        run_point: commit

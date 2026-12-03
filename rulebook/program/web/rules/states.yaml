@@ -75,6 +75,33 @@ rules:
       - ref: ford-bea
         where: "ch. 7 on Postel's law"
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unsafe-assignment"
+        severity: error
+        rung: 1
+        run_point: land
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unsafe-argument"
+        severity: error
+        rung: 1
+        run_point: land
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unsafe-return"
+        severity: error
+        rung: 1
+        run_point: land
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/consistent-type-assertions"
+        options:
+          assertionStyle: never
+        severity: error
+        rung: 1
+        run_point: commit
   - id: web.states.7
     statement: "The page's API types and client are generated from the server's published contract (or a test proves them equal), shapes never come from local code, and no hand-written client remains."
     strength: must
