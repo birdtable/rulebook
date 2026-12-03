@@ -71,8 +71,9 @@ jobs:
           cache: false
       # gragas and hatch are built from their modules at the pinned versions, each refused unless go
       # mod download reports the pinned hash; gitleaks is its release archive, refused unless its
-      # sha256 is the pinned one. All three go to one folder put on PATH, and each is run once so a
-      # tool that does not start ends this step.
+      # sha256 is the pinned one. All three go to one folder put on PATH. gragas and gitleaks are run
+      # once, so one that does not start ends this step; hatch has no version command, so the step
+      # holds that it was built, and the secrets step is the one that runs it.
       - name: tools
         env:
           GOTOOLCHAIN: local
@@ -104,7 +105,9 @@ jobs:
           tar -xzf gitleaks.tar.gz -C "$bin" gitleaks
           echo "$bin" >> "$GITHUB_PATH"
           "$bin/gragas" version
-          "$bin/hatch" --help > /dev/null
+          if [ ! -x "$bin/hatch" ]; then
+            echo "::error::hatch was not built"; exit 1
+          fi
           "$bin/gitleaks" version
       # An empty book is red here, never green on no input.
       - name: the book is there

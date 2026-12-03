@@ -10,7 +10,7 @@
 # gitleaks: the release's version and the sha256 of its linux_x64 archive, from
 #   the release's gitleaks_<version>_checksums.txt.
 go: 1.27.4
-gragas: {version: v0.0.0-20261203120714-f359b2805973, sum: "h1:Q2YH4gQkXIPsmsR5JTnztL21pfdueJ3VI+TXhgrv/Eg="}
+gragas: {version: v0.0.0-20261203193322-b34eaf1f3b7b, sum: "h1:9oJsIoLZ4px7sNamY9sdyWmhFPf0TcfeLpbmCD49zQA="}
 hatch: {version: v0.15.0, sum: "h1:Nz2sYSLInF0Z37Cc78lYQ5YnEQR0jkBRTsqMB6QA9t4="}
 gitleaks: {version: 8.30.1, linux_x64: "sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"}
 
