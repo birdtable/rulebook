@@ -22,7 +22,7 @@ rules:
         target: source
         key: depguard
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: cli.look.2
     statement: "One token file is the source of every terminal colour, and every text colour is contrast-tested."

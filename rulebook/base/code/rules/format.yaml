@@ -31,11 +31,11 @@ rules:
         target: source
         key: govet
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: staticcheck
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit

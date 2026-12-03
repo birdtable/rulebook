@@ -42,7 +42,7 @@ rules:
         target: source
         key: gochecknoinits
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.layout.3
     statement: No replace directive in go.mod and no go.work file in a committed tree.
@@ -62,7 +62,7 @@ rules:
         target: source
         key: gomoddirectives
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.layout.4
     statement: Shipped binaries are built with cgo disabled.

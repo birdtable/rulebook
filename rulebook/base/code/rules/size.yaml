@@ -66,7 +66,7 @@ rules:
         target: source
         key: gocognit
         severity: error
-        rung: 0
+        rung: 1
         run_point: land
   - id: code.size.4
     statement: "Functions with many parameters take a struct or options object, and the parameter count only falls."
@@ -82,7 +82,7 @@ rules:
         target: source
         key: revive
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.size.5
     statement: "Size and complexity are watched as a trend and a hotspot list (churn times lines), reported and not gated, with a declared exclusion list and a window by release or ticket, never by days."
