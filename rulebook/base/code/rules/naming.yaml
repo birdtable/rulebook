@@ -19,13 +19,13 @@ rules:
         target: source
         key: revive
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: staticcheck
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.naming.2
     statement: "One file-name scheme is used, enforced by lint; names of files, folders and routes follow one table."

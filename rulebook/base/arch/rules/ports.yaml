@@ -23,7 +23,7 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: arch.ports.2
     statement: "A provider's name and its vocabulary do not appear in the core or command layer, a command reaches a provider only through the port and imports no adapter, and the programs and products a tool manages are named nowhere in its shipped source."
@@ -168,7 +168,7 @@ rules:
         target: source
         key: iface
         severity: error
-        rung: 0
+        rung: 1
         run_point: land
   - id: arch.ports.11
     statement: "No dependency-injection framework; wire by hand in the entry point."
@@ -187,7 +187,7 @@ rules:
         target: source
         key: depguard
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: arch.ports.12
     statement: "The entry point is thin and its run function can be tested in process; package-level state exists only as a registry, the machine or the default paths, written once by the entry point before any read or goroutine, and any other mutable package variable is a finding."
@@ -210,7 +210,7 @@ rules:
         target: source
         key: gochecknoglobals
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: arch.ports.13
     statement: "An app shell composes modules: one composition file is the only place that imports every module manifest, and the shell holds no module logic."
@@ -405,21 +405,21 @@ rules:
         says: Naming a file dns_windows.go will cause it to be included only when building the package for Windows
         backs: rule
     bindings:
-      - tool: golangci-lint
-        target: source
-        key: depguard
-        severity: error
-        rung: 0
-        run_point: commit
-      - tool: golangci-lint
-        target: source
-        key: forbidigo
-        severity: error
-        rung: 0
-        run_point: commit
       - tool: gragas
         target: source
         key: os-files
         severity: error
         rung: 0
         run_point: push
+      - tool: golangci-lint
+        target: source
+        key: depguard
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: golangci-lint
+        target: source
+        key: forbidigo
+        severity: error
+        rung: 1
+        run_point: commit

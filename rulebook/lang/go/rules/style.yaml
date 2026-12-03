@@ -18,7 +18,7 @@ rules:
         target: source
         key: interfacebloat
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.style.2
     statement: "A concept gets a named type, the zero value is useful, and generics come only after the same code was written several times."
@@ -62,19 +62,19 @@ rules:
         target: source
         key: bodyclose
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: noctx
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: contextcheck
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.style.5
     statement: "Go tests use the standard testing package only, every test helper calls t.Helper, a table case is named by its claim, and a test checks one behaviour."
@@ -97,13 +97,13 @@ rules:
         target: source
         key: thelper
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: depguard
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.style.6
     statement: "A package's tests build with every sibling package outside its declared imports unresolvable, and a suite that still passes with its subject package's non-test source removed fails as vacuous."

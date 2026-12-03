@@ -36,7 +36,7 @@ rules:
         target: source
         key: depguard
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: tests.doubles.3
     statement: "A repo keeps a file in a protected path marking each dependency managed or unmanaged; a double of a managed one fails a scan, and a double of an unmanaged one uses literal recorded bytes and asserts no calls on queries."

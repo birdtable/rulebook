@@ -32,7 +32,7 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: cli.process.2
     statement: "An adapter runs an external program by absolute path with a fixed argv, checks each caller value against a closed shape before it enters the argv, caps the program's output and sets a deadline; a port that starts work takes a checked name, never an argv."

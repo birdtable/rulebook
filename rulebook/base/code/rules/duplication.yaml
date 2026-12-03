@@ -22,7 +22,7 @@ rules:
         target: source
         key: dupl
         severity: error
-        rung: 0
+        rung: 1
         run_point: land
   - id: code.duplication.2
     statement: "The duplicate-block check runs a second pass that ignores identifiers, with the same shrink-only ratchet, so a copy with renamed names is seen."
