@@ -166,12 +166,26 @@ jobs:
         env:
           GRAGAS_BASE_REF: origin/${{ github.base_ref || github.ref_name }}
         run: gragas check
-      # The secret scan reads every commit of every ref the clone holds, and is red unless gitleaks
-      # ran and scanned at least one. Its rules are the .gitleaks.toml of the base a pull request
-      # merges into, or of the pushed commit on main, so a pull request cannot loosen its own scan.
+      # The secret scan reads the commits this run brings: a pull request's, from its base branch to
+      # the merged head, or a push's, from the commit main was at to the one pushed (the pushed commit
+      # alone when no earlier one is named). The history up to the book's first public commit was
+      # scanned whole once, before the repository was public. hatch is red unless gitleaks scanned
+      # what git says the range adds, reads gitleaks:allow as any line, and refuses a .gitleaksignore
+      # and a change to any file named for gitleaks's rules, so a pull request cannot loosen its own
+      # scan. The rules are the .gitleaks.toml of the base a pull request merges into, or of the
+      # pushed commit on main.
       - name: secrets
         env:
           RULES_AT: ${{ github.event.pull_request.base.sha || github.sha }}
+          BASE_BRANCH: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          if [ -n "$BASE_BRANCH" ]; then
+            range="origin/$BASE_BRANCH..HEAD"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            range="$BEFORE..$GITHUB_SHA"
+          else
+            range="$GITHUB_SHA^..$GITHUB_SHA"
+          fi
           git show "$RULES_AT:.gitleaks.toml" > "$RUNNER_TEMP/gitleaks.toml"
-          hatch secrets --all --gitleaks "$RUNNER_TEMP/bin/gitleaks" --config "$RUNNER_TEMP/gitleaks.toml"
+          hatch secrets --range "$range" --gitleaks "$RUNNER_TEMP/bin/gitleaks" --config "$RUNNER_TEMP/gitleaks.toml"
