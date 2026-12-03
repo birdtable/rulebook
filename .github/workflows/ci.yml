@@ -12,10 +12,11 @@ on:
   push:
     branches: [main]
 
-# A newer push to the same branch or pull request cancels the run it supersedes.
+# A newer push to a pull request cancels the run it supersedes. A push to main is never cancelled:
+# each run scans only the commits its push brings, so a cancelled one would leave them unscanned.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
