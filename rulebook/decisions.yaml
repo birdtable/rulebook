@@ -79,3 +79,16 @@ decisions:
         - web.delivery.11
     who: gragas decision new
     date: "2026-12-03"
+  - slug: library-kind-by-project
+    title: "A shared rule names no project's folders; a project scopes a kind to its own paths"
+    text: "ts.packages.1 and supply.bumps.3 keep their scope of the library kind and name no folder; a project whose library code is only some of its packages lists library among its pin's kinds and narrows each package to its own kinds in that package's manifest."
+    rejected:
+      - "give the two rules a scope by the packages' paths: a shared rule would carry one project's layout into every project that uses the book"
+      - "scope the two rules by the library kind or by those paths: a rule's scope fields join with and, so an either-or cannot be written"
+      - "have the project declare the library kind for its whole tree: every rule with an exemption for library would stop binding there"
+    cites:
+      rules:
+        - ts.packages.1
+        - supply.bumps.3
+    who: gragas decision new
+    date: "2026-12-03"
