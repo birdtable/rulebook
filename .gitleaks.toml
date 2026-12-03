@@ -1,0 +1,18 @@
+# gitleaks' own rules, and one allowance.
+#
+# The golangci-lint plugin's recorded entries list holds linter names as
+# {"key":"<linter>"}, and generic-api-key reads the long one, exhaustruct_v5, as
+# a key. It holds only where all three are so: that rule, that one recorded
+# response.json, and that one name, written out.
+title = "rulebook"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A linter's name in the golangci-lint plugin's recorded entries, read as a generic API key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+paths = ['''^plugins/golangci-lint/1\.0\.2/testdata/cases/1-entries/response\.json$''']
+regexes = ['''^key":"exhaustruct_v5"$''']

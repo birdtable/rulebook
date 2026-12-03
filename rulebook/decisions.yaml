@@ -1,0 +1,7 @@
+format: 3
+decisions:
+  - slug: public-history-start
+    title: "The book's public history starts from one entry"
+    text: "The history before publication is replaced by one restart entry that keeps the digest of the old history's last entry and the digests of the book's files."
+    who: gragas history restart
+    date: "2026-12-03"
