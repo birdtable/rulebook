@@ -309,7 +309,7 @@ rules:
   - id: gates.command.23
     statement: "A repo's own Taskfile lists every check as a member of one of three tasks named pre-commit, pre-push and release, each member a line of `cmds:` with its own `timeout:`, and `gragas check` verifies that contract; a repo differs from another only in which commands fill each tier, and any other difference is a recorded exemption with an expiry."
     strength: may
-    status: active
+    status: proposed
     origin: migrated
     reasoning:
       definition: "There is no shared runner and no members file: each repo runs go-task from its own Taskfile, pinned in a tool modfile, and `gragas check` reads the Taskfile and holds it to this shape. A member is a `cmd:` with a `timeout:`; the `timeout:` is read on the member, because go-task ignores one on the task and ignores any key it does not know, so a misspelt `timout:` passes in silence and the check must refuse it itself. A member that times out is killed and the run is red (go-task exit 208), but a child it started in the background can outlive it, so a member starts none. `cmds:` run in order and the run stops at the first red member; a member that may be red without stopping the run says so with `ignore_error: true`, and that line is read as an exemption with its reason. `deps:` run in parallel, and a tier uses them only for members that do not share a folder, a file or a port. A tier is verdict-true only when nothing in its environment changes the verdict, and the tier pins or clears what can: `TASK_DRY` (runs nothing and exits 0); `GOFLAGS` when it holds any flag that selects or skips tests or changes what is built (`-run`, `-skip`, `-count`, `-mod`, `-tags`: `-run=TestPass` turned a red tier green, and so did `-run=NoSuchTest`), which the tier clears or sets itself; and `TASK_CORE_UTILS`, which can switch a member from the real utilities to Go's bundled ones (a GNU flag can stop working), so the tier sets it and a member does not depend on a GNU flag. `TASK_CONCURRENCY` only serialises `deps:` and changes no colour. A repo with nothing to run says so in its Taskfile, so an empty tier and a missing tier are not the same thing. gates.command.1 holds that one command runs every check; this rule holds that the list the command reads has one shape everywhere. Evidence: a spike on Linux and on Windows; the macOS half is owed."
@@ -321,11 +321,7 @@ rules:
         - gates.shared.8
         - gates.exemptions.4
     sources:
-      - ref: gragas-926-linux-spike
-        where: the answers to the test section
-        backs: rule
-      - ref: gragas-926-windows-spike
-        where: the answers to the test section and the gotchas
+      - ref: go-cmd-go
         backs: rule
   - id: gates.command.24
     statement: "A browser, a container image and a tool that is not a module are tools: pinned by version or digest, installed per project when the pin changes, and a gate never prunes a cache it shares with another project."

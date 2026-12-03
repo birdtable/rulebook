@@ -5,3 +5,130 @@ decisions:
     text: "The history before publication is replaced by one restart entry that keeps the digest of the old history's last entry and the digests of the book's files."
     who: gragas history restart
     date: "2026-12-03"
+  - slug: private-sources-leave
+    title: Rules backed only by sources a reader cannot open go back to proposed
+    text: "Before the book went public, the 30 sources a reader cannot open (27 archive notes and 3 links into a repository now private) left it: 6 rules that also cite a public source stopped citing them, and the 63 active rules with no other source went back to proposed until a public source backs them; after this, 0 sources and 0 active rules rest on a source a reader cannot open."
+    rejected:
+      - "keep the 30 sources: a reader cannot check a claim against a source they cannot open, and the book is public"
+      - "keep the 63 rules active with no source: an active rule cites at least one source"
+      - "cite a nearby public source for each of the 63: a source must back the rule's own claim, not only its topic"
+    cites:
+      rules:
+        - agents.delivery.1
+        - agents.delivery.4
+        - agents.guards.2
+        - agents.guards.3
+        - agents.guards.6
+        - agents.review.6
+        - agents.tickets.2
+        - agents.tickets.3
+        - agents.tickets.4
+        - arch.layers.7
+        - arch.layers.8
+        - arch.layers.9
+        - arch.measures.1
+        - arch.measures.2
+        - arch.structure.1
+        - arch.structure.3
+        - arch.templates.2
+        - code.duplication.3
+        - code.size.7
+        - docs.glossary.1
+        - docs.glossary.2
+        - docs.spelling.1
+        - docs.spelling.2
+        - gates.command.30
+        - gates.measures.1
+        - gates.measures.5
+        - gates.quality.2
+        - gates.ratchets.8
+        - gates.registry.5
+        - gates.registry.7
+        - gates.registry.8
+        - gates.registry.9
+        - supply.age.3
+        - supply.install.1
+        - supply.install.2
+        - supply.intake.1
+        - supply.intake.6
+        - tests.admission.3
+        - tests.admission.6
+        - tests.flakes.1
+        - tests.flakes.3
+        - tests.isolation.1
+        - tests.journeys.3
+        - tests.runners.7
+        - tests.selection.6
+        - aws.iam.2
+        - postgres.migrations.7
+        - postgres.queries.4
+        - store.consistency.1
+        - store.consistency.3
+        - store.recovery.1
+        - store.recovery.2
+        - store.schemas.2
+        - store.schemas.5
+        - store.seams.2
+        - store.seams.3
+        - store.seams.6
+        - service.bootstrap.1
+        - service.consumers.4
+        - service.contract.3
+        - service.contract.8
+        - web.content.2
+        - web.delivery.11
+    who: gragas decision new
+    date: "2026-12-03"
+  - slug: library-kind-by-project
+    title: "A shared rule names no project's folders; a project scopes a kind to its own paths"
+    text: "ts.packages.1 and supply.bumps.3 keep their scope of the library kind and name no folder; a project whose library code is only some of its packages lists library among its pin's kinds and narrows each package to its own kinds in that package's manifest."
+    rejected:
+      - "give the two rules a scope by the packages' paths: a shared rule would carry one project's layout into every project that uses the book"
+      - "scope the two rules by the library kind or by those paths: a rule's scope fields join with and, so an either-or cannot be written"
+      - "have the project declare the library kind for its whole tree: every rule with an exemption for library would stop binding there"
+    cites:
+      rules:
+        - ts.packages.1
+        - supply.bumps.3
+    who: gragas decision new
+    date: "2026-12-03"
+  - slug: second-pass-triage
+    title: "The old second-pass list of rule changes: no item stands against the architecture"
+    text: "The old second-pass list of rule changes held 18 items. Each was read as the rule stands against the engine's current architecture document. None stands, so no rule is edited and no proposal is filed. (1) arch.structure.2: dropped; it is proposed, the architecture asks no change of it, and an item is not revived only because it was listed. (2) arch.structure.6: met by design, architecture 2.1 and 3. (3) arch.ports.6: met by design, architecture 3.1 and 4. (4) arch.ports.15: met by design, architecture 3.1: a new library enters as an adapter on a port that exists, and a new port lands in the document before its code. (5) go.layout.1: met by design, architecture 3 and 3.1. (6) the arch.layers.12 story clause: dropped; the rule is proposed and the architecture asks no change of it. (7) the scope of arch.templates.1 to 4: arch.templates.1 is met by design, architecture 13.1; arch.templates.2, 3 and 4 are dropped, proposed with no ask. (8) react.components.3: met by design, architecture 8.5. (9) ts.schema.1: met by design, architecture 7.3: one schema source, generated types. (10) web.content.5: dropped; proposed, no ask. (11) the splits of react.testing.4, web.testing.8 and react.lint.1: the two story rules are not split; architecture 1.3 asks an unless on the no-identity facet for their permission stories, which the facet work carries, not this triage. react.lint.1 is met by design as written, architecture 8.1. (12) gates.hooks.4 against gates.command.3: met by design, no conflict; architecture 13 holds each tier to its budget and moves a slow check to a later tier, and 13.1 gives each check its home tier and each tier its budget. (13) gates.registry.8 and (14) gates.registry.14: dropped; proposed, no ask. (15) gates.land.13: dropped; proposed, no ask. (16) web.tokens.2 and (17) web.tokens.14: met by design ahead of activation, architecture 8.5: the token document keeps the shape those rules ask for. (18) cli.look: met by design, architecture 9, which cites cli.look.1, 2, 3, 5, 6 and 7."
+    rejected:
+      - "file each item that stands as a new proposal: none stands, and the work this triage belongs to files no new tickets"
+      - "carry every listed item over as a rule change: the architecture's own asks replaced the old numbering, and listing an item is no reason to revive it"
+      - "edit the rules in the same change: the triage edits nothing but its decision, and a rule that stood would get its own change"
+    cites:
+      rules:
+        - arch.structure.2
+        - arch.structure.6
+        - arch.ports.6
+        - arch.ports.15
+        - go.layout.1
+        - arch.layers.12
+        - arch.templates.1
+        - arch.templates.2
+        - arch.templates.3
+        - arch.templates.4
+        - react.components.3
+        - ts.schema.1
+        - web.content.5
+        - react.testing.4
+        - web.testing.8
+        - react.lint.1
+        - gates.hooks.4
+        - gates.command.3
+        - gates.registry.8
+        - gates.registry.14
+        - gates.land.13
+        - web.tokens.2
+        - web.tokens.14
+        - cli.look.1
+        - cli.look.2
+        - cli.look.3
+        - cli.look.5
+        - cli.look.6
+        - cli.look.7
+    who: gragas decision new
+    date: "2026-12-03"

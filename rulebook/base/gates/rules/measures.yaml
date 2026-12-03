@@ -73,11 +73,9 @@ rules:
         - gates.plants.1
         - tests.selection.8
     sources:
-      - ref: gragas-926-linux-spike
-        where: a package with no tests
+      - ref: gotestsum
         backs: rule
-      - ref: gragas-926-windows-spike
-        where: "a package with no tests, and GOFLAGS"
+      - ref: go-cmd-go
         backs: rule
   - id: gates.measures.7
     statement: "A gate's wall time excludes the time it waited for a slot; queue wait and slot hold print on their own lines, and a timed step records the load and whether it held a slot."
