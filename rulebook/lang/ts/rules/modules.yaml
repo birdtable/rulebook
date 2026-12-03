@@ -14,6 +14,13 @@ rules:
     sources:
       - ref: decision-65-ts
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: import-x/no-default-export
+        severity: error
+        rung: 1
+        run_point: commit
   - id: ts.modules.2
     statement: "TypeScript `enum` and `namespace` are refused, and a closed set is a literal union or a schema enum."
     strength: must
@@ -32,6 +39,13 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-namespace"
+        severity: error
+        rung: 1
+        run_point: commit
   - id: ts.modules.3
     statement: Packages are ESM only and relative imports carry their file extension.
     strength: must
