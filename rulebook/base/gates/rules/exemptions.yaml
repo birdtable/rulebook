@@ -18,12 +18,6 @@ rules:
       - ref: decision-4
         backs: rule
     bindings:
-      - tool: golangci-lint
-        target: source
-        key: nolintlint
-        severity: error
-        rung: 0
-        run_point: commit
       - tool: eslint
         target: source
         key: "@eslint-community/eslint-comments/require-description"
@@ -33,6 +27,12 @@ rules:
       - tool: eslint
         target: source
         key: "@eslint-community/eslint-comments/no-unlimited-disable"
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: golangci-lint
+        target: source
+        key: nolintlint
         severity: error
         rung: 1
         run_point: commit
@@ -49,18 +49,18 @@ rules:
       - ref: gates-reasons-stated
         backs: rule
     bindings:
-      - tool: golangci-lint
-        target: source
-        key: nolintlint
-        severity: error
-        rung: 0
-        run_point: commit
       - tool: gragas
         target: source
         key: directive
         severity: error
         rung: 0
         run_point: land
+      - tool: golangci-lint
+        target: source
+        key: nolintlint
+        severity: error
+        rung: 1
+        run_point: commit
   - id: gates.exemptions.3
     statement: A block-level lint disable is re-enabled in the same file.
     strength: must

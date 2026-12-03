@@ -15,7 +15,7 @@ rules:
         target: source
         key: revive
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.idioms.2
     statement: The standard library is used where it already does the job.
@@ -36,19 +36,19 @@ rules:
         target: source
         key: exptostd
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: modernize
         severity: error
-        rung: 0
+        rung: 1
         run_point: review
       - tool: golangci-lint
         target: source
         key: usestdlibvars
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.idioms.3
     statement: A switch over an enum covers every case.
@@ -69,7 +69,7 @@ rules:
         target: source
         key: exhaustive
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.idioms.4
     statement: "A long switch or if-ladder is table-driven, with the count of over-limit functions ratcheted."
@@ -93,7 +93,7 @@ rules:
         target: source
         key: gocyclo
         severity: error
-        rung: 0
+        rung: 1
         run_point: land
   - id: code.idioms.5
     statement: A component has one reason to change.

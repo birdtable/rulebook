@@ -67,7 +67,7 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: cli.config.4
     statement: "A secret never comes from a flag and is never printed; it does not reach a child through the environment unless the row that starts the child names why; every secret a program owns sits in one owner-only folder under collision-free names and is referenced by a key ending in _file; and a service receives it through the service manager's credential passing, never through group read."
@@ -113,7 +113,7 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: cli.config.6
     statement: "Every config key and environment variable has a reader, a default, a doc row and a documented refused-when, and is refused at load naming key and reason; a key spelled in another case is refused naming its spelling; a value that becomes a path, a file name or an argument of a privileged command is held to a closed pattern and never starts with a dash; every boolean switch has a test for its non-default value; and a key meets one more question before it is added: who can pick a better value than the program?"
@@ -155,7 +155,7 @@ rules:
         target: source
         key: depguard
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: cli.config.8
     statement: "A config migration is a dry run first, proves on a copy that the new config means the same as the old before writing, moves across filesystems by copy, sync and rename, leaves no link at an old secret path, and prints its whole way back."

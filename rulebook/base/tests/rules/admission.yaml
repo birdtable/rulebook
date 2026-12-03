@@ -81,7 +81,7 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: land
   - id: tests.admission.6
     statement: "A test edited in the same change as the code it judges is flagged to the reader with a reason line, not refused; a removed assertion, an added skip, a focused test and a loosened literal are listed first."

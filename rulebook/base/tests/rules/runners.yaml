@@ -60,13 +60,13 @@ rules:
         target: source
         key: paralleltest
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: tparallel
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: tests.runners.5
     statement: "Expensive setup (a build, a clone, a started program) runs once per package, in TestMain or a once, and never once per test or per case."

@@ -31,7 +31,7 @@ rules:
         target: source
         key: sloglint
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.logging.2
     statement: "Every log line from a daemon or a long CLI run carries the program version and a run id from one handler, so a CLI call and the daemon it spoke to can be joined."
@@ -55,5 +55,5 @@ rules:
         target: source
         key: sloglint
         severity: error
-        rung: 0
+        rung: 1
         run_point: push

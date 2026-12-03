@@ -74,7 +74,7 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: tests.isolation.7
     statement: "A test reads the machine (child processes, network, home folder, clock, /proc) only in a named place, and that list only shrinks."

@@ -96,7 +96,7 @@ rules:
         target: source
         key: revive
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: arch.structure.8
     statement: "A refactor of a path in live use starts only after a merged contract test of what its consumers read, and a refactor that moves code that touches the system (files, processes, the network) behind ports records a transcript of every command's output first, with each step's transcript diff empty."

@@ -20,13 +20,13 @@ rules:
         target: source
         key: errcheck
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: ineffassign
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.errors.2
     statement: "An error is wrapped with %w and context saying what was being done, and compared with errors.Is or errors.As."
@@ -44,7 +44,13 @@ rules:
         target: source
         key: errorlint
         severity: error
-        rung: 0
+        rung: 1
+        run_point: commit
+      - tool: golangci-lint
+        target: source
+        key: wrapcheck
+        severity: error
+        rung: 1
         run_point: commit
   - id: go.errors.3
     statement: "Panic is for programmer errors only and never crosses a package's API, and an unchecked type assertion is banned."
@@ -60,13 +66,13 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: errcheck
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.errors.4
     statement: "Only main calls os.Exit or a fatal log; a command returns its ending as a value (an exit status, or a typed result or error mapped to one in one place); and every refusal is testable in process."
@@ -96,13 +102,13 @@ rules:
         target: source
         key: revive
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.errors.5
     statement: "Error strings follow one style (lowercase, no trailing punctuation), and any exception is written down once."
@@ -117,7 +123,7 @@ rules:
         target: source
         key: staticcheck
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.errors.6
     statement: "Nil flows (a map lookup or a nil pointer followed by a field read) are checked, advisory, with a count that only falls."

@@ -47,7 +47,7 @@ rules:
         target: source
         key: gocritic
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.comments.4
     statement: "Every exported name of a port or shared API has a doc comment stating its contract; elsewhere a doc comment is written only when it says more than the signature, and a comment one could write from the line below is a finding."
@@ -72,13 +72,13 @@ rules:
         target: source
         key: revive
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: godoclint
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.comments.5
     statement: "Comment blocks stay short within the comment standard, cite a ruling once, carry no decoration lines or narrated history, and do not restate types or facts with a home."

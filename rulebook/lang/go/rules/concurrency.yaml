@@ -16,13 +16,13 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
         key: contextcheck
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: go.concurrency.2
     statement: Every goroutine has an owner that waits for it and stops it.
@@ -41,13 +41,13 @@ rules:
         target: source
         key: revive
         severity: error
-        rung: 0
+        rung: 1
         run_point: push
       - tool: golangci-lint
         target: source
         key: govet
         severity: error
-        rung: 0
+        rung: 1
         run_point: push
   - id: go.concurrency.3
     statement: "Locks are released on every path, and each piece of shared state has one writer and one owner."

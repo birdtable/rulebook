@@ -108,7 +108,7 @@ rules:
         target: source
         key: depguard
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: arch.shared.8
     statement: "Every shared export that replaces a hand copy is protected twice: a ban on the primitive outside its owner with a shrink-only allow list, and an advisory shape rule that points at the export to use."

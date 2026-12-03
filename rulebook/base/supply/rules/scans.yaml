@@ -53,7 +53,7 @@ rules:
         target: source
         key: gosec
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: supply.scans.4
     statement: "All SQL is parameterised, so no SQL text is built from data and identifiers come from a closed list."
