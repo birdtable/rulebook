@@ -1,6 +1,6 @@
 # Checks the rulebook on every pull request and every push to main, on GitHub's hosted runner: the
 # pinned gragas engine's validate and check over the book, with the plugins the lock pins approved
-# by digest first, and the secret scan over the whole history. The public-text check is a workflow of
+# by digest first, and the secret scan over the commits the run brings. The public-text check is a workflow of
 # its own, public-text.yml, so an edit to a pull request's title or body runs it again and nothing
 # else. Every tool is pinned in tools.yaml; a pin line that cannot be read, a download whose hash is
 # not its pin, a missing tool and an empty book each end the job red. It holds no secret, and its
@@ -28,7 +28,8 @@ jobs:
       run:
         shell: bash
     steps:
-      # The whole history: the secret scan reads every commit, and refuses a shallow clone.
+      # The whole history, so the base branch and the merge base are in the clone for gragas check and
+      # the secret scan's range.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
