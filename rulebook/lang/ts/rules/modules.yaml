@@ -46,6 +46,13 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+      - tool: tsc
+        target: source
+        key: erasableSyntaxOnly
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
   - id: ts.modules.3
     statement: Packages are ESM only and relative imports carry their file extension.
     strength: must

@@ -25,6 +25,16 @@ tools:
     lost:
       - name: native compiler (tsgo, TypeScript 7)
         why: Blocked by two peer ranges; planned as a shadow run in ts.compiler.6.
+    open:
+      - >-
+        The generated base holds the strict core of ts.compiler.3. Its two module modes (nodenext with
+        composite and declarations to dist; bundler with no emit) set the same keys to different values, and the
+        tsc plugin writes one preset file, so binding both would be an entry conflict: the modes wait for a
+        preset per mode.
+      - >-
+        ts.compiler.2, ts.compiler.4 and ts.compiler.5 are checks on the committed compiler files, not options,
+        and stay planned. `isolatedDeclarations` (ts.type-safety.10) needs declaration emit, which the bundler
+        mode turns off, so that rule is held by its ESLint entry alone.
   - key: strictest-published-tsconfig
     name: "compiler base: strictest published tsconfig"
     role: >-
