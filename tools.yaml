@@ -1,0 +1,25 @@
+# Every tool the rulebook's CI runs, pinned here and nowhere else
+# (supply.install.10, supply.provenance.7). .github/workflows/ci.yml reads each
+# line by its exact shape, and a line it cannot read ends the job.
+#
+# go: the toolchain that builds gragas and hatch.
+# gragas, hatch: a Go module's version and its go.sum hash (the "Sum" that
+#   go mod download -json prints). CI refuses a download whose hash is another,
+#   then builds the command from that module. Until gragas has a release, its
+#   version is the pseudo-version of a commit of birdtable/gragas.
+# gitleaks: the release's version and the sha256 of its linux_x64 archive, from
+#   the release's gitleaks_<version>_checksums.txt.
+go: 1.27.4
+gragas: {version: v0.0.0-20261203193322-b34eaf1f3b7b, sum: "h1:9oJsIoLZ4px7sNamY9sdyWmhFPf0TcfeLpbmCD49zQA="}
+hatch: {version: v0.15.0, sum: "h1:Nz2sYSLInF0Z37Cc78lYQ5YnEQR0jkBRTsqMB6QA9t4="}
+gitleaks: {version: 8.30.1, linux_x64: "sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"}
+
+# The plugins plugins/lock.yaml holds. Each pin is a release of
+# birdtable/gragas-plugins: its tag, the tag's object and commit, and the
+# bundle's digest the tag's message records, which is the digest the lock
+# holds. CI approves a plugin only where the lock and this line agree on that
+# digest. To bump a plugin, read its new tag's record in gragas-plugins'
+# RELEASES, gragas plugin add the bundle from the tag's commit, and change its
+# line here.
+plugins:
+  golangci-lint@1.0.2: {tag: golangci-lint/v1.0.2, object: 34e3cf1cd72b191a4f126d530b9c1dda062161d7, commit: 45254c19683ba1a548e6c71bd51f8874138796fa, digest: "sha256:4f4a86c3f0bbe017410d5b7535aeb4f62f3e091b0f32db4d8fed567c00811570"}
