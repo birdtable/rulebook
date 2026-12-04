@@ -42,3 +42,13 @@ rules:
       definition: "The optional mechanism is a clone tool's semantic mode (experimental, a 548 MB local model) or an offline embedding tool that lists pairs with the same intent and different syntax. A report from it is a hint, not a gate."
       pros:
         - "Same job written differently is a semantic question; a text detector cannot see it."
+  - id: code.duplication.4
+    statement: "Export each thing once from a module, and fail a second name for an existing export."
+    strength: should
+    status: proposed
+    origin: authored
+    reasoning:
+      definition: "Two names for one export split its callers between them, and the second name lives on after the first is renamed or removed. Knip's duplicates issue type reports one value exported under two names."
+    sources:
+      - ref: knip-duplicate-exports
+        backs: rule

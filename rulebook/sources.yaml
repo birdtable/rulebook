@@ -945,3 +945,15 @@ sources:
     kind: standard
     title: "YAML Ain't Markup Language (YAML) revision 1.2.2, section 3.2.1.1, Keys Order (the keys of a mapping are unique)"
     locator: "url:https://yaml.org/spec/1.2.2/#3211-nodes-comparison"
+  - slug: staticcheck-sa1019
+    kind: vendor-document
+    title: "Staticcheck: SA1019, using a deprecated function, variable, constant or field"
+    locator: "https://staticcheck.dev/docs/checks/#SA1019"
+  - slug: typescript-eslint-no-deprecated
+    kind: vendor-document
+    title: "typescript-eslint: no-deprecated, a use of code marked @deprecated"
+    locator: "https://typescript-eslint.io/rules/no-deprecated/"
+  - slug: knip-duplicate-exports
+    kind: vendor-document
+    title: "Knip: issue types, duplicate exports"
+    locator: "https://knip.dev/reference/issue-types"

@@ -233,9 +233,11 @@ code.config.1
 code.deadcode.1
 code.deadcode.2
 code.deadcode.3
+code.deadcode.4
 code.duplication.1
 code.duplication.2
 code.duplication.3
+code.duplication.4
 code.format.1
 code.format.2
 code.idioms.1

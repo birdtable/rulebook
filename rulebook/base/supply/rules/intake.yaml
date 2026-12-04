@@ -76,6 +76,9 @@ rules:
       definition: "The register is rulebook/lang/go/libraries.yaml. One concern keeps one library: the row names its job, the library to call, where an import of it is allowed, the modules and hand-written code it replaces, and the ban for the alternatives (depguard imports, forbidigo patterns). A row that is chosen and bans something becomes a row of the Go preset; a row that needs a spike, or is conditional, does not. The places still using the replaced code are listed in the debt record with a zero-by date. The replaced use may be a hand-written copy object or vocabulary."
       pros:
         - A library added beside the old one doubles the code for a concern and leaves the old one to rot.
+    relations:
+      relates:
+        - code.deadcode.4
   - id: supply.intake.7
     statement: A dependency that does what the platform already does is on the ban list.
     strength: must
