@@ -47,3 +47,28 @@ rules:
         where: Linker
         says: "The linker now disallows using a //go:linkname directive to refer to internal symbols in the standard library (including the runtime) that are not marked with //go:linkname on their definitions"
         backs: rule
+  - id: code.deadcode.4
+    statement: "Count every reference to a symbol marked deprecated, start the count at the references there are today, and fail a change that adds one."
+    strength: must
+    status: proposed
+    origin: authored
+    reasoning:
+      definition: "A symbol marked deprecated by its own doc comment is on its way out, and each reference to it is debt. In Go, Staticcheck's SA1019 reports a use of a deprecated function, variable, constant or field; in TypeScript, typescript-eslint's no-deprecated reports a use of code marked @deprecated. The baseline is today's references, never zero, and it only shrinks (gates.ratchets.1)."
+    sources:
+      - ref: staticcheck-sa1019
+        backs: rule
+      - ref: typescript-eslint-no-deprecated
+        backs: rule
+    bindings:
+      - tool: golangci-lint
+        target: source
+        key: staticcheck
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-deprecated"
+        severity: error
+        rung: 1
+        run_point: land
