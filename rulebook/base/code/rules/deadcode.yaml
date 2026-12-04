@@ -19,7 +19,7 @@ rules:
         target: source
         key: unused
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: code.deadcode.2
     statement: "No stub is left in shipped source: no not-implemented bodies and no placeholder returns."

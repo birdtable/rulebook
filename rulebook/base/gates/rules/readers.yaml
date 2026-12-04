@@ -19,5 +19,5 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit

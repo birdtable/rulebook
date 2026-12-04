@@ -59,7 +59,7 @@ rules:
         target: source
         key: forbidigo
         severity: error
-        rung: 0
+        rung: 1
         run_point: commit
   - id: cli.errors.4
     statement: "Text the program did not write (agent output, file names, peer data) is safe to show: terminal output of such text strips control sequences, and a log line strips CR and LF from data."
