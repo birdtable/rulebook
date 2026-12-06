@@ -21,12 +21,21 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
       - tool: golangci-lint
         target: source
         key: staticcheck
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
   - id: code.naming.2
     statement: "One file-name scheme is used, enforced by lint; names of files, folders and routes follow one table."
     strength: must

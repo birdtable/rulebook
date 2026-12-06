@@ -127,20 +127,24 @@ rules:
     bindings:
       - tool: golangci-lint
         target: source
-        key: revive
-        severity: error
-        rung: 1
-        run_point: commit
-      - tool: golangci-lint
-        target: source
         key: forbidigo
         severity: error
         rung: 1
         run_point: commit
         pair: 1
         pair_path: internal/ledger/ledger.go
+      - tool: golangci-lint
+        target: source
+        key: revive
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
     pairs:
       - number: 1
+        target: source
+      - number: 2
         target: source
   - id: go.errors.5
     statement: "Error strings follow one style (lowercase, no trailing punctuation), and any exception is written down once."
@@ -150,6 +154,9 @@ rules:
     reasoning:
       pros:
         - "Practice. The ruling on style is open: the linter rule is disabled in three configs today, and a repo that keeps sentence-style errors lists the exception once in rule data."
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -157,6 +164,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: go.errors.6
     statement: "Nil flows (a map lookup or a nil pointer followed by a field read) are checked, advisory, with a count that only falls."
     strength: must

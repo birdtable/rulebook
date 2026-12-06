@@ -160,6 +160,9 @@ rules:
     reasoning:
       pros:
         - "Practice; libraries that read flags cannot be reused or tested."
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -167,6 +170,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: cli.config.8
     statement: "A config migration is a dry run first, proves on a copy that the new config means the same as the old before writing, moves across filesystems by copy, sync and rename, leaves no link at an old secret path, and prints its whole way back."
     strength: must

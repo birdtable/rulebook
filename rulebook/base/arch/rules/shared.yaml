@@ -103,6 +103,9 @@ rules:
     sources:
       - ref: arch-reasons-stated
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -110,6 +113,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: arch.shared.8
     statement: "Every shared export that replaces a hand copy is protected twice: a ban on the primitive outside its owner with a shrink-only allow list, and an advisory shape rule that points at the export to use."
     strength: must

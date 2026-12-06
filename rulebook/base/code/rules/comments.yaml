@@ -42,6 +42,9 @@ rules:
         where: gocritic
         says: "Provides diagnostics that check for bugs, performance and style issues."
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -49,6 +52,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.comments.4
     statement: "Every exported name of a port or shared API has a doc comment stating its contract; elsewhere a doc comment is written only when it says more than the signature, and a comment one could write from the line below is a finding."
     strength: must
@@ -70,16 +75,21 @@ rules:
     bindings:
       - tool: golangci-lint
         target: source
-        key: revive
+        key: godoclint
         severity: error
         rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
-        key: godoclint
+        key: revive
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source
   - id: code.comments.5
     statement: "Comment blocks stay short within the comment standard, cite a ruling once, carry no decoration lines or narrated history, and do not restate types or facts with a home."
     strength: must

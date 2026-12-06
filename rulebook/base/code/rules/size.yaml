@@ -61,6 +61,9 @@ rules:
         backs: rule
       - ref: decision-41
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -68,6 +71,8 @@ rules:
         severity: error
         rung: 1
         run_point: land
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.size.4
     statement: "Functions with many parameters take a struct or options object, and the parameter count only falls."
     strength: must
@@ -77,6 +82,9 @@ rules:
       definition: "The Go limit is 6 for new code with the receiver not counted (a guess; no Go source gives one, and the revive default is 8); the web limit is 4, with a shrink-only baseline for existing debt. The cure the rule wants is the one that passes. An earlier project's cap was 3 parameters per function. The cheap cure is a variadic any, which the port rules catch at ports only."
       pros:
         - A long parameter list hides a missing type and makes every caller depend on the order. In the web stack 67 functions in one repo exceeded the limit of 4.
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -84,6 +92,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.size.5
     statement: "Size and complexity are watched as a trend and a hotspot list (churn times lines), reported and not gated, with a declared exclusion list and a window by release or ticket, never by days."
     strength: should
