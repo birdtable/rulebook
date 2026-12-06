@@ -20,6 +20,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -27,6 +30,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: ts.type-safety.2
     statement: "No forced type assertion (`as T`, `as unknown as T`) and no non-null assertion; narrow the value or parse it."
     strength: must
@@ -60,12 +65,21 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unsafe-type-assertion"
         severity: error
         rung: 1
         run_point: land
+        pair: 2
+        pair_path: src/index.ts
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
   - id: ts.type-safety.3
     statement: "No `@ts-ignore` and no `@ts-nocheck`; `@ts-expect-error` needs a description, and any suppression carries a reason and a ticket."
     strength: must
@@ -84,6 +98,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -91,6 +108,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: ts.type-safety.4
     statement: "A value from outside is never cast to a type; it is parsed against a schema, or typed by the generated client."
     strength: must
@@ -198,6 +217,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -205,6 +227,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: ts.type-safety.11
     statement: "Time enters through one clock port, instants are one branded type, and Date is constructed only in the clock adapter and the file reader."
     strength: must

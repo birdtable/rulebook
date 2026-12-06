@@ -76,6 +76,9 @@ rules:
     sources:
       - ref: decision-65-tests
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -83,6 +86,8 @@ rules:
         severity: error
         rung: 1
         run_point: land
+        pair: 1
+        pair_path: internal/ledger/ledger_test.go
   - id: tests.admission.6
     statement: "A test edited in the same change as the code it judges is flagged to the reader with a reason line, not refused; a removed assertion, an added skip, a focused test and a loosened literal are listed first."
     strength: must

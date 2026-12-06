@@ -22,6 +22,9 @@ rules:
       - ref: decision-43
         where: reviewer verdict A1
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: tsc
         target: source
@@ -30,6 +33,8 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 1
+        pair_path: src/index.ts
   - id: ts.compiler.2
     statement: "The compiler flags reach the strictest base one flag per change, the list of flags on can only grow, and strictness never goes down."
     strength: must
@@ -69,11 +74,20 @@ rules:
     bindings:
       - tool: tsc
         target: source
+        key: forceConsistentCasingInFileNames
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+      - tool: tsc
+        target: source
         key: strict
         value: true
         severity: error
         rung: 1
         run_point: push
+        pair: 1
+        pair_path: src/index.ts
       - tool: tsc
         target: source
         key: exactOptionalPropertyTypes
@@ -81,6 +95,8 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 2
+        pair_path: src/index.ts
       - tool: tsc
         target: source
         key: noUncheckedIndexedAccess
@@ -88,6 +104,8 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 3
+        pair_path: src/index.ts
       - tool: tsc
         target: source
         key: verbatimModuleSyntax
@@ -95,6 +113,8 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 4
+        pair_path: src/index.ts
       - tool: tsc
         target: source
         key: erasableSyntaxOnly
@@ -102,6 +122,8 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 5
+        pair_path: src/index.ts
       - tool: tsc
         target: source
         key: isolatedModules
@@ -109,6 +131,8 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 6
+        pair_path: src/index.ts
       - tool: tsc
         target: source
         key: noFallthroughCasesInSwitch
@@ -116,13 +140,23 @@ rules:
         severity: error
         rung: 1
         run_point: push
-      - tool: tsc
+        pair: 7
+        pair_path: src/index.ts
+    pairs:
+      - number: 1
         target: source
-        key: forceConsistentCasingInFileNames
-        value: true
-        severity: error
-        rung: 1
-        run_point: push
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
+      - number: 6
+        target: source
+      - number: 7
+        target: source
   - id: ts.compiler.4
     statement: A strictness flag deliberately left off is recorded with its reason and pinned off by a test.
     strength: must

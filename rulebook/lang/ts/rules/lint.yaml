@@ -30,48 +30,81 @@ rules:
         severity: error
         rung: 1
         run_point: land
+        pair: 1
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-misused-promises"
         severity: error
         rung: 1
         run_point: land
+        pair: 2
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unsafe-argument"
         severity: error
         rung: 1
         run_point: land
+        pair: 3
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unsafe-assignment"
         severity: error
         rung: 1
         run_point: land
+        pair: 4
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unsafe-call"
         severity: error
         rung: 1
         run_point: land
+        pair: 5
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unsafe-member-access"
         severity: error
         rung: 1
         run_point: land
+        pair: 6
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unsafe-return"
         severity: error
         rung: 1
         run_point: land
+        pair: 7
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unnecessary-condition"
         severity: error
         rung: 1
         run_point: land
+        pair: 8
+        pair_path: src/index.ts
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
+      - number: 6
+        target: source
+      - number: 7
+        target: source
+      - number: 8
+        target: source
   - id: ts.lint.2
     statement: "Type-only imports are free across layers, and type imports are written explicitly so the exemption is checkable."
     strength: must
@@ -87,6 +120,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -94,6 +130,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: ts.lint.3
     statement: "The lint engine is a project parameter (Biome or ESLint), there is one config, and every rule in it is an error, never a warning, for whichever engine is chosen."
     strength: must
@@ -136,27 +174,48 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: zod/no-unknown-schema
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: zod/prefer-strict-object
         severity: error
         rung: 1
         run_point: commit
+        pair: 3
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: zod/no-throw-in-refine
         severity: error
         rung: 1
         run_point: commit
+        pair: 4
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: zod/no-function-scoped-schema
         severity: error
         rung: 1
         run_point: commit
+        pair: 5
+        pair_path: src/index.ts
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
