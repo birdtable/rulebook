@@ -69,6 +69,9 @@ rules:
     relations:
       relates:
         - tests.flakes.4
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -76,6 +79,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger_test.go
   - id: tests.isolation.7
     statement: "A test reads the machine (child processes, network, home folder, clock, /proc) only in a named place, and that list only shrinks."
     strength: must

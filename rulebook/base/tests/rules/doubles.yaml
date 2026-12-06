@@ -31,6 +31,9 @@ rules:
       - ref: khorikov-unit-testing
         where: chapter 5
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -38,6 +41,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger_test.go
   - id: tests.doubles.3
     statement: "A repo keeps a file in a protected path marking each dependency managed or unmanaged; a double of a managed one fails a scan, and a double of an unmanaged one uses literal recorded bytes and asserts no calls on queries."
     strength: must

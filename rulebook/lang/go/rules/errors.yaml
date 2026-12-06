@@ -22,12 +22,21 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
       - tool: golangci-lint
         target: source
         key: ineffassign
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
   - id: go.errors.2
     statement: "An error is wrapped with %w and context saying what was being done, and compared with errors.Is or errors.As."
     strength: must
@@ -46,12 +55,21 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
       - tool: golangci-lint
         target: source
         key: wrapcheck
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
   - id: go.errors.3
     statement: "Panic is for programmer errors only and never crosses a package's API, and an unchecked type assertion is banned."
     strength: must
@@ -68,12 +86,21 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
       - tool: golangci-lint
         target: source
         key: errcheck
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
   - id: go.errors.4
     statement: "Only main calls os.Exit or a fatal log; a command returns its ending as a value (an exit status, or a typed result or error mapped to one in one place); and every refusal is testable in process."
     strength: must
@@ -100,16 +127,25 @@ rules:
     bindings:
       - tool: golangci-lint
         target: source
-        key: revive
-        severity: error
-        rung: 1
-        run_point: commit
-      - tool: golangci-lint
-        target: source
         key: forbidigo
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+      - tool: golangci-lint
+        target: source
+        key: revive
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
   - id: go.errors.5
     statement: "Error strings follow one style (lowercase, no trailing punctuation), and any exception is written down once."
     strength: must
@@ -118,6 +154,9 @@ rules:
     reasoning:
       pros:
         - "Practice. The ruling on style is open: the linter rule is disabled in three configs today, and a repo that keeps sentence-style errors lists the exception once in rule data."
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -125,6 +164,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: go.errors.6
     statement: "Nil flows (a map lookup or a nil pointer followed by a field read) are checked, advisory, with a count that only falls."
     strength: must

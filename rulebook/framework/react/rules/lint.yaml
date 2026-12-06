@@ -33,30 +33,51 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: react-hooks/exhaustive-deps
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: react-hooks/incompatible-library
         severity: error
         rung: 1
         run_point: commit
+        pair: 3
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: "@tanstack/query/stable-query-client"
         severity: error
         rung: 1
         run_point: commit
+        pair: 4
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: "@tanstack/query/exhaustive-deps"
         severity: error
         rung: 1
         run_point: commit
+        pair: 5
+        pair_path: src/index.tsx
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
   - id: react.lint.2
     statement: "The React lint set carries the plugin's recommended rules (keys, no nested component definitions, no `dangerouslySetInnerHTML`) beside the hooks and query plugins."
     strength: must
@@ -82,18 +103,31 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: react/no-unstable-nested-components
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: react/no-danger
         severity: error
         rung: 1
         run_point: commit
+        pair: 3
+        pair_path: src/index.tsx
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
   - id: react.lint.3
     statement: "JSX meets the strict accessibility lint set, covering labels, roles, keyboard handlers, alt text, ambiguous link text and links that open elsewhere."
     strength: must
@@ -124,63 +158,108 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/aria-role
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/role-has-required-aria-props
         severity: error
         rung: 1
         run_point: commit
+        pair: 3
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/label-has-associated-control
         severity: error
         rung: 1
         run_point: commit
+        pair: 4
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/click-events-have-key-events
         severity: error
         rung: 1
         run_point: commit
+        pair: 5
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/tabindex-no-positive
         severity: error
         rung: 1
         run_point: commit
+        pair: 6
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/anchor-has-content
         severity: error
         rung: 1
         run_point: commit
+        pair: 7
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/anchor-ambiguous-text
         severity: error
         rung: 1
         run_point: commit
+        pair: 8
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/iframe-has-title
         severity: error
         rung: 1
         run_point: commit
+        pair: 9
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: jsx-a11y-x/no-autofocus
         severity: error
         rung: 1
         run_point: commit
+        pair: 10
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: react/jsx-no-target-blank
         severity: error
         rung: 1
         run_point: commit
+        pair: 11
+        pair_path: src/index.tsx
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
+      - number: 6
+        target: source
+      - number: 7
+        target: source
+      - number: 8
+        target: source
+      - number: 9
+        target: source
+      - number: 10
+        target: source
+      - number: 11
+        target: source

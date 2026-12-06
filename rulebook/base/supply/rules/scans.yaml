@@ -48,6 +48,9 @@ rules:
       - ref: harsanyi-100-go-mistakes
         where: common SQL mistakes
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -55,6 +58,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: supply.scans.4
     statement: "All SQL is parameterised, so no SQL text is built from data and identifiers come from a closed list."
     strength: must

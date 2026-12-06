@@ -33,36 +33,61 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: "@tanstack/query/stable-query-client"
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: "@tanstack/query/no-rest-destructuring"
         severity: error
         rung: 1
         run_point: commit
+        pair: 3
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: "@tanstack/query/no-unstable-deps"
         severity: error
         rung: 1
         run_point: commit
+        pair: 4
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: react-you-might-not-need-an-effect/no-derived-state
         severity: error
         rung: 1
         run_point: commit
+        pair: 5
+        pair_path: src/index.tsx
       - tool: eslint
         target: source
         key: react-you-might-not-need-an-effect/no-initialize-state
         severity: error
         rung: 1
         run_point: commit
+        pair: 6
+        pair_path: src/index.tsx
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
+      - number: 6
+        target: source
   - id: react.server-state.2
     statement: "Cache freshness settings (stale and garbage-collection times) come only from one policy file, a query key's first segment comes from a key file, and a key namespace is declared once."
     strength: must

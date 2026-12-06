@@ -26,6 +26,9 @@ rules:
     sources:
       - ref: decision-65-go
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -33,6 +36,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: go.logging.2
     statement: "Every log line from a daemon or a long CLI run carries the program version and a run id from one handler, so a CLI call and the daemon it spoke to can be joined."
     strength: must
@@ -50,6 +55,9 @@ rules:
       definition: "One shared logger constructor adds the version and the run id. A matrix test runs the binary or daemon with logging on, parses every stderr or log line as JSON and asserts both fields; the default logger is banned so lines cannot bypass the handler."
       pros:
         - "Practice. A run id exists in 10 files of one repo and 2 of another; a request id nowhere; 21 files write to stderr directly."
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -57,3 +65,5 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 1
+        pair_path: internal/ledger/ledger.go
