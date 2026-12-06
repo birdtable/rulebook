@@ -1,0 +1,18 @@
+# cli.exit.2 (program/cli exit): a constant or variable named like an exit code, set to an integer literal.
+# Run outside the owner package (internal/exit); the shrink-only list is one file per entry.
+id: cli-exit-2-const
+language: go
+severity: warning
+message: "cli.exit.2: an exit code is declared here; import it from the exit leaf (rulebook program/cli, exit)"
+rule:
+  any:
+    - pattern: const $NAME = $LIT
+    - pattern: var $NAME = $LIT
+  all:
+    - has:
+        kind: int_literal
+        stopBy: end
+    - has:
+        kind: identifier
+        regex: "(?i)^(exit|code|status).*|.*(exit|status)code$"
+        stopBy: neighbor

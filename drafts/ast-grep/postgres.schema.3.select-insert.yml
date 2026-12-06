@@ -1,0 +1,20 @@
+# postgres.schema.3 (data/postgres schema): a select followed by an insert on the same key in one function,
+# to be listed in the registry of natural keys or constrained. Advice: it flags the shape, not the key.
+id: postgres-schema-3-select-insert
+language: go
+severity: hint
+message: "postgres.schema.3: a select then an insert in one function; list the natural key in the registry and back it with a unique index (rulebook data/postgres, schema)"
+rule:
+  kind: function_declaration
+  all:
+    - has:
+        pattern: $DB.QueryRow($$$)
+        stopBy: end
+    - has:
+        pattern: $DB.Exec($$$)
+        stopBy: end
+  # the insert is told by its text, not its call: the SQL literal says it
+  has:
+    kind: interpreted_string_literal
+    regex: "(?i)insert\\s+into"
+    stopBy: end

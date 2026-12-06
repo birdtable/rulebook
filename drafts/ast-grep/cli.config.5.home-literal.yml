@@ -1,0 +1,9 @@
+# cli.config.5 (program/cli config): a string literal that starts with ~/ or contains /.config/ or /.local/, in non-test source.
+# The literal list is lint data, here in the rule file.
+id: cli-config-5-home-literal
+language: go
+severity: warning
+message: "cli.config.5: a path literal under a home folder; take it from the paths helper (rulebook program/cli, config)"
+rule:
+  kind: interpreted_string_literal
+  regex: "^\"(~/|.*(/\\.config/|/\\.local/))"

@@ -1,0 +1,15 @@
+# store.state-files.5 (data/store state-files): a seek to end followed by a write in one function, the hand-made append.
+# It misses a variable such as whence := io.SeekEnd; that miss is a fixture of the pair.
+id: store-state-files-5-seek-write
+language: go
+severity: hint
+message: "store.state-files.5: a seek to end then a write; append a journal line through the journal package (rulebook data/store, state-files)"
+rule:
+  kind: function_declaration
+  all:
+    - has:
+        pattern: $F.Seek(0, io.SeekEnd)
+        stopBy: end
+    - has:
+        pattern: $F.Write($$$)
+        stopBy: end

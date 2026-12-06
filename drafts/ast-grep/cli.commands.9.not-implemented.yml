@@ -1,0 +1,12 @@
+# cli.commands.9 (program/cli commands): a panic with a not-implemented string in shipped source. Non-test source only:
+# the run's `ignores` carries **/*_test.go. A tier-2 report fails on a rise against the committed count.
+id: cli-commands-9-not-implemented
+language: go
+severity: warning
+message: "cli.commands.9: a not-implemented body in shipped source; build it or list it as planned (rulebook program/cli, commands)"
+rule:
+  pattern: panic($MSG)
+  has:
+    kind: interpreted_string_literal
+    regex: "(?i)not[ -]?implemented|unimplemented|todo"
+    stopBy: end

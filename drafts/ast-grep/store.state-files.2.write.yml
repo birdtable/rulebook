@@ -1,0 +1,17 @@
+# store.state-files.2 (data/store state-files): a bare write, rename or create onto a path, outside the atomic write's owner.
+# Advice beside the forbidigo ban; the ban is the gate. Known bypasses are fixtures of its pair (a helper that makes the temp file,
+# a file create call, a root rename, a method-value alias of the rename call, link-then-remove).
+id: store-state-files-2-write
+language: go
+severity: hint
+message: "store.state-files.2: a file is replaced here without the atomic write; use the shared atomic write (rulebook data/store, state-files)"
+rule:
+  any:
+    - pattern: os.WriteFile($$$)
+    - pattern: os.Rename($$$)
+    - pattern: os.Create($$$)
+    - pattern: os.CreateTemp($$$)
+    - pattern: os.Link($$$)
+    - pattern: $ROOT.Rename($$$)
+    - pattern: unix.Renameat($$$)
+    - pattern: $F := os.Rename

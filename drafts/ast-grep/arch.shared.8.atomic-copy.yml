@@ -1,0 +1,18 @@
+# arch.shared.8 (base/arch shared), for the atomic-write export: a hand-made temp-then-rename in one function, whatever its name.
+# Advisory: the ban is the gate. Fixtures of the pair: a helper that makes the temp file, a file create call, a root rename,
+# a method-value alias of the rename call, link-then-remove.
+id: arch-shared-8-atomic-copy
+language: go
+severity: hint
+message: "arch.shared.8: a hand-written temp-then-rename; use the shared atomic write (rulebook base/arch, shared)"
+rule:
+  kind: function_declaration
+  all:
+    - has:
+        pattern: os.CreateTemp($$$)
+        stopBy: end
+    - has:
+        any:
+          - pattern: os.Rename($$$)
+          - pattern: $ROOT.Rename($$$)
+        stopBy: end
