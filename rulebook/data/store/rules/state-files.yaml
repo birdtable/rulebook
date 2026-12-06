@@ -27,6 +27,31 @@ rules:
     sources:
       - ref: decision-65-store
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: store-state-files-2-write
+        value:
+          any:
+            - pattern: os.WriteFile($$$)
+            - pattern: os.Rename($$$)
+            - pattern: os.Create($$$)
+            - pattern: os.CreateTemp($$$)
+            - pattern: os.Link($$$)
+            - pattern: $ROOT.Rename($$$)
+            - pattern: unix.Renameat($$$)
+            - pattern: "$F := os.Rename"
+        options:
+          language: go
+          message: "store.state-files.2: a file is replaced here without the atomic write; use the shared atomic write (rulebook data/store, state-files)"
+        severity: info
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: store.state-files.3
     statement: "The atomic write keeps its promise and proves it: a unique temp name, the file flushed, rename, the folder flushed, the temp removed on failure, with a crash-injection test after each step."
     strength: must
@@ -65,6 +90,32 @@ rules:
     sources:
       - ref: store-reasons-stated
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: store-state-files-5-seek-write
+        value:
+          all:
+            - any:
+                - kind: function_declaration
+                - kind: method_declaration
+            - has:
+                pattern: "$F.Seek(0, io.SeekEnd)"
+                stopBy: end
+            - has:
+                pattern: $F.Write($$$)
+                stopBy: end
+        options:
+          language: go
+          message: "store.state-files.5: a seek to end then a write; append a journal line through the journal package (rulebook data/store, state-files)"
+        severity: info
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: store.state-files.6
     statement: "A secret is written with its final mode in a folder only the owner can list, and the program refuses a file that is wider."
     strength: must
