@@ -11,6 +11,11 @@ plugins:
     source: local
     digest: "sha256:da732c4511b9501df73fd091ad361c44b35b3e7015115c4ca0f0414269b7e959"
   -
+    name: gitleaks
+    version: 1.0.0
+    source: local
+    digest: "sha256:14a14feb7c498a30d3b76b2d2c9f001aca97f5cbc1f3b879b3d26f6593f3b16b"
+  -
     name: golangci-lint
     version: 1.0.2
     source: local
