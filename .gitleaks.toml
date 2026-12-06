@@ -16,3 +16,11 @@ condition = "AND"
 regexTarget = "match"
 paths = ['''^plugins/golangci-lint/1\.0\.2/testdata/cases/1-entries/response\.json$''']
 regexes = ['''^key":"exhaustruct_v5"$''']
+
+[[allowlists]]
+description = "The planted token of web.delivery.9's bad example, which the rule's own scan must fire on"
+targetRules = ["aws-access-token"]
+condition = "AND"
+regexTarget = "match"
+paths = ['''^rulebook/pairs/web\.delivery\.9/1/bad\.env$''']
+regexes = ['''^AKIAQ3EZKTWPLANTED7A$''']
