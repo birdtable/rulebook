@@ -17,6 +17,9 @@ rules:
     sources:
       - ref: code-reasons-stated
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -24,6 +27,8 @@ rules:
         severity: error
         rung: 1
         run_point: land
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.duplication.2
     statement: "The duplicate-block check runs a second pass that ignores identifiers, with the same shrink-only ratchet, so a copy with renamed names is seen."
     strength: must

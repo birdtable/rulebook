@@ -10,6 +10,9 @@ rules:
     reasoning:
       pros:
         - "A guard clause keeps the normal path at one level, so the reader does not carry the failure branch while reading the success branch."
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -17,6 +20,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.idioms.2
     statement: The standard library is used where it already does the job.
     strength: must
@@ -34,22 +39,35 @@ rules:
     bindings:
       - tool: golangci-lint
         target: source
+        key: usestdlibvars
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+      - tool: golangci-lint
+        target: source
         key: exptostd
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
       - tool: golangci-lint
         target: source
         key: modernize
         severity: error
         rung: 1
         run_point: review
-      - tool: golangci-lint
+        pair: 3
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
         target: source
-        key: usestdlibvars
-        severity: error
-        rung: 1
-        run_point: commit
+      - number: 2
+        target: source
+      - number: 3
+        target: source
   - id: code.idioms.3
     statement: A switch over an enum covers every case.
     strength: must
@@ -64,6 +82,9 @@ rules:
         where: exhaustive
         says: Check exhaustiveness of enum switch statements.
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -71,6 +92,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.idioms.4
     statement: "A long switch or if-ladder is table-driven, with the count of over-limit functions ratcheted."
     strength: must
@@ -88,6 +111,9 @@ rules:
         where: gocyclo
         says: Computes and checks the cyclomatic complexity of functions.
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -95,6 +121,8 @@ rules:
         severity: error
         rung: 1
         run_point: land
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.idioms.5
     statement: A component has one reason to change.
     strength: may

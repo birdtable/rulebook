@@ -62,12 +62,21 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger_test.go
       - tool: golangci-lint
         target: source
         key: tparallel
         severity: error
         rung: 1
         run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger_test.go
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
   - id: tests.runners.5
     statement: "Expensive setup (a build, a clone, a started program) runs once per package, in TestMain or a once, and never once per test or per case."
     strength: may
