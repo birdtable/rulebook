@@ -14,6 +14,9 @@ rules:
     sources:
       - ref: decision-65-code
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -21,6 +24,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.deadcode.2
     statement: "No stub is left in shipped source: no not-implemented bodies and no placeholder returns."
     strength: must
@@ -66,9 +71,18 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-deprecated"
         severity: error
         rung: 1
         run_point: land
+        pair: 2
+        pair_path: src/index.ts
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source

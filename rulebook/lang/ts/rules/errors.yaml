@@ -27,18 +27,31 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-floating-promises"
         severity: error
         rung: 1
         run_point: land
+        pair: 2
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/only-throw-error"
         severity: error
         rung: 1
         run_point: land
+        pair: 3
+        pair_path: src/index.ts
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
   - id: ts.errors.2
     statement: A rethrown error keeps the original as its cause.
     strength: must
@@ -54,6 +67,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -61,6 +77,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: ts.errors.3
     statement: No catch clause only rethrows.
     strength: must
@@ -76,6 +94,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -83,6 +104,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: ts.errors.4
     statement: Shipped code has no console output.
     strength: must
@@ -98,6 +121,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -105,3 +131,5 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts

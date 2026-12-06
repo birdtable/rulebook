@@ -64,6 +64,9 @@ rules:
         backs: rule
       - ref: decision-65-react
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -71,6 +74,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.tsx
   - id: react.components.4
     statement: "No component passes a `style` prop to a DOM element; styling comes from token-generated classes."
     strength: must
