@@ -1,0 +1,7 @@
+# cli.commands.9 (program/cli commands): a panic with a not-implemented string in shipped source. Non-test source only:
+# the run's `ignores` carries **/*_test.go. A tier-2 report fails on a rise against the committed count.
+pattern: panic($MSG)
+has:
+  kind: interpreted_string_literal
+  regex: "(?i)not[ -]?implemented|unimplemented|todo"
+  stopBy: end

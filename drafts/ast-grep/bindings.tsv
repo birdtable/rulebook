@@ -1,0 +1,13 @@
+arch-shared-8-atomic-copy	go	hint	arch.shared.8: a hand-written temp-then-rename; use the shared atomic write (rulebook base/arch, shared)	arch.shared.8.atomic-copy.yml
+cli-commands-9-not-implemented	go	warning	cli.commands.9: a not-implemented body in shipped source; build it or list it as planned (rulebook program/cli, commands)	cli.commands.9.not-implemented.yml
+cli-commands-9-todo-return	go	warning	cli.commands.9: a stub body with a TODO in shipped source; build it or list it as planned (rulebook program/cli, commands)	cli.commands.9.todo-return.yml
+cli-config-4-secret-flag	go	error	cli.config.4: a flag named like a secret; read it from a file named by a key ending in _file (rulebook program/cli, config)	cli.config.4.secret-flag.yml
+cli-config-5-home-literal	go	warning	cli.config.5: a path literal under a home folder; take it from the paths helper (rulebook program/cli, config)	cli.config.5.home-literal.yml
+cli-exit-2-call	go	warning	cli.exit.2: an exit call with an integer literal; pass a code from the exit leaf (rulebook program/cli, exit)	cli.exit.2.call.yml
+cli-exit-2-const	go	warning	cli.exit.2: an exit code is declared here; import it from the exit leaf (rulebook program/cli, exit)	cli.exit.2.const.yml
+code-comments-2-todo-ts	typescript	error	code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)	code.comments.2.todo-ts.yml
+code-comments-2-todo-tsx	tsx	error	code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)	code.comments.2.todo-tsx.yml
+code-comments-2-todo	go	error	code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)	code.comments.2.todo.yml
+postgres-schema-3-select-insert	go	hint	postgres.schema.3: a select then an insert in one function; list the natural key in the registry and back it with a unique index (rulebook data/postgres, schema)	postgres.schema.3.select-insert.yml
+store-state-files-2-write	go	hint	store.state-files.2: a file is replaced here without the atomic write; use the shared atomic write (rulebook data/store, state-files)	store.state-files.2.write.yml
+store-state-files-5-seek-write	go	hint	store.state-files.5: a seek to end then a write; append a journal line through the journal package (rulebook data/store, state-files)	store.state-files.5.seek-write.yml

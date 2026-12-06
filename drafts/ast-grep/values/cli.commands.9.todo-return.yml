@@ -1,0 +1,13 @@
+# cli.commands.9: a return-only body with a TODO (a stub). A function whose block holds a TODO comment and no more than the return.
+kind: block
+inside:
+  kind: function_declaration
+has:
+  kind: comment
+  regex: "\\bTODO\\b"
+all:
+  - has:
+      kind: return_statement
+  - not:
+      has:
+        kind: expression_statement
