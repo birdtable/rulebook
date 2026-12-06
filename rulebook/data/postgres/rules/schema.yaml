@@ -41,6 +41,36 @@ rules:
     sources:
       - ref: bailis-feral-concurrency-control
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: postgres-schema-3-select-insert
+        value:
+          all:
+            - any:
+                - kind: function_declaration
+                - kind: method_declaration
+            - has:
+                pattern: $DB.QueryRow($$$)
+                stopBy: end
+            - has:
+                pattern: $DB.Exec($$$)
+                stopBy: end
+            - has:
+                kind: interpreted_string_literal
+                regex: (?i)insert\s+into
+                stopBy: end
+        options:
+          language: go
+          message: "postgres.schema.3: a select then an insert in one function; list the natural key in the registry and back it with a unique index (rulebook data/postgres, schema)"
+        severity: info
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: postgres.schema.4
     statement: A generated rules catalogue is regenerated in the gate and fails on drift.
     strength: must
