@@ -52,6 +52,9 @@ rules:
     sources:
       - ref: decision-65-cli
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -59,6 +62,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: cli.output.3
     statement: "Each command's --help and --json output has a hand-read, protected golden snapshot kept beside that command, so the shape of the JSON cannot change unnoticed; the root help, which only lists commands, is a generated document held by gen --check; and the gate cannot rewrite goldens."
     strength: must

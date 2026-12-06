@@ -18,6 +18,9 @@ rules:
     sources:
       - ref: cockburn-hexagonal
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -25,6 +28,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: arch.ports.2
     statement: "A provider's name and its vocabulary do not appear in the core or command layer, a command reaches a provider only through the port and imports no adapter, and the programs and products a tool manages are named nowhere in its shipped source."
     strength: must
@@ -423,3 +428,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source

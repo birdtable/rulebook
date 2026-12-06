@@ -14,16 +14,21 @@ rules:
     bindings:
       - tool: golangci-lint
         target: source
-        key: forbidigo
+        key: contextcheck
         severity: error
         rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
-        key: contextcheck
+        key: forbidigo
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
+        target: source
   - id: go.concurrency.2
     statement: Every goroutine has an owner that waits for it and stops it.
     strength: must
