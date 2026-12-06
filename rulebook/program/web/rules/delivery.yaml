@@ -95,6 +95,13 @@ rules:
       definition: "gitleaks runs on the built output with redaction at land and release; findings are reported by rule and line only, never by value. An empty variable-prefix setting inlines every key into the bundle, so the rule also bans secrets in the stage environment files. A source-tree secret scan covers source. The plant fires `aws-access-token`; allow-lists must not use documented example strings."
       pros:
         - "The documented AWS example key did not fire (the tool allows words like EXAMPLE), so plants must not use documented example strings. A minified single-line bundle was found. Entropy-only secrets without a known prefix may escape."
+    bindings:
+      - tool: gitleaks
+        target: source
+        key: aws-access-token
+        severity: error
+        rung: 1
+        run_point: land
   - id: web.delivery.10
     statement: "The built page is embedded, hashed files are immutable and the HTML entry revalidates."
     strength: must
