@@ -28,6 +28,62 @@ rules:
       - ref: ousterhout-aposd
         where: chapter 13
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: code-comments-2-todo-ts
+        value:
+          kind: comment
+          not:
+            regex: "\\b(TODO|FIXME|HACK|XXX)\\(#[0-9]+\\)"
+          regex: "\\b(TODO|FIXME|HACK|XXX)\\b"
+        options:
+          language: typescript
+          message: "code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 2
+        pair_path: src/index.ts
+      - tool: ast-grep
+        target: source
+        key: code-comments-2-todo-tsx
+        value:
+          kind: comment
+          not:
+            regex: "\\b(TODO|FIXME|HACK|XXX)\\(#[0-9]+\\)"
+          regex: "\\b(TODO|FIXME|HACK|XXX)\\b"
+        options:
+          language: tsx
+          message: "code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 3
+        pair_path: src/index.tsx
+      - tool: ast-grep
+        target: source
+        key: code-comments-2-todo
+        value:
+          kind: comment
+          not:
+            regex: "\\b(TODO|FIXME|HACK|XXX)\\(#[0-9]+\\)"
+          regex: "\\b(TODO|FIXME|HACK|XXX)\\b"
+        options:
+          language: go
+          message: "code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: code.comments.3
     statement: "Commented-out code is refused, found by a lint check enabled by name."
     strength: must

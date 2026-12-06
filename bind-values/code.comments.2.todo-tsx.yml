@@ -1,0 +1,6 @@
+# code.comments.2, the web side: same shape, ast-grep parses .ts and .tsx apart, so one file per language
+# (a second file for tsx).
+kind: comment
+regex: "\\b(TODO|FIXME|HACK|XXX)\\b"
+not:
+  regex: "\\b(TODO|FIXME|HACK|XXX)\\(#[0-9]+\\)"

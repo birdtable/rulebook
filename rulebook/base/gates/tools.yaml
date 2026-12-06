@@ -90,7 +90,7 @@ tools:
     version: 0.51.1
     binding: any
     ships: shape-rule files and their fixture pairs
-    state: candidate
+    state: chosen
     why: >-
       It is the shape-rule pick for the Go side, proven on Go and not yet on the web; advice, not a gate.
     lost:

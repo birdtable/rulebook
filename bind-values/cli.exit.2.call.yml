@@ -1,0 +1,6 @@
+# cli.exit.2: an exit call with an integer literal argument.
+pattern: os.Exit($CODE)
+has:
+  field: arguments
+  has:
+    kind: int_literal
