@@ -6,6 +6,11 @@ plugins:
     source: local
     digest: "sha256:9849879a00e664feec2c3cd86e0997e35a8aab80b7f24acce5d080a601b8c9a2"
   -
+    name: eslint
+    version: 1.0.2
+    source: local
+    digest: "sha256:da732c4511b9501df73fd091ad361c44b35b3e7015115c4ca0f0414269b7e959"
+  -
     name: golangci-lint
     version: 1.0.2
     source: local
