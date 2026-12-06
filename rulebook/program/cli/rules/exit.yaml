@@ -45,6 +45,50 @@ rules:
     sources:
       - ref: decision-13
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: cli-exit-2-call
+        value:
+          has:
+            field: arguments
+            has:
+              kind: int_literal
+          pattern: os.Exit($CODE)
+        options:
+          language: go
+          message: "cli.exit.2: an exit call with an integer literal; pass a code from the exit leaf (rulebook program/cli, exit)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+      - tool: ast-grep
+        target: source
+        key: cli-exit-2-const
+        value:
+          all:
+            - any:
+                - pattern: const $NAME = $LIT
+                - pattern: var $NAME = $LIT
+            - has:
+                kind: int_literal
+                stopBy: end
+            - has:
+                kind: identifier
+                regex: "(?i)^(exit|code|status).*|.*(exit|status)code$"
+                stopBy: end
+        options:
+          language: go
+          message: "cli.exit.2: an exit code is declared here; import it from the exit leaf (rulebook program/cli, exit)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: cli.exit.3
     statement: "--version prints the release tag and the commit stamped at build (a build with no tag says so), the toolchain version, and, for a client of a server, the server's version; version --json gives one JSON document with the same keys plus the API number for a program with an API."
     strength: must

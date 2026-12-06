@@ -127,6 +127,34 @@ rules:
     sources:
       - ref: arch-reasons-stated
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: arch-shared-8-atomic-copy
+        value:
+          all:
+            - any:
+                - kind: function_declaration
+                - kind: method_declaration
+            - has:
+                pattern: os.CreateTemp($$$)
+                stopBy: end
+            - has:
+                any:
+                  - pattern: os.Rename($$$)
+                  - pattern: $ROOT.Rename($$$)
+                stopBy: end
+        options:
+          language: go
+          message: "arch.shared.8: a hand-written temp-then-rename; use the shared atomic write (rulebook base/arch, shared)"
+        severity: info
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: arch.shared.9
     statement: "Each port and shared package's public surface is listed in one generated file per tag with a stability mark (stable, experimental, internal) on every export, held both ways against the code, and a change to the surface or a mark fails until a reason is recorded."
     strength: must

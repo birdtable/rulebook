@@ -167,6 +167,53 @@ rules:
     sources:
       - ref: decision-65-cli
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: cli-commands-9-not-implemented
+        value:
+          has:
+            kind: interpreted_string_literal
+            regex: "(?i)not[ -]?implemented|unimplemented|todo"
+            stopBy: end
+          pattern: panic($MSG)
+        options:
+          language: go
+          message: "cli.commands.9: a not-implemented body in shipped source; build it or list it as planned (rulebook program/cli, commands)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+      - tool: ast-grep
+        target: source
+        key: cli-commands-9-todo-return
+        value:
+          all:
+            - has:
+                kind: return_statement
+            - not:
+                has:
+                  kind: expression_statement
+          has:
+            kind: comment
+            regex: \bTODO\b
+          inside:
+            any:
+              - kind: function_declaration
+              - kind: method_declaration
+          kind: block
+        options:
+          language: go
+          message: "cli.commands.9: a stub body with a TODO in shipped source; build it or list it as planned (rulebook program/cli, commands)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: cli.commands.10
     statement: "A mistyped command or flag prints the nearest match and the line to type, on stderr, with empty stdout and the usage exit code."
     strength: must

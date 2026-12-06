@@ -1,0 +1,12 @@
+# store.state-files.5 (data/store state-files): a seek to end followed by a write in one function, the hand-made append.
+# It misses a variable such as whence := io.SeekEnd; that miss is a fixture of the pair.
+all:
+  - any:
+      - kind: function_declaration
+      - kind: method_declaration
+  - has:
+      pattern: $F.Seek(0, io.SeekEnd)
+      stopBy: end
+  - has:
+      pattern: $F.Write($$$)
+      stopBy: end

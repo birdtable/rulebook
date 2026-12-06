@@ -1,0 +1,6 @@
+# code.comments.2 (base/code comments): a TODO, FIXME, HACK or XXX with no issue, TODO(#123) being the form.
+# Tier one only; tier two (the issue exists and is open) is another check. Line and block comments are both comment nodes.
+kind: comment
+regex: "\\b(TODO|FIXME|HACK|XXX)\\b"
+not:
+  regex: "\\b(TODO|FIXME|HACK|XXX)\\(#[0-9]+\\)"

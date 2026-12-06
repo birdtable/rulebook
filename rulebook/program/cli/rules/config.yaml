@@ -93,6 +93,45 @@ rules:
     sources:
       - ref: decision-65-cli
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: cli-config-4-secret-flag
+        value:
+          any:
+            - all:
+                - any:
+                    - pattern: $SET.String($$$)
+                    - pattern: $SET.StringP($$$)
+                - has:
+                    field: arguments
+                    has:
+                      kind: interpreted_string_literal
+                      not:
+                        regex: "(?i)(file|path)\"$"
+                      nthChild: 1
+                      regex: "(?i)token|secret|passw(or)?d|apikey|api-key"
+            - all:
+                - pattern: $SET.StringVar($$$)
+                - has:
+                    field: arguments
+                    has:
+                      kind: interpreted_string_literal
+                      not:
+                        regex: "(?i)(file|path)\"$"
+                      nthChild: 2
+                      regex: "(?i)token|secret|passw(or)?d|apikey|api-key"
+        options:
+          language: go
+          message: "cli.config.4: a flag named like a secret; read it from a file named by a key ending in _file (rulebook program/cli, config)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: cli.config.5
     statement: "Paths come from one helper filled by the platform's defaults for the program's kind, one key each, overridden only by --config or one environment variable naming a file or folder; the config folder holds only files the owner writes, while history, generated output and state live in their own folders and kept copies are pruned by age and count."
     strength: must
@@ -116,6 +155,8 @@ rules:
     pairs:
       - number: 1
         target: source
+      - number: 2
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -124,6 +165,20 @@ rules:
         rung: 1
         run_point: commit
         pair: 1
+        pair_path: internal/ledger/ledger.go
+      - tool: ast-grep
+        target: source
+        key: cli-config-5-home-literal
+        value:
+          kind: interpreted_string_literal
+          regex: "^\"(~/|.*(/\\.config/|/\\.local/))"
+        options:
+          language: go
+          message: "cli.config.5: a path literal under a home folder; take it from the paths helper (rulebook program/cli, config)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 2
         pair_path: internal/ledger/ledger.go
   - id: cli.config.6
     statement: "Every config key and environment variable has a reader, a default, a doc row and a documented refused-when, and is refused at load naming key and reason; a key spelled in another case is refused naming its spelling; a value that becomes a path, a file name or an argument of a privileged command is held to a closed pattern and never starts with a dash; every boolean switch has a test for its non-default value; and a key meets one more question before it is added: who can pick a better value than the program?"
