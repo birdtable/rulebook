@@ -37,6 +37,9 @@ rules:
       - ref: docker-commands-register
         says: "The one surveyed command line program that registers commands from init functions through blank imports, which makes the command set depend on import side effects."
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -44,6 +47,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: go.layout.3
     statement: No replace directive in go.mod and no go.work file in a committed tree.
     strength: must

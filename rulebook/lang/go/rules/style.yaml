@@ -60,22 +60,31 @@ rules:
     bindings:
       - tool: golangci-lint
         target: source
+        key: contextcheck
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: golangci-lint
+        target: source
         key: bodyclose
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
       - tool: golangci-lint
         target: source
         key: noctx
         severity: error
         rung: 1
         run_point: commit
-      - tool: golangci-lint
+        pair: 2
+        pair_path: internal/ledger/ledger.go
+    pairs:
+      - number: 1
         target: source
-        key: contextcheck
-        severity: error
-        rung: 1
-        run_point: commit
+      - number: 2
+        target: source
   - id: go.style.5
     statement: "Go tests use the standard testing package only, every test helper calls t.Helper, a table case is named by its claim, and a test checks one behaviour."
     strength: must
@@ -95,16 +104,21 @@ rules:
     bindings:
       - tool: golangci-lint
         target: source
-        key: thelper
+        key: depguard
         severity: error
         rung: 1
         run_point: commit
       - tool: golangci-lint
         target: source
-        key: depguard
+        key: thelper
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger_test.go
+    pairs:
+      - number: 1
+        target: source
   - id: go.style.6
     statement: "A package's tests build with every sibling package outside its declared imports unresolvable, and a suite that still passes with its subject package's non-test source removed fails as vacuous."
     strength: must

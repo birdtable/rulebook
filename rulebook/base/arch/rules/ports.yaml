@@ -210,6 +210,9 @@ rules:
     sources:
       - ref: decision-65-arch
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -217,6 +220,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
   - id: arch.ports.13
     statement: "An app shell composes modules: one composition file is the only place that imports every module manifest, and the shell holds no module logic."
     strength: must

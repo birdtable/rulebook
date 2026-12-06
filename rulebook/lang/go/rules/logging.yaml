@@ -55,6 +55,9 @@ rules:
       definition: "One shared logger constructor adds the version and the run id. A matrix test runs the binary or daemon with logging on, parses every stderr or log line as JSON and asserts both fields; the default logger is banned so lines cannot bypass the handler."
       pros:
         - "Practice. A run id exists in 10 files of one repo and 2 of another; a request id nowhere; 21 files write to stderr directly."
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -62,3 +65,5 @@ rules:
         severity: error
         rung: 1
         run_point: push
+        pair: 1
+        pair_path: internal/ledger/ledger.go
