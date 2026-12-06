@@ -1,6 +1,11 @@
 version: 1
 plugins:
   -
+    name: ast-grep
+    version: 1.2.0
+    source: local
+    digest: "sha256:09a65cadf91dc61a9a8b0da6ec2b4a048307e6e72dfc2cd037642a0387048bfa"
+  -
     name: eslint
     version: 1.0.1
     source: local
