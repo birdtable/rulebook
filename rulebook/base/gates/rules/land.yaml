@@ -254,7 +254,7 @@ rules:
     status: proposed
     origin: authored
     reasoning:
-      definition: "A workflow that runs on pull requests names a concurrency group keyed to the pull request and cancels in-progress runs in it. Runs on main and on tags sit in no cancelling group, so none of them is cancelled by a later push."
+      definition: "A workflow that runs on pull requests names a concurrency group keyed to the pull request and cancels in-progress runs in it. Runs on main and on tags sit in no cancelling group, so none of them is cancelled by a later push. It differs from gates.land.12 and gates.land.16, which say how often a train is proved, not which runs a push may cancel; from gates.land.1, which says what a merge needs, not what happens to a run a newer push has made moot; and from gates.land.7, which sets how much the land tier tests."
       decision: decide-gates-land-19
     sources:
       - ref: own-gates-land-19
@@ -265,7 +265,7 @@ rules:
     status: proposed
     origin: authored
     reasoning:
-      definition: "The tag names the hosted run that proved the release, and the tree that run proved is the tree the tag points at. A tag whose tree differs from the cited run's tree, or that cites no run, is not proven."
+      definition: "The tag names the hosted run that proved the release, and the tree that run proved is the tree the tag points at. A tag whose tree differs from the cited run's tree, or that cites no run, is not proven. It differs from gates.land.1, which binds main to a reviewed change whose merged tree passed, not a release tag; from gates.land.2, which binds a verdict to the tree it judged, not a tag to a run; and from gates.land.8, which refuses a tag in a fresh checkout, where this rule names the run that proves the tag."
       decision: decide-gates-land-20
     sources:
       - ref: own-gates-land-20
@@ -276,7 +276,7 @@ rules:
     status: proposed
     origin: authored
     reasoning:
-      definition: "A local run helps the builder before pushing. The proof a release cites is a hosted run, so a local run is never named as the proof of a tag."
+      definition: "A local run helps the builder before pushing. The proof a release cites is a hosted run, so a local run is never named as the proof of a tag. It differs from gates.land.1 and gates.land.7, which say what the land gate checks, not who may stand as proof; and from gates.land.20, which says a run is cited, where this one says which runs cannot be."
       decision: decide-gates-land-21
     sources:
       - ref: own-gates-land-21
