@@ -175,6 +175,25 @@ tools:
       comparable (gates.measures.1).
     open:
       - Go has no row naming delivery measures.
+  - key: land-run-checks
+    name: "land-run checks: workflow and release-tag facts"
+    role: >-
+      Checks of a repo's workflow files and release tags that no tool in the rulebook computes yet.
+    binding: any
+    ships: nothing yet
+    state: candidate
+    why: >-
+      gates.land.19, gates.land.20 and gates.land.21 are each planned until a check reads the fact they state.
+    open:
+      - >-
+        gates.land.19: no key reads a pull-request workflow's concurrency group and its cancel-in-progress
+        setting, nor that no run on main or on a tag sits in a cancelling group.
+      - >-
+        gates.land.20: no key reads a release tag's cited hosted run and compares that run's tree with the tag's
+        tree.
+      - >-
+        gates.land.21: no key reads what a release cites, to refuse a run on the builder's own machine; the hosted
+        run's identity is the only fact it can check.
   - key: generators-with-a-drift-check
     name: generators with a drift check
     role: >-
