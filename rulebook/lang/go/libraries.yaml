@@ -401,6 +401,23 @@ libraries:
       not proven: clear the read-only bit first; no-replace needs hard links.
     source: https://github.com/golang/go/issues/22397
     state: needs-spike
+  - key: mode-on-made
+    job: a mode on what a program makes, go-files for a file or a folder and go-socket for a socket, so the program never sets the process umask
+    use: {module: github.com/birdtable/go-files, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "write (its Mode gives a file exactly the mode asked, which the umask does not narrow); a socket's mode comes from github.com/birdtable/go-socket listen (SocketMode), as unix-socket-listen names"}
+    scope: anywhere a program makes a file, a folder or a socket
+    replaces:
+      - {name: "syscall.Umask", why: "it sets the mode mask of the whole process, so a mode for one file changes every file another thread makes at that moment"}
+      - {name: "golang.org/x/sys/unix.Umask", why: "the same call; the process-wide mask is not a mode for one thing"}
+    by_hand:
+      - a umask set before a make and set back after it
+    ban:
+      linter: forbidigo
+      forbid:
+        - {pattern: '^syscall\.Umask$', pkg: syscall}
+        - {pattern: '^unix\.Umask$', pkg: golang.org/x/sys/unix}
+      note: a file or a folder takes its mode from go-files, and a socket from go-socket
+    source: https://pkg.go.dev/syscall#Umask
+    state: chosen
   - key: path-lock
     job: one holder per path, on Linux, macOS, freebsd and Windows
     use: {module: github.com/gofrs/flock, version: v0.13.2, released: "2026-11-08", age: "2026-11-15", licence: BSD-3-Clause, package: "go-files lock (Take and Wait), which holds gofrs/flock, syscall.Flock and LockFileEx inside it; a program imports none of them"}
@@ -583,11 +600,9 @@ libraries:
       - a bind that changes the process umask, or that unlinks whatever is at the path
       - a dial probe to guess whether a socket is live
     ban:
-      linter: [gomodguard_v2, forbidigo]
+      linter: gomodguard_v2
       deny: [github.com/cloudflare/tableflip, github.com/ory/graceful, github.com/pseidemann/finish, github.com/libp2p/go-socket-activation]
-      forbid:
-        - {pattern: '^syscall\.Umask$', pkg: syscall}
-        - {pattern: '^unix\.Umask$', pkg: golang.org/x/sys/unix}
+      note: the Umask calls are banned by mode-on-made, which gives a socket's mode to go-socket
     gap: >-
       go-connections unlinks whatever is at the path, so a lock decides first and a refuse-only dial stays. The idle exit
       (about 68 lines) has no library.
