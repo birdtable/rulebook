@@ -957,3 +957,15 @@ sources:
     kind: vendor-document
     title: "Knip: issue types, duplicate exports"
     locator: "https://knip.dev/reference/issue-types"
+  - slug: own-gates-land-19
+    kind: own-decision
+    title: Own decision on gates.land.19
+    locator: decide-gates-land-19
+  - slug: own-gates-land-20
+    kind: own-decision
+    title: Own decision on gates.land.20
+    locator: decide-gates-land-20
+  - slug: own-gates-land-21
+    kind: own-decision
+    title: Own decision on gates.land.21
+    locator: decide-gates-land-21

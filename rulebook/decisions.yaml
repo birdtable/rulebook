@@ -132,3 +132,18 @@ decisions:
         - cli.look.7
     who: gragas decision new
     date: "2026-12-03"
+  - slug: decide-gates-land-19
+    title: "Superseded pull-request runs are cancelled; main and tag runs never are"
+    text: "A newer push to a pull request makes the run on the older commit moot, so it is cancelled and the hosted capacity goes to the newer one. A run on main or on a tag is the record of what landed or shipped, so it is never cancelled."
+    who: gragas rule new
+    date: "2026-12-07"
+  - slug: decide-gates-land-20
+    title: A release tag cites the hosted run that proved its tree
+    text: "A release is proven by a hosted run on the same tree the tag points at. Citing the run makes the proof checkable, and requiring equal trees stops a later change from riding on an earlier proof."
+    who: gragas rule new
+    date: "2026-12-07"
+  - slug: decide-gates-land-21
+    title: "A local run is the builder's check, not a release's proof"
+    text: "A run on the builder's own machine depends on that machine's state, so it cannot stand as the proof a release cites. Only a hosted run on the tag's tree can."
+    who: gragas rule new
+    date: "2026-12-07"
