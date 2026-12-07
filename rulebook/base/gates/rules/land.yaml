@@ -259,6 +259,11 @@ rules:
     sources:
       - ref: own-gates-land-19
         backs: rule
+    relations:
+      relates:
+        - gates.land.1
+        - gates.land.7
+        - gates.land.12
   - id: gates.land.20
     statement: "Cite on every release tag the hosted run that proved its tree, and hold that run's tree equal to the tag's tree."
     strength: must
@@ -270,6 +275,11 @@ rules:
     sources:
       - ref: own-gates-land-20
         backs: rule
+    relations:
+      relates:
+        - gates.land.1
+        - gates.land.2
+        - gates.land.8
   - id: gates.land.21
     statement: "Keep a run on the builder's own machine as the builder's check, and never cite it as a release's proof."
     strength: must
@@ -281,3 +291,8 @@ rules:
     sources:
       - ref: own-gates-land-21
         backs: rule
+    relations:
+      relates:
+        - gates.land.1
+        - gates.land.7
+        - gates.land.20
