@@ -55,17 +55,20 @@ rules:
       relates:
         - arch.measures.2
   - id: arch.ports.4
-    statement: "The core compiles for every operating system in the supported list, shipped or not, and holds no platform path literal and no OS tool name, with no exception list; a new use fails and the fix is a port."
+    statement: "Compile the core for every operating system in the supported list, shipped or not, and hold no platform path literal and no OS tool name, with no exception list but the platform-library kind, which arch.ports.25 holds instead; a new use fails and the fix is a port."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "Shipping is a release decision; shape is not. The list is linux, darwin and windows. An adapter path is outside the set. Compiling is not enough, because a path literal compiles everywhere: no non-test file in the core holds a string starting with a system root (/sys, /proc, /run, /opt, /etc), a home-relative system folder, or the name of an OS tool (a service manager, a log reader, a package manager). The path and tool lists are data, so a new platform adds its roots and tools to the list. There is no exception list for this rule: gates.exemptions does not apply, and the fix for a finding is a port. Paths reach the core from the platform's defaults through config. No platform path or syscall sits in the core, and no OS tool name or path outside the OS adapter. go build stops at a failed dependency and so can show a count that rises after a fix, so the check type-checks per OS, continues past failures and counts packages with their own errors, reading the package list from the dependency closure so an adapter reached through the core shows up. It proves compilation only, needs no limit and takes about two seconds."
+      definition: "Shipping is a release decision; shape is not. The list is linux, darwin and windows. An adapter path is outside the set. Compiling is not enough, because a path literal compiles everywhere: no non-test file in the core holds a string starting with a system root (/sys, /proc, /run, /opt, /etc), a home-relative system folder, or the name of an OS tool (a service manager, a log reader, a package manager). The path and tool lists are data, so a new platform adds its roots and tools to the list. There is no exception list for this rule: gates.exemptions does not apply, and the fix for a finding is a port. The one exemption is the kind platform-library, a library whose product is the system code, which arch.ports.25 holds at its exported API. Paths reach the core from the platform's defaults through config. No platform path or syscall sits in the core, and no OS tool name or path outside the OS adapter. go build stops at a failed dependency and so can show a count that rises after a fix, so the check type-checks per OS, continues past failures and counts packages with their own errors, reading the package list from the dependency closure so an adapter reached through the core shows up. It proves compilation only, needs no limit and takes about two seconds."
       pros:
         - "Four core packages of one repo fail on windows (ten over the whole repo); go build showed three of them and hid one. Two other repos have a machine or file package that fails on other systems."
     sources:
       - ref: decision-65-arch
         backs: rule
+    exemptions:
+      - kinds: [platform-library]
+        reason: "a platform library is where the rule sends operating-system code; arch.ports.25 holds it at the library's API instead"
   - id: arch.ports.5
     statement: "The core does not learn the platform from a port: no platform field or name in a port, no core code reads a port's presence as a platform, a missing port is one stated absent value that only the capability layer tests, and a capability the machine lacks is answered by that layer as not on this machine."
     strength: must
@@ -452,16 +455,19 @@ rules:
         target: source
       - number: 2
         target: source
+    exemptions:
+      - kinds: [platform-library]
+        reason: "a platform library is where the rule sends operating-system code; arch.ports.25 holds it at the library's API instead"
   - id: arch.ports.25
     statement: "Hold what differs between operating systems in a platform library behind one exported API that names none: every package compiles for each system of the supported list, no exported identifier has a type from syscall, golang.org/x/sys or one that differs by system, and a non-test file that names a system has, in its package, the same identifiers for every other system of the list or one fallback."
     strength: must
-    status: proposed
+    status: trial
     origin: authored
     scope:
       kinds:
         - platform-library
     reasoning:
-      definition: "A platform library is a library whose product is what differs between operating systems. The supported list is linux, darwin and windows, as in arch.ports.4. Every package compiles for each of them. The exported API of an importable package names no system: no identifier has a type from syscall or golang.org/x/sys, and none has a type that differs by system. A non-test file that names a system, by its file name or its build line, is checked for siblings when it is built for at least one system of the list: its package holds a definition of the same identifiers for every other system of the list, or one _other or !<os> fallback, so no system is left without one. A file built only for systems outside the list is not checked. A _test.go file that names a system is not a finding, since it proves the library's own behaviour on that system, and siblings are checked on non-test files only. The standard library os package is the precedent: one API, a file per system. The API is what another module can import, so the check reads the exported identifiers of importable packages and skips internal/ and package main, which Go does not let another module import."
+      definition: "A platform library is a library whose product is what differs between operating systems. The supported list is linux, darwin and windows, as in arch.ports.4. Every package compiles for each of them. The exported API of an importable package names no system: no identifier has a type from syscall or golang.org/x/sys, and none has a type that differs by system. A non-test file that names a system, by its file name or its build line, is checked for siblings when it is built for at least one system of the list: its package holds a definition of the same identifiers for every other system of the list, or one _other or !<os> fallback, so no system is left without one. A file built only for systems outside the list is not checked. A _test.go file that names a system is not a finding, since it proves the library's own behaviour on that system, and siblings are checked on non-test files only. The standard library os package is the precedent: one API, a file per system. The API is what another module can import, so the check reads the exported identifiers of importable packages and skips internal/ and package main, which Go does not let another module import. The kind is declared by the project in its own config, one reviewed line, and on a root unit it makes the whole module a platform library, so its internal/ folders are product code and only the sibling check reaches them. The declaration belongs to a module whose purpose is to wrap the system. No check proves that purpose, so a product module that declares the kind to escape arch.ports.24 is caught only by the review of that line."
       decision: decide-arch-ports-25
     sources:
       - ref: go-cmd-go
@@ -470,6 +476,9 @@ rules:
         backs: rule
       - ref: own-arch-ports-25
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: gragas
         target: source
@@ -477,3 +486,5 @@ rules:
         severity: error
         rung: 0
         run_point: push
+        pair: 1
+        pair_path: proc/proc.go
