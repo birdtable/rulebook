@@ -9,3 +9,8 @@ var ErrNoProcess = errors.New("proc: no such process")
 func Stop(pid int) error {
 	return stop(pid)
 }
+
+// stop is the fallback for every system that has no file of its own.
+func stop(int) error {
+	return ErrNoProcess
+}
