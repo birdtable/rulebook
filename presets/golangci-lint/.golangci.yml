@@ -338,18 +338,18 @@ linters:
         # forbids, where its ban names forbidigo, written by hand with the row's
         # job and its library; internal/preset_register_test.go holds them to
         # the register both ways.
+        - pattern: ^syscall\.Umask$
+          pkg: ^syscall$
+          msg: "supply.intake.6: row mode-on-made: a mode on what a program makes, go-files for a file or a folder and go-socket for a socket, so the program never sets the process umask; instead: github.com/birdtable/go-files"
+        - pattern: ^unix\.Umask$
+          pkg: ^golang\.org/x/sys/unix$
+          msg: "supply.intake.6: row mode-on-made: a mode on what a program makes, go-files for a file or a folder and go-socket for a socket, so the program never sets the process umask; instead: github.com/birdtable/go-files"
         - pattern: ^syscall\.Flock$
           pkg: ^syscall$
           msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
         - pattern: ^unix\.Flock$
           pkg: ^golang\.org/x/sys/unix$
           msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
-        - pattern: ^syscall\.Umask$
-          pkg: ^syscall$
-          msg: "supply.intake.6: row unix-socket-listen: bind a Unix socket with a mode and take sockets passed by the service manager; instead: github.com/birdtable/go-socket"
-        - pattern: ^unix\.Umask$
-          pkg: ^golang\.org/x/sys/unix$
-          msg: "supply.intake.6: row unix-socket-listen: bind a Unix socket with a mode and take sockets passed by the service manager; instead: github.com/birdtable/go-socket"
         # arch.ports.24: the identity and ownership calls of os mean a
         # different thing on each system (Windows answers -1, or no support), so a
         # product asks go-files and go-proc, which hold what differs.
