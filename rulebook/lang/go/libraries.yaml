@@ -716,6 +716,49 @@ libraries:
     gap: None known.
     source: https://github.com/go-jose/go-jose
     state: chosen
+  - key: oidc-sign-in
+    job: sign in through an identity provider's OpenID Connect: discover the provider and check its ID tokens
+    use: {module: github.com/coreos/go-oidc/v3, version: v3.22.0, released: "2026-12-03", age: "2026-12-10", licence: Apache-2.0, package: "oidc (NewProvider, Provider.Verifier and IDTokenVerifier), one provider per issuer, in the one package that signs a person in; its oidctest server stands in for the issuer in tests, so a test signs no token itself"}
+    scope: one package per program
+    replaces:
+      - {name: "github.com/zitadel/oidc/v3", why: "a whole relying-party and provider toolkit for one discovery and one token check"}
+    by_hand:
+      - a hand-written discovery fetch, key-set cache or ID-token check (issuer, audience, expiry and signature)
+    ban:
+      note: review only, since no import or call stands for the hand-written check
+    gap: >-
+      None known. The device flow and the token exchange are the oauth2-device-flow row's, not this one's. go-oidc reads
+      the token's signature through go-jose, which the signed-tokens row holds, so a program that only checks an ID token
+      adds no import of its own.
+    source: https://github.com/coreos/go-oidc
+    state: chosen
+  - key: oauth2-device-flow
+    job: sign in on a device with no browser (RFC 8628): ask for a code, show it, wait for the token
+    use: {module: golang.org/x/oauth2, version: v0.38.0, released: "2026-11-06", age: "2026-11-13", licence: BSD-3-Clause, package: "oauth2 (Config.DeviceAuth and Config.DeviceAccessToken), in the one package that signs a person in; the ID token it returns is checked by the oidc-sign-in row"}
+    scope: one package per program
+    by_hand:
+      - a hand-written device-code request, polling loop or slow-down and expiry handling
+    ban:
+      note: review only, since no import or call stands for the hand-written flow
+    gap: >-
+      None known. The prompt that shows the code to the person is the program's own, drawn with the terminal rows above.
+    source: https://pkg.go.dev/golang.org/x/oauth2
+    state: chosen
+  - key: qr-code
+    job: encode a short text as a QR code
+    use: {module: github.com/boombuler/barcode, version: v1.1.1, released: "2026-11-22", age: "2026-11-29", licence: MIT, package: "qr (qr.Encode with an error-correction level and qr.Auto), read as a module grid and drawn by the program; pure Go, no cgo and no dependencies"}
+    scope: one package per program
+    replaces:
+      - {name: "github.com/skip2/go-qrcode", why: "no release since June 2020"}
+    by_hand:
+      - a hand-written QR encoder or Reed-Solomon table
+    ban:
+      note: review only, since no import or call stands for the hand-written encoder
+    gap: >-
+      The standard library has no encoder. How the grid is drawn (block characters, the quiet zone, the plain twin) is the
+      program's own.
+    source: https://github.com/boombuler/barcode
+    state: chosen
   - key: markdown
     job: parse Markdown
     use: {module: github.com/yuin/goldmark, version: v1.8.7, released: "2026-10-30", package: "the one package that reads Markdown"}
