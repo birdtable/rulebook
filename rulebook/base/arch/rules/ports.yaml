@@ -452,3 +452,28 @@ rules:
         target: source
       - number: 2
         target: source
+  - id: arch.ports.25
+    statement: "Hold what differs between operating systems in a platform library behind one exported API that names none: every package compiles for each system of the supported list, no exported identifier has a type from syscall, golang.org/x/sys or one that differs by system, and a non-test file that names a system has, in its package, the same identifiers for every other system of the list or one fallback."
+    strength: must
+    status: proposed
+    origin: authored
+    scope:
+      kinds:
+        - platform-library
+    reasoning:
+      definition: "A platform library is a library whose product is what differs between operating systems. The supported list is linux, darwin and windows, as in arch.ports.4. Every package compiles for each of them. The exported API of an importable package names no system: no identifier has a type from syscall or golang.org/x/sys, and none has a type that differs by system. A non-test file that names a system, by its file name or its build line, is checked for siblings when it is built for at least one system of the list: its package holds a definition of the same identifiers for every other system of the list, or one _other or !<os> fallback, so no system is left without one. A file built only for systems outside the list is not checked. A _test.go file that names a system is not a finding, since it proves the library's own behaviour on that system, and siblings are checked on non-test files only. The standard library os package is the precedent: one API, a file per system. The API is what another module can import, so the check reads the exported identifiers of importable packages and skips internal/ and package main, which Go does not let another module import."
+      decision: decide-arch-ports-25
+    sources:
+      - ref: go-cmd-go
+        backs: rule
+      - ref: go-os-package
+        backs: rule
+      - ref: own-arch-ports-25
+        backs: rule
+    bindings:
+      - tool: gragas
+        target: source
+        key: os-boundary
+        severity: error
+        rung: 0
+        run_point: push
