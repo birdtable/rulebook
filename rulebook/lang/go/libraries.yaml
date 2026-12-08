@@ -478,7 +478,7 @@ libraries:
   # ---------------------------------------------------------------- processes and machine
   - key: child-process
     job: run a child with a bare environment, a deadline, an output cap and a kill of its whole tree
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "proc (Run, Start, Bare, Usage), the runner"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "proc (Run, Start, Bare, Usage), the runner"}
     scope: anywhere a program starts a child
     replaces:
       - {name: "github.com/go-cmd/cmd", why: "no output cap, no pid-reuse guard, no Windows tree kill"}
@@ -504,7 +504,7 @@ libraries:
     state: chosen
   - key: machine-facts
     job: load, CPU, memory and process facts on Windows and freebsd
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "load (Read) and proc (Usage with JoinTree), which own the figures that differ by system; gopsutil v4.26.10 (BSD-3-Clause) stays inside them and a program does not import it"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "load (Read) and proc (Usage with JoinTree), which own the figures that differ by system; gopsutil v4.26.10 (BSD-3-Clause) stays inside them and a program does not import it"}
     scope: anywhere a program reads a machine figure
     replaces:
       - {name: "github.com/mackerelio/go-osstat", why: "lighter but no Windows load either; second choice"}
@@ -525,7 +525,7 @@ libraries:
     state: chosen
   - key: login-service
     job: install, query and remove a login service or timer
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "service (Install, Query and Remove, with a Plan and a Runner), which drives systemd, launchd and the Task Scheduler by unit text; per-user scope only (go-proc#290)"}
+    use: {module: github.com/birdtable/go-proc, version: v0.17.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "service (Install, Query and Remove, with a Plan and a Runner), which drives systemd, launchd and the Task Scheduler by unit text; per-user scope only (go-proc#290)"}
     scope: anywhere a program installs a login service
     replaces:
       - {name: "github.com/kardianos/service", why: "no timers, Windows needs an administrator, Zlib licence, fixed templates"}
@@ -544,7 +544,7 @@ libraries:
     state: chosen
   - key: sandbox
     job: run a program with the network closed, or with files held too (Linux Landlock)
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "sandbox (Run, RunHolding and Check)"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "sandbox (Run, RunHolding and Check)"}
     scope: anywhere a program runs a child with a block
     replaces:
       - {name: "github.com/elastic/go-seccomp-bpf", why: "64-bit argument compare and arch-mismatch issues are open"}
