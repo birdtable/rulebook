@@ -380,7 +380,7 @@ libraries:
       - The pattern for raw openat2 and renameat2 outside the host layer needs type information, so a planted fixture through golangci-lint makes it active.
   - key: atomic-write
     job: replace a file whole so a reader sees the old file or the new one
-    use: {module: github.com/birdtable/go-files, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "write (File, FileFrom and FileIn); a program imports no golang.org/x/sys, since go-files holds it inside write"}
+    use: {module: github.com/birdtable/go-files, version: v0.23.0, released: "2026-12-05", age: "2026-12-12", licence: Apache-2.0, package: "write (File, FileFrom and FileIn); a program imports no golang.org/x/sys, since go-files holds it inside write"}
     scope: anywhere a program writes a file
     replaces:
       - {name: "github.com/google/renameio/v2", why: "no Windows support; its root form puts the temp file in the root's top folder"}
@@ -403,7 +403,7 @@ libraries:
     state: needs-spike
   - key: mode-on-made
     job: a mode on what a program makes, go-files for a file or a folder and go-socket for a socket, so the program never sets the process umask
-    use: {module: github.com/birdtable/go-files, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "write (its Mode gives a file exactly the mode asked, which the umask does not narrow); a socket's mode comes from github.com/birdtable/go-socket listen (SocketMode), as unix-socket-listen names"}
+    use: {module: github.com/birdtable/go-files, version: v0.26.0, released: "2026-12-07", age: "2026-12-14", licence: Apache-2.0, package: "write (its Mode gives a file exactly the mode asked, which the umask does not narrow); a socket's mode comes from github.com/birdtable/go-socket listen (SocketMode), as unix-socket-listen names"}
     scope: anywhere a program makes a file, a folder or a socket
     replaces:
       - {name: "syscall.Umask", why: "it sets the mode mask of the whole process, so a mode for one file changes every file another thread makes at that moment"}
@@ -478,7 +478,7 @@ libraries:
     state: chosen
   - key: app-folders
     job: where config, state, cache and run files live
-    use: {module: github.com/birdtable/go-files, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "go-files appdirs (For, Here, System and Temp)"}
+    use: {module: github.com/birdtable/go-files, version: v0.23.0, released: "2026-12-05", age: "2026-12-12", licence: Apache-2.0, package: "go-files appdirs (For, Here, System and Temp)"}
     scope: anywhere a program names its folders
     replaces:
       - {name: "github.com/adrg/xdg", why: "its macOS default is the Library folder, its variables are read at init, one maintainer"}
@@ -495,7 +495,7 @@ libraries:
   # ---------------------------------------------------------------- processes and machine
   - key: child-process
     job: run a child with a bare environment, a deadline, an output cap and a kill of its whole tree
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "proc (Run, Start, Bare, Usage), the runner"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "proc (Run, Start, Bare, Usage), the runner"}
     scope: anywhere a program starts a child
     replaces:
       - {name: "github.com/go-cmd/cmd", why: "no output cap, no pid-reuse guard, no Windows tree kill"}
@@ -521,7 +521,7 @@ libraries:
     state: chosen
   - key: machine-facts
     job: load, CPU, memory and process facts on Windows and freebsd
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "load (Read) and proc (Usage with JoinTree), which own the figures that differ by system; gopsutil v4.26.10 (BSD-3-Clause) stays inside them and a program does not import it"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "load (Read) and proc (Usage with JoinTree), which own the figures that differ by system; gopsutil v4.26.10 (BSD-3-Clause) stays inside them and a program does not import it"}
     scope: anywhere a program reads a machine figure
     replaces:
       - {name: "github.com/mackerelio/go-osstat", why: "lighter but no Windows load either; second choice"}
@@ -542,7 +542,7 @@ libraries:
     state: chosen
   - key: login-service
     job: install, query and remove a login service or timer
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "service (Install, Query and Remove, with a Plan and a Runner), which drives systemd, launchd and the Task Scheduler by unit text; per-user scope only (go-proc#290)"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "service (Install, Query and Remove, with a Plan and a Runner), which drives systemd, launchd and the Task Scheduler by unit text; per-user scope only (go-proc#290)"}
     scope: anywhere a program installs a login service
     replaces:
       - {name: "github.com/kardianos/service", why: "no timers, Windows needs an administrator, Zlib licence, fixed templates"}
@@ -561,7 +561,7 @@ libraries:
     state: chosen
   - key: sandbox
     job: run a program with the network closed, or with files held too (Linux Landlock)
-    use: {module: github.com/birdtable/go-proc, version: v0.6.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "sandbox (Run, RunHolding and Check)"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "sandbox (Run, RunHolding and Check)"}
     scope: anywhere a program runs a child with a block
     replaces:
       - {name: "github.com/elastic/go-seccomp-bpf", why: "64-bit argument compare and arch-mismatch issues are open"}
@@ -587,7 +587,7 @@ libraries:
   # ---------------------------------------------------------------- sockets
   - key: unix-socket-listen
     job: bind a Unix socket with a mode and take sockets passed by the service manager
-    use: {module: github.com/birdtable/go-socket, version: v0.5.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "listen (Listen, Local, SocketMode and Activated, which takes systemd's sockets and, from v0.5.0, launchd's by its Sockets key), which holds docker/go-connections v0.8.2 (Apache-2.0), gofrs/flock and the activation package of go-systemd v22.7.0 (Apache-2.0) inside it; go-systemd's daemon and journal are imported directly by a product that needs them"}
+    use: {module: github.com/birdtable/go-socket, version: v0.6.3, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "listen (Listen, Local, SocketMode and Activated, which takes systemd's sockets and, from v0.5.0, launchd's by its Sockets key), which holds docker/go-connections v0.8.2 (Apache-2.0), gofrs/flock and the activation package of go-systemd v22.7.0 (Apache-2.0) inside it; go-systemd's daemon and journal are imported directly by a product that needs them"}
     scope: anywhere a program listens on a local socket
     replaces:
       - {name: "github.com/cloudflare/tableflip", why: "fd handover for upgrades, a different job"}
@@ -610,7 +610,7 @@ libraries:
     state: chosen
   - key: peer-identity
     job: who is at the other end of a Unix socket or a Windows pipe
-    use: {module: github.com/birdtable/go-socket, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "peer (PeerOf, Listener, ListenPipe and DialPipe), which holds golang.org/x/sys and github.com/Microsoft/go-winio v0.6.4 (MIT) inside it; a program imports neither"}
+    use: {module: github.com/birdtable/go-socket, version: v0.6.3, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "peer (PeerOf, Listener, ListenPipe and DialPipe), which holds golang.org/x/sys and github.com/Microsoft/go-winio v0.6.4 (MIT) inside it; a program imports neither"}
     scope: anywhere a program identifies a caller
     replaces:
       - {name: "github.com/tailscale/peercred", why: "no tag, last push January 2025, Unix only, 16 stars"}
