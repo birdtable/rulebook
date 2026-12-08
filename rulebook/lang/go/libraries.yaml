@@ -380,7 +380,7 @@ libraries:
       - The pattern for raw openat2 and renameat2 outside the host layer needs type information, so a planted fixture through golangci-lint makes it active.
   - key: atomic-write
     job: replace a file whole so a reader sees the old file or the new one
-    use: {module: github.com/birdtable/go-files, version: v0.23.0, released: "2026-12-05", age: "2026-12-12", licence: Apache-2.0, package: "write (File,FileFrom and FileIn); a program imports no golang.org/x/sys, since go-files holds it inside write"}
+    use: {module: github.com/birdtable/go-files, version: v0.23.0, released: "2026-12-05", age: "2026-12-12", licence: Apache-2.0, package: "write (File, FileFrom and FileIn); a program imports no golang.org/x/sys, since go-files holds it inside write"}
     scope: anywhere a program writes a file
     replaces:
       - {name: "github.com/google/renameio/v2", why: "no Windows support; its root form puts the temp file in the root's top folder"}
@@ -403,7 +403,7 @@ libraries:
     state: needs-spike
   - key: mode-on-made
     job: a mode on what a program makes, go-files for a file or a folder and go-socket for a socket, so the program never sets the process umask
-    use: {module: github.com/birdtable/go-files, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "write (its Mode gives a file exactly the mode asked, which the umask does not narrow); a socket's mode comes from github.com/birdtable/go-socket listen (SocketMode), as unix-socket-listen names"}
+    use: {module: github.com/birdtable/go-files, version: v0.26.0, released: "2026-12-07", age: "2026-12-14", licence: Apache-2.0, package: "write (its Mode gives a file exactly the mode asked, which the umask does not narrow); a socket's mode comes from github.com/birdtable/go-socket listen (SocketMode), as unix-socket-listen names"}
     scope: anywhere a program makes a file, a folder or a socket
     replaces:
       - {name: "syscall.Umask", why: "it sets the mode mask of the whole process, so a mode for one file changes every file another thread makes at that moment"}
@@ -542,7 +542,7 @@ libraries:
     state: chosen
   - key: login-service
     job: install, query and remove a login service or timer
-    use: {module: github.com/birdtable/go-proc, version: v0.17.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "service (Install, Query and Remove, with a Plan and a Runner), which drives systemd, launchd and the Task Scheduler by unit text; per-user scope only (go-proc#290)"}
+    use: {module: github.com/birdtable/go-proc, version: v0.16.0, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "service (Install, Query and Remove, with a Plan and a Runner), which drives systemd, launchd and the Task Scheduler by unit text; per-user scope only (go-proc#290)"}
     scope: anywhere a program installs a login service
     replaces:
       - {name: "github.com/kardianos/service", why: "no timers, Windows needs an administrator, Zlib licence, fixed templates"}
