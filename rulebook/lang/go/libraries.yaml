@@ -380,7 +380,7 @@ libraries:
       - The pattern for raw openat2 and renameat2 outside the host layer needs type information, so a planted fixture through golangci-lint makes it active.
   - key: atomic-write
     job: replace a file whole so a reader sees the old file or the new one
-    use: {module: github.com/birdtable/go-files, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "write (File, FileFrom and FileIn); a program imports no golang.org/x/sys, since go-files holds it inside write"}
+    use: {module: github.com/birdtable/go-files, version: v0.23.0, released: "2026-12-05", age: "2026-12-12", licence: Apache-2.0, package: "write (File,FileFrom and FileIn); a program imports no golang.org/x/sys, since go-files holds it inside write"}
     scope: anywhere a program writes a file
     replaces:
       - {name: "github.com/google/renameio/v2", why: "no Windows support; its root form puts the temp file in the root's top folder"}
@@ -461,7 +461,7 @@ libraries:
     state: chosen
   - key: app-folders
     job: where config, state, cache and run files live
-    use: {module: github.com/birdtable/go-files, version: v0.4.0, released: "2026-11-19", age: "2026-11-26", licence: Apache-2.0, package: "go-files appdirs (For, Here, System and Temp)"}
+    use: {module: github.com/birdtable/go-files, version: v0.23.0, released: "2026-12-05", age: "2026-12-12", licence: Apache-2.0, package: "go-files appdirs (For, Here, System and Temp)"}
     scope: anywhere a program names its folders
     replaces:
       - {name: "github.com/adrg/xdg", why: "its macOS default is the Library folder, its variables are read at init, one maintainer"}
