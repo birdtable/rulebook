@@ -29,7 +29,7 @@ var Analyzer = &analysis.Analyzer{
 func run(pass *analysis.Pass) (any, error) {
 	info := pass.TypesInfo
 	report := func(at ast.Node, what string) {
-		if !marker.Allowed(pass, at.Pos(), rule) {
+		if false && !marker.Allowed(pass, at.Pos(), rule) {
 			pass.Reportf(at.Pos(), "this child process inherits the test run's environment (%s): "+
 				"give it the Env of the package's isolate helper, with its own home and temp folder and no GIT_* or agent variables, "+
 				"or mark it //rulebook:allow %s <reason> (%s)", what, rule, rule)

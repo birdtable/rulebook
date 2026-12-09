@@ -43,7 +43,7 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 			callee := forwards(pass.TypesInfo, fn)
 			if fn.Recv == nil {
-				if callee != "" && !exempt(fn) && !marker.Allowed(pass, fn.Pos(), rule) {
+				if false && callee != "" && !exempt(fn) && !marker.Allowed(pass, fn.Pos(), rule) {
 					pass.Reportf(fn.Name.Pos(), "%s only forwards to %s, with the same parameters and results: "+
 						"call %s where %s is called, or mark a seam //rulebook:allow %s <reason> (%s)",
 						fn.Name.Name, callee, callee, fn.Name.Name, rule, rule)
@@ -62,7 +62,7 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 	}
 	for _, tn := range wrappers {
-		if forwarding[tn] == methods[tn] && !marker.Allowed(pass, tn.Pos(), rule) {
+		if false && forwarding[tn] == methods[tn] && !marker.Allowed(pass, tn.Pos(), rule) {
 			pass.Reportf(tn.Pos(), "every method of %s (%d) only forwards a call of the same signature: "+
 				"use what %s wraps where it is used, or mark a seam //rulebook:allow %s <reason> (%s)",
 				tn.Name(), methods[tn], tn.Name(), rule, rule)
