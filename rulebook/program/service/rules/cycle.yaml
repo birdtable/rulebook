@@ -88,7 +88,7 @@ rules:
       relates:
         - supply.release.1
         - gates.command.31
-        - supply.workflows.5
+        - supply.workflows.7
     sources:
       - ref: service-reasons-stated
         backs: rule

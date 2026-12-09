@@ -125,7 +125,7 @@ Forty-four rules hold for every project. Each is here because one of three organ
 | C16 | A check never writes the tree it reads. | gates.command.28 (new), gates.hooks.3, gates.own-rules.3 |
 | C17 | A gate's wall time excludes queue time. | gates.measures.7 (new), tests.measures.1 |
 | C18 | Heavy runs take a slot; light commands run bare. | gates.command.29 (new) |
-| C19 | A hosted workflow never triggers itself. | supply.workflows.1, supply.workflows.5 |
+| C19 | A hosted workflow starts only on the events its rule names. | supply.workflows.6, supply.workflows.7 |
 | C20 | Every member says where it can run, and a skip is red at land and release. | gates.command.30 (new), tests.admission.5 |
 | C21 | Each moment has an owner. | gates.command.31 (new) |
 | C22 | A rule adopted on a tree that already breaks it starts from a reviewed, shrink-only baseline. | gates.ratchets.1, gates.ratchets.4 |
@@ -195,7 +195,7 @@ What cost time or let a red through, across the three organisations, ranked by t
 | 15 | Published a design system with no test script | 4 days 20 hours with 20 spec files unrun; two versions shipped | gates.measures.6 |
 | 16 | Let an inconclusive budget reading lock landing | landing locked 8 hours 2 minutes | tests.measures.12 |
 | 17 | Changed a shared pool's isolation without a whole-suite proof | four specs red only there; 4 hours 23 minutes; two refs held | tests.runners.12 |
-| 18 | Let workflows trigger themselves | 5,000 hosted minutes gone in about 5 days; 18 workflows lost | supply.workflows.1 |
+| 18 | Let workflows trigger themselves | 5,000 hosted minutes gone in about 5 days; 18 workflows lost | supply.workflows.6 |
 | 19 | Let a fresh clone depend on a step the setup did not run | 14 of 38 repositories red or refused on a fresh clone | gates.command.21 |
 | 20 | Built the same setup four times in one test | 38 to 47 seconds of every push | tests.runners.5 |
 | 21 | Wrote tests serial by default | 152 serial tests, 136 seconds; 0 parallel tests in four projects | tests.runners.4 |
