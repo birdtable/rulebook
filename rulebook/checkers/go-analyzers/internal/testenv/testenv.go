@@ -17,7 +17,7 @@ const rule = "tests.isolation.1"
 // Analyzer reports, in a test file, an exec.Cmd whose environment is the
 // test run's: an Env never set or set to nil, which go reads as the parent's
 // whole environment, or one built from os.Environ or Cmd.Environ, appended
-// to or not. A Cmd handed to another function or returned is that function's
+// to or not, directly or through a variable that is ever given one. A Cmd handed to another function or returned is that function's
 // to set. A call stands when marked `//rulebook:allow tests.isolation.1
 // <reason>`.
 var Analyzer = &analysis.Analyzer{
@@ -38,6 +38,7 @@ func run(pass *analysis.Pass) (any, error) {
 	gotest.TestFuncs(pass, func(fn *ast.FuncDecl) {
 		made := map[types.Object]ast.Node{} // each Cmd variable, by where it is made
 		settled := map[types.Object]bool{}  // its Env set, or it handed on
+		env := environ{info, gotest.Assigned(info, fn.Body)}
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.AssignStmt:
@@ -52,7 +53,7 @@ func run(pass *analysis.Pass) (any, error) {
 						if id, ok := sel.X.(*ast.Ident); ok {
 							settled[info.ObjectOf(id)] = true
 						}
-						if what := parentEnv(info, n.Rhs[i]); what != "" {
+						if what := env.parent(n.Rhs[i], depth); what != "" {
 							report(n.Rhs[i], what)
 						}
 					}
@@ -64,8 +65,10 @@ func run(pass *analysis.Pass) (any, error) {
 					}
 				}
 			case *ast.CompositeLit:
-				if v := envOf(info, n); v != nil && parentEnv(info, v) != "" {
-					report(v, parentEnv(info, v))
+				if v := envOf(info, n); v != nil {
+					if what := env.parent(v, depth); what != "" {
+						report(v, what)
+					}
 				}
 			case *ast.SelectorExpr:
 				if makesCmd(info, n.X) {
@@ -134,22 +137,48 @@ func track(info *types.Info, made map[types.Object]ast.Node, id *ast.Ident, valu
 	}
 }
 
-// parentEnv names how e hands on the parent's environment, or is "".
-func parentEnv(info *types.Info, e ast.Expr) string {
+// depth bounds how many variables parent follows from one Env, so a variable
+// built from itself (env = append(env, ...)) ends.
+const depth = 4
+
+// environ reads an Env's value in one test function: values holds every value
+// each of its variables is given.
+type environ struct {
+	info   *types.Info
+	values map[types.Object][]ast.Expr
+}
+
+// parent names how e hands on the parent's environment, or is "". A variable
+// in e counts when any value it is given does, read up to depth variables
+// deep.
+func (env environ) parent(e ast.Expr, depth int) string {
+	info := env.info
 	if id, ok := ast.Unparen(e).(*ast.Ident); ok && id.Name == "nil" && info.Types[id].IsNil() {
 		return "an Env of nil"
 	}
 	what := ""
 	ast.Inspect(e, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok || what != "" {
-			return what == ""
+		if what != "" {
+			return false
 		}
-		if gotest.IsFunc(info, call, "os", "Environ") {
-			what = "os.Environ"
-		} else if fn := gotest.Callee(info, call); fn != nil && fn.Name() == "Environ" && fn.Signature().Recv() != nil &&
-			isCmd(fn.Signature().Recv().Type()) {
-			what = "Cmd.Environ"
+		switch n := n.(type) {
+		case *ast.CallExpr:
+			if gotest.IsFunc(info, n, "os", "Environ") {
+				what = "os.Environ"
+			} else if fn := gotest.Callee(info, n); fn != nil && fn.Name() == "Environ" && fn.Signature().Recv() != nil &&
+				isCmd(fn.Signature().Recv().Type()) {
+				what = "Cmd.Environ"
+			}
+		case *ast.Ident:
+			if depth == 0 {
+				break
+			}
+			for _, v := range env.values[info.ObjectOf(n)] {
+				if w := env.parent(v, depth-1); w != "" && w != "an Env of nil" {
+					what = w + ", through " + n.Name
+					break
+				}
+			}
 		}
 		return what == ""
 	})

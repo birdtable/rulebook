@@ -105,6 +105,40 @@ func TestFuncs(pass *analysis.Pass, each func(fn *ast.FuncDecl)) {
 	}
 }
 
+// Assigned maps each variable that body assigns, one value to one name, to
+// every value it is given. A check that asks whether a variable may hold
+// something reads them all, so a later assignment cannot hide an earlier one.
+func Assigned(info *types.Info, body *ast.BlockStmt) map[types.Object][]ast.Expr {
+	values := map[types.Object][]ast.Expr{}
+	note := func(id *ast.Ident, value ast.Expr) {
+		if obj := info.ObjectOf(id); obj != nil {
+			values[obj] = append(values[obj], value)
+		}
+	}
+	ast.Inspect(body, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if len(n.Rhs) != len(n.Lhs) {
+				return true
+			}
+			for i, l := range n.Lhs {
+				if id, ok := l.(*ast.Ident); ok {
+					note(id, n.Rhs[i])
+				}
+			}
+		case *ast.ValueSpec:
+			if len(n.Values) != len(n.Names) {
+				return true
+			}
+			for i, id := range n.Names {
+				note(id, n.Values[i])
+			}
+		}
+		return true
+	})
+	return values
+}
+
 // AssignedOnce maps each variable that body assigns exactly once, one value
 // to one name, to that value. A variable assigned more than once, or from a
 // call of several results, is left out: its value at a later line is not

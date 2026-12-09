@@ -1,5 +1,6 @@
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/fixedport: var Analyzer
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/forward: var Analyzer
+github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func Assigned(info *types.Info, body *ast.BlockStmt) map[types.Object][]ast.Expr
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func AssignedOnce(info *types.Info, body *ast.BlockStmt) map[types.Object]ast.Expr
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func Callee(info *types.Info, call *ast.CallExpr) *types.Func
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func IsAssertion(info *types.Info, call *ast.CallExpr) bool

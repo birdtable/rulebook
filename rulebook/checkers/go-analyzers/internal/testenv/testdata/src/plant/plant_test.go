@@ -43,6 +43,20 @@ func TestALiteral(t *testing.T) {
 	_ = cmd.Run()
 }
 
+func TestEnvironThroughAVariable(t *testing.T) {
+	env := append(os.Environ(), "HOME="+t.TempDir())
+	cmd := exec.Command("git", "status")
+	cmd.Env = env // want `\(os.Environ, through env\)`
+	_ = cmd.Run()
+}
+
+func TestEnvironThroughAVariableInALiteral(t *testing.T) {
+	env := os.Environ()
+	env = append(env, "HOME="+t.TempDir())
+	cmd := &exec.Cmd{Path: "/bin/true", Env: env} // want `\(os.Environ, through env\)`
+	_ = cmd.Run()
+}
+
 func TestAVar(t *testing.T) {
 	var cmd = exec.Command("true") // want `\(an Env never set\)`
 	_ = cmd.Run()

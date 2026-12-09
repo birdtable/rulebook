@@ -38,6 +38,16 @@ func TestALiteralWithItsOwnEnv(t *testing.T) {
 	_ = cmd.Run()
 }
 
+func TestTheHelpersEnvThroughAVariable(t *testing.T) {
+	env := isolated(t)
+	env = append(env, "LANG=C")
+	cmd := exec.Command("true")
+	cmd.Env = env
+	_ = cmd.Run()
+	lit := &exec.Cmd{Path: "/bin/true", Env: env}
+	_ = lit.Run()
+}
+
 func TestMarked(t *testing.T) {
 	//rulebook:allow tests.isolation.1 checks the parent's own PATH lookup on purpose
 	cmd := exec.Command("true")
