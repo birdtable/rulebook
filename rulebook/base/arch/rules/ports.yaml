@@ -452,6 +452,9 @@ rules:
         target: source
       - number: 2
         target: source
+    exemptions:
+      - kinds: [platform-library]
+        reason: "a platform library is where the rule sends operating-system code; arch.ports.25 holds it at the library's API instead"
   - id: arch.ports.25
     statement: "Hold what differs between operating systems in a platform library behind one exported API that names none: every package compiles for each system of the supported list, no exported identifier has a type from syscall, golang.org/x/sys or one that differs by system, and a non-test file that names a system has, in its package, the same identifiers for every other system of the list or one fallback."
     strength: must
