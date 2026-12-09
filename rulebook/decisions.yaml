@@ -157,3 +157,13 @@ decisions:
     text: "arch.ports.24 and arch.ports.4 send operating-system code to the platform libraries, so they cannot ask those libraries for a row per file that never falls. They are held at the library API instead: one exported API that names no system, every package compiling for each system of the list, and every system covered by a definition or a fallback. The kind is declared by the project, and the declaration is the one reviewed line that opts the module in."
     who: gragas rule new
     date: "2026-12-09"
+  - slug: decide-replace-supply-workflows-1
+    title: "CI runs on pull requests, a push to main and a nightly"
+    text: "Hosted CI is owned by a shared reusable workflow that each repository calls and pins by commit. It runs on pull requests, on a push to main and on a nightly schedule for the long runs, so the rule that no workflow runs on a push, a pull request or a schedule no longer describes the model. A push to any other branch still triggers nothing, and pull_request_target is not allowed."
+    who: gragas rule replace
+    date: "2026-12-09"
+  - slug: decide-replace-supply-workflows-5
+    title: "A project's workflows are the shared stages, the release and hand-started ones"
+    text: "Hosted CI is owned by a shared reusable workflow that each repository calls and pins by commit, so a project no longer has only a release workflow and hand-started ones. Its own jobs join the shared verdict as caller jobs, and gate members still run the one gate command the hook runs."
+    who: gragas rule replace
+    date: "2026-12-09"

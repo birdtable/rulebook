@@ -8,7 +8,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "The release recipe (make release or its equivalent) refuses anything but a clean checkout of main, runs the full gate unless a local stamp shows that this exact tree passed it (gates.land.1), writes or checks the changelog entry (supply.release.5), tags with an annotated tag and builds. It never pushes; the person pushes the tag. An install or deploy refuses a checkout or build that is not exactly a clean release tag, and after installing reads the running program's version and commit back and compares them with the tag. Where something is published (a package, an image, a release page), only the release workflow triggered by the tag publishes it, with the publish job needing every test and build job (supply.release.6); a command refuses to publish when the CI environment variable is not set, and the first publish of a package is from the workflow too. There is no CI on every push and no run is scheduled: each release prints the age of the last whole run, and no weekly or other scheduled run is added. The recipe also runs non-blocking steps that need the network, such as the external link check (docs.links.1): each prints its findings and never stops the release."
+      definition: "The release recipe (make release or its equivalent) refuses anything but a clean checkout of main, runs the full gate unless a local stamp shows that this exact tree passed it (gates.land.1), writes or checks the changelog entry (supply.release.5), tags with an annotated tag and builds. It never pushes; the person pushes the tag. An install or deploy refuses a checkout or build that is not exactly a clean release tag, and after installing reads the running program's version and commit back and compares them with the tag. Where something is published (a package, an image, a release page), only the release workflow triggered by the tag publishes it, with the publish job needing every test and build job (supply.release.6); a command refuses to publish when the CI environment variable is not set, and the first publish of a package is from the workflow too. No release is made by a run on every push or by a schedule: each release prints the age of the last whole run, and no weekly or other scheduled run is added to the release (the triggers of the other workflows are supply.workflows.6). The recipe also runs non-blocking steps that need the network, such as the external link check (docs.links.1): each prints its findings and never stops the release."
       pros:
         - "A shared package can otherwise publish from a laptop with whatever the laptop holds, and an install from an untagged tree is a version nobody can name. The invariant three target repos share is one recipe from a clean tagged main after the full gate; CI is the only place that holds the publish token."
     relations:
@@ -18,6 +18,7 @@ rules:
         - supply.release.6
         - docs.links.1
         - supply.workflows.1
+        - supply.workflows.6
     sources:
       - ref: decision-34
         backs: rule
@@ -155,7 +156,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "supply.workflows.5 holds that a workflow which runs gate members runs the one gate command. This rule holds the release workflow's shape: each job is a member or a group of members of the release tier, the last job prints the runner's report with its counts (gates.measures.6), and the install runs once into a cache the jobs share. supply.release.3 holds the same bytes from any directory; this rule runs that proof for each artifact, two clean copies each, the artifacts in parallel (gates.command.18)."
+      definition: "supply.workflows.7 holds that a workflow which runs gate members runs the one gate command. This rule holds the release workflow's shape: each job is a member or a group of members of the release tier, the last job prints the runner's report with its counts (gates.measures.6), and the install runs once into a cache the jobs share. supply.release.3 holds the same bytes from any directory; this rule runs that proof for each artifact, two clean copies each, the artifacts in parallel (gates.command.18)."
       pros:
         - "Hosted release workflows of one organisation installed per job and had no success on record in seven repositories; a release that builds once cannot say its bytes are reproducible."
     relations:
@@ -164,6 +165,7 @@ rules:
         - supply.release.3
         - gates.measures.6
         - gates.command.18
+        - supply.workflows.7
     sources:
       - ref: supply-reasons-stated
         backs: rule
