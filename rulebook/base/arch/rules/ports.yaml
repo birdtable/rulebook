@@ -477,3 +477,6 @@ rules:
         severity: error
         rung: 0
         run_point: push
+    pairs:
+      - number: 1
+        target: source
