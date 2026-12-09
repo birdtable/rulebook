@@ -20,7 +20,7 @@ func Allowed(pass *analysis.Pass, pos token.Pos, rule string) bool {
 		}
 		for _, group := range f.Comments {
 			for _, c := range group.List {
-				if l := pass.Fset.Position(c.Slash).Line; l != line && l != line-1 {
+				if l := pass.Fset.Position(c.Slash).Line; l > line || l < line-2 {
 					continue
 				}
 				rest, ok := strings.CutPrefix(c.Text, "//rulebook:allow ")
