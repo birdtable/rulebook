@@ -35,7 +35,7 @@ linters:
     - errorlint # go.errors.2
     - exhaustive # code.idioms.3
     - exptostd # code.idioms.2
-    - forbidigo # arch.ports.1, arch.ports.24, cli.config.3, cli.config.5, cli.errors.3, cli.output.2, cli.process.1, gates.readers.1, go.errors.4, tests.admission.5
+    - forbidigo # arch.ports.1, arch.ports.24, cli.config.3, cli.config.5, cli.errors.3, cli.output.2, cli.process.1, gates.readers.1, go.concurrency.4, go.errors.4, tests.admission.5
     - gochecknoglobals # arch.ports.12
     - gochecknoinits # go.layout.2
     - gocognit # code.size.3
