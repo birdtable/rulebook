@@ -865,6 +865,19 @@ libraries:
     gap: None.
     source: https://pkg.go.dev/std
     state: chosen
+  - key: go-analysis
+    job: write a check of Go code as an analyzer, run it as a vet tool, and test it on planted packages
+    use: {module: golang.org/x/tools, version: v0.53.0, released: "2026-11-17", age: "2026-11-24", licence: BSD-3-Clause, package: "go/analysis (Analyzer and Pass), go/analysis/unitchecker (Main, in the vet tool's main) and go/analysis/analysistest (Run, in test files); the rulebook's own checkers/go-analyzers is the first program"}
+    scope: checker code and its tests
+    by_hand:
+      - a hand-written walk of a package's files and types for a check, a driver that loads packages itself, or a test harness that compares findings by hand
+    ban:
+      note: review only, since no import or call stands for a hand-written check
+    gap: >-
+      None known. The module brings golang.org/x/mod in at v0.43.0, above the x/mod row's v0.42.0, and golang.org/x/sync
+      at v0.25.0, above that row's floor; neither is imported by the checker code itself.
+    source: https://pkg.go.dev/golang.org/x/tools/go/analysis
+    state: chosen
 # Tools. tools.yaml says which tool a rule's check uses; this list only points to it and names the code a program
 # does not write instead. A tool with no row in tools.yaml yet needs that row first; a pointer stays a pointer until
 # a rule needs a check from the tool.
