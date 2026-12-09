@@ -1,0 +1,6 @@
+format: 3
+name: go-analyzers
+tool: go-vet
+publisher: rulebook-owner
+tests: internal
+licence: Apache-2.0

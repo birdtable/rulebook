@@ -35,7 +35,7 @@ linters:
     - errorlint # go.errors.2
     - exhaustive # code.idioms.3
     - exptostd # code.idioms.2
-    - forbidigo # arch.ports.1, arch.ports.24, cli.config.3, cli.config.5, cli.errors.3, cli.output.2, cli.process.1, gates.readers.1, go.errors.4, tests.admission.5
+    - forbidigo # arch.ports.1, arch.ports.24, cli.config.3, cli.config.5, cli.errors.3, cli.output.2, cli.process.1, gates.readers.1, go.concurrency.4, go.errors.4, tests.admission.5
     - gochecknoglobals # arch.ports.12
     - gochecknoinits # go.layout.2
     - gocognit # code.size.3
@@ -119,10 +119,22 @@ linters:
         no-os-packages:
           files: ["$all"]
           deny:
-            - pkg: syscall
-              desc: "arch.ports.24: no syscall: the standard library, go-proc and go-files name what a system differs in"
             - pkg: golang.org/x/sys
               desc: "arch.ports.24: no golang.org/x/sys: go-proc and go-files name what a system differs in"
+        # arch.ports.24: no syscall import, with one use left to a test and to
+        # the host layer: syscall.SIGTERM as a value of signal.Notify,
+        # signal.NotifyContext or signal.Ignore (portable std: Go delivers it
+        # on Windows for close, logoff and shutdown). The forbidigo row below
+        # refuses every other syscall name, in the files this slot spares too.
+        no-syscall:
+          # slot no-syscall begin
+          files: ["$all", "!$test", "!**/host/**"]
+          # per-project: the host folders of the project, as "!**/<folder>/**";
+          # a product with no host layer names none.
+          # slot no-syscall end
+          deny:
+            - pkg: syscall
+              desc: "arch.ports.24: no syscall: the standard library, go-proc and go-files name what a system differs in"
         # arch.ports.11: wire by hand in the entry point.
         no-di:
           files: ["$all"]
@@ -322,13 +334,15 @@ linters:
           msg: "cli.process.1: start programs through the runner"
         - pattern: ^syscall\.(ForkExec|Exec|StartProcess)$
           msg: "cli.process.1: start programs through the runner"
-        # go.concurrency.4: a program's stop is os.Interrupt through
-        # signal.NotifyContext, and the system's own SIGTERM where it sends one
-        # comes from the kit's Main; no file names
-        # syscall.SIGTERM, which has no Windows form a test could send.
-        - pattern: ^syscall\.SIGTERM$
+        # arch.ports.24, go.concurrency.4: every syscall name is refused, the
+        # files that may import syscall included. The one use left is
+        # syscall.SIGTERM as a value of signal.Notify, signal.NotifyContext or
+        # signal.Ignore: forbidigo reads a name and not the call around it, so
+        # the exclusion at the end of this file spares a line that is only that
+        # call. os/signal and the portable path calls stay allowed.
+        - pattern: ^syscall\.\w+$
           pkg: ^syscall$
-          msg: "go.concurrency.4: no syscall.SIGTERM: stop through the kit's Main, and send a test program os.Interrupt through go-proc's handle"
+          msg: "arch.ports.24, go.concurrency.4: no syscall name: syscall.SIGTERM only as a value of signal.Notify, signal.NotifyContext or signal.Ignore; anything else through go-proc and go-files"
         - pattern: ^runtime\.(GOOS|GOARCH)$
           msg: "arch.ports.1, arch.ports.24: platform checks belong to the platform libraries"
         - pattern: ^testing\.(T|B|F)\.(Skip|Skipf|SkipNow)$
@@ -704,6 +718,13 @@ linters:
       - path: _test\.go$
         linters: [forbidigo]
         text: "cli\\.process\\.1: a program starts through the runner"
+      # arch.ports.24, go.concurrency.4: syscall.SIGTERM as a value of
+      # signal.Notify, signal.NotifyContext or signal.Ignore. The source is
+      # the whole line, so a second name, a statement after a ";" or a call
+      # split over lines stays a finding.
+      - linters: [forbidigo]
+        text: "arch\\.ports\\.24, go\\.concurrency\\.4: no syscall name"
+        source: '^\s*(return\s+|\w+(,\s*\w+)*\s*:?=\s*)?signal\.(Notify|NotifyContext|Ignore)\(((os\.\w+|context\.\w+\(\)|\w+(\(\))?),\s*)*syscall\.SIGTERM(,\s*(os\.\w+|\w+))*\)\s*(//.*)?$'
       # slot owner-exec begin
       # per-project: the runner package's files, as one rule each:
       #   - path: (^|/)<runner package>/[^/]+\.go$
