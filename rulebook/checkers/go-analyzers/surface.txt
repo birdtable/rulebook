@@ -1,3 +1,5 @@
+github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/fixedport: var Analyzer
+github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/forward: var Analyzer
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func AssignedOnce(info *types.Info, body *ast.BlockStmt) map[types.Object]ast.Expr
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func Callee(info *types.Info, call *ast.CallExpr) *types.Func
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func IsAssertion(info *types.Info, call *ast.CallExpr) bool
@@ -10,4 +12,5 @@ github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/marker: fu
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/noassert: var Analyzer
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/selfexpect: var Analyzer
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/surface: func Of(fsys fs.FS, module string) ([]byte, error)
+github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/testenv: var Analyzer
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/wallclock: var Analyzer
