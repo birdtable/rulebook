@@ -973,3 +973,7 @@ sources:
     kind: vendor-document
     title: "Go: the os package, one API with a file per system"
     locator: "url:https://pkg.go.dev/os"
+  - slug: own-arch-ports-25
+    kind: own-decision
+    title: Own decision on arch.ports.25
+    locator: decide-arch-ports-25
