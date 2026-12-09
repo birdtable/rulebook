@@ -23,6 +23,9 @@ rules:
         run_point: commit
         pair: 1
         pair_path: go.mod
+    sources:
+      - ref: decision-65-supply
+        backs: rule
   - id: supply.intake.2
     statement: "Each shipped binary has a declared closure of the internal packages and external modules it may link, checked per binary by a test with a shrink-only allow list, and the count of linked modules only falls."
     strength: must
