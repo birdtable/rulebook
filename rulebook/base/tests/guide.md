@@ -43,11 +43,8 @@ These nine hold whatever the project is. Each has a number behind it, from a mea
 | Race detector | The program has goroutines or threads. | Light packages at push, the heavy run on demand (tests.runners.6) |
 | Crash injection | The program writes a user's files. | A short run at push, the long run at release (tests.journeys.7) |
 | Narrow widths | The program draws a screen. | One golden width read by a person, properties at the narrow widths (tests.journeys.8) |
-| Test selection | The whole push still misses its budget on a quiet host after items 2 to 6. The owner decides. | Proposed (tests.selection.16) |
-| A split by language | Selection is on. It is one row of the selection map. | Proposed (tests.selection.17) |
-| A lighter builder hook | Selection is decided and a push is no longer the bottleneck. The owner decides. | Proposed (gates.hooks.8) |
 
-The last three are proposed and not active. The study that measured them recommends taking the nine items first and measuring, since selection buys about 20 seconds on a 50 second push and trades a whole run at every push for a whole run at every train and release. They become active, or are retired, when the owner decides after the nine are in and measured.
+Test selection, a split by language and a lighter builder hook are proposed rules, not active (tests.selection.16 and .17, gates.hooks.8): every push runs the whole tier.
 
 ## 4. The numbers that ruled it
 
@@ -55,9 +52,7 @@ The last three are proposed and not active. The study that measured them recomme
 |---|---|---|
 | CPUs the push kept busy | 1.7 of 15 | The tier was about 89 percent idle, so the fix is structure, not a bigger machine |
 | Push, serial members | 4 minutes 5 seconds to 4 minutes 20 seconds | Above its 180 second budget in every measured run |
-| Push, after items 2 to 6, estimated | About 50 seconds | The target |
 | Release, as it was | 27 minutes 47 seconds | Fuzz and the heavy race run were most of it |
-| Release, as ruled, estimated | About 1 minute 20 seconds | Push plus crash injection and the dry run, in parallel |
 | Fuzz history | 2 bugs in 260 commits, both in a new parser | Why it is on demand |
 | Heavy race history | None found | Why it is on demand |
 | Race detector at push, light packages | 17 seconds of wall time | Why it stays at push |
@@ -77,10 +72,7 @@ Which rule holds which proposal of the tier study:
 | P6 release members in parallel | tests.journeys.9, supply.release.11 | active |
 | P7 fresh-clone fixes | gates.command.21, tests.isolation.14 | active |
 | P8 budgets at the floor | tests.measures.9, tests.measures.10 | active |
-| P9 test selection | tests.selection.16 | proposed, the owner decides |
-| P10 the Go and TypeScript split | tests.selection.17 | proposed, the owner decides |
 | P11 race detector off at push | tests.runners.6 | not taken |
-| P12 a lighter builder hook | gates.hooks.8 | proposed, the owner decides |
 
 ## 5. A project starting out, in short
 
@@ -102,14 +94,14 @@ This section and the four after it are the handbook of the development cycle, as
 | Push | Does this tree pass everything a push must? | Every member at once in a pool capped at cores divided by slots: the build, every test in parallel with the report counting what ran, lint with its workers and cache, the vulnerability and licence scan, the gate registry and protected paths. Every member says where it can run, and one that cannot run here prints SKIPPED and why. | From the project's measured floor times 1.5 (tests.measures.10). About one minute is a target, never a budget. |
 | Review | Would an independent reader accept it? | A reviewer who did not write it. Fix rounds review only the delta. Each new guard is broken by hand. A second round of the same kind asks for the fix to the kind. A verdict on every protected path, recorded where the project says. A change to the runner's pool, isolation or workers is proved on the whole suite first. | One round, two at most. Rounds are counted (gates.measures.5). |
 | Land | Does the merged candidate pass, once? | Approved, disjoint changes go as a train, and a train of one is a train. The push tier on the merged tree, keyed to the candidate tree. The base's code judges the head. One push per landing, and the next train is built on this train's squash. A red names the last green main. A hosted job here is dispatch-only or run by the hub. | One proof per train. |
-| Release | Does it prove a release? | The push tier plus the release members, all at once, on a fresh clone of the tag. Every claimed platform runs the tier. A secrets scan of all history. The clock runs from the last fix merged to published, and for a library to its consumers' main. A tag push from a hosted workflow never runs the local hook. | Push plus about 30 seconds, from the measured floor. |
+| Release | Does it prove a release? | The push tier plus the release members, all at once, on a fresh clone of the tag. A secrets scan of all history. The clock runs from the last fix merged to published, and for a library to its consumers' main. A tag push from a hosted workflow never runs the local hook. | Push plus about 30 seconds, from the measured floor. |
 | On demand | What do the deep runs find? | Runs asked for by the owner or asked of the owner, named in the members file, logged, with a red opening an issue the same day. The heavy race run, daily on the main branch, run by the hub. Timing and budget specs on a shared host, after a landing on the main branch's tip. | Minutes. Blocks nothing. |
 
 The budgets of the moments are targets until the floors are measured on a quiet host. A budget is a measured floor times 1.5, and a run that passes only because the host was busy is unjudged, never green, and says so in its first lines (tests.measures.9).
 
 ## 7. The core rules, by moment
 
-Forty-four rules hold for every project. Each is here because one of three organisations made the mistake it names: this project, a organisation of five Go projects, and a organisation of 39 repositories. The standard's own ids (C for the cycle, T for tests, R for review and landing) are kept beside the rulebook's, so the two can be read together. A rulebook id marked new was written for the standard; the others held the rule already.
+Forty-four rules hold for every project. Each is here because one of three organisations made the mistake it names: this project, an organisation of five Go projects, and an organisation of 39 repositories. The standard's own ids (C for the cycle, T for tests, R for review and landing) are kept beside the rulebook's, so the two can be read together. A rulebook id marked new was written for the standard; the others held the rule already.
 
 ### The cycle as a whole
 
@@ -122,9 +114,9 @@ Forty-four rules hold for every project. Each is here because one of three organ
 | C5 | The gate reports how busy it kept the machine. | gates.command.20 |
 | C6 | Tools are installed when a pin changes and checked once. Browsers and images are tools. | gates.command.19, gates.command.24 (new), supply.provenance.7 |
 | C7 | A fresh clone passes after the documented setup. | gates.command.21, gates.hooks.2 |
-| C8 | Every claimed platform runs the tier, or the claim is narrowed. | gates.command.16 (now active), supply.release.7 |
+| C8 | Every claimed platform runs the tier, or the claim is narrowed. | supply.release.7, which narrows the claim to the one machine the gate runs on (gates.command.16 is retired) |
 | C9 | Lint allows parallel runners, and gets its workers and cache in every tier. | gates.command.22, gates.command.25 (new) |
-| C10 | The stamp is a claim, keyed to the exact tree. Landing and release never take it as proof. | gates.land.15 (new), gates.land.11, gates.land.2 |
+| C10 | The stamp is a claim, keyed to the exact tree. Landing and release never take it as proof. | No active rule: gates.land.15, gates.land.11 and gates.land.2 are retired |
 | C11 | The hook is the gate and nothing skips it. The hook does nothing but call the runner. | gates.hooks.9 (new), gates.hooks.1, gates.hooks.4, gates.hooks.5, agents.guards.2 |
 | C12 | A run off the cycle exists only if someone watches it. | gates.command.26 (new), tests.runners.7 |
 | C13 | Times come from the gate's own report, never from prose. | gates.measures.1, docs.freshness.4 |
@@ -164,7 +156,7 @@ Forty-four rules hold for every project. Each is here because one of three organ
 | R1 | On a second round, ask for the fix to the kind. | agents.review.6 |
 | R2 | Fix rounds review the delta, and the reviewer breaks each new guard by hand. | agents.review.7 (new), agents.review.2 |
 | R3 | Approved changes land as trains, proved once, keyed to the candidate tree. | gates.land.16 (new), gates.land.12 |
-| R4 | The base judges the head. | gates.land.17 (new), gates.protection.1 to .3 |
+| R4 | The base judges the head. | gates.land.17 (new), gates.protection.3 |
 | R5 | Prove the merged tree, not each change alone. | gates.land.12 |
 | R6 | Count rounds, refused pushes and hand-offs. | gates.measures.5, agents.delivery.1 |
 | R7 | A change to the runner's pool, isolation or workers is proved on the whole suite first. | tests.runners.12 (new) |
@@ -188,7 +180,7 @@ What cost time or let a red through, across the three organisations, ranked by t
 |---|---|---|---|
 | 1 | Waited for heavy slots, first come first served, with the wait logged only at its start | at least 2,846 agent-minutes in two days, a floor | gates.measures.7, gates.command.29 |
 | 2 | Ran the full tier as the hand-in, bare, one per change | 198 full gates, 25.3 slot-hours, in one day | gates.command.31, gates.command.17 |
-| 3 | Re-proved every waiting green each time the main branch moved | 44 land commands for 8 landings; 470 land-wall minutes landed nothing | gates.land.16, gates.land.15 |
+| 3 | Re-proved every waiting green each time the main branch moved | 44 land commands for 8 landings; 470 land-wall minutes landed nothing | gates.land.16 |
 | 4 | Ran light commands and experiments in heavy slots | 360 slot-minutes of experiments; 3.9 slot-hours of light calls | gates.command.29 |
 | 5 | Waited for someone to name a main after a red post-land proof | 333 agent-minutes, six engineers | gates.land.18 |
 | 6 | Asserted wall time on a shared host | 11 of 44 land logs red in a day; about 120 slot-minutes | tests.measures.12 |
@@ -217,7 +209,7 @@ What cost time or let a red through, across the three organisations, ranked by t
 | 29 | Ran browser gates in a no-network sandbox | 49 of 49 blocks failed with a network error | gates.command.30 |
 | 30 | Scheduled a race run nobody watched | main red on race, unknown | gates.command.26, tests.runners.7 |
 | 31 | Checked a protected path at push, not commit | at least 5 refs red, 17.7 minutes per round | gates.command.17 |
-| 32 | Claimed a platform without running the tier there | main red on one platform, every tool refused | gates.command.16 |
+| 32 | Claimed a platform without running the tier there | main red on one platform, every tool refused | No active rule: the tier runs on one system (gates.command.16 is retired) |
 | 33 | Hand-edited a derived file in a repository with no hook | main red for about a day | gates.hooks.9, gates.own-rules.3 |
 | 34 | Proved each landing alone, and the verdict commit too | 44 checks for 13 landings, 9 proofs thrown away | gates.land.16 |
 | 35 | Fixed one instance per review round | five rounds on one class; seven contrast tickets in 8 days | agents.review.6 |
@@ -236,7 +228,7 @@ What cost time or let a red through, across the three organisations, ranked by t
 4. Write tests parallel from the first one, with fixtures they own, setup built once per package, and fake clocks for time (tests.runners.4, tests.isolation.14, tests.runners.5, tests.runners.8).
 5. Put the tools behind pins and one check; a tool that is not a module is pinned by checksum (gates.command.19, gates.command.24).
 6. Install the hooks and the deny. The pre-push hook runs the push tier, a push from a hosted workflow never runs it, and nothing skips it (gates.hooks.1, gates.hooks.5, gates.hooks.9).
-7. Run the tier on a fresh clone on every claimed platform, and see it pass with its counts printed (gates.command.21, gates.command.16, gates.measures.6).
+7. Run the tier on a fresh clone, and see it pass with its counts printed (gates.command.21, gates.measures.6).
 8. Measure the push on a quiet host, write the floor, and set each budget at 1.5 times it. Nothing asserts wall time on a shared host (tests.measures.10, tests.measures.12).
 9. Name every off-cycle run, log it, and open an issue on any red (gates.command.26).
 10. Where a rule meets existing breakage, freeze a reviewed baseline with an owner, and shrink it (gates.ratchets.1, gates.ratchets.4).
