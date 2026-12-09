@@ -240,3 +240,42 @@ jobs:
           go test -count=1 ./...
           go build -o "$RUNNER_TEMP/go-analyzers" ./cmd/go-analyzers
           go vet -vettool="$RUNNER_TEMP/go-analyzers" ./...
+
+  # The TypeScript checkers, on the node tools.yaml pins. npm ci installs the lockfile's packages by
+  # their sha512 integrity with no install script run, and each package's own tests hold its installs
+  # to rulebook/lang/ts/libraries.yaml (supply.intake.6, supply.age.1) before its rules are tested.
+  checkers-node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: read the node pin
+        id: pins
+        run: |
+          n=$(grep -c -E -- '^node: [0-9]+\.[0-9]+\.[0-9]+$' tools.yaml) || true
+          if [ "$n" != 1 ]; then
+            echo "::error file=tools.yaml::node: $n lines of the shape the job reads, not one"; exit 1
+          fi
+          echo "node=$(sed -n -E 's#^node: ([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' tools.yaml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+          package-manager-cache: false
+      - name: eslint-plugin
+        working-directory: rulebook/checkers/eslint-plugin
+        env:
+          PIN: ${{ steps.pins.outputs.node }}
+          npm_config_registry: https://registry.npmjs.org/
+        run: |
+          if [ "$(node --version)" != "v$PIN" ]; then
+            echo "::error file=tools.yaml::node is $(node --version), not the pinned v$PIN"; exit 1
+          fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          npm test

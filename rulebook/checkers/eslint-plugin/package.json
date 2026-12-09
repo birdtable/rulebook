@@ -1,0 +1,45 @@
+{
+  "name": "eslint-plugin-rulebook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The rulebook's own ESLint rules, as declared checker code.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./plugin": {
+      "types": "./dist/plugin/index.d.ts",
+      "import": "./dist/plugin/index.js"
+    },
+    "./no-warn-severity": {
+      "types": "./dist/no-warn-severity/index.d.ts",
+      "import": "./dist/no-warn-severity/index.js"
+    },
+    "./module-boundary": {
+      "types": "./dist/module-boundary/index.d.ts",
+      "import": "./dist/module-boundary/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "eslint": ">=10.13.0 <11.0.0"
+  },
+  "devDependencies": {
+    "@types/estree": "1.0.10",
+    "@types/node": "24.19.4",
+    "@typescript-eslint/parser": "8.74.0",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
