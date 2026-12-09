@@ -969,3 +969,7 @@ sources:
     kind: own-decision
     title: Own decision on gates.land.21
     locator: decide-gates-land-21
+  - slug: go-os-package
+    kind: vendor-document
+    title: "Go: the os package, one API with a file per system"
+    locator: "url:https://pkg.go.dev/os"
