@@ -43,6 +43,32 @@ beforeAll(() => {
   const installed = path.join(scratch, "node_modules", manifest.name);
   mkdirSync(installed, { recursive: true });
   execFileSync("tar", ["-xzf", path.join(scratch, tarball), "-C", installed, "--strip-components=1"]);
+  for (const [name, body] of Object.entries(plants)) {
+    const dir = path.join(scratch, "node_modules", name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name, type: "module", exports: "./index.js" }));
+    writeFileSync(path.join(dir, "index.js"), body);
+  }
+});
+
+// plants are packages whose import does what an entry must not, each beside
+// the packed one, so the recorder that passes the entries is shown to see.
+const plants: Record<string, string> = {
+  "plant-file": `import { readFileSync } from "node:fs";\nexport const x = readFileSync(new URL("./package.json", import.meta.url), "utf8");\n`,
+  "plant-env": `export const x = process.env.HOME;\n`,
+  "plant-timer": `export const x = setTimeout(() => {}, 0);\n`,
+  "plant-dependency": `import "plant-file";\nexport const x = 1;\n`,
+};
+
+describe("the read recorder", () => {
+  it.each([
+    ["plant-file", "fs.readFileSync"],
+    ["plant-env", "env.HOME"],
+    ["plant-timer", "global.setTimeout"],
+    ["plant-dependency", "fs.readFileSync"],
+  ])("records what importing %s does: %s", (name, read) => {
+    expect(importOnce(name).seen).toContain(read);
+  });
 });
 
 afterAll(() => {
@@ -68,24 +94,29 @@ describe("the exports map", () => {
   });
 });
 
+// importOnce imports specifier in a fresh node with record-reads loaded, from
+// the scratch folder, and returns the entry's export names and what it read.
+function importOnce(specifier: string): { names: string[]; seen: string[] } {
+  const probe = [
+    `const reads = globalThis[Symbol.for("rulebook.reads")];`,
+    `reads.on = true;`,
+    `const entry = await import(${JSON.stringify(specifier)});`,
+    `reads.on = false;`,
+    `console.log(JSON.stringify({ names: Object.keys(entry), seen: reads.seen }));`,
+  ].join("\n");
+  const run = spawnSync(
+    process.execPath,
+    ["--import", path.join(here, "record-reads.ts"), "--input-type=module", "--eval", probe],
+    { cwd: scratch, encoding: "utf8" },
+  );
+  expect(run.stderr).toBe("");
+  expect(run.status).toBe(0);
+  return JSON.parse(run.stdout) as { names: string[]; seen: string[] };
+}
+
 describe("the packed tarball", () => {
   it.each(subpaths)("resolves %s for import, and importing it reads and starts nothing", (subpath) => {
-    const specifier = manifest.name + subpath.slice(1);
-    const probe = [
-      `const reads = globalThis[Symbol.for("rulebook.reads")];`,
-      `reads.on = true;`,
-      `const entry = await import(${JSON.stringify(specifier)});`,
-      `reads.on = false;`,
-      `console.log(JSON.stringify({ names: Object.keys(entry), seen: reads.seen }));`,
-    ].join("\n");
-    const run = spawnSync(
-      process.execPath,
-      ["--import", path.join(here, "record-reads.ts"), "--input-type=module", "--eval", probe],
-      { cwd: scratch, encoding: "utf8" },
-    );
-    expect(run.stderr).toBe("");
-    expect(run.status).toBe(0);
-    const out = JSON.parse(run.stdout) as { names: string[]; seen: string[] };
+    const out = importOnce(manifest.name + subpath.slice(1));
     expect(out.names.length).toBeGreaterThan(0);
     expect(out.names).not.toContain("default");
     expect(out.seen).toEqual([]);

@@ -19,16 +19,35 @@ interface Reads {
 const reads: Reads = { on: false, seen: [] };
 (globalThis as Record<symbol, unknown>)[Symbol.for("rulebook.reads")] = reads;
 
+const self = import.meta.url;
+
+// byLoader is true when no frame of the call is a file's code but this one
+// and the probe's own --eval (a frame named [evalN]):
+// node's module loader reads each file it imports, and that read is the
+// import, not the code. A call with a frame of the imported package, or of any
+// package it calls, is recorded.
+function byLoader(): boolean {
+  Error.stackTraceLimit = Infinity;
+  const frames = (new Error().stack ?? "").split("\n").slice(1);
+  return !frames.some((frame) => /(file:\/\/|\(\/|at \/)/.test(frame) && !frame.includes(self) && !/\[eval\d*\]/.test(frame));
+}
+
 function wrap(owner: object, label: string, names?: string[]): void {
   const target = owner as Record<string, unknown>;
   for (const name of names ?? Object.keys(target)) {
-    const original = target[name];
+    // Only a writable data property is replaced: a getter (fs.Utf8Stream, the
+    // stream classes) stands for a class, not a call that reads.
+    const desc = Object.getOwnPropertyDescriptor(target, name);
+    if (desc === undefined || !("value" in desc) || desc.writable !== true) {
+      continue;
+    }
+    const original: unknown = desc.value;
     if (typeof original !== "function") {
       continue;
     }
     const fn = original as (...args: unknown[]) => unknown;
     target[name] = function (this: unknown, ...args: unknown[]): unknown {
-      if (reads.on) {
+      if (reads.on && !byLoader()) {
         reads.seen.push(`${label}.${name}`);
       }
       return fn.apply(this, args);
@@ -50,19 +69,19 @@ syncBuiltinESMExports();
 const env = process.env;
 process.env = new Proxy(env, {
   get(target, key, receiver) {
-    if (reads.on && typeof key === "string") {
+    if (reads.on && typeof key === "string" && !byLoader()) {
       reads.seen.push(`env.${key}`);
     }
     return Reflect.get(target, key, receiver);
   },
   has(target, key) {
-    if (reads.on && typeof key === "string") {
+    if (reads.on && typeof key === "string" && !byLoader()) {
       reads.seen.push(`env.${key}`);
     }
     return Reflect.has(target, key);
   },
   ownKeys(target) {
-    if (reads.on) {
+    if (reads.on && !byLoader()) {
       reads.seen.push("env.*");
     }
     return Reflect.ownKeys(target);

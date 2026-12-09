@@ -1,0 +1,80 @@
+part: ts
+# The register of npm packages a TypeScript program of the rulebook installs (supply.intake.6), in the shape of
+# rulebook/lang/go/libraries.yaml. Beside tools.yaml, which says which tool a rule's check uses. gragas reads only the
+# Go register for now. This file is held by the rulebook's own test, rulebook/checkers/eslint-plugin/test/register.test.ts,
+# which CI's checkers-node job runs.
+#
+# A row: key, job, use (module, the npm package's name; version, one exact release; released, the UTC day it was
+# published; age, released plus 7 days, on or before the day the test runs; licence; package, what a program calls
+# and where), scope, by_hand, ban, gap, source and state. Each use is one line, which the test reads by its exact
+# shape. Every devDependency of a checker package has one row at its exact version, and every row is a
+# devDependency of one.
+libraries:
+  - key: eslint-rules
+    job: write lint rules as an ESLint plugin, and test them on planted code
+    use: {module: eslint, version: 10.16.0, released: "2026-11-27", age: "2026-12-04", licence: MIT, package: "the Rule and ESLint types and RuleTester, in checkers/eslint-plugin's rules and tests; a consumer brings its own eslint in the peer range >=10.13.0 <11"}
+    scope: checker code and its tests
+    by_hand:
+      - a hand-written walk of source text or a test harness that compares lint findings by hand
+    ban:
+      note: review only, since no import or call stands for a hand-written check
+    gap: None known.
+    source: https://github.com/eslint/eslint
+    state: chosen
+  - key: ts-parser
+    job: parse TypeScript for ESLint, so a rule's planted cases are TypeScript source
+    use: {module: "@typescript-eslint/parser", version: 8.74.0, released: "2026-11-23", age: "2026-11-30", licence: MIT, package: "the parser RuleTester runs, in checkers/eslint-plugin's tests only"}
+    scope: checker tests
+    by_hand:
+      - a hand-written TypeScript parser or a strip of types before linting
+    ban:
+      note: review only
+    gap: None known.
+    source: https://github.com/typescript-eslint/typescript-eslint
+    state: chosen
+  - key: typescript
+    job: type-check the checker code and compile it to the ES modules the package ships
+    use: {module: typescript, version: 6.0.3, released: "2026-04-16", age: "2026-04-23", licence: Apache-2.0, package: "tsc, in checkers/eslint-plugin's typecheck and build scripts and its packed-types test"}
+    scope: checker code
+    by_hand:
+      - a hand-written bundler or a build that strips types without checking them
+    ban:
+      note: review only
+    gap: None known.
+    source: https://github.com/microsoft/TypeScript
+    state: chosen
+  - key: vitest
+    job: run a checker's tests
+    use: {module: vitest, version: 5.1.2, released: "2026-11-25", age: "2026-12-02", licence: MIT, package: "describe, it and expect, in checkers/eslint-plugin's tests"}
+    scope: checker tests
+    by_hand:
+      - a hand-written test runner or assertion set
+    ban:
+      note: review only
+    gap: >-
+      It brings vite, and vite brings lightningcss (MPL-2.0) and minimatch (BlueOak-1.0.0). Neither is imported by the
+      checker code, and none of them ships in the packed package, which holds dist alone.
+    source: https://github.com/vitest-dev/vitest
+    state: chosen
+  - key: node-types
+    job: type node's built-in modules for the compiler
+    use: {module: "@types/node", version: 24.19.4, released: "2026-11-25", age: "2026-12-02", licence: MIT, package: "types only, for checkers/eslint-plugin's tests, which spawn node and read files"}
+    scope: checker tests
+    by_hand:
+      - a hand-written declaration of a node module
+    ban:
+      note: review only
+    gap: "Its major is node's, 24, the major tools.yaml pins."
+    source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node
+    state: chosen
+  - key: estree-types
+    job: type the ESTree nodes a rule visits
+    use: {module: "@types/estree", version: 1.0.10, released: "2026-10-29", age: "2026-11-05", licence: MIT, package: "types only, in checkers/eslint-plugin's rules"}
+    scope: checker code
+    by_hand:
+      - a hand-written declaration of an AST node
+    ban:
+      note: review only
+    gap: None known.
+    source: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree
+    state: chosen
