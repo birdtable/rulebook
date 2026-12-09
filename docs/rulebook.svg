@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="t d">
+  <title id="t">rulebook</title>
+  <desc id="d">An open book, one ruled line in teal.</desc>
+  <rect width="256" height="256" rx="56" fill="#161a1f"/><g transform="translate(0 -6)"><path d="M128 102 Q104 88 76 94 V172 Q104 166 128 180 Q152 166 180 172 V94 Q152 88 128 102 Z M128 102 V180" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 126 H162" fill="none" stroke="#22d3ee" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

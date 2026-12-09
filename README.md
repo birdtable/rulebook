@@ -1,4 +1,10 @@
-# rulebook
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/mark/rulebook-banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/mark/rulebook-banner-light.svg">
+    <img src="docs/mark/rulebook-banner-light.svg" width="289" alt="The rulebook mark, an open book, one ruled line in teal, then gragas's feather in teal to indigo and the name.">
+  </picture>
+</p>
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
