@@ -6,7 +6,6 @@ github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: fu
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func IsTestFile(pass *analysis.Pass, f *ast.File) bool
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func TestFuncs(pass *analysis.Pass, each func(fn *ast.FuncDecl))
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest: func Tests(pass *analysis.Pass, each func(fn *ast.FuncDecl))
-github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/marker: func Allowed(pass *analysis.Pass, pos token.Pos, rule string) bool
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/noassert: var Analyzer
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/selfexpect: var Analyzer
 github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/surface: func Of(fsys fs.FS, module string) ([]byte, error)
