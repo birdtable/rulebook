@@ -470,6 +470,9 @@ rules:
         backs: rule
       - ref: own-arch-ports-25
         backs: rule
+    pairs:
+      - number: 1
+        target: source
     bindings:
       - tool: gragas
         target: source
@@ -477,6 +480,5 @@ rules:
         severity: error
         rung: 0
         run_point: push
-    pairs:
-      - number: 1
-        target: source
+        pair: 1
+        pair_path: proc/proc.go
