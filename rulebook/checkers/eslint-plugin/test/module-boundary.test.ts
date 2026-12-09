@@ -1,0 +1,69 @@
+import { moduleBoundary } from "../src/module-boundary/index.ts";
+import { tester } from "./tester.ts";
+
+// Module names here are made up (tests.doubles.7).
+const options = [{ root: "src/modules", aliases: ["@/modules"], entries: ["pages"] }];
+const inBilling = "src/modules/billing/handler/list.ts";
+const inRoutes = "src/routes/billing.tsx";
+
+tester.run("module-boundary", moduleBoundary, {
+  valid: [
+    // A module's own files, by relative path.
+    { code: `import { total } from "../core/total.ts";`, filename: inBilling, options },
+    // Another module through its public entry, and a listed entry file.
+    { code: `import { Invoice } from "@/modules/ledger";`, filename: inBilling, options },
+    { code: `import { InvoicePage } from "@/modules/billing/pages.tsx";`, filename: inRoutes, options },
+    { code: `export { Ledger } from "@/modules/ledger";`, filename: inBilling, options },
+    // A path outside the modules folder, and a package.
+    { code: `import { format } from "../../../lib/format.ts";`, filename: inBilling, options },
+    { code: `import { z } from "zod";`, filename: inBilling, options },
+    // With no options, a module's own files still pass.
+    { code: `import { total } from "../core/total.ts";`, filename: inBilling },
+  ],
+  invalid: [
+    {
+      code: `import { post } from "@/modules/ledger/core/post.ts";`,
+      filename: inBilling,
+      options,
+      errors: [{ messageId: "deep", data: { module: "ledger", entry: "@/modules/ledger" } }],
+    },
+    {
+      code: `import { post } from "../../ledger/core/post.ts";`,
+      filename: inBilling,
+      options,
+      errors: [{ messageId: "relative", data: { module: "ledger" } }],
+    },
+    {
+      // A relative path is refused even to the other module's index.
+      code: `import { Ledger } from "../../ledger/index.ts";`,
+      filename: inBilling,
+      options,
+      errors: [{ messageId: "relative", data: { module: "ledger" } }],
+    },
+    {
+      code: `import { InvoicePage } from "../modules/billing/pages.tsx";`,
+      filename: inRoutes,
+      options,
+      errors: [{ messageId: "relative", data: { module: "billing" } }],
+    },
+    {
+      code: `export * from "@/modules/ledger/repository/store.ts";`,
+      filename: inBilling,
+      options,
+      errors: [{ messageId: "deep", data: { module: "ledger", entry: "@/modules/ledger" } }],
+    },
+    {
+      code: `const page = () => import("@/modules/billing/internal/page.tsx");`,
+      filename: inRoutes,
+      options,
+      errors: [{ messageId: "deep", data: { module: "billing", entry: "@/modules/billing" } }],
+    },
+    {
+      // An entry name deeper than the module's folder is not its entry.
+      code: `import { InvoicePage } from "@/modules/billing/ui/pages.tsx";`,
+      filename: inRoutes,
+      options,
+      errors: [{ messageId: "deep", data: { module: "billing", entry: "@/modules/billing" } }],
+    },
+  ],
+});
