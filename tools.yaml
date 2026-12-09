@@ -1,22 +1,20 @@
-# Every tool the rulebook's CI runs, pinned here and nowhere else
-# (supply.install.10, supply.provenance.7). .github/workflows/ci.yml reads each
-# line by its exact shape, and a line it cannot read ends the job.
+# Every tool the rulebook's own steps run, pinned here and nowhere else
+# (supply.install.10, supply.provenance.7). .github/workflows/ci.yml and
+# .github/ci/prepare.sh read each line by its exact shape, and a line they
+# cannot read ends the job. The shared content workflow ci.yml calls fetches
+# its own tools (lychee for the links, hatch and gitleaks for the secret scan),
+# each pinned in birdtable/ci at the commit ci.yml names.
 #
-# go: the toolchain that builds gragas and hatch.
-# gragas, hatch: a Go module's version and its go.sum hash (the "Sum" that
-#   go mod download -json prints). CI refuses a download whose hash is another,
-#   then builds the command from that module. Until gragas has a release, its
-#   version is the pseudo-version of a commit of birdtable/gragas.
-# gitleaks: the release's version and the sha256 of its linux_x64 archive, from
-#   the release's gitleaks_<version>_checksums.txt.
+# go: the toolchain the Go checker builds and tests on.
+# gragas: the release's version and the sha256 of its linux_amd64 archive, from
+#   the release's checksums.txt. prepare.sh refuses an archive whose sha256 is
+#   another, and a gragas that does not name the pinned version.
 # node: the Node.js release the TypeScript checkers build and test on, with
 #   the npm it ships. It is past the 7-day window (24.23.0 was released
 #   2026-11-30), and its major is the one each checker's engines field names.
 go: 1.27.4
 node: 24.23.0
-gragas: {version: v0.1.0-rc.3, sum: "h1:9zUneRBLglwuzx0f+I4fu05k2tX6ndtwiXjrGXsrvKQ="}
-hatch: {version: v0.15.0, sum: "h1:Nz2sYSLInF0Z37Cc78lYQ5YnEQR0jkBRTsqMB6QA9t4="}
-gitleaks: {version: 8.30.1, linux_x64: "sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"}
+gragas: {version: 0.1.0, linux_amd64: "sha256:ae8077c5a8923f35f0f017d5329d0134a4ccbc3682725ae79b13ef82b8878b15"}
 
 # The plugins plugins/lock.yaml holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the

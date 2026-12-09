@@ -1,0 +1,10 @@
+# The domains the shared content workflow's changes job reads (birdtable/ci docs/selection.md, the
+# paths grain): one '<domain> <glob>' a line, read at the base commit. A changed file runs every
+# domain one of its globs matches. A file no glob matches (tools.yaml, plugins/, presets/,
+# pairs-src/) runs everything, as does any change under .github/. The checker domains are named
+# for the ci.yml jobs that test them; book runs neither, as gragas validate and check run on every
+# change.
+checkers rulebook/checkers/go-analyzers/**
+checkers-node rulebook/checkers/eslint-plugin/**
+checkers-node rulebook/lang/ts/libraries.yaml
+book rulebook/**
