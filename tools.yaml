@@ -14,7 +14,7 @@
 #   2026-11-30), and its major is the one each checker's engines field names.
 go: 1.27.4
 node: 24.23.0
-gragas: {version: v0.1.0-rc.1.0.20261206082547-9b5654a6b215, sum: "h1:wLOVR+dwx9F9XhASZ28Fne6QEJl5ta+b5OZcoc43diU="}
+gragas: {version: v0.1.0-rc.3, sum: "h1:9zUneRBLglwuzx0f+I4fu05k2tX6ndtwiXjrGXsrvKQ="}
 hatch: {version: v0.15.0, sum: "h1:Nz2sYSLInF0Z37Cc78lYQ5YnEQR0jkBRTsqMB6QA9t4="}
 gitleaks: {version: 8.30.1, linux_x64: "sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"}
 
