@@ -192,12 +192,12 @@ jobs:
           git show "$RULES_AT:.gitleaks.toml" > "$RUNNER_TEMP/gitleaks.toml"
           hatch secrets --range "$range" --gitleaks "$RUNNER_TEMP/bin/gitleaks" --config "$RUNNER_TEMP/gitleaks.toml"
 
-  # The rulebook's own checker code: each module under rulebook/checkers/ is downloaded once, by its
-  # go.sum, and then built, tested and run with the module proxy off, so a test or the tool that
-  # reaches for the network is red. A module holds exact versions, no replace and no go.work beside
-  # it (go.layout.3), go mod tidy would change nothing, its tests (the plants, the controls and the
-  # diff of surface.txt) pass, and its vet tool, run over its own module, finds nothing: the checker
-  # holds its own rules.
+  # The rulebook's own checker code: each module under rulebook/checkers/ is downloaded and verified
+  # by its go.sum, and held to go mod tidy, which reads the tests of its dependencies too, so it runs
+  # with the module proxy on. Then it is built, tested and run with the proxy off, so a test or the
+  # tool that reaches for the network is red. A module holds exact versions, no replace and no go.work
+  # beside it (go.layout.3), its tests (the plants, the controls and the diff of surface.txt) pass,
+  # and its vet tool, run over its own module, finds nothing: the checker holds its own rules.
   checkers:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -235,8 +235,8 @@ jobs:
           fi
           go mod download
           go mod verify
-          export GOPROXY=off
           go mod tidy -diff
+          export GOPROXY=off
           go test -count=1 ./...
           go build -o "$RUNNER_TEMP/go-analyzers" ./cmd/go-analyzers
           go vet -vettool="$RUNNER_TEMP/go-analyzers" ./...
