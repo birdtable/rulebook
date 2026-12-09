@@ -484,6 +484,9 @@ kinds:
   - slug: library
     name: Library
     description: "Code other code imports: a package or a module with no program of its own."
+  - slug: platform-library
+    name: Platform library
+    description: "A library whose product is what differs between operating systems, behind one exported API that names none."
   - slug: site
     name: Static site
     description: "Pages built ahead of time and served as files, with little or no code in the browser."

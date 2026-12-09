@@ -152,3 +152,8 @@ decisions:
     text: "The linter that holds the rule, gomodguard_v2, has its blocked modules in the preset, and the preset enables the linter, which an earlier change left out of its enable list. The rule has its pair and its binding, so it moves to trial."
     who: gragas rule promote
     date: "2026-12-09"
+  - slug: decide-arch-ports-25
+    title: A platform library holds the system differences behind one API that names none
+    text: "arch.ports.24 and arch.ports.4 send operating-system code to the platform libraries, so they cannot ask those libraries for a row per file that never falls. They are held at the library API instead: one exported API that names no system, every package compiling for each system of the list, and every system covered by a definition or a fallback. The kind is declared by the project, and the declaration is the one reviewed line that opts the module in."
+    who: gragas rule new
+    date: "2026-12-09"
