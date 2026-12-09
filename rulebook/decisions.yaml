@@ -147,3 +147,8 @@ decisions:
     text: "A run on the builder's own machine depends on that machine's state, so it cannot stand as the proof a release cites. Only a hosted run on the tag's tree can."
     who: gragas rule new
     date: "2026-12-07"
+  - slug: decide-promote-supply-intake-1
+    title: supply.intake.1 moves to trial
+    text: "The linter that holds the rule, gomodguard_v2, has its blocked modules in the preset, and the preset enables the linter, which an earlier change left out of its enable list. The rule has its pair and its binding, so it moves to trial."
+    who: gragas rule promote
+    date: "2026-12-09"
