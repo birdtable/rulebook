@@ -38,6 +38,25 @@ func TestAMarkerWithNoReason(t *testing.T) {
 	}
 }
 
+// A marker that names another rule does not count.
+func TestAMarkerForAnotherRule(t *testing.T) {
+	deadline := time.Now().Add(time.Second)
+	//rulebook:allow tests.isolation.1 the deadline is what this test is about
+	if time.Now().After(deadline) { // want `this assertion judges wall-clock time`
+		t.Fatal("timed out")
+	}
+}
+
+// A marker two lines above the assertion does not count.
+func TestAMarkerTwoLinesAbove(t *testing.T) {
+	deadline := time.Now().Add(time.Second)
+	//rulebook:allow tests.flakes.4 the deadline is what this test is about
+	Work()
+	if time.Now().After(deadline) { // want `this assertion judges wall-clock time`
+		t.Fatal("timed out")
+	}
+}
+
 func under(t *testing.T, d, limit time.Duration) {
 	t.Helper()
 	if d > limit {
