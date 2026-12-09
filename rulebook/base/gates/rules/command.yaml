@@ -105,7 +105,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "Each test and build job in the release workflow on the tag sets a `timeout-minutes` value; 20 minutes is the default red line, and a job that needs more states its number and reason in the workflow. A job without a timeout fails the workflow check. There is no after-release gate job and no hosted job on push; the slow members of gates.hooks.4 run here, before publish."
+      definition: "Each test and build job in the release workflow on the tag sets a `timeout-minutes` value; 20 minutes is the default red line, and a job that needs more states its number and reason in the workflow. A job without a timeout fails the workflow check. There is no after-release gate job and no hosted job on push; the slow members of gates.hooks.4 run here, before publish. The release workflow stays the repository's own and carries its timeouts itself."
       pros:
         - A release gate that can run without bound is an outage that nobody sees until it ends.
     relations:
