@@ -95,6 +95,18 @@ rules:
     sources:
       - ref: go-reasons-stated
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: golangci-lint
+        target: source
+        key: forbidigo
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: internal/host/stop/stop.go
   - id: go.concurrency.5
     statement: State is cleared when its cause ends.
     strength: may
