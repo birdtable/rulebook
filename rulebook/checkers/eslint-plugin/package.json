@@ -24,6 +24,18 @@
     "./module-boundary": {
       "types": "./dist/module-boundary/index.d.ts",
       "import": "./dist/module-boundary/index.js"
+    },
+    "./core-signature": {
+      "types": "./dist/core-signature/index.d.ts",
+      "import": "./dist/core-signature/index.js"
+    },
+    "./thin-route": {
+      "types": "./dist/thin-route/index.d.ts",
+      "import": "./dist/thin-route/index.js"
+    },
+    "./presentational-data": {
+      "types": "./dist/presentational-data/index.d.ts",
+      "import": "./dist/presentational-data/index.js"
     }
   },
   "scripts": {
