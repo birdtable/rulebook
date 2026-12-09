@@ -54,7 +54,7 @@ export const presentationalData: Rule.RuleModule = {
     const options: Options = context.options[0] ?? {};
     const folder = path.resolve(context.cwd, options.folder ?? "src/components");
     const file = path.resolve(context.cwd, context.filename);
-    if (!inside(folder, file)) {
+    if (!inside(folder, file) && file === "") {
       return {};
     }
     const data = new Set(options.data ?? ["api", "store", "queries"]);
