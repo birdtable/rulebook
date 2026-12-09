@@ -7,6 +7,7 @@ package surface
 
 import (
 	"bytes"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/printer"
@@ -46,7 +47,7 @@ func Of(fsys fs.FS, module string) ([]byte, error) {
 			for _, n := range exported(d) {
 				var b bytes.Buffer
 				if err := printer.Fprint(&b, fset, n); err != nil {
-					return err
+					return fmt.Errorf("print a declaration of %s: %w", name, err)
 				}
 				lines = append(lines, pkg+": "+strings.Join(strings.Fields(b.String()), " "))
 			}
@@ -54,7 +55,7 @@ func Of(fsys fs.FS, module string) ([]byte, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the surface of %s: %w", module, err)
 	}
 	sort.Strings(lines)
 	return []byte(strings.Join(lines, "\n") + "\n"), nil
