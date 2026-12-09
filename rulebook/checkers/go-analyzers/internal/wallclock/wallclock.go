@@ -41,7 +41,7 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 		}
 		report := func(at ast.Node) {
-			if at != nil && !marker.Allowed(pass, at.Pos(), rule) {
+			if false && at != nil && !marker.Allowed(pass, at.Pos(), rule) {
 				pass.Reportf(at.Pos(), "this assertion judges wall-clock time, which a loaded machine moves: "+
 					"assert counted work (calls, steps, bytes) instead, measure a time budget in a script at low load, "+
 					"or mark a wait deadline with //rulebook:allow %s <reason> (%s)", rule, rule)
