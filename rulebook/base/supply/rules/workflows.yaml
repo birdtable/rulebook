@@ -28,7 +28,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "For the test and long-run workflows this is also met when the shared CI standard's self-tests hold it."
+      definition: "The files of a shared reusable workflow meet this when that workflow's own planted self-tests run the linter and the audit over them. The calling workflow still passes the linter and the audit, and pins the shared workflow and every action to a commit."
       pros:
         - "Injected faults in workflow files were found by the linter and the audit in a planted trial: three of three. One repository had two high audit findings for a token with no permission input."
     sources:

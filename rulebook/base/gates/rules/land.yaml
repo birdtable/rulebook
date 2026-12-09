@@ -254,7 +254,7 @@ rules:
     status: proposed
     origin: authored
     reasoning:
-      definition: "A workflow that runs on pull requests names a concurrency group keyed to the pull request and cancels in-progress runs in it. Runs on main and on tags sit in no cancelling group, so none of them is cancelled by a later push. It differs from gates.land.12 and gates.land.16, which say how often a train is proved, not which runs a push may cancel; from gates.land.1, which says what a merge needs, not what happens to a run a newer push has made moot; and from gates.land.7, which sets how much the land tier tests. For the test and long-run workflows this is also met when the shared CI standard's self-tests hold it."
+      definition: "A workflow that runs on pull requests names a concurrency group keyed to the pull request and cancels in-progress runs in it. Runs on main and on tags sit in no cancelling group, so none of them is cancelled by a later push. It differs from gates.land.12 and gates.land.16, which say how often a train is proved, not which runs a push may cancel; from gates.land.1, which says what a merge needs, not what happens to a run a newer push has made moot; and from gates.land.7, which sets how much the land tier tests."
       decision: decide-gates-land-19
     sources:
       - ref: own-gates-land-19
