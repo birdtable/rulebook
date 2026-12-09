@@ -2,7 +2,7 @@
 
 This is the chapter of the cli part that the rules cannot carry: how to arrange a command line program's files so that several builders, human or agent, can each add a command in the same week and never edit the same line. It is written for any project. The samples are Go, because the rules it backs are checked in Go; what carries over to any language with packages is the shape (a folder per entry, a generated join, a test that walks the joined result), while the type names and the cobra call are Go's. The rules are cli.commands.9, cli.commands.20, cli.commands.29, cli.output.3 and cli.output.11, with arch.structure.9 and gates.protection.3 to .5 behind them. A source key in parentheses names the surveyed program a claim comes from; the keys are in `sources.yaml`.
 
-**Which source backs which claim.** gh-root-join, kubectl-cmd-join, cargo-commands-mod and terraform-commands show a hand-written join of per-command packages or files. hugo-commands shows one file per command. git-command-list shows the command list kept as data. docker-commands-register shows registration from init functions. kubectl-cmd-sanity and gh-help-test show cross-cutting checks that walk the command tree. helm-golden-output shows one golden per command. gh-gen-docs and kubectl-verify-docs show generated documents, left uncommitted or committed and compared. fleet-run-log-2026-11-08 shows the cost of shared files in a queue of builders. Words a cold reader may not know are in the glossary at the end.
+**Which source backs which claim.** gh-root-join, kubectl-cmd-join, cargo-commands-mod and terraform-commands show a hand-written join of per-command packages or files. hugo-commands shows one file per command. git-command-list shows the command list kept as data. docker-commands-register shows registration from init functions. kubectl-cmd-sanity and gh-help-test show cross-cutting checks that walk the command tree. helm-golden-output shows one golden per command. gh-gen-docs and kubectl-verify-docs show generated documents, left uncommitted or committed and compared. Words a cold reader may not know are in the glossary at the end.
 
 ## 1. Why a layout can be a rule
 
@@ -11,7 +11,7 @@ Most programs grow a command by adding a row to a table, a line to a root file, 
 ## 2. The eight principles
 
 1. **One owner per file.** A change to one feature touches only files that feature owns. Two builders on two features never edit the same line.
-2. **A folder of entries instead of a list.** Any list that grows by one row per feature (commands, gate members, planned items, marks) is one file per entry. Adding is a new file, never a shared line (arch.structure.9).
+2. **A folder of entries instead of a list.** Any list that grows by one row per feature (commands, gate members, marks) is one file per entry. Adding is a new file, never a shared line (arch.structure.9).
 3. **Generated joins over hand-kept tables.** Where the program needs one table, a generator renders it from the entries and `gen --check` holds it. A conflict in a generated file is settled by a rule: run the generator and take the result, with no judgement and no second review (gates.protection.5).
 4. **Cross-cutting rules are tests that walk the joined result.** "Every command has two examples" is one test over the tree, not a column every builder fills (kubectl-cmd-sanity, gh-help-test).
 5. **Per-feature tests, goldens and docs.** A golden lives beside the code it records. No surveyed program keeps one global help snapshot (helm-golden-output, cli.output.11).
@@ -41,7 +41,7 @@ gate/members/<id>.yaml           one gate member per file, once the single file 
 docs/                            hand-written typed docs, plus generated indexes and tables
 ```
 
-The names are a sample. What the layout fixes is the shape: a kit that every command imports and nothing imports back, one package per command family, a planned folder, a root that only joins, and generators under the repository's own tools.
+The names are a sample. What the layout fixes is the shape: a kit that every command imports and nothing imports back, one package per command family, a `planned/` folder, a root that only joins, and generators under the repository's own tools.
 
 The kit imports the shared module for the mechanisms several programs need (writing a file, taking a lock, drawing a word); nothing under a command's own folder does. A command calls the kit, and the kit calls the shared export. The part on shared code in [the architecture guide](../../base/arch/guide.md) says how that module is chosen and how its use is held.
 
@@ -91,11 +91,11 @@ The fields, in plain words (the type names belong to the program's own kit packa
 
 `kit.Session` is what a command is given to do its work: the terminal, the settings and the ports it needs, passed in and never reached for as globals. `kit.Package` is the pair `{Row, New}` that the join lists for one command. `Example` is a pair of strings, `{line, does}`. A row is Go because it is type-checked and sits next to the code, as in every surveyed program.
 
-**The registry and its test.** The kit's registry is built from the built packages and the planned files and refuses a bad set. One test over it, run in the program's ordinary tests, walks every entry and fails on: a missing summary; fewer or more than two examples; an order used twice, or a generated table not in order; a name that is both built and planned, or neither; a verb that is not in the shared base list or the program's own domain verbs (cli.commands.26). It names the entry at fault, so a builder fixes their own row.
+**The registry and its test.** The kit's registry is built from the built packages and the `planned/` files and refuses a bad set. One test over it, run in the program's ordinary tests, walks every entry and fails on: a missing summary; fewer or more than two examples; an order used twice, or a generated table not in order; a name that is both built and in `planned/`, or neither; a verb that is not in the shared base list or the program's own domain verbs (cli.commands.26). It names the entry at fault, so a builder fixes their own row.
 
-## 6. The planned entry
+## 6. The entry of a command not built
 
-A command that is decided and not built has no code to carry a row, so it is a file of the planned folder (cli.commands.9):
+A command that is decided and not built has no code to carry a row, so it is a file of the `planned/` folder (cli.commands.9):
 
 ```yaml
 name: waive
@@ -111,7 +111,7 @@ exits: [done, declined]
 json: plan
 ```
 
-The values of `context`, `ends`, `exits` and `json` are the same words as in the Go row, written as text; `json: plan` says the command prints a plan document. A name is built or planned, never both and never neither: the registry test fails on a name in both and on a name in neither. Building the command deletes its file and adds its package in the same change. A command generator can turn the one shape into the other, so the two never drift.
+The values of `context`, `ends`, `exits` and `json` are the same words as in the Go row, written as text; `json: plan` says the command prints a plan document. A name is built or in `planned/`, never both and never neither: the registry test fails on a name in both and on a name in neither. Building the command deletes its file and adds its package in the same change. A command generator can turn the one shape into the other, so the two never drift.
 
 ## 7. The generated join
 
@@ -135,7 +135,7 @@ var built = []kit.Package{
 
 **What the generator does.** It lists the subfolders of `internal/cli/cmd/`, sorts them by name, and writes one import and one `{Row, New}` line for each, so the same folders always give the same file. It does not read the rows. A folder that does not export both `Row` and `New` is not skipped: the generated file names them, the compiler refuses it, and the builder sees the missing name. A folder with no Go files is an error the generator reports by name. The generator takes no flags that change the output, so a rebase conflict in the file is settled by running it again.
 
-The root builds the registry from `built` and the planned folder, and the command tree from `built`. A package must export `Row` and `New` or the join does not compile, and `gen --check` fails when the file is stale.
+The root builds the registry from `built` and the `planned/` folder, and the command tree from `built`. A package must export `Row` and `New` or the join does not compile, and `gen --check` fails when the file is stale.
 
 **Why this beats a hand-written join.** A hand-written join conflicts whenever two changes add neighbouring lines, and each conflict costs a rebase, a rerun of the checks and often a new review. A generated join conflicts the same way as text, since two packages whose names sit side by side still change adjacent lines, but the fix is a rule with no judgement: run the generator, take the output. A landing step can do that itself for paths a generator owns, and send anything hand-written back (gates.protection.5).
 
@@ -172,29 +172,29 @@ The root help stops being protected: it becomes a generated output of a protecte
 - **More packages, more `go list` and lint time.** About one small package per family. The fan-out number of the root rises once, because the join imports them all, and the measure's answers file needs that one answer.
 - **Generated files still conflict textually.** Two changes that add alphabetical neighbours conflict in the join. The resolution is the generator, run by the builder or by the landing step.
 - **The root help is derived text.** A wrong summary in one package shows in the help document's diff, which `gen --check` forces into the change, so it is still read; nobody hand-approves the whole page.
-- **Two shapes for one thing.** A planned file and a Go row describe the same command. Both are validated by the registry, and a command generator turns one into the other.
+- **Two shapes for one thing.** A `planned/` file and a Go row describe the same command. Both are validated by the registry, and a command generator turns one into the other.
 - **A weaker ratchet where a chain was.** A digest chain of surface changes becomes one note per change; the second of two parallel changes regenerates, and edits only its own note.
-- **A big move, once.** Moving the table into planned files and the goldens into folders is a large mechanical diff. `gen --check` plus identical rendered output is the proof.
+- **A big move, once.** Moving the table into `planned/` files and the goldens into folders is a large mechanical diff. `gen --check` plus identical rendered output is the proof.
 
 ## 11. Adding a command
 
 1. Pick the family. A new verb of an existing family is a new file in its package; a new family is a new folder under `internal/cli/cmd/`.
-2. If the command was planned, delete `internal/cli/planned/<name>.yaml` in this change. The registry test fails on a name in both places.
+2. If the command has a file in `planned/`, delete `internal/cli/planned/<name>.yaml` in this change. The registry test fails on a name in both places.
 3. Write the row next to the command: name, order, summary, two examples, exit words, JSON kind, files written, menu place. Write `New`, which draws through the terminal port.
 4. Write the command's tests and its goldens in the package's `testdata/`, and its journey goldens in `internal/journeys/testdata/<command>/`. Read the goldens: they are the hand-read oracle.
 5. Run the generator. It rewrites the join, the command document, the command tree file, the README table and the root help. Commit them with the command.
 6. Run the checks. A new package needs a line in the layer table only when no folder pattern covers it.
 7. On a rebase conflict in a generated file, run the generator and take the result. A conflict in anything you wrote is yours to resolve.
 
-Touching a file outside the command's folder, the planned folder and the generated outputs is the sign that something still has a shared owner: raise it as a rule gap rather than editing the shared file.
+Touching a file outside the command's folder, the `planned/` folder and the generated outputs is the sign that something still has a shared owner: raise it as a rule gap rather than editing the shared file.
 
 ## 12. The CLI in the development cycle
 
-A CLI takes the Go lines where it is written in Go (go.cycle.1 to .4), and where it draws a screen it takes the screen lines (cli.cycle.1 and .2): one golden per output at 80 columns, read by a person, with the narrow widths as properties, and pty journeys that read until their final frame. Where it writes a user's files it takes the short crash run at push and the long one at release (tests.journeys.7, tests.journeys.9), with the lock and run record before the first write (cli.commands.3). Where it parses input it did not write it has fuzz seeds in every tier and caps proved by the smallest crossing input (tests.generated.1, tests.generated.7). Where it ships a binary its release runs from a fresh clone of the tag with the dry run as a member and the reproducible build per platform (supply.release.10, supply.release.11). The moments themselves, their budgets and the core rules are the tests guide's sections 6 to 10.
+A CLI takes the Go lines where it is written in Go (go.cycle.1, .2 and .4), and where it draws a screen it takes the screen lines (cli.cycle.1 and .2): one golden per output at 80 columns, read by a person, with the narrow widths as properties, and pty journeys that read until their final frame. Where it writes a user's files it takes the short crash run at push and the long one at release (tests.journeys.7, tests.journeys.9), with the lock and run record before the first write (cli.commands.3). Where it parses input it did not write it has fuzz seeds in every tier and caps proved by the smallest crossing input (tests.generated.1, tests.generated.7). Where it ships a binary its release runs from a fresh clone of the tag with the dry run as a member and the reproducible build per platform (supply.release.10, supply.release.11). The moments themselves, their budgets and the core rules are the tests guide's sections 6 to 10.
 
 ## 13. Glossary
 
-- **Golden:** a file holding the exact output a command printed when a person last read and accepted it; a test compares later runs with it.
+- **Golden:** a file holding the exact output a command printed when a person last read and accepted it; a test compares each new run with it.
 - **Journey:** a test that runs the built program as a user would and compares what it prints.
 - **Plan screen:** the answer of a command that changes something: it shows what it would do and writes nothing until it is run again with the apply flag.
 - **Terminal port:** the one interface through which commands draw to the terminal, so no command prints on its own and a fake can stand in for tests.

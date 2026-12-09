@@ -4,7 +4,7 @@ The rules a project's code, tests and delivery are held to, written once and che
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-This rulebook holds 1,132 rules, each a short statement with a strength (must, should or may), a
+This rulebook holds more than 1,100 rules, each a short statement with a strength (must, should or may), a
 status, the reasoning behind it and the sources that back it. Where a tool can hold a rule, the rule
 names the tool and the setting that holds it, so a project's linters, formatters and gates follow the
 rulebook instead of drifting from it. It's for teams that want one written standard across many
@@ -15,7 +15,7 @@ generates the files made from it and records every change in its history.
 
 ## Layout
 
-Everything is under `rulebook/`:
+The book itself is under `rulebook/`:
 
 | Path | What it holds |
 |---|---|
@@ -24,11 +24,19 @@ Everything is under `rulebook/`:
 | `products.yaml` | The kinds of product a rule can apply to. |
 | `structure.yaml` | How parts and concerns are laid out. |
 | `sources.yaml` | The standards, guides, studies and vendor documents the rules cite. |
+| `decisions.yaml` | The decisions about the book, each with what it rejected. |
 | `<layer>/<part>/rules/<concern>.yaml` | The rules of one concern of one part. |
+| `<layer>/<part>/tools.yaml` | The tools that hold the part's rules, where a tool holds any. |
+| `<layer>/<part>/guide.md` | A part's guide, where it has one: what the rules cannot carry. |
+| `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
+| `checkers/` | The book's own checkers: Go analyzers and an ESLint plugin. |
 | `ids.lock` | Every rule id ever given out, so an id is never reused. |
 | `history.jsonl` | One line for every change made through gragas. |
-| `baseline.json` | The counts of known gaps, which may only fall. |
 | `identity-answers.yaml` | The answers the rulebook was set up with. |
+
+Beside it, at the repository's root, `presets/` holds the tool configs made from the book,
+`plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
+every tool the repository's CI runs, pinned.
 
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
