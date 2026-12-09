@@ -5,7 +5,7 @@ rules:
   - id: supply.workflows.1
     statement: "No workflow triggers itself: workflows run only when started (manual dispatch or a call from another workflow), or on a tag push for a release, never on a schedule, a push to a branch or a pull request."
     strength: must
-    status: active
+    status: retired
     origin: migrated
     reasoning:
       definition: "The gate runs locally: make check and the pre-push hook (gates.hooks.1) are the only gate on a push, and no workflow repeats it on push or pull request. A release workflow runs on a release tag push or by dispatch, has a dry-run option and one verify file per export, and the first publish of a package is only from the workflow. A check too slow for the hook runs in the release workflow (gates.hooks.4). The check is parse-based: it normalises the on key (a scalar, an inline list, a quoted key and a map all count) to a set of events and allows only dispatch, call and push with tags. A check in the ast-grep style passed three of five cheap restructurings and was rejected; the parse-based check passed six of six. The same check runs on Go and web repositories. A conftest policy is the alternative form. Cases the check covers: on: push: branches (the push.branches key) fails while push.tags passes. A run step with -count=N above 1 is denied. The audit named dangerous-triggers covers only pull_request_target, workflow_run and issue_comment, so it does not cover trigger sets."
@@ -22,6 +22,7 @@ rules:
         backs: rule
       - ref: decision-65-supply
         backs: rule
+    replaced_by: supply.workflows.6
   - id: supply.workflows.2
     statement: "Workflow files pass a workflow linter and a security audit, and every action is pinned to a commit."
     strength: must
@@ -61,7 +62,7 @@ rules:
   - id: supply.workflows.5
     statement: "A project has no workflow that gates a push: its workflows are the release workflow on a tag and workflows started by hand, and any of them that runs gate members runs the one gate command the hook runs, plus only the members moved there for time."
     strength: must
-    status: active
+    status: retired
     origin: migrated
     reasoning:
       definition: "The gate is make check (or the repo's one gate command), run by the pre-push hook. A workflow never holds its own list of gate steps: the release workflow runs the gate command, then the members too slow for the hook (gates.hooks.4), such as fuzzing and race tests, then builds and publishes. A dispatch workflow that checks a tree runs the same gate command. Where a shared workflow exists, a project workflow calls it rather than copying its steps. No workflow is triggered by a push to a branch or a pull request (supply.workflows.1)."
@@ -74,3 +75,18 @@ rules:
     sources:
       - ref: decision-65-supply
         backs: rule
+    replaced_by: supply.workflows.7
+  - id: supply.workflows.6
+    statement: "Start a workflow only on pull_request, a push to main, a nightly schedule for the long runs, manual dispatch, a call from another workflow or a tag push for a release, and on nothing for a push to any other branch."
+    strength: must
+    status: proposed
+    origin: authored
+    reasoning:
+      definition: "The local gate (make check and the pre-push hook, gates.hooks.1) is the first gate on a push to a branch, and the shared workflow's stages are the hosted gate on a pull request, on a push to main and on a nightly. The check is parse-based: it normalises the on key (a scalar, an inline list, a quoted key and a map all count) to a set of events and allows only pull_request, schedule, push to main alone, workflow_dispatch, workflow_call and a push of tags. pull_request_target is refused. A push whose branches key names any branch but main fails while push to main and push.tags pass."
+  - id: supply.workflows.7
+    statement: "Keep a project's workflows to the stages of a shared reusable workflow it calls and pins by commit, the release workflow on a tag and workflows started by hand, with the project's own jobs joining the shared verdict as caller jobs, and have any workflow that runs gate members run the one gate command the hook runs, plus only the members moved to it for time or for the long runs."
+    strength: must
+    status: proposed
+    origin: authored
+    reasoning:
+      definition: "The gate is make check (or the repo's one gate command), run by the pre-push hook. A workflow never holds its own list of gate steps: it runs the gate command, then the members too slow for the hook (gates.hooks.4). Where a shared workflow exists, a project workflow calls it rather than copying its steps. No workflow is triggered by a push to a branch other than main (supply.workflows.6)."
