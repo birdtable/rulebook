@@ -42,7 +42,8 @@ The book itself is under `rulebook/`:
 
 Beside it, at the repository's root, `presets/` holds the tool configs made from the book,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
-every tool the repository's CI runs, pinned.
+every tool the repository's own CI steps run, pinned. The shared checks its CI calls from
+birdtable/ci (links and the secret scan) pin their own tools there.
 
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
