@@ -470,3 +470,10 @@ rules:
         backs: rule
       - ref: own-arch-ports-25
         backs: rule
+    bindings:
+      - tool: gragas
+        target: source
+        key: os-boundary
+        severity: error
+        rung: 0
+        run_point: push
