@@ -18,6 +18,7 @@ rules:
         - supply.release.6
         - docs.links.1
         - supply.workflows.1
+        - supply.workflows.6
     sources:
       - ref: decision-34
         backs: rule
@@ -164,6 +165,7 @@ rules:
         - supply.release.3
         - gates.measures.6
         - gates.command.18
+        - supply.workflows.7
     sources:
       - ref: supply-reasons-stated
         backs: rule
