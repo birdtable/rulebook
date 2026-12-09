@@ -723,7 +723,7 @@ linters:
       # split over lines stays a finding.
       - linters: [forbidigo]
         text: "arch\\.ports\\.24, go\\.concurrency\\.4: no syscall name"
-        source: '^\s*(\w+(,\s*\w+)*\s*:?=\s*)?signal\.(Notify|NotifyContext|Ignore)\(((os\.\w+|context\.\w+\(\)|\w+(\(\))?),\s*)*syscall\.SIGTERM(,\s*(os\.\w+|\w+))*\)\s*(//.*)?$'
+        source: '^\s*(return\s+|\w+(,\s*\w+)*\s*:?=\s*)?signal\.(Notify|NotifyContext|Ignore)\(((os\.\w+|context\.\w+\(\)|\w+(\(\))?),\s*)*syscall\.SIGTERM(,\s*(os\.\w+|\w+))*\)\s*(//.*)?$'
       # slot owner-exec begin
       # per-project: the runner package's files, as one rule each:
       #   - path: (^|/)<runner package>/[^/]+\.go$
