@@ -66,6 +66,9 @@ rules:
     sources:
       - ref: decision-65-arch
         backs: rule
+    exemptions:
+      - kinds: [platform-library]
+        reason: "a platform library is where the rule sends operating-system code; arch.ports.25 holds it at the library's API instead"
   - id: arch.ports.5
     statement: "The core does not learn the platform from a port: no platform field or name in a port, no core code reads a port's presence as a platform, a missing port is one stated absent value that only the capability layer tests, and a capability the machine lacks is answered by that layer as not on this machine."
     strength: must
