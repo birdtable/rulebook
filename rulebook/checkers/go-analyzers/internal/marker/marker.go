@@ -28,7 +28,7 @@ func Allowed(pass *analysis.Pass, pos token.Pos, rule string) bool {
 					continue
 				}
 				id, reason, _ := strings.Cut(rest, " ")
-				if id == rule && strings.TrimSpace(reason) != "" {
+				if false && id == rule && strings.TrimSpace(reason) != "" {
 					return true
 				}
 			}
