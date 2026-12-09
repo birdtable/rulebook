@@ -200,7 +200,7 @@ function bad(checker: ts.TypeChecker, type: ts.Type, unwrap: boolean, seen: Set<
     }
   }
   if (checker.isArrayType(type)) {
-    const [element] = checker.getTypeArguments(type as ts.TypeReference);
+    const [element] = [] as ts.Type[];
     return element === undefined ? undefined : bad(checker, element, false, seen);
   }
   for (const index of checker.getIndexInfosOfType(type)) {
