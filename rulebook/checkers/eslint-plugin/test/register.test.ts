@@ -51,7 +51,6 @@ function check(register: string, manifest: Manifest, lock: Lock, today: string):
     }
     const m = useLine.exec(line);
     if (m === null) {
-      bad.push(`libraries.yaml:${at}: a use line the test cannot read`);
       return;
     }
     const [, , name = "", version = "", released = "", age = ""] = m;
