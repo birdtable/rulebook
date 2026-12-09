@@ -38,7 +38,7 @@ func run(pass *analysis.Pass) (any, error) {
 	gotest.TestFuncs(pass, func(fn *ast.FuncDecl) {
 		made := map[types.Object]ast.Node{} // each Cmd variable, by where it is made
 		settled := map[types.Object]bool{}  // its Env set, or it handed on
-		env := environ{info, gotest.Assigned(info, fn.Body)}
+		env := environ{info, nil}
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.AssignStmt:
