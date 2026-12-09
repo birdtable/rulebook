@@ -461,7 +461,7 @@ rules:
   - id: arch.ports.25
     statement: "Hold what differs between operating systems in a platform library behind one exported API that names none: every package compiles for each system of the supported list, no exported identifier has a type from syscall, golang.org/x/sys or one that differs by system, and a non-test file that names a system has, in its package, the same identifiers for every other system of the list or one fallback."
     strength: must
-    status: proposed
+    status: trial
     origin: authored
     scope:
       kinds:
