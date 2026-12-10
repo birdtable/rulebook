@@ -1,3 +1,5 @@
+# .github/workflows/public-text.yml: birdtable/ci's public-text check, on every edit of the pull request.
+# What it reads and why: birdtable/ci docs/public-text.md
 name: public-text
 on:
   pull_request:
@@ -6,4 +8,4 @@ permissions:
   contents: read
 jobs:
   public-text:
-    uses: birdtable/ci/.github/workflows/public-text.yml@abee660db6d86480e63d2519a4b0cd3f7f4935eb # main
+    uses: birdtable/ci/.github/workflows/public-text.yml@main
