@@ -1,30 +1,163 @@
-# .github/workflows/ci.yml: the content preset, written by birdtable/ci tools/callers from this file's
-# earlier jobs. What each job does and every setting: birdtable/ci docs/content.md
+# Checks the rulebook on every pull request and every push to main, on GitHub's hosted runner,
+# through birdtable/ci's content workflow, pinned by commit (birdtable/ci docs/content.md):
+#
+#   ci             changes, then validate (.github/ci/prepare.sh installs and readies the gragas
+#                  engine tools.yaml pins; then gragas validate and gragas check over the book),
+#                  links (every tracked Markdown file's relative links, offline) and secrets (the
+#                  commits the run brings, with the base's .gitleaks.toml), joined at its gate
+#   checkers       the Go checker, when changes reaches it or runs everything
+#   checkers-node  the TypeScript checkers, the same way
+#   verdict        one red or green over the three
+#
+# changes reads the domains in .github/ci/domains.txt at the base commit. A pull request that
+# touches only non-code files runs changes and the gates; a document runs ci's three checks; the
+# book runs them and neither checker; a file no domain holds, or anything under .github/, runs
+# everything. The public-text check is a workflow of its own, public-text.yml, so an edit to a pull
+# request's title or body runs it again and nothing else. Every tool is pinned: the rulebook's own
+# in tools.yaml, and the shared workflow's in birdtable/ci at the commit named below. It holds no
+# secret, and its token reads the repository's contents alone.
 name: ci
+
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
-  workflow_dispatch:
+
+# A newer push to a pull request cancels the run it supersedes. A push to main is never cancelled:
+# each run scans only the commits its push brings, so a cancelled one would leave them unscanned.
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
+
 jobs:
+  # GRAGAS_BASE_REF is the branch gragas check holds the book's history to: the one a pull request
+  # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
   ci:
     uses: birdtable/ci/.github/workflows/content.yml@abee660db6d86480e63d2519a4b0cd3f7f4935eb # main
     with:
       prepare: .github/ci/prepare.sh
-      validate: 'gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check'
+      validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
+
+  # The rulebook's own checker code: the go-analyzers module under rulebook/checkers/ is downloaded and
+  # verified by its go.sum, and held to go mod tidy, which reads the tests of its dependencies too, so it
+  # runs with the module proxy on. Then it is built, tested and run with the proxy off, so a module the
+  # build lacks is red, as nothing more is fetched. A module holds exact versions, no replace and no go.work
+  # beside it (go.layout.3), its tests (the plants, the controls and the diff of surface.txt) pass,
+  # and its vet tool, run over its own module, finds nothing: the checker holds its own rules.
+  checkers:
+    needs: [ci]
+    if: ${{ !cancelled() && (needs.ci.outputs.full == 'true' || contains(needs.ci.outputs.domains, '"checkers"')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: read the go pin
+        id: pins
+        run: |
+          n=$(grep -c -E -- '^go: [0-9]+\.[0-9]+\.[0-9]+$' tools.yaml) || true
+          if [ "$n" != 1 ]; then
+            echo "::error file=tools.yaml::go: $n lines of the shape the job reads, not one"; exit 1
+          fi
+          echo "go=$(sed -n -E 's#^go: ([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' tools.yaml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+          cache: false
+      - name: go-analyzers
+        working-directory: rulebook/checkers/go-analyzers
+        env:
+          GOTOOLCHAIN: local
+          GOFLAGS: -mod=readonly
+          GOWORK: "off"
+        run: |
+          if [ -n "$(go mod edit -json | jq -c '.Replace // empty')" ]; then
+            echo "::error file=rulebook/checkers/go-analyzers/go.mod::a replace directive; a checker module holds none (go.layout.3)"; exit 1
+          fi
+          if [ -n "$(git -C "$GITHUB_WORKSPACE" ls-files -- '*go.work' '*go.work.sum')" ]; then
+            echo "::error::a go.work in the repository; a checker module is built alone (go.layout.3)"; exit 1
+          fi
+          go mod download
+          go mod verify
+          go mod tidy -diff
+          export GOPROXY=off
+          go test -count=1 ./...
+          go build -o "$RUNNER_TEMP/go-analyzers" ./cmd/go-analyzers
+          go vet -vettool="$RUNNER_TEMP/go-analyzers" ./...
+
+  # The TypeScript checkers, on the node tools.yaml pins. npm ci installs the lockfile's packages by
+  # their sha512 integrity with no install script run, and each package's own tests hold its installs
+  # to rulebook/lang/ts/libraries.yaml (supply.intake.6, supply.age.1) before its rules are tested.
+  checkers-node:
+    needs: [ci]
+    if: ${{ !cancelled() && (needs.ci.outputs.full == 'true' || contains(needs.ci.outputs.domains, '"checkers-node"')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: read the node pin
+        id: pins
+        run: |
+          n=$(grep -c -E -- '^node: [0-9]+\.[0-9]+\.[0-9]+$' tools.yaml) || true
+          if [ "$n" != 1 ]; then
+            echo "::error file=tools.yaml::node: $n lines of the shape the job reads, not one"; exit 1
+          fi
+          echo "node=$(sed -n -E 's#^node: ([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' tools.yaml)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+          package-manager-cache: false
+      - name: eslint-plugin
+        working-directory: rulebook/checkers/eslint-plugin
+        env:
+          PIN: ${{ steps.pins.outputs.node }}
+          npm_config_registry: https://registry.npmjs.org/
+        run: |
+          if [ "$(node --version)" != "v$PIN" ]; then
+            echo "::error file=tools.yaml::node is $(node --version), not the pinned v$PIN"; exit 1
+          fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm run build
+          npm test
+
+  # One red or green for the run. A checker job may be skipped only where changes left its domain
+  # out: the step below names those, and the verdict is red on any other skip.
   verdict:
     if: always()
-    needs: [ci]
+    needs: [ci, checkers, checkers-node]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
     steps:
-      # A commit of birdtable/ci's main, which Dependabot moves on.
-      - uses: birdtable/ci/actions/verdict@077c7642edae75468549a600da9e600842b5730e # main
+      - name: the checker jobs changes left out
+        id: skip
+        env:
+          FULL: ${{ needs.ci.outputs.full }}
+          DOMAINS: ${{ needs.ci.outputs.domains }}
+        run: |
+          if [ "$FULL" = true ]; then
+            echo 'jobs=[]' >> "$GITHUB_OUTPUT"
+          else
+            echo "jobs=$(jq -cn --argjson d "${DOMAINS:-[]}" '["checkers", "checkers-node"] - $d')" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: birdtable/ci/actions/verdict@abee660db6d86480e63d2519a4b0cd3f7f4935eb # main
         with:
           needs: ${{ toJSON(needs) }}
+          may-skip: '["checkers", "checkers-node"]'
+          skip: ${{ steps.skip.outputs.jobs }}
