@@ -26,7 +26,7 @@ permissions:
   contents: read
 jobs:
   ci:
-    uses: birdtable/ci/.github/workflows/content.yml@9b197bde707cf90b9774437ffb79fb0673361cca # main
+    uses: birdtable/ci/.github/workflows/content.yml@efe11b259800de58961e77cdf23a02e280aef12a # main
     with:
       prepare: .github/ci/prepare.sh
       # GRAGAS_BASE_REF is the branch gragas check holds the book's history to: the one a pull request
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # A commit of birdtable/ci's main, which Dependabot moves on.
-      - uses: birdtable/ci/actions/verdict@9b197bde707cf90b9774437ffb79fb0673361cca # main
+      - uses: birdtable/ci/actions/verdict@efe11b259800de58961e77cdf23a02e280aef12a # main
         with:
           needs: ${{ toJSON(needs) }}
           own-ci: true
