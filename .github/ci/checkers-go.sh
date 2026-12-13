@@ -1,9 +1,12 @@
-# Task checkers's shell: the go-analyzers module under rulebook/checkers/ is downloaded and verified by its
+#!/usr/bin/env bash
+# The Go checker: the go-analyzers module under rulebook/checkers/ is downloaded and verified by its
 # go.sum, and held to go mod tidy, which reads the tests of its dependencies too, so it runs with the module
 # proxy on. Then it is built, tested and run with the proxy off, so a module the build lacks is red, as nothing
 # more is fetched. A module holds exact versions, no replace and no go.work beside it (go.layout.3), its tests
 # (the plants, the controls and the diff of surface.txt) pass, and its vet tool, run over its own module, finds
-# nothing: the checker holds its own rules. The job's Go is go.mod's own, which tools.yaml's go line must equal.
+# nothing: the checker holds its own rules.
+# The job's Go is the one tools.yaml pins (the content workflow installs it from the same file), and go.mod's
+# go line must equal it. Run from the repository's root by ci.yml.
 set -eo pipefail
 . .github/ci/pins.sh
 root=$PWD
@@ -11,6 +14,9 @@ want=$(pin go)
 have=$(sed -n -E 's#^go ([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' rulebook/checkers/go-analyzers/go.mod)
 if [ "$have" != "$want" ]; then
   echo "::error file=rulebook/checkers/go-analyzers/go.mod::go is $have, not the $want tools.yaml pins"; exit 1
+fi
+if [ "$(go env GOVERSION)" != "go$want" ]; then
+  echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
 cd rulebook/checkers/go-analyzers
 export GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOWORK=off

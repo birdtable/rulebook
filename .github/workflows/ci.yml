@@ -1,50 +1,47 @@
-# Checks the rulebook on every pull request and every push to main, on GitHub's hosted runner,
-# through birdtable/ci's content workflow, pinned by commit (birdtable/ci docs/content.md):
+# .github/workflows/ci.yml: the content preset, written by birdtable/ci tools/callers from this file's
+# earlier jobs. What each job does and every setting: birdtable/ci docs/content.md
 #
-#   ci   changes, then validate (.github/ci/prepare.sh installs and readies the gragas engine tools.yaml
-#        pins; then gragas validate and gragas check over the book), links (every tracked Markdown file's
-#        relative links, offline), secrets (the commits the run brings, with the base's .gitleaks.toml),
-#        and two extra-checks, the Taskfile's checkers (the Go checker) and checkers-node (the TypeScript
-#        checkers), each run when a file of its paths changes and on every push to main, joined at its gate
-#   verdict  one red or green over the call
-#
-# The public-text check is a workflow of its own, public-text.yml. Every tool is pinned: the rulebook's own
-# in tools.yaml (tools.lock and .node-version mirror it, and the checker tasks hold them equal), and the
-# shared workflow's in birdtable/ci at the commit named below. It holds no secret, and its token reads the
-# repository's contents alone.
+# validate runs the book's checks (.github/ci/prepare.sh readies the gragas tools.yaml pins), links and
+# secrets run over the tree and the commits the run brings, and the two extra-checks are the rulebook's own
+# checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of its paths changes
+# and on every push to main. tools-file reads the go and node versions they run on from tools.yaml, the
+# rulebook's one file of tool versions.
 name: ci
-
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
-
-# A newer push to a pull request cancels the run it supersedes. A push to main is never cancelled:
-# each run scans only the commits its push brings, so a cancelled one would leave them unscanned.
+# birdtable/ci's standard concurrency block: a pull request or a dispatch cancels this file's older run
+# on the same ref, and no other run is ever cancelled. What it reads: birdtable/ci docs/own-ci.md
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
+  group: >-
+    ${{ (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+    && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/drain-')
+    && !startsWith(github.head_ref, 'drain-') && !startsWith(github.ref, 'refs/tags/')
+    && !(github.event.action == 'synchronize' && github.event.pull_request.draft)
+    && github.workflow_ref || github.run_id }}
+  cancel-in-progress: true
 permissions:
   contents: read
-
 jobs:
-  # GRAGAS_BASE_REF is the branch gragas check holds the book's history to: the one a pull request
-  # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
   ci:
-    uses: birdtable/ci/.github/workflows/content.yml@65664bd4b22e7b209abd900cf3ddfd1c20b6430f # main
+    uses: birdtable/ci/.github/workflows/content.yml@9b197bde707cf90b9774437ffb79fb0673361cca # main
     with:
       prepare: .github/ci/prepare.sh
+      # GRAGAS_BASE_REF is the branch gragas check holds the book's history to: the one a pull request
+      # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
-      extra-checks: '[{"task":"checkers", "go-version-file":"rulebook/checkers/go-analyzers/go.mod", "paths":["rulebook/checkers/go-analyzers/**", "tools.yaml", "tools.lock", "Taskfile.yml", ".github/**"]}, {"task":"checkers-node", "node-version-file":".node-version", "paths":["rulebook/checkers/eslint-plugin/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", "tools.lock", "Taskfile.yml", ".node-version", ".github/**"]}]'
+      tools-file: tools.yaml
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["rulebook/checkers/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["rulebook/checkers/eslint-plugin/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**"]}]'
   verdict:
     if: always()
     needs: [ci]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: birdtable/ci/actions/verdict@65664bd4b22e7b209abd900cf3ddfd1c20b6430f # main
+      # A commit of birdtable/ci's main, which Dependabot moves on.
+      - uses: birdtable/ci/actions/verdict@9b197bde707cf90b9774437ffb79fb0673361cca # main
         with:
           needs: ${{ toJSON(needs) }}
           own-ci: true

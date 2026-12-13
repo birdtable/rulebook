@@ -1,6 +1,5 @@
-# The mirrors of tools.yaml's go and node lines: go-analyzers' go.mod (read by content's go-version-file) and
-# .node-version (node-version-file) each name the version tools.yaml pins, and a line that differs ends the job.
-# Sourced by checkers.sh and checkers-node.sh.
+# The version tools.yaml pins for a tool: its top-level `<tool>: <x.y.z>` line, read by that exact shape, and
+# none or more than one ends the job. Sourced by checkers-go.sh and checkers-node.sh.
 pin() {
   local n
   n=$(grep -c -E -- "^$1: [0-9]+\.[0-9]+\.[0-9]+\$" tools.yaml) || true

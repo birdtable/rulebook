@@ -1,10 +1,7 @@
 # Every tool the rulebook's own steps run, pinned here and nowhere else
 # (supply.install.10, supply.provenance.7). .github/workflows/ci.yml and
-# .github/ci/prepare.sh and pins.sh read each line by its exact shape, and a
-# line they cannot read ends the job. Two files mirror a line, because the
-# shared workflow reads a version from a file of its own: .node-version holds
-# node, and rulebook/checkers/go-analyzers/go.mod's go line holds go; the
-# checker tasks end red when either differs. The shared content workflow ci.yml calls fetches
+# .github/ci/prepare.sh read each line by its exact shape, and a line they
+# cannot read ends the job. The shared content workflow ci.yml calls fetches
 # its own tools (lychee for the links, hatch and gitleaks for the secret scan),
 # each pinned in birdtable/ci at the commit ci.yml names.
 #
