@@ -18,7 +18,10 @@ on:
 # group of its own and cancels nothing. What it reads: birdtable/ci docs/own-ci.md
 concurrency:
   group: >-
-    ${{ github.event_name != 'pull_request' && format('ci-{0}', github.run_id)
+    ${{ github.event_name != 'pull_request' && github.ref_type == 'tag' && format('ci-release-{0}', github.ref_name)
+    || github.event_name != 'pull_request' && format('ci-{0}', github.run_id)
+    || github.event.action == 'labeled' && !contains(fromJSON('["ci:full","ci:os","ci:race-all"]'), github.event.label.name) && format('ci-label-{0}', github.run_id)
+    || github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.body && format('ci-unread-{0}', github.run_id)
     || startsWith(github.head_ref, 'drain-') && (github.event.pull_request.draft != true && github.event.action != 'synchronize' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && format('ci-{0}', github.ref)
     || !startsWith(github.head_ref, 'drain-') && contains(github.event.pull_request.labels.*.name, 'ci:full') && format('ci-ci-full-{0}', github.ref)
     || format('ci-{0}', github.run_id) }}
@@ -28,7 +31,7 @@ permissions:
 jobs:
   ci:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
-    uses: birdtable/ci/.github/workflows/content.yml@df84abe081e3b1c606d3ba2d48bbdd831d1e598a # main
+    uses: birdtable/ci/.github/workflows/content.yml@a46dbc584e4c02468156a8cc0f14cd79fb9aaa85 # main
     with:
       prepare: .github/ci/prepare.sh
       # GRAGAS_BASE_REF is the branch gragas check holds the book's history to: the one a pull request
