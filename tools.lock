@@ -1,0 +1,5 @@
+# <tool> <goos> <goarch> <sha256> <https url>: what birdtable/ci's content workflow puts on PATH for the
+# extra-checks in .github/workflows/ci.yml. task is the Taskfile's runner, v3.55.0, from the release's
+# task_checksums.txt. The Go and Node toolchains are pinned in tools.yaml, and .node-version and
+# rulebook/checkers/go-analyzers/go.mod mirror its go and node lines (.github/ci/pins.sh holds them equal).
+task linux amd64 82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03 https://github.com/go-task/task/releases/download/v3.55.0/task_linux_amd64.tar.gz
