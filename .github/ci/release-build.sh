@@ -2,7 +2,7 @@
 # Builds this rulebook's release from the newest commit of main under the one checked out, and hands the release tag over as a git bundle.
 # It pushes nothing and holds no token that could: a person reads the result and pushes that very tag.
 #
-# - gragas is built from the commit of its main that tools.yaml pins (gragas-build.sh).
+# - gragas is the released one tools.yaml's gragas line pins (gragas-release.sh).
 # - gragas release, then gragas release tag, in a clone of the commit; then both again in a second clone,
 #   and the two releases are compared file by file, their tags' trees and messages too.
 # - The release names the engine release-checks.sh names, and the tag's commit has one parent, this commit.
@@ -33,13 +33,14 @@ sha=$(source_of "$src" refs/remotes/origin/main "${OFF_MAIN:-refuse}") || fail "
 mkdir "$out"
 out=$(cd "$out" && pwd)
 work=$(mktemp -d "${RUNNER_TEMP:?}/release.XXXXXX")
-bash .github/ci/gragas-build.sh "$work/build"
+gversion=$(bash .github/ci/gragas-release.sh "$work/build") || fail "no released gragas to build with"
 git=$(command -v git)
 
 summary() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:?}"; }
 
-gsha=$(git -C "$work/build/source" rev-parse HEAD)
 git init -q --bare "$work/gragas-main"
+git -C "$work/gragas-main" fetch -q --filter=tree:0 https://github.com/birdtable/gragas "refs/tags/v$gversion"
+gsha=$(git -C "$work/gragas-main" rev-parse 'FETCH_HEAD^{commit}')
 git -C "$work/gragas-main" fetch -q --filter=tree:0 https://github.com/birdtable/gragas main
 source_on=$(on_main "$src" "$sha" refs/remotes/origin/main)
 gragas_on=$(on_main "$work/gragas-main" "$gsha" FETCH_HEAD)
