@@ -1,6 +1,0 @@
-format: 3
-name: licence-exceptions
-tool: node
-publisher: rulebook-owner
-tests: test
-licence: Apache-2.0

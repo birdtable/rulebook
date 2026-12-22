@@ -1,4 +1,0 @@
-kind: new_expression
-has:
-  field: constructor
-  regex: "^(sst\\.aws\\.Function|aws\\.lambda\\.Function|aws\\.dynamodb\\.Table|aws\\.apigateway\\.\\w+)$"

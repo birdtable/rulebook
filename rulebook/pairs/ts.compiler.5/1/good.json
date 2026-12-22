@@ -1,5 +1,0 @@
-{
-  "extends": "@example/tsc/tsconfig.json",
-  "compilerOptions": { "outDir": "dist", "types": ["node"] },
-  "include": ["src"]
-}
