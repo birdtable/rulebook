@@ -144,3 +144,39 @@ expect 1 "the second job skipped" second ',{"name":"rebuild","conclusion":"skipp
 expect 1 "the second job failed" second ',{"name":"rebuild","conclusion":"failure"}'
 expect 1 "the second job still running" second ',{"name":"rebuild","conclusion":null}'
 expect 1 "no second job" second ''
+
+# What clean_of cannot read.
+mkdir "$work/empty" "$work/locked"
+echo "$work/secret-path" >"$work/locked/held"
+chmod 000 "$work/locked/held"
+expect 1 "a folder that is not there" clean_of "$work/nowhere" "$work/secret-path"
+expect 1 "a folder with no file" clean_of "$work/empty" "$work/secret-path"
+expect 1 "a file that cannot be read" clean_of "$work/locked" "$work/secret-path"
+
+# The artifact's files.
+# files <name>...: a folder holding them, SHA256SUMS naming the bundle and release.txt.
+files() {
+	art=$(mktemp -d "$work/art.XXXXXX")
+	for f in "$@"; do echo "$f" >"$art/$f"; done
+	(cd "$art" && sha256sum v1.5.0.bundle release.txt >SHA256SUMS)
+}
+held() { files "$@" && release_files "$art"; }
+expect 0 "the three files" held v1.5.0.bundle release.txt
+expect 1 "a second bundle" held v1.5.0.bundle release.txt v1.6.0.bundle
+expect 1 "another file" held v1.5.0.bundle release.txt notes
+short() { files v1.5.0.bundle release.txt && (cd "$art" && sha256sum release.txt >SHA256SUMS) && release_files "$art"; }
+expect 1 "a bundle no sum names" short
+
+# origin's main, as the clone last saw it.
+git init -q --bare "$work/server"
+git -C "$take" push -q "$work/server" "$released:refs/heads/main"
+git clone -q "$work/server" "$work/seen"
+expect 0 "main just fetched" main_fresh "$work/seen"
+git -C "$take" push -q "$work/server" "$moved:refs/heads/main"
+expect 1 "main moved since the fetch" main_fresh "$work/seen"
+
+# The tag object release.txt names.
+k tag -a -m v9.0.0 v9.0.0 "$released"
+named() { echo "tag v9.0.0 $1" >"$work/named.txt" && tag_object "$take" "$work/named.txt"; }
+expect 0 "the tag object named" named "$(k rev-parse refs/tags/v9.0.0)"
+expect 1 "another tag object" named "$released"

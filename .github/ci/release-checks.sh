@@ -69,15 +69,25 @@ main_ok() {
 }
 
 # clean_of <folder> <path>...: no file under the folder holds one of the paths, which are the build machine's.
+# A folder with no file, or one that cannot be read through, is refused.
 clean_of() {
-	local folder=$1 path found
+	local folder=$1 path found status
 	shift
+	if [ -z "$(find "$folder" -type f -print -quit)" ]; then
+		echo "::error::there is no file under $folder to read"
+		return 1
+	fi
 	for path in "$@"; do
 		if [ -z "$path" ]; then
 			echo "::error::an empty path cannot be looked for"
 			return 1
 		fi
-		found=$(grep -r -l -F -- "$path" "$folder") || true
+		status=0
+		found=$(grep -r -l -F -- "$path" "$folder") || status=$?
+		if [ "$status" -gt 1 ]; then
+			echo "::error::$folder could not be read through"
+			return 1
+		fi
 		if [ -n "$found" ]; then
 			echo "::error::these built files hold the build machine's path $path: $found"
 			return 1
@@ -104,7 +114,7 @@ pick_run() {
 }
 
 # tag_facts <clone> <bundle>: prints what the one tag of the bundle releases: its name, its commit's tree,
-# parents and message, and its own message. Two builds of one commit give the same lines.
+# parents, author, committer and message, and its tagger and own message. Two builds of one commit give the same lines.
 tag_facts() {
 	local ref
 	ref=$(git -C "$1" bundle list-heads "$2" | cut -d' ' -f2) || return 1
@@ -121,8 +131,8 @@ tag_facts() {
 	fi
 	git -C "$1" fetch -q "$2" "+$ref:$ref" || return 1
 	echo "$ref"
-	git -C "$1" log -1 --format='tree %T%nparents %P%n%B' "$ref^{commit}"
-	git -C "$1" for-each-ref --format='%(contents)' "$ref"
+	git -C "$1" log -1 --format='tree %T%nparents %P%nauthor %an <%ae>%ncommitter %cn <%ce>%n%B' "$ref^{commit}"
+	git -C "$1" for-each-ref --format='tagger %(taggername) %(taggeremail)%0a%(contents)' "$ref"
 }
 
 # take_ok <repository> <head> <source> <main>: the run's commit <head> builds <source>, main's commit, and
@@ -150,6 +160,45 @@ job_green() {
 	said=$(jq -r --arg name "$2" '[.jobs[] | select(.name == $name) | .conclusion // "unended"] | join(",")' "$1") || return 1
 	if [ "$said" != success ]; then
 		echo "::error::the run's job '$2' is '${said:-missing}', not one green job" >&2
+		return 1
+	fi
+}
+
+# main_fresh <clone>: the clone's origin/main is the main origin holds now.
+main_fresh() {
+	local there
+	there=$(git -C "$1" ls-remote origin refs/heads/main | cut -f1) || return 1
+	if [ -z "$there" ] || [ "$(git -C "$1" rev-parse refs/remotes/origin/main)" != "$there" ]; then
+		echo "::error::origin/main is not the main origin holds, '$there': fetch it"
+		return 1
+	fi
+}
+
+# release_files <folder>: the folder holds SHA256SUMS, release.txt and one version's bundle, and nothing else,
+# and SHA256SUMS names the other two.
+release_files() {
+	local held summed
+	held=$(find "$1" -mindepth 1 -printf '%y %P\n' | LC_ALL=C sort -k2 | tr '\n' ' ') || return 1
+	if ! [[ $held =~ ^f\ SHA256SUMS\ f\ release\.txt\ f\ (v[0-9]+\.[0-9]+\.[0-9]+\.bundle)\ $ ]]; then
+		echo "::error::$1 does not hold SHA256SUMS, release.txt and one bundle alone: $held"
+		return 1
+	fi
+	summed=$(cut -d' ' -f3- "$1/SHA256SUMS" | tr '\n' ' ')
+	if [ "$summed" != "${BASH_REMATCH[1]} release.txt " ]; then
+		echo "::error::$1/SHA256SUMS names '$summed', not the bundle and release.txt"
+		return 1
+	fi
+}
+
+# tag_object <clone> <release.txt>: the tag object the text names is the one the clone holds under that tag,
+# which is what gets pushed.
+tag_object() {
+	local said name object
+	said=$(grep -E -x 'tag v[0-9]+\.[0-9]+\.[0-9]+ [0-9a-f]{40}' "$2") || said=
+	read -r _ name object <<<"$said"
+	if [ -z "$object" ] || [ "$(wc -l <<<"$said")" != 1 ] ||
+		[ "$(git -C "$1" rev-parse "refs/tags/$name")" != "$object" ]; then
+		echo "::error::$2 does not name the tag object the bundle holds"
 		return 1
 	fi
 }

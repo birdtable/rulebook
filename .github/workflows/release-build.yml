@@ -50,7 +50,7 @@ jobs:
           name: release-${{ github.sha }}
           path: ${{ runner.temp }}/release
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
   # bundle-take.sh asks for this job by its name.
   rebuild:
