@@ -136,3 +136,19 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+  - id: tests.admission.11
+    statement: "Keep the mutation score on the changed lines of core logic and shared parts from falling."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Mutation testing runs on shared code and core logic, on the changed lines only, with the threshold set in the config file of the tool (a flag on the command line alone does not gate). The subjects of property-test laws are mutation tested."
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    relations:
+      relates:
+        - tests.admission.3
+    pairs:
+      - number: 1
+        target: source

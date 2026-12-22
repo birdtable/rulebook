@@ -106,6 +106,12 @@ export default {
     "jsx-a11y-x/tabindex-no-positive": [
       "error"
     ],
+    "max-params": [
+      "warn",
+      {
+        "max": 4
+      }
+    ],
     "no-console": [
       "error"
     ],

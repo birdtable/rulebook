@@ -167,3 +167,10 @@ decisions:
     text: "Hosted CI is owned by a shared reusable workflow that each repository calls and pins by commit, so a project no longer has only a release workflow and hand-started ones. Its own jobs join the shared verdict as caller jobs, and gate members still run the one gate command the hook runs."
     who: gragas rule replace
     date: "2026-12-09"
+  - slug: decide-book-rows-base
+    title: "Base rules with no public source stand on the book's own reason"
+    text: "Where no public page states a base rule, the book states it on its own judgement, for the reason written with the rule. A rule goes to trial only with an example pair, and a must only where a binding runs a check for it."
+    rejected:
+      - "Keep the rules proposed until a public page states each one: checks that projects run would stay unbacked."
+    who: gragas decision new
+    date: "2026-12-22"
