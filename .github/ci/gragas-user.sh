@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# What a user of the newest rulebook release meets with the released gragas, not a build of its main.
+# What a user of rulebook 1.4.0 meets with the released gragas, not a build of its main. The release is
+# named here: the steps expect a tag that holds no built release, which a later one may not.
 # The archive is the one tools.yaml's gragas-user line pins, checked by its sha256 as prepare.sh checks
 # the book's own gragas. Each gragas run gets an empty environment and a home of its own, so no runner
 # setting reaches it. Every step holds an exit code and a text; a step that turns out otherwise is red,
@@ -27,11 +28,7 @@ fi
 tar -xzf "$work/gragas.tar.gz" -C "$work" --strip-components=1 "$name/gragas"
 
 source=https://github.com/birdtable/rulebook
-tag=$(git ls-remote --tags --refs "$source" 'v*' | sed -n -E 's#^.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' | sort -V | tail -n 1)
-if [ -z "$tag" ]; then
-	echo "::error::$source has no release tag"
-	exit 1
-fi
+tag=1.4.0
 echo "gragas v$want against $source v$tag"
 
 umask 022
@@ -75,7 +72,7 @@ held() {
 	done
 }
 
-# A pin as a user writes it by hand, for the newest tag unless a version is given, and no content_hash.
+# A pin as a user writes it by hand, for 1.4.0 unless a version is given, and no content_hash.
 write_pin() {
 	mkdir -p "$1/.gragas"
 	printf 'format: 3\nrulebook: gragas-rules\nsource: %s\nparts: [arch]\nversion: %s\n' "$source" "${2:-$tag}" >"$1/.gragas/pin.yaml"
@@ -96,7 +93,7 @@ held 4 "set programs.git"
 user "$work/first" fetch --apply
 hash=$(hash_of)
 
-start "step 1: init on the newest tag is refused, the tag holding no built release"
+start "step 1: init on v1.4.0 is refused, the tag holding no built release"
 user "$work/init" init --kind project --from "$source" --rulebook gragas-rules --version "$tag" \
 	--content-hash "${hash:-t2:0000000000000000000000000000000000000000000000000000000000000000}" --parts arch --apply
 held 1 "refused (list-missing)" "the release holds no release/digests.txt"
@@ -147,7 +144,7 @@ pin_and_fetch() {
 	held 0 "release $1 of gragas-rules" "is fetched, and its files have the pin's content hash $hash"
 }
 
-start "step 5: a hand pin moves from 1.3.0 to the newest tag"
+start "step 5: a hand pin moves from 1.3.0 to 1.4.0"
 home=$work/move-home
 pin_and_fetch 1.3.0
 pin_and_fetch "$tag"

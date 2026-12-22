@@ -51,23 +51,6 @@ rules:
     bindings:
       - tool: ast-grep
         target: source
-        key: cli-exit-2-call
-        value:
-          has:
-            field: arguments
-            has:
-              kind: int_literal
-          pattern: os.Exit($CODE)
-        options:
-          language: go
-          message: "cli.exit.2: an exit call with an integer literal; pass a code from the exit leaf (rulebook program/cli, exit)"
-        severity: warning
-        rung: 2
-        run_point: commit
-        pair: 1
-        pair_path: internal/ledger/ledger.go
-      - tool: ast-grep
-        target: source
         key: cli-exit-2-const
         value:
           all:
@@ -84,6 +67,25 @@ rules:
         options:
           language: go
           message: "cli.exit.2: an exit code is declared here; import it from the exit leaf (rulebook program/cli, exit)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+      - tool: ast-grep
+        target: source
+        key: cli-exit-2-call
+        value:
+          has:
+            field: arguments
+            has:
+              kind: int_literal
+          pattern:
+            context: "func f() { os.Exit($CODE) }"
+            selector: call_expression
+        options:
+          language: go
+          message: "cli.exit.2: an exit call with an integer literal; pass a code from the exit leaf (rulebook program/cli, exit)"
         severity: warning
         rung: 2
         run_point: commit

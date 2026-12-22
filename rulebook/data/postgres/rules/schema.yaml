@@ -54,10 +54,14 @@ rules:
                 - kind: function_declaration
                 - kind: method_declaration
             - has:
-                pattern: $DB.QueryRow($$$)
+                pattern:
+                  context: "func f() { $DB.QueryRow($$$) }"
+                  selector: call_expression
                 stopBy: end
             - has:
-                pattern: $DB.Exec($$$)
+                pattern:
+                  context: "func f() { $DB.Exec($$$) }"
+                  selector: call_expression
                 stopBy: end
             - has:
                 kind: interpreted_string_literal

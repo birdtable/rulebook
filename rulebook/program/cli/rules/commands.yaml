@@ -194,13 +194,34 @@ rules:
         value:
           all:
             - has:
-                kind: return_statement
+                has:
+                  kind: return_statement
+                kind: statement_list
             - not:
                 has:
-                  kind: expression_statement
-          has:
-            kind: comment
-            regex: \bTODO\b
+                  has:
+                    not:
+                      any:
+                        - kind: return_statement
+                        - kind: comment
+                  kind: statement_list
+            - not:
+                has:
+                  kind: call_expression
+                  not:
+                    has:
+                      field: function
+                      regex: "^(errors\\.New|fmt\\.Errorf)$"
+                  stopBy: end
+          any:
+            - has:
+                kind: comment
+                regex: \bTODO\b
+            - has:
+                has:
+                  kind: comment
+                  regex: \bTODO\b
+                kind: statement_list
           inside:
             any:
               - kind: function_declaration

@@ -1,0 +1,53 @@
+# shellcheck shell=bash
+# name_tool <tool> <version> <path>: the program prove runs for <tool>. Its find is a pinned one, which takes
+# no program from below the project, so <path> is outside the checkout and the settings file prepare.sh wrote
+# names it for this root. Once in a job: the settings file holds one tool-paths key.
+name_tool() {
+  printf "tool-paths:\n  '%s':\n    %s@%s: '%s'\n" "$PWD" "$1" "$2" "$3" >>"$HOME/.config/gragas/settings.yaml"
+}
+
+# prove_tool <tool>: gragas prove over every rule that has a binding of <tool> with a pair, read from the
+# rulebook itself, its whole report and the grid it wrote in the log, then one judgement from the grid's
+# cells. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
+# decides nothing here: it returns 0 only when there is a rule to prove, each has a cell of <tool> and all
+# of those cells pass. The grid is written into the job's checkout and never committed.
+prove_tool() {
+  local tool=$1 grid=rulebook/proof/grid.json report code=0 failed=0 rule list
+  local -a files rules
+  mapfile -t files < <(git ls-files -- 'rulebook/*/rules/*.yaml')
+  # gragas writes only an active or a trial rule into a tool's config, so prove cannot run another rule's
+  # binding over its pair: those are named here and not proven.
+  list=$(TOOL=$tool yq -N '.rules[] | select(.status != "active" and .status != "trial") | select([.bindings[] | select(.tool == strenv(TOOL) and has("pair"))] | length > 0) | .id + " (" + .status + ")"' "${files[@]}")
+  if [ -n "$list" ]; then
+    echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
+  fi
+  list=$(TOOL=$tool yq -N '.rules[] | select(.status == "active" or .status == "trial") | select([.bindings[] | select(.tool == strenv(TOOL) and has("pair"))] | length > 0) | .id' "${files[@]}")
+  mapfile -t rules < <(printf '%s' "$list" | sort -u)
+  if [ "${#rules[@]}" = 0 ]; then
+    echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
+  fi
+  echo "${#rules[@]} rules with a $tool binding and a pair: ${rules[*]}"
+  set -- "${rules[@]}"
+  report=${RUNNER_TEMP:?}/prove-$tool.json
+  echo "commit $(git rev-parse HEAD)"
+  gragas version
+  gragas prove "$@" --apply --json >"$report" || code=$?
+  echo "gragas prove $* --apply --json: exit $code"
+  cat "$report"
+  echo
+  if [ ! -s "$grid" ]; then
+    echo "no grid was written"; return 1
+  fi
+  echo "--- $grid"
+  cat "$grid"
+  echo "--- cells of those rules: binding, tool version, result, reason"
+  for rule in "$@"; do
+    jq -r --arg p "$rule#" --arg t "$tool" '.cells[] | select(.tool == $t and (.binding | startswith($p)))
+      | "\(.binding) \(.tool_version) \(.result) \(.reason // "")"' "$grid"
+    if ! jq -e --arg p "$rule#" --arg t "$tool" '[.cells[] | select(.tool == $t and (.binding | startswith($p)))]
+      | length > 0 and all(.result == "pass")' "$grid" >/dev/null; then
+      echo "NOT PROVEN: $rule under $tool"; failed=1
+    fi
+  done
+  return "$failed"
+}

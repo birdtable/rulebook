@@ -140,12 +140,18 @@ rules:
                 - kind: function_declaration
                 - kind: method_declaration
             - has:
-                pattern: os.CreateTemp($$$)
+                pattern:
+                  context: "func f() { os.CreateTemp($$$) }"
+                  selector: call_expression
                 stopBy: end
             - has:
                 any:
-                  - pattern: os.Rename($$$)
-                  - pattern: $ROOT.Rename($$$)
+                  - pattern:
+                      context: "func f() { os.Rename($$$) }"
+                      selector: call_expression
+                  - pattern:
+                      context: "func f() { $ROOT.Rename($$$) }"
+                      selector: call_expression
                 stopBy: end
         options:
           language: go
