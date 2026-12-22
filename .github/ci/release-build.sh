@@ -63,6 +63,15 @@ build() {
 	git -C "$work/clone$n" config user.name 'github-actions[bot]'
 	git -C "$work/clone$n" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 	mkdir "$work/home$n" "$work/releases$n"
+	# gragas release opens every plugin of the lock, and this home has approved none: exactly those are approved
+	# here, each by version and digest, once tools.yaml is seen to pin every one of them.
+	local pins ref digest
+	pins=$(lock_pins "$work/clone$n") || fail "the plugin lock and tools.yaml do not agree"
+	while read -r ref digest; do
+		echo "--- approve $ref $digest"
+		gragas "$n" plugin approve "$ref" --digest "$digest" --apply </dev/null
+	done <<<"$pins"
+	gragas "$n" plugin list
 	echo "--- the plan"
 	# Without --apply the run ends "declined"; what it prints names what stops a release.
 	gragas "$n" release --releases "$work/releases$n" || true
