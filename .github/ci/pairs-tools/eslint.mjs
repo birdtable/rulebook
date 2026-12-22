@@ -16,16 +16,19 @@ const [preset, work, root] = process.argv.slice(2);
 // The plugin a key's prefix names. The preset registers the same modules, so registering one again is no clash.
 const PLUGINS = {
   "@eslint-community/eslint-comments": "@eslint-community/eslint-plugin-eslint-comments",
+  "@eslint-react": "@eslint-react/eslint-plugin",
   "@tanstack/query": "@tanstack/eslint-plugin-query",
   "@typescript-eslint": "typescript-eslint",
   "check-file": "eslint-plugin-check-file",
   i18next: "eslint-plugin-i18next",
   "import-x": "eslint-plugin-import-x",
   "jsx-a11y-x": "eslint-plugin-jsx-a11y-x",
+  playwright: "eslint-plugin-playwright",
   react: "eslint-plugin-react",
   "react-hooks": "eslint-plugin-react-hooks",
   "react-refresh": "eslint-plugin-react-refresh",
   "react-you-might-not-need-an-effect": "eslint-plugin-react-you-might-not-need-an-effect",
+  storybook: "eslint-plugin-storybook",
   vitest: "@vitest/eslint-plugin",
   zod: "eslint-plugin-zod",
 };
