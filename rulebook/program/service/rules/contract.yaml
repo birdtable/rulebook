@@ -101,7 +101,7 @@ rules:
     reasoning:
       definition: "A body field or the If-Match header (RFC 9110), used on every such operation. A write based on a stale revision is refused with the status the project declares. A project that asks for a revision on creates too says so in that declaration."
       pros:
-        - "Without a precondition a late retry overwrites newer state; without a key a retry doubles the effect."
+        - "Without a precondition a late retry overwrites newer state."
   - id: service.contract.8
     statement: "Replay the stored outcome for a repeated idempotency key with no second effect, and refuse the same key with a different request with the status the contract declares for it."
     strength: must

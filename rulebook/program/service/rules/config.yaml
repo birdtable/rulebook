@@ -11,7 +11,7 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "Go code bans os.Getenv outside the config package, which reads with os.LookupEnv."
+      definition: "Go code bans os.Getenv outside the config package, which reads with os.LookupEnv. The config module is the exempt path, and each project declares it to the check."
       pros:
         - "Environment reads scattered through code mean no one can list what a service needs to run, and a missing variable fails at first use."
   - id: service.config.2
