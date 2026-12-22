@@ -13,6 +13,7 @@ tester.run("one-network-module", oneNetworkModule, {
     { code: `let f: typeof fetch;`, filename, options },
     { code: `let s: WebSocket;`, filename, options },
     { code: `client.fetch("/basket");`, filename, options },
+    { code: `const view = <WebSocket />;`, filename: "src/views/basket.tsx", options },
   ],
   invalid: [
     { code: `fetch("/basket");`, filename, options, errors: [use("fetch")] },
