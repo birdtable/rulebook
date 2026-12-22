@@ -1,0 +1,253 @@
+# Does each real tool load the file gragas writes from the book with the 3.1.0
+# plugins of ESLint, ast-grep and golangci-lint, and with tsc 3.0.0? On a branch
+# that is never merged. It takes no secret, reads the repository alone, and HOME
+# is the runner's own.
+name: proofs-eslint
+on:
+  push:
+    branches: [proofs-eslint-v0.2.0]
+permissions:
+  contents: read
+concurrency:
+  group: proofs-eslint
+  cancel-in-progress: true
+env:
+  # The one line to change for another head of the book.
+  BOOK_SHA: b4d026d85f562e9495069c69ac1e929f32330b57
+  GRAGAS_SHA: 45a3444d39beba80081db930eb43cf5d8414e661
+  PLUGINS_SHA: b22302324476282da721a0e8cbb561dfd5fe3806
+  # The bundles' digests, as counted from the plugins repository's files.
+  ESLINT_DIGEST: sha256:c354999bbe21dfd0cfabeb5a5e161cf2a2f5b745eb1b5b9617b4323b06d9396d
+  AST_GREP_DIGEST: sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255
+  GOLANGCI_DIGEST: sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234
+  ESLINT_WASM: 1694cc099dada43ffcea658925a487e1f913f8dc78c9d1ce3cf8200a72173402
+  AST_GREP_WASM: 84719c42ddd5f448840470e911130bb07a66fbac522c66f5bf47178cb2c0e9c6
+  GOLANGCI_WASM: 282a6893b6d08826bb1f71f80bab947453f3e44a17ec0ca691a8b7e0fc028974
+  GO_VERSION: 1.27.5
+  NODE_VERSION: 24.23.0
+  STAMP: v0.2.0
+
+jobs:
+  tools:
+    name: the four files gragas writes from the book, each loaded by its real tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BOOK_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: the digests of the three 3.1.0 bundles
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/new" "$w/added"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          export GRAGAS_CONFIG="$w/settings.yaml"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
+          git init -q "$w/plugins"
+          git -C "$w/plugins" fetch -q --depth 1 https://github.com/birdtable/gragas-plugins "$PLUGINS_SHA"
+          git -C "$w/plugins" checkout -q --detach FETCH_HEAD
+          from="$w/plugins/plugins"
+          printf '%s  %s\n' "$ESLINT_WASM" "$from/eslint/3.1.0/plugin.wasm" "$AST_GREP_WASM" "$from/ast-grep/3.1.0/plugin.wasm" \
+            "$GOLANGCI_WASM" "$from/golangci-lint/3.1.0/plugin.wasm" | sha256sum -c -
+          # Added into an empty folder, so that the book is not yet touched.
+          git init -q "$w/added"
+          cd "$w/added"
+          for name in eslint ast-grep golangci-lint; do
+            "$w/new/gragas" plugin add "$from/$name/3.1.0" --apply
+          done
+          "$w/new/gragas" plugin list
+          failed=0
+          held() {
+            got=$(jq -r --arg n "$1" '.plugins[] | select(.name == $n and .version == "3.1.0") | .digest' plugins/lock.json)
+            echo "RESULT digest of $1 3.1.0: $got"
+            [ "$got" = "$2" ] || { echo "::error::$1: not the digest expected"; failed=1; }
+          }
+          held eslint "$ESLINT_DIGEST"
+          held ast-grep "$AST_GREP_DIGEST"
+          held golangci-lint "$GOLANGCI_DIGEST"
+          exit "$failed"
+      - name: approve the four plugins by name, version and digest, and write the preset files
+        id: presets
+        run: |
+          w="$RUNNER_TEMP/w"
+          gragas="$w/new/gragas"
+          mkdir -p "$w/old" plugins/eslint
+          mv plugins/ast-grep/3.0.0 "$w/old/ast-grep"
+          mv plugins/golangci-lint/3.0.0 "$w/old/golangci-lint"
+          for name in eslint ast-grep golangci-lint; do
+            cp -R "$w/added/plugins/$name/3.1.0" "plugins/$name/3.1.0"
+          done
+          # The book's lock with the three entries gragas wrote when it added them.
+          jq --slurpfile added "$w/added/plugins/lock.json" \
+            '.plugins = ((.plugins | map(select(.name == "tsc"))) + $added[0].plugins | sort_by(.name))' \
+            plugins/lock.json >"$w/lock.json"
+          cp "$w/lock.json" plugins/lock.json
+          cat plugins/lock.json
+          "$gragas" plugin approve eslint@3.1.0 --digest sha256:c354999bbe21dfd0cfabeb5a5e161cf2a2f5b745eb1b5b9617b4323b06d9396d --apply
+          "$gragas" plugin approve ast-grep@3.1.0 --digest sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255 --apply
+          "$gragas" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+          "$gragas" preset --apply
+          echo "================ what the run changed in the committed presets"
+          git status --porcelain presets
+          git diff --stat presets
+          git diff presets
+          sha256sum presets/eslint/eslint.config.js presets/ast-grep/rules.yml presets/golangci-lint/golangci.json presets/tsc/tsconfig.json
+      - name: ESLint loads the file untouched
+        if: ${{ !cancelled() && steps.presets.outcome == 'success' }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/eslint/src"
+          cp presets/eslint/eslint.config.js "$w/eslint/eslint.config.js"
+          cd "$w/eslint"
+          grep -q -F 'Generated by gragas' eslint.config.js
+          printf '{"name": "planted", "private": true, "type": "module"}\n' >package.json
+          before=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          echo "npm takes nothing published after $before"
+          npm install --save-dev --save-exact --legacy-peer-deps --ignore-scripts --before="$before" --no-audit --no-fund \
+            --registry=https://registry.npmjs.org/ eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+            @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 eslint-plugin-import-x@4.19.0 \
+            eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 eslint-plugin-react-hooks@7.1.1 \
+            eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
+            eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 @typescript-eslint/scope-manager@8.74.0 \
+            @typescript-eslint/utils@8.74.0
+          eslint=node_modules/eslint/bin/eslint.js
+          node "$eslint" --version
+          # The file's own rules for .js files, and the first it holds at error.
+          node --input-type=module -e 'const c = (await import("./eslint.config.js")).default; for (const o of c) for (const [n, v] of Object.entries(o.rules ?? {})) console.log(n, JSON.stringify(v));' >rules.txt
+          wc -l rules.txt
+          grep -E '^(no-var|no-debugger|eqeqeq|no-eval|@typescript-eslint/no-explicit-any) ' rules.txt || true
+          printf 'export function add(first, second) {\n  return first + second;\n}\n' >src/clean.js
+          printf 'export function add(first, second) {\n  debugger;\n  var total = first + second;\n  eval("total");\n  return total;\n}\n' >src/planted.js
+          printf 'export function add(first: any, second: number): number {\n  return first + second;\n}\n' >src/planted.ts
+          printf '{"compilerOptions": {"strict": true}, "include": ["src"]}\n' >tsconfig.json
+          code=0; node "$eslint" --format json src/planted.js src/planted.ts >planted.json 2>planted.log || code=$?
+          cat planted.log
+          echo "planted: exit $code"
+          jq -r '.[] | .filePath as $f | .messages[] | "\($f | split("/") | last):\(.line) \(.ruleId) [\(if .severity == 2 then "error" else "warning" end)] \(.message)"' planted.json | tee planted.found
+          [ "$code" = 1 ] && grep -q -E '^planted\.(js|ts):[0-9]+ [^ ]+ \[error\]' planted.found || { echo "::error::no planted fault is reported at error"; exit 1; }
+          code=0; node "$eslint" --format json src/clean.js >clean.json 2>clean.log || code=$?
+          cat clean.log
+          echo "clean: exit $code"
+          jq -r '.[].messages[] | "\(.line) \(.ruleId) [\(.severity)] \(.message)"' clean.json | tee clean.found
+          [ "$code" = 0 ] && [ ! -s clean.found ] || { echo "::error::the clean file has a finding"; exit 1; }
+          # A broken copy must not load, or the runs above prove nothing.
+          sed 's/^export default \[$/export default [{ "rules": { "no-such-rule-planted": "error" } },/' eslint.config.js >broken.config.js
+          ! cmp -s eslint.config.js broken.config.js
+          code=0; node "$eslint" --config broken.config.js src/clean.js >broken.log 2>&1 || code=$?
+          head -n 20 broken.log
+          echo "broken copy: exit $code"
+          [ "$code" = 2 ] && grep -q -F 'no-such-rule-planted' broken.log || { echo "::error::the broken copy loads"; exit 1; }
+          echo "RESULT eslint: the file loads; a planted fault is reported at error, the clean file has none, the broken copy is refused"
+      - name: ast-grep loads the file untouched
+        if: ${{ !cancelled() && steps.presets.outcome == 'success' }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          rules="$GITHUB_WORKSPACE/presets/ast-grep/rules.yml"
+          mkdir -p "$w/ast-project"
+          before=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          echo "npm takes nothing published after $before"
+          npm install --prefix "$w/ast-tool" --save-exact --ignore-scripts --before="$before" --no-audit --no-fund \
+            --registry=https://registry.npmjs.org/ @ast-grep/cli@0.51.0
+          bin="$w/ast-tool/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep"
+          "$bin" --version
+          cd "$w/ast-project"
+          printf 'package main\n\nvar exitCode = 2\n\n// TODO mend this\nfunc main() {}\n' >main.go
+          code=0; "$bin" scan --rule "$rules" --json=stream main.go >"$w/ast.json" 2>"$w/ast.log" || code=$?
+          cat "$w/ast.log"
+          echo "ast-grep: exit $code"
+          jq -r '"\(.file):\(.range.start.line + 1) \(.ruleId) [\(.severity)] \(.message)"' "$w/ast.json" | tee "$w/ast.found"
+          grep -q -F '[error]' "$w/ast.found" || { echo "::error::no planted finding at error"; exit 1; }
+          grep -q -F '[warning]' "$w/ast.found" || { echo "::error::no planted finding at warning"; exit 1; }
+          cp "$rules" "$w/broken.yml"
+          printf -- '---\nid: broken\nlanguage: go\nrule:\n  nosuchmatcher: x\n' >>"$w/broken.yml"
+          code=0; "$bin" scan --rule "$w/broken.yml" --json=stream main.go >"$w/broken.out" 2>"$w/broken.log" || code=$?
+          cat "$w/broken.log"
+          echo "broken copy: exit $code"
+          [ "$code" != 0 ] && [ ! -s "$w/broken.out" ] || { echo "::error::the broken copy loads"; exit 1; }
+          echo "RESULT ast-grep: the file loads and the planted faults are reported; the broken copy is refused"
+      - name: golangci-lint loads the file untouched
+        if: ${{ !cancelled() && steps.presets.outcome == 'success' }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/bin" "$w/go-project/blocked"
+          . .github/ci/golangci-lint.sh
+          golangci_lint "$w/bin"
+          "$w/bin/golangci-lint" version
+          cp presets/golangci-lint/golangci.json "$w/untouched.json"
+          # The book's file blocks no module; one is blocked for the second run only.
+          jq '.linters.settings.gomodguard_v2.blocked = [{"module": "example.test/blocked", "reason": "planted"}]' \
+            "$w/untouched.json" >"$w/blocked.json"
+          jq '.linters.enable += ["nosuchlinter"]' "$w/untouched.json" >"$w/broken.json"
+          cd "$w/go-project"
+          printf 'module example.test/small\n\ngo 1.27\n\nrequire example.test/blocked v0.0.0\n\nreplace example.test/blocked => ./blocked\n' >go.mod
+          printf 'module example.test/blocked\n\ngo 1.27\n' >blocked/go.mod
+          printf '// Package blocked is the module the second run blocks.\npackage blocked\n\n// Name is its one name.\nconst Name = "blocked"\n' >blocked/blocked.go
+          printf '// Package main is the planted project.\npackage main\n\nimport (\n\t"os"\n\n\t"example.test/blocked"\n)\n\nfunc orphan() {}\n\nfunc main() {\n\tn := len(os.Args)\n\tn = n + 1\n\tos.Remove("planted")\n\tprintln(n, blocked.Name)\n}\n' >main.go
+          lint() {
+            code=0
+            "$w/bin/golangci-lint" run --config "$w/$1.json" --output.json.path "$w/$1.out.json" ./... >"$w/$1.log" 2>&1 || code=$?
+            echo "================ $1.json: exit $code"
+            cat "$w/$1.log"
+            : >"$w/$1.found"
+            if [ -s "$w/$1.out.json" ]; then
+              jq -r '.Issues[]? | "\(.Pos.Filename):\(.Pos.Line) \(.FromLinter) [\(.Severity)] \(.Text)"' "$w/$1.out.json" | tee "$w/$1.found"
+            fi
+          }
+          failed=0
+          lint untouched
+          [ "$code" = 1 ] && grep -q -F '[error]' "$w/untouched.found" || { echo "::error::the untouched file reports no planted fault at error"; failed=1; }
+          echo "The block in the next run is the test's own."
+          lint blocked
+          grep -q -F '[warning]' "$w/blocked.found" || { echo "::error::no planted finding at warning"; failed=1; }
+          lint broken
+          [ "$code" != 0 ] && grep -q -F 'nosuchlinter' "$w/broken.log" || { echo "::error::the broken copy loads"; failed=1; }
+          [ "$failed" = 0 ] && echo "RESULT golangci-lint: the file loads, one finding at error and one at warning; the broken copy is refused"
+          exit "$failed"
+      - name: tsc loads the file untouched
+        if: ${{ !cancelled() && steps.presets.outcome == 'success' }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/ts-project"
+          before=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          echo "npm takes nothing published after $before"
+          npm install --prefix "$w/ts-tool" --save-exact --ignore-scripts --before="$before" --no-audit --no-fund \
+            --registry=https://registry.npmjs.org/ typescript@6.0.3
+          tsc="$w/ts-tool/node_modules/typescript/bin/tsc"
+          node "$tsc" --version
+          cp presets/tsc/tsconfig.json "$w/ts-project/tsconfig.json"
+          cd "$w/ts-project"
+          printf '{"name": "planted", "type": "module"}\n' >package.json
+          # An error only with the file's noUncheckedIndexedAccess.
+          printf 'export const first = (all: number[]): number => all[0];\n' >main.ts
+          code=0; node "$tsc" -p tsconfig.json --noEmit --pretty false >tool.log 2>&1 || code=$?
+          cat tool.log
+          echo "tsc: exit $code"
+          [ "$code" != 0 ] && grep -q -E '^main\.ts\(1,[0-9]+\): error TS2322' tool.log || { echo "::error::the planted type error is not reported"; exit 1; }
+          [ "$(grep -c 'error TS' tool.log)" = 1 ] || { echo "::error::an error besides the planted one"; exit 1; }
+          sed 's/"noUncheckedIndexedAccess"/"noUncheckedIndexedAcces"/' tsconfig.json >broken.json
+          ! cmp -s tsconfig.json broken.json
+          code=0; node "$tsc" -p broken.json --noEmit --pretty false >broken.log 2>&1 || code=$?
+          cat broken.log
+          echo "broken option: exit $code"
+          [ "$code" != 0 ] && grep -q -E 'error TS50[0-9]{2}.*noUncheckedIndexedAcces' broken.log || { echo "::error::the broken option is not refused"; exit 1; }
+          echo "RESULT tsc: the file loads and the planted fault is reported; the broken option is refused"
