@@ -100,6 +100,57 @@ jobs:
             echo "::error::not one finding at error and one at warning"; failed=1
           fi
           exit "$failed"
+      - name: the whole set of keys plugin 3.1.0 writes, in its own file and in the book's
+        if: ${{ !cancelled() }}
+        env:
+          PLUGINS_SHA: 74713cb33fd1a256f54cb56e2bbefbfc85b40bd3
+        run: |
+          w="$RUNNER_TEMP/w"
+          failed=0
+          git init -q "$w/plugins"
+          git -C "$w/plugins" fetch -q --depth 1 https://github.com/birdtable/gragas-plugins "$PLUGINS_SHA"
+          golden=$(git -C "$w/plugins" show FETCH_HEAD:plugins/golangci-lint/3.1.0/testdata/golden/preset.golden)
+          # The golden's first line names the file; the rest is the file as the plugin writes it.
+          [[ $(head -n 1 <<<"$golden") == "=== golangci.json "* ]]
+          tail -n +2 <<<"$golden" >"$w/own.json"
+          cat "$w/own.json"
+          # lint <project> <file name>: exit code in $code, findings as "linter severity" lines.
+          lint() {
+            code=0
+            rm -f "$w/$2.out.json"
+            (cd "$1" && "$w/bin/golangci-lint" run --config "$w/$2.json" --output.json.path "$w/$2.out.json" ./...) >"$w/$2.log" 2>&1 || code=$?
+            echo "================ $2.json: exit $code"
+            cat "$w/$2.log"
+            : >"$w/$2.found"
+            if [ -s "$w/$2.out.json" ]; then
+              jq -r '.Issues[]? | "\(.FromLinter) \(.Severity)"' "$w/$2.out.json" | sort -u >"$w/$2.found"
+              jq -r '.Issues[]? | "\(.Pos.Filename):\(.Pos.Line) \(.FromLinter) [\(.Severity)] \(.Text)"' "$w/$2.out.json"
+            fi
+          }
+
+          # a) The plugin's own file: errcheck at error, gocritic at warning.
+          mkdir "$w/own-project"
+          printf 'module example.test/own\n\ngo 1.27\n' >"$w/own-project/go.mod"
+          printf '// Package main is the planted project.\npackage main\n\nimport "os"\n\nfunc main() {\n\tn := len(os.Args)\n\tn = n + 1\n\tos.Remove("planted")\n\tprintln(n)\n}\n' >"$w/own-project/main.go"
+          lint "$w/own-project" own
+          if grep -q -x 'errcheck error' "$w/own.found" && grep -q -x 'gocritic warning' "$w/own.found"; then
+            echo "RESULT the plugin's own file: loaded, one finding at error and one at warning"
+          else
+            echo "::error::the plugin's own file: not one finding at error and one at warning"; failed=1
+          fi
+
+          # b) The book's file with every key the plugin writes beside the linters.
+          jq --slurpfile own "$w/own.json" '.severity.default = $own[0].severity.default | .issues = $own[0].issues | .run = $own[0].run' \
+            "$w/mended-and-blocked.json" >"$w/all-keys.json"
+          jq -c '{default: .severity.default, issues, run}' "$w/all-keys.json"
+          echo "The blocked module in this run is the test's own: the book's file blocks no module."
+          lint "$w/project" all-keys
+          if grep -q -x 'unused error' "$w/all-keys.found" && grep -q -x 'gomodguard_v2 warning' "$w/all-keys.found"; then
+            echo "RESULT the book's file with all keys: loaded, one finding at error and one at warning"
+          else
+            echo "::error::the book's file with all keys: not one finding at error and one at warning"; failed=1
+          fi
+          exit "$failed"
 
   generated:
     name: ${{ matrix.tool }}, the file gragas writes from the book, loaded by the real tool
