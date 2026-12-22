@@ -57,7 +57,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "The strict core is the same in both modes: strict on, exact optional property types, unchecked indexed access, verbatim module syntax, erasable syntax only, isolated modules, no switch fall-through and consistent file-name casing. The mode is chosen by the package's kind (published library or bundled app), never per file, and a package declares which kind it is. The base is a published package with one entry per mode; a project's own compiler file extends the base for its kind and sets only lib, types and jsx (ts.compiler.5). Copies in projects are byte-equal to the template. A third mode is added to the base, never to a project."
+      definition: "The strict core is the same in both modes: strict on, exact optional property types, unchecked indexed access, verbatim module syntax, erasable syntax only, isolated modules, no switch fall-through and consistent file-name casing. The mode is chosen by the package's kind (published library or bundled app), never per file, and a package declares which kind it is. The base is a published package with one entry per mode; a project's own compiler file extends the base for its kind and sets only lib, types, jsx, paths and outDir (ts.compiler.5). Copies in projects are byte-equal to the template. A third mode is added to the base, never to a project."
       pros:
         - "One base changes once and reaches every project by a version bump, where per-project files drift. A library and an app are different compile targets and no single module mode serves both, while the strict flags are what the rule exists to share."
     relations:
@@ -178,7 +178,7 @@ rules:
     reasoning:
       definition: "The check reads each project compiler file and fails on any compiler option other than lib, types, jsx, paths and outDir, and on any other key but compilerOptions, extends, include, exclude, files and references, so no overlay can loosen strictness or change the module mode in a corner. Where a file still lists more than one extended file, the shared base is listed last so it wins, and a test sets a flag in the overlay that the base sets the other way and asserts the base's value is the resolved one."
       pros:
-        - "A shared rule that a local file can silently override is not shared. Capping the overlay to three keys is the maintenance win: nobody loosens strict in a corner."
+        - "A shared rule that a local file can silently override is not shared. Capping the overlay to five compiler options is the maintenance win: nobody loosens strict in a corner."
     sources:
       - ref: typescript-handbook
         where: extends in tsconfig
