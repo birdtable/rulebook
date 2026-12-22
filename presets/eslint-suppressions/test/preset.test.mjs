@@ -1,7 +1,7 @@
 // Plants a repository, suppresses its errors with the pinned ESLint, then grows it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -103,6 +103,10 @@ function planted(base, change) {
   };
   const write = (files) => {
     for (const [path, text] of Object.entries(files)) {
+      if (text === null) {
+        rmSync(join(at, path));
+        continue;
+      }
       mkdirSync(dirname(join(at, path)), { recursive: true });
       writeFileSync(join(at, path), text);
     }
@@ -170,9 +174,9 @@ test("with no suppressions file at the base, a rule that was on holds every file
 test("a suppressions file the base has at another place is not passed by", () => {
   const ratchet = planted(
     { "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
-    { "old.js": two, "other.json": held(2) },
+    { "old.js": two, "other.json": held(2), "eslint-suppressions.json": null },
   );
-  refused(ratchet(".", "--file", "other.json", "--new", "no-var"), 2, /eslint-suppressions\.json at the merge base/);
+  refused(ratchet(".", "--file", "other.json", "--new", "no-var"), 2, /eslint-suppressions\.json there is gone/);
   refused(ratchet(".", "--file", "other.json", "--old", "eslint-suppressions.json"), 1, /2 suppressed, 1 at the merge base/);
 });
 
