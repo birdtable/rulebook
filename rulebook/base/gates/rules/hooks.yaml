@@ -57,6 +57,8 @@ rules:
         backs: rule
       - ref: decision-65-gates
         backs: rule
+      - ref: quick-check-at-push
+        backs: rule
   - id: gates.hooks.5
     statement: "The bypass flags are refused: no `--no-verify`, no `LEFTHOOK=0` or equivalent, and no skipped hook."
     strength: must

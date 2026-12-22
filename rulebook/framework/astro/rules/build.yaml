@@ -10,6 +10,7 @@ rules:
     scope:
       kinds:
         - web-app
+        - site
     reasoning:
       definition: "A test loads the Astro config and fails on an adapter, on an output mode other than static, and on a `src/actions` directory. A lint on `.astro` files fails on a `server:defer` island. A new rendering mode is admitted only with its own pack and a decision."
       pros:
@@ -29,6 +30,7 @@ rules:
     scope:
       kinds:
         - web-app
+        - site
     reasoning:
       definition: "The Astro security.csp option is set in the config. A test parses each built page for the policy meta element: `script-src` lists hashes, or the page has no inline script and serves `'self'`; never `unsafe-inline`. Islands stay banned. An unhashed inline script in a template is in no hash list, so the browser refuses it at run time: a loud failure the violation listener catches, not a bypass."
       pros:
