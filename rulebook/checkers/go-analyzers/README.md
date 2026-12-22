@@ -13,7 +13,10 @@ it, carries `//rulebook:allow <rule> <reason>`; a marker with no reason does not
 | `fixedport` | tests.isolation.4 | a test listener on any address but port 0 or a socket in the test's temp folder |
 | `forward` | go.style.3 | a function, or a type's every method, that only forwards a call of the same signature (marker for a seam) |
 
-Run it:
+The module path, `github.com/birdtable/rulebook/checkers/go-analyzers`, is the released build's, where this folder
+sits at the tree's root. The module can't be fetched from this source tree under it, so build it from a checkout.
+
+Run it, from this folder:
 
 ```sh
 go build -o go-analyzers ./cmd/go-analyzers

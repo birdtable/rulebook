@@ -15,3 +15,7 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run typecheck
 npm run build
 npm test
+# The Astro preset's test: it builds a site with the preset and lints the planted faults.
+cd ../../../presets/astro
+npm ci --ignore-scripts --no-audit --no-fund
+npm test

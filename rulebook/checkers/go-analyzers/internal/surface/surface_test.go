@@ -14,7 +14,7 @@ var update = flag.Bool("update", false, "write surface.txt from the code")
 // root is the module's root, from this package's folder.
 var root = filepath.Join("..", "..")
 
-const module = "github.com/birdtable/rulebook/rulebook/checkers/go-analyzers"
+const module = "github.com/birdtable/rulebook/checkers/go-analyzers"
 
 func TestTheSurfaceFileIsWhatTheCodeExports(t *testing.T) {
 	got, err := Of(os.DirFS(root), module)
