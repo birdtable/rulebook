@@ -30,6 +30,26 @@ const PLUGINS = {
   zod: "eslint-plugin-zod",
 };
 
+// Cases by name: a rule about a file's or a folder's NAME, which a pair cannot show because both sides of a pair
+// sit at one pair_path. One content at two paths: red on the bad one, clean on the good one. Such a case counts as
+// that binding's pair. A row whose binding is gone, or whose binding has a pair, is red.
+const CASES = [
+  {
+    rule: "code.naming.2",
+    key: "check-file/filename-naming-convention",
+    bad: "src/PriceList.ts",
+    good: "src/price-list.ts",
+    content: "export const size = 1;\n",
+  },
+  {
+    rule: "code.naming.2",
+    key: "check-file/folder-naming-convention",
+    bad: "src/PriceList/index.ts",
+    good: "src/price-list/index.ts",
+    content: "export const size = 1;\n",
+  },
+];
+
 const rows = (name) =>
   fs
     .readFileSync(path.join(root, "rulebook", name), "utf8")
@@ -54,12 +74,12 @@ const bindingEntry = (binding) => [
 
 const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
 
-// lay writes one side of a pair at its pair_path, in its own project.
-const lay = (binding, dir, side, file) => {
+// lay writes one side at its path, in its own project.
+const lay = (dir, side, { at, content }) => {
   const cwd = path.join(dir, side);
-  const target = path.join(cwd, binding.pair_path);
+  const target = path.join(cwd, at);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.copyFileSync(file, target);
+  fs.writeFileSync(target, content);
   const tsconfig = {
     compilerOptions: { strict: true, jsx: "preserve", target: "es2022", module: "preserve" },
     include: ["**/*.ts", "**/*.tsx"],
@@ -68,7 +88,7 @@ const lay = (binding, dir, side, file) => {
   return cwd;
 };
 
-const lint = async (binding, cwd, rule) => {
+const lint = async (binding, cwd, rule, at) => {
   const key = binding.entry;
   const options = {
     cwd,
@@ -90,9 +110,9 @@ const lint = async (binding, cwd, rule) => {
     });
   }
   const eslint = new ESLint(options);
-  const entry = (await eslint.calculateConfigForFile(binding.pair_path))?.rules?.[key];
-  if (entry === undefined) throw new Error(`the preset has no entry for ${key} on ${binding.pair_path}`);
-  const results = await eslint.lintFiles([binding.pair_path]);
+  const entry = (await eslint.calculateConfigForFile(at))?.rules?.[key];
+  if (entry === undefined) throw new Error(`the preset has no entry for ${key} on ${at}`);
+  const results = await eslint.lintFiles([at]);
   return { entry, messages: results.flatMap((r) => r.messages) };
 };
 
@@ -100,25 +120,43 @@ const rules = new Map(rows("rules.jsonl").map((r) => [r.rule_id, r]));
 const pairs = new Set(rows("example_pairs.jsonl").map((p) => `${p.rule_id} ${p.number}`));
 const bindings = rows("bindings.jsonl").filter((b) => b.tool_id === "eslint");
 
+const caseOf = (b) => CASES.find((c) => c.rule === b.rule_id && c.key === b.entry);
+
+// sides is what a binding is proved on: its example pair, or its case by name.
+const sides = (binding) => {
+  const named = caseOf(binding);
+  if (binding.pair === undefined) {
+    if (named === undefined) throw new Error("the binding has no pair");
+    return { bad: { at: named.bad, content: named.content }, good: { at: named.good, content: named.content } };
+  }
+  if (named !== undefined) throw new Error("the binding has a pair, so its case by name must go");
+  if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("example_pairs.jsonl has no row for it");
+  const from = path.join(root, "rulebook", "pairs", binding.rule_id, String(binding.pair));
+  const files = fs.readdirSync(from);
+  return Object.fromEntries(
+    ["bad", "good"].map((side) => {
+      const file = files.find((f) => f.slice(0, f.indexOf(".")) === side);
+      if (file === undefined) throw new Error(`the pair has no ${side} file`);
+      return [side, { at: binding.pair_path, content: fs.readFileSync(path.join(from, file), "utf8") }];
+    }),
+  );
+};
+
 let proved = 0;
 const red = [];
 for (const [index, binding] of bindings.entries()) {
-  const name = `${binding.rule_id} pair ${binding.pair ?? "(none)"}, eslint ${binding.entry}`;
+  const which = binding.pair ?? (caseOf(binding) ? "(case by name)" : "(none)");
+  const name = `${binding.rule_id} pair ${which}, eslint ${binding.entry}`;
   console.log(name);
   try {
     const rule = rules.get(binding.rule_id);
     if (rule === undefined) throw new Error("the binding names no rule of the rulebook");
-    if (binding.pair === undefined) throw new Error("the binding has no pair");
-    if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("example_pairs.jsonl has no row for it");
-    const from = path.join(root, "rulebook", "pairs", binding.rule_id, String(binding.pair));
-    const files = fs.readdirSync(from);
+    const sided = sides(binding);
     const found = {};
     let entry;
     for (const side of ["bad", "good"]) {
-      const file = files.find((f) => f.slice(0, f.indexOf(".")) === side);
-      if (file === undefined) throw new Error(`the pair has no ${side} file`);
-      const cwd = lay(binding, path.join(work, String(index)), side, path.join(from, file));
-      ({ entry, messages: found[side] } = await lint(binding, cwd, rule));
+      const cwd = lay(path.join(work, String(index)), side, sided[side]);
+      ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at));
     }
     const { bad, good } = found;
     const fires = bad.length > 0 && bad.every((m) => m.ruleId === binding.entry);
@@ -131,6 +169,10 @@ for (const [index, binding] of bindings.entries()) {
     console.log(`  NOT PROVED: ${error.message}`);
     red.push(name);
   }
+}
+
+for (const c of CASES) {
+  if (!bindings.some((b) => caseOf(b) === c)) red.push(`${c.rule} case by name, eslint ${c.key}: no binding`);
 }
 
 console.log(`eslint pairs: ${proved} proved, ${red.length} red, of ${bindings.length} bindings`);
