@@ -36,13 +36,27 @@ rules:
         key: store-state-files-2-write
         value:
           any:
-            - pattern: os.WriteFile($$$)
-            - pattern: os.Rename($$$)
-            - pattern: os.Create($$$)
-            - pattern: os.CreateTemp($$$)
-            - pattern: os.Link($$$)
-            - pattern: $ROOT.Rename($$$)
-            - pattern: unix.Renameat($$$)
+            - pattern:
+                context: "func f() { os.WriteFile($$$) }"
+                selector: call_expression
+            - pattern:
+                context: "func f() { os.Rename($$$) }"
+                selector: call_expression
+            - pattern:
+                context: "func f() { os.Create($$$) }"
+                selector: call_expression
+            - pattern:
+                context: "func f() { os.CreateTemp($$$) }"
+                selector: call_expression
+            - pattern:
+                context: "func f() { os.Link($$$) }"
+                selector: call_expression
+            - pattern:
+                context: "func f() { $ROOT.Rename($$$) }"
+                selector: call_expression
+            - pattern:
+                context: "func f() { unix.Renameat($$$) }"
+                selector: call_expression
             - pattern: "$F := os.Rename"
         options:
           language: go
@@ -103,10 +117,14 @@ rules:
                 - kind: function_declaration
                 - kind: method_declaration
             - has:
-                pattern: "$F.Seek(0, io.SeekEnd)"
+                pattern:
+                  context: "func f() { $F.Seek(0, io.SeekEnd) }"
+                  selector: call_expression
                 stopBy: end
             - has:
-                pattern: $F.Write($$$)
+                pattern:
+                  context: "func f() { $F.Write($$$) }"
+                  selector: call_expression
                 stopBy: end
         options:
           language: go

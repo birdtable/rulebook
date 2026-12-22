@@ -194,13 +194,23 @@ rules:
         value:
           all:
             - has:
-                kind: return_statement
+                has:
+                  kind: return_statement
+                kind: statement_list
             - not:
                 has:
-                  kind: expression_statement
-          has:
-            kind: comment
-            regex: \bTODO\b
+                  has:
+                    kind: expression_statement
+                  kind: statement_list
+          any:
+            - has:
+                kind: comment
+                regex: \bTODO\b
+            - has:
+                has:
+                  kind: comment
+                  regex: \bTODO\b
+                kind: statement_list
           inside:
             any:
               - kind: function_declaration
