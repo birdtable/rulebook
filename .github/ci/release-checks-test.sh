@@ -135,3 +135,12 @@ expect 0 "main moved in .github alone" take_ok "$take" "$onbuild" "$released" "$
 expect 1 "main moved with a rule" take_ok "$take" "$onbuild" "$released" "$moved"
 expect 1 "a file outside .github on the run's commit" take_ok "$take" "$dirty" "$released" "$released"
 expect 1 "another source than main's" take_ok "$take" "$onbuild" "$onbuild" "$released"
+
+# The second job, which rebuilds.
+jobs() { printf '{"jobs":[{"name":"build","conclusion":"success"}%s]}' "$1" >"$work/jobs.json"; }
+second() { jobs "$1" && job_green "$work/jobs.json" rebuild; }
+expect 0 "the second job green" second ',{"name":"rebuild","conclusion":"success"}'
+expect 1 "the second job skipped" second ',{"name":"rebuild","conclusion":"skipped"}'
+expect 1 "the second job failed" second ',{"name":"rebuild","conclusion":"failure"}'
+expect 1 "the second job still running" second ',{"name":"rebuild","conclusion":null}'
+expect 1 "no second job" second ''
