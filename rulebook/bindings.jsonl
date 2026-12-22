@@ -377,3 +377,7 @@
 {"entry":"MD048","n":10,"pair":11,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
 {"entry":"offline","entry_value":true,"n":1,"options":{"include_fragments":"anchor-only"},"pair":1,"pair_path":"docs/guide.md","rule_id":"docs.links.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"lychee"}
 {"entry":"offline","entry_value":true,"n":1,"options":{"include_fragments":"anchor-only"},"pair":1,"pair_path":"docs/guide.md","rule_id":"pages.cycle.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"lychee"}
+{"entry":"require-concurrent-index-creation","n":1,"pair":1,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
+{"entry":"constraint-missing-not-valid","n":2,"pair":2,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
+{"entry":"adding-foreign-key-constraint","n":3,"pair":3,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
+{"entry":"require-lock-timeout","n":4,"pair":4,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}

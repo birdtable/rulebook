@@ -428,3 +428,7 @@
 {"number":11,"rule_id":"docs.markdown.1","target":"source"}
 {"number":1,"rule_id":"docs.links.1","target":"source"}
 {"number":1,"rule_id":"pages.cycle.1","target":"source"}
+{"number":1,"rule_id":"postgres.migrations.6","target":"source"}
+{"number":2,"rule_id":"postgres.migrations.6","target":"source"}
+{"number":3,"rule_id":"postgres.migrations.6","target":"source"}
+{"number":4,"rule_id":"postgres.migrations.6","target":"source"}
