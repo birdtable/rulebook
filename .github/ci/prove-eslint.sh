@@ -20,6 +20,13 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/prove-eslint.XXXXXX")
 cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$work/"
 npm ci --prefix "$work" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 cp -R -P "$work/node_modules" node_modules
+# gragas leaves out of a run's PATH every folder another account could write to, silently, and a hosted
+# runner's tool folders are such folders: ESLint's node is a copy of the pinned one, in a folder of this
+# run's own.
+mkdir -m 700 "$work/node"
+cp "$(command -v node)" "$work/node/node"
+chmod 700 "$work/node/node"
+PATH=$work/node:$PATH
 bin=$work/node_modules/eslint/bin/eslint.js
 version=$(node "$bin" --version)
 version=${version#v}
