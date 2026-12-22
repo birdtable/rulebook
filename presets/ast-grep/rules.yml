@@ -177,6 +177,76 @@ language: tsx
 message: "code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)"
 severity: error
 ---
+id: code-comments-5-decoration
+rule:
+  kind: comment
+  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(-{4,}|={4,}|\\*{4,}|#{4,}|~{4,})|^/{5,}\\s*$"
+language: typescript
+message: "code.comments.5: a decoration line in a comment; delete it (rulebook base/code, comments)"
+severity: error
+---
+id: code-comments-5-decoration-tsx
+rule:
+  kind: comment
+  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(-{4,}|={4,}|\\*{4,}|#{4,}|~{4,})|^/{5,}\\s*$"
+language: tsx
+message: "code.comments.5: a decoration line in a comment; delete it (rulebook base/code, comments)"
+severity: error
+---
+id: code-comments-5-doc-type
+rule:
+  kind: comment
+  regex: "^/\\*\\*[\\s\\S]*@(param|arg|argument|returns?)[ \\t]+\\{[^@]"
+language: typescript
+message: "code.comments.5: a doc comment restates a type; the signature holds it (rulebook base/code, comments)"
+severity: error
+---
+id: code-comments-5-doc-type-tsx
+rule:
+  kind: comment
+  regex: "^/\\*\\*[\\s\\S]*@(param|arg|argument|returns?)[ \\t]+\\{[^@]"
+language: tsx
+message: "code.comments.5: a doc comment restates a type; the signature holds it (rulebook base/code, comments)"
+severity: error
+---
+id: code-deadcode-2-empty-cast
+rule:
+  has:
+    has:
+      any:
+        -
+          kind: object
+          regex: "^\\{\\s*\\}$"
+        -
+          has:
+            kind: object
+            regex: "^\\{\\s*\\}$"
+          kind: as_expression
+    kind: as_expression
+  kind: return_statement
+language: typescript
+message: "code.deadcode.2: a placeholder return; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
+id: code-deadcode-2-empty-cast-tsx
+rule:
+  has:
+    has:
+      any:
+        -
+          kind: object
+          regex: "^\\{\\s*\\}$"
+        -
+          has:
+            kind: object
+            regex: "^\\{\\s*\\}$"
+          kind: as_expression
+    kind: as_expression
+  kind: return_statement
+language: tsx
+message: "code.deadcode.2: a placeholder return; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
 id: code-deadcode-2-stub
 rule:
   any:
@@ -205,6 +275,67 @@ rule:
 language: tsx
 message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
 severity: warning
+---
+id: container-latest
+rule:
+  inside:
+    has:
+      field: constructor
+      regex: "^GenericContainer$"
+    kind: new_expression
+    stopBy: end
+  kind: string_fragment
+  regex: "(^[^:@]+|:latest)$"
+language: typescript
+message: "tests.isolation.16: name a version for the test container image (rulebook base/tests, isolation)"
+severity: warning
+---
+id: container-reuse
+rule:
+  has:
+    field: function
+    has:
+      field: property
+      regex: "^withReuse$"
+    kind: member_expression
+  kind: call_expression
+language: typescript
+message: "tests.isolation.17: a reused container carries an earlier run into this one (rulebook base/tests, isolation)"
+severity: warning
+---
+id: dynamodb-keys-1-template
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^[\"']?(pk|sk|PK|SK|[Gg][Ss][Ii][0-9]+_?(pk|sk|PK|SK))[\"']?$"
+    -
+      has:
+        field: value
+        kind: template_string
+        regex: "^`[A-Za-z][A-Za-z0-9_]*#\\$\\{"
+  kind: pair
+language: typescript
+message: "dynamodb.keys.1: a key assembled by hand; take it from the key builder (rulebook aws/dynamodb, keys)"
+severity: error
+---
+id: dynamodb-keys-1-template-tsx
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^[\"']?(pk|sk|PK|SK|[Gg][Ss][Ii][0-9]+_?(pk|sk|PK|SK))[\"']?$"
+    -
+      has:
+        field: value
+        kind: template_string
+        regex: "^`[A-Za-z][A-Za-z0-9_]*#\\$\\{"
+  kind: pair
+language: tsx
+message: "dynamodb.keys.1: a key assembled by hand; take it from the key builder (rulebook aws/dynamodb, keys)"
+severity: error
 ---
 id: dynamodb-writes-3-write
 rule:
@@ -280,6 +411,24 @@ language: yaml
 message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
 severity: warning
 ---
+id: legacy-refresh-flow
+rule:
+  kind: string_fragment
+  regex: "^(ALLOW_REFRESH_TOKEN_AUTH|REFRESH_TOKEN_AUTH)$"
+language: typescript
+message: "aws.iam.5: the legacy refresh flow does not work with token rotation (rulebook cloud/aws, iam)"
+severity: warning
+---
+id: postgres-client-2-pg-client
+rule:
+  has:
+    field: constructor
+    regex: "^pg\\.Client$"
+  kind: new_expression
+language: typescript
+message: "postgres.client.2: connect through the shared pool package (rulebook data/postgres, client)"
+severity: warning
+---
 id: postgres-client-2-pool
 rule:
   any:
@@ -302,6 +451,60 @@ rule:
 language: typescript
 message: "postgres.client.2: open the connection pool in the shared package (rulebook data/postgres, client)"
 severity: warning
+---
+id: postgres-client-4-begin
+rule:
+  all:
+    -
+      has:
+        field: function
+        kind: member_expression
+        regex: "\\.(query|exec|execute)$"
+    -
+      has:
+        field: arguments
+        has:
+          any:
+            -
+              kind: string
+            -
+              kind: template_string
+          nthChild: 1
+          regex: "^[\"'`]\\s*(?i:begin(\\s*(;|[\"'`]$)|\\s+(work|transaction|isolation|read|deferrable|not\\s+deferrable)\\b)|start\\s+transaction\\b)"
+  kind: call_expression
+language: typescript
+message: "postgres.client.4: a transaction opened by hand; use the shared transaction helper (rulebook data/postgres, client)"
+severity: error
+---
+id: postgres-schema-3-back-quoted
+rule:
+  all:
+    -
+      any:
+        -
+          kind: function_declaration
+        -
+          kind: method_declaration
+    -
+      has:
+        pattern:
+          context: "func f() { $DB.QueryRow($$$) }"
+          selector: call_expression
+        stopBy: end
+    -
+      has:
+        pattern:
+          context: "func f() { $DB.Exec($$$) }"
+          selector: call_expression
+        stopBy: end
+    -
+      has:
+        kind: raw_string_literal
+        regex: "(?i)insert\\s+into"
+        stopBy: end
+language: go
+message: "postgres.schema.3: a select then an insert in one function; list the natural key in the registry and back it with a unique index (rulebook data/postgres, schema)"
+severity: hint
 ---
 id: postgres-schema-3-select-insert
 rule:
@@ -345,6 +548,42 @@ language: typescript
 message: "postgres.schema.7: an update statement sets a created field (postgres.schema.7)"
 severity: warning
 ---
+id: postgres-schema-7-set-object
+rule:
+  all:
+    -
+      has:
+        all:
+          -
+            has:
+              field: property
+              regex: "^set$"
+          -
+            has:
+              field: object
+              regex: "\\.update\\("
+        field: function
+        kind: member_expression
+    -
+      has:
+        field: arguments
+        has:
+          has:
+            any:
+              -
+                kind: shorthand_property_identifier
+                regex: "^(createdAt|created_at)$"
+              -
+                has:
+                  field: key
+                  regex: "^[\"']?(createdAt|created_at)[\"']?$"
+                kind: pair
+          kind: object
+  kind: call_expression
+language: typescript
+message: "postgres.schema.7: an update sets a created field (postgres.schema.7)"
+severity: warning
+---
 id: service-bootstrap-7-origin-env
 rule:
   all:
@@ -359,6 +598,44 @@ rule:
   kind: pair
 language: typescript
 message: "service.bootstrap.7: the mode of the origin check is a literal in code (rulebook program/service, bootstrap)"
+severity: error
+---
+id: service-cycle-1-container-per-file
+rule:
+  has:
+    field: constructor
+    regex: "^(GenericContainer|(PostgreSql|MySql|MariaDb|MongoDB|Redis|Kafka|Localstack)Container)$"
+  kind: new_expression
+files:
+  - "**/*.{test,spec}.*"
+language: typescript
+message: "service.cycle.1: a container per test file; start it once in the global setup (rulebook lang/ts/service, cycle)"
+severity: warning
+---
+id: service-cycle-2-image-digest
+rule:
+  all:
+    -
+      has:
+        field: constructor
+        regex: "^(GenericContainer|(PostgreSql|MySql|MariaDb|MongoDB|Redis|Kafka|Localstack)Container)$"
+    -
+      any:
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              not:
+                regex: "@sha256:"
+              nthChild: 1
+        -
+          has:
+            field: arguments
+            regex: "^\\(\\s*\\)$"
+  kind: new_expression
+language: typescript
+message: "service.cycle.2: a test container image with no digest; pin it by @sha256 (rulebook lang/ts/service, cycle)"
 severity: warning
 ---
 id: service-errors-1-comment-only
@@ -369,7 +646,7 @@ rule:
   regex: "^\\{\\s*((//[^\\n]*|/\\*([^*]|\\*+[^*/])*\\*+/)\\s*)+\\}$"
 language: typescript
 message: "service.errors.1: a catch that holds only a comment swallows the error (rulebook program/service, errors)"
-severity: warning
+severity: error
 ---
 id: service-errors-1-default
 rule:
@@ -379,7 +656,17 @@ rule:
   regex: "^\\{\\s*return(\\s+(null|undefined|false|true|0|''|\"\"|\\[\\]|\\{\\}))?;?\\s*\\}$"
 language: typescript
 message: "service.errors.1: a catch that only returns a default swallows the error (rulebook program/service, errors)"
-severity: warning
+severity: error
+---
+id: service-errors-1-empty
+rule:
+  inside:
+    kind: catch_clause
+  kind: statement_block
+  regex: "^\\{\\s*\\}$"
+language: typescript
+message: "service.errors.1: an empty catch swallows the error (rulebook program/service, errors)"
+severity: error
 ---
 id: service-outbox-7-bus-name
 rule:
@@ -395,6 +682,32 @@ rule:
   kind: pair
 language: typescript
 message: "service.outbox.7: derive the bus name from the stage (rulebook program/service, outbox)"
+severity: error
+---
+id: service-outbox-7-bus-name-keys
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^(busName|[\"'](busName|[Ee]ventBusName)[\"'])$"
+    -
+      has:
+        field: value
+        kind: string
+  kind: pair
+language: typescript
+message: "service.outbox.7: derive the bus name from the stage (rulebook program/service, outbox)"
+severity: error
+---
+id: sst-constructs-1-apigatewayv2
+rule:
+  has:
+    field: constructor
+    regex: "^aws\\.apigatewayv2\\.\\w+$"
+  kind: new_expression
+language: typescript
+message: "sst.constructs.1: declare this resource through the shared construct (rulebook cloud/sst, constructs)"
 severity: warning
 ---
 id: sst-constructs-1-raw
