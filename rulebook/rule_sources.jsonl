@@ -1033,3 +1033,4 @@
 {"backs":"check","n":2,"rule_id":"web.tokens.5","source_id":"stylelint-allowed-values"}
 {"backs":"statement","n":1,"rule_id":"web.tokens.4","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"web.tokens.5","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"web.structure.13","source_id":"stylelint-config-recommended"}

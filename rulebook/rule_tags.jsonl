@@ -3553,3 +3553,6 @@
 {"rule_id":"supply.workflows.8","tag_id":"supply"}
 {"rule_id":"supply.workflows.8","tag_id":"supply.workflows"}
 {"rule_id":"supply.workflows.8","tag_id":"base"}
+{"rule_id":"web.structure.13","tag_id":"web"}
+{"rule_id":"web.structure.13","tag_id":"web.structure"}
+{"rule_id":"web.structure.13","tag_id":"program"}

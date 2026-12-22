@@ -1183,3 +1183,4 @@
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"ts.lint.7","statement":"Extend the type-checked stylistic set and report every rule of it as an error.","status":"proposed","strength":"should"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"react.lint.5","statement":"Export only components from a component module, so fast refresh keeps its state.","status":"proposed","strength":"should"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"ts.lint.8","statement":"Put every parameter that has a default after the required ones.","status":"proposed","strength":"may"}
+{"origin":"authored","replaced_by_rule_id":null,"rule_id":"web.structure.13","statement":"Write no stylesheet construct that the CSS linter's recommended checks report: no unknown or deprecated name, invalid value, duplicate or empty construct.","status":"trial","strength":"should"}
