@@ -1,4 +1,11 @@
 # shellcheck shell=bash
+# name_tool <tool> <version> <path>: the program prove runs for <tool>. Its find is a pinned one, which takes
+# no program from below the project, so <path> is outside the checkout and the settings file prepare.sh wrote
+# names it for this root. Once in a job: the settings file holds one tool-paths key.
+name_tool() {
+  printf "tool-paths:\n  '%s':\n    %s@%s: '%s'\n" "$PWD" "$1" "$2" "$3" >>"$HOME/.config/gragas/settings.yaml"
+}
+
 # prove_tool <tool>: gragas prove over every rule that has a binding of <tool> with a pair, read from the
 # rulebook itself, its whole report and the grid it wrote in the log, then one judgement from the grid's
 # cells. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it

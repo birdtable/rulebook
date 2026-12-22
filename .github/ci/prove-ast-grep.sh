@@ -14,7 +14,9 @@ fi
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 cp .github/ci/prove-tools/package.json .github/ci/prove-tools/package-lock.json "$work/"
 npm ci --prefix "$work" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
-install -D -m 755 "$work/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep" .tools/bin/ast-grep
-.tools/bin/ast-grep --version
+bin=$work/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
+read -r _ version < <("$bin" --version)
+echo "ast-grep $version"
+name_tool ast-grep "$version" "$bin"
 
 prove_tool ast-grep
