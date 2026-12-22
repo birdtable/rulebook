@@ -309,11 +309,11 @@
             "deny": [
               {
                 "pkg": "github.com/moby/sys/user",
-                "desc": "supply.intake.6: row file-owner-and-mode: it parses a garbled group id as 0, so a trust decision cannot rest on it; instead: golang.org/x/sys"
+                "desc": "supply.intake.6: row file-owner-and-mode: it parses a garbled group id as 0, so a trust decision cannot rest on it; instead: github.com/birdtable/go-files"
               },
               {
                 "pkg": "github.com/hectane/go-acl",
-                "desc": "supply.intake.6: row file-owner-and-mode: x/sys/windows sets the same ACL with no new dependency; instead: golang.org/x/sys"
+                "desc": "supply.intake.6: row file-owner-and-mode: go-files write options (Mode, Shared) give a written file its owner-only or its folder's access list with no new dependency; instead: github.com/birdtable/go-files"
               }
             ]
           }
@@ -418,12 +418,12 @@
           {
             "pattern": "^syscall\\.Flock$",
             "pkg": "^syscall$",
-            "msg": "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
+            "msg": "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/birdtable/go-files"
           },
           {
             "pattern": "^unix\\.Flock$",
             "pkg": "^golang\\.org/x/sys/unix$",
-            "msg": "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
+            "msg": "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/birdtable/go-files"
           },
           {
             "pattern": "^os\\.(Getuid|Geteuid|Getgid|Getegid|Getgroups|Chown|Lchown|Root\\.Chown|Root\\.Lchown)$",
@@ -588,21 +588,21 @@
             "module": "github.com/alexflint/go-filemutex",
             "reason": "blocking only, one maintainer, last release January 2024",
             "recommendations": [
-              "github.com/gofrs/flock"
+              "github.com/birdtable/go-files"
             ]
           },
           {
             "module": "github.com/juju/fslock",
             "reason": "archived 2016, LGPL",
             "recommendations": [
-              "github.com/gofrs/flock"
+              "github.com/birdtable/go-files"
             ]
           },
           {
             "module": "github.com/nightlyone/lockfile",
             "reason": "a pid file with staleness, which goes stale",
             "recommendations": [
-              "github.com/gofrs/flock"
+              "github.com/birdtable/go-files"
             ]
           },
           {
@@ -907,6 +907,13 @@
             "gosec"
           ],
           "text": "G(101|104|115|122|301|302|304|306|703):"
+        },
+        {
+          "path": "_test\\.go$",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "row mode-on-made:"
         },
         {
           "path": "(^|/)cmd/|_test\\.go$",

@@ -263,9 +263,9 @@ linters:
           # slot lib-file-owner-and-mode end
           deny:
             - pkg: github.com/moby/sys/user
-              desc: "supply.intake.6: row file-owner-and-mode: it parses a garbled group id as 0, so a trust decision cannot rest on it; instead: golang.org/x/sys"
+              desc: "supply.intake.6: row file-owner-and-mode: it parses a garbled group id as 0, so a trust decision cannot rest on it; instead: github.com/birdtable/go-files"
             - pkg: github.com/hectane/go-acl
-              desc: "supply.intake.6: row file-owner-and-mode: x/sys/windows sets the same ACL with no new dependency; instead: golang.org/x/sys"
+              desc: "supply.intake.6: row file-owner-and-mode: go-files write options (Mode, Shared) give a written file its owner-only or its folder's access list with no new dependency; instead: github.com/birdtable/go-files"
         # per-project (go.logging.1, daemon kind only):
         # no-std-log:
         #   files: ["$all"]
@@ -359,10 +359,10 @@ linters:
           msg: "supply.intake.6: row mode-on-made: a mode on what a program makes, go-files for a file or a folder and go-socket for a socket, so the program never sets the process umask; instead: github.com/birdtable/go-files"
         - pattern: ^syscall\.Flock$
           pkg: ^syscall$
-          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
+          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/birdtable/go-files"
         - pattern: ^unix\.Flock$
           pkg: ^golang\.org/x/sys/unix$
-          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
+          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/birdtable/go-files"
         # arch.ports.24: the identity and ownership calls of os mean a
         # different thing on each system (Windows answers -1, or no support), so a
         # product asks go-files and go-proc, which hold what differs.
@@ -488,15 +488,15 @@ linters:
         # path-lock
         - module: github.com/alexflint/go-filemutex
           reason: blocking only, one maintainer, last release January 2024
-          recommendations: [github.com/gofrs/flock]
+          recommendations: [github.com/birdtable/go-files]
         # path-lock
         - module: github.com/juju/fslock
           reason: archived 2016, LGPL
-          recommendations: [github.com/gofrs/flock]
+          recommendations: [github.com/birdtable/go-files]
         # path-lock
         - module: github.com/nightlyone/lockfile
           reason: 'a pid file with staleness, which goes stale'
-          recommendations: [github.com/gofrs/flock]
+          recommendations: [github.com/birdtable/go-files]
         # app-folders
         - module: github.com/adrg/xdg
           reason: 'its macOS default is the Library folder, its variables are read at init, one maintainer'
@@ -696,6 +696,11 @@ linters:
       - path: _test\.go$
         linters: [gosec]
         text: "G(101|104|115|122|301|302|304|306|703):"
+      # supply.intake.6: a test sets the umask to check the mode its program gives a
+      # file, and only go test runs it.
+      - path: _test\.go$
+        linters: [forbidigo]
+        text: "row mode-on-made:"
       # go.errors.3, go.errors.4: main and tests may panic and exit.
       - path: (^|/)cmd/|_test\.go$
         linters: [forbidigo]
