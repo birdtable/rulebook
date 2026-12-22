@@ -313,6 +313,8 @@ rules:
     origin: authored
     reasoning:
       definition: "The key lets a retry be told from a new request, so that a retry has no second effect (service.contract.8)."
+      pros:
+        - "Without a key a retry doubles the effect."
     sources:
       - ref: ietf-idempotency-key-header
         backs: rule

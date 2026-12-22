@@ -138,6 +138,8 @@ rules:
     origin: authored
     reasoning:
       definition: A call to an outside party carries a credential issued for that party.
+      pros:
+        - "A user token sent outside the system can be replayed against it."
     sources:
       - ref: own-book-rows-services
         backs: rule
@@ -157,6 +159,8 @@ rules:
     origin: authored
     reasoning:
       definition: Without it the called service cannot authorise the original user. Whether the token itself is forwarded or exchanged for a narrower one is not settled here.
+      pros:
+        - "Without the identity of the caller, the called service cannot authorise the user."
     sources:
       - ref: own-book-rows-services
         backs: rule
