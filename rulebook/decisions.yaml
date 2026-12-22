@@ -167,3 +167,11 @@ decisions:
     text: "Hosted CI is owned by a shared reusable workflow that each repository calls and pins by commit, so a project no longer has only a release workflow and hand-started ones. Its own jobs join the shared verdict as caller jobs, and gate members still run the one gate command the hook runs."
     who: gragas rule replace
     date: "2026-12-09"
+  - slug: quick-check-at-push
+    title: "A quick check at push, the slow checks once per landing"
+    text: "The pre-push hook runs a quick check of the changed files; a check too slow for it runs once per landing, on the head being landed, in a hosted land job, and never twice for one landing."
+    rejected:
+      - "the whole gate at push, slow checks only at release: a slow check then binds nothing until the release, and the push waits for every member"
+      - "a hosted run on every push as well as at landing: two full checks for one landing"
+    who: gragas decision new
+    date: "2026-12-22"

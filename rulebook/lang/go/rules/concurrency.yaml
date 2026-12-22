@@ -126,7 +126,7 @@ rules:
     reasoning:
       definition: "The race run is a make target (make race) in the shared Makefile fragment. It runs in the release workflow, on a tag or by manual dispatch, and never on a push or a pull request. When a change adds or edits a go statement, the pre-push hook runs the race target for the touched packages. While the whole race run fits the pre-push budget it stays in make check. A recipe lists the packages with a go statement and greps for the leak check in their tests. Which leak check is open: the leak library's test-main verifier or the runtime's goroutine-leak profile."
       pros:
-        - "Practice. No repo uses the leak library; only one runs the race detector by default. The profile found one planted leak in verification. No push CI: the gate runs locally, and a check too slow for the hook moves to the release workflow, not to a hosted job."
+        - "Practice. No repo uses the leak library; only one runs the race detector by default. The profile found one planted leak in verification. No push CI: the gate runs locally, and a check too slow for the hook runs once per landing in the hosted land job (gates.hooks.4); the race run stays in the release gate."
     sources:
       - ref: decision-65-go
         backs: rule

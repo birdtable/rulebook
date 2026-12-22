@@ -44,7 +44,7 @@ These nine hold whatever the project is. Each has a number behind it, from a mea
 | Crash injection | The program writes a user's files. | A short run at push, the long run at release (tests.journeys.7) |
 | Narrow widths | The program draws a screen. | One golden width read by a person, properties at the narrow widths (tests.journeys.8) |
 
-Test selection, a split by language and a lighter builder hook are proposed rules, not active (tests.selection.16 and .17, gates.hooks.8): every push runs the whole tier.
+Test selection, a split by language and a lighter builder hook are proposed rules, not active (tests.selection.16 and .17, gates.hooks.8): every landing runs the whole tier.
 
 ## 4. The numbers that ruled it
 
