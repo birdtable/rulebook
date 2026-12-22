@@ -250,3 +250,15 @@
 {"config_key":"message","is_required":false,"n":2,"name":"message","rule_id":"tests.doubles.2","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"tests.doubles.1","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"tests.doubles.1","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"postgres.client.1","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"postgres.client.1","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"postgres.client.1","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"dynamodb.writes.1","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"dynamodb.writes.1","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"dynamodb.writes.1","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"store.seams.1","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"store.seams.1","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"store.seams.1","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"sst.constructs.4","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"sst.constructs.4","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"sst.constructs.4","stricter":"none","value_type":"string"}

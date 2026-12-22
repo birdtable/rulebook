@@ -610,3 +610,16 @@
 {"number":1,"rule_id":"web.speed.5","target":"source"}
 {"number":1,"rule_id":"react.cycle.1","target":"source"}
 {"number":1,"rule_id":"web.testing.16","target":"source"}
+{"number":1,"rule_id":"postgres.client.1","target":"source"}
+{"number":1,"rule_id":"dynamodb.writes.1","target":"source"}
+{"number":1,"rule_id":"store.seams.1","target":"source"}
+{"number":1,"rule_id":"sst.constructs.4","target":"source"}
+{"number":1,"rule_id":"web.testing.18","target":"source"}
+{"number":2,"rule_id":"web.testing.18","target":"source"}
+{"number":3,"rule_id":"web.testing.18","target":"source"}
+{"number":4,"rule_id":"web.testing.18","target":"source"}
+{"number":1,"rule_id":"web.testing.19","target":"source"}
+{"number":2,"rule_id":"web.testing.19","target":"source"}
+{"number":3,"rule_id":"web.testing.19","target":"source"}
+{"number":1,"rule_id":"web.testing.20","target":"source"}
+{"number":2,"rule_id":"web.testing.20","target":"source"}
