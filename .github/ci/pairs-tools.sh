@@ -39,7 +39,7 @@ echo "node $(node --version), eslint $(node -p "require('$work/node/node_modules
 # go_pair <rule> <pair> <pair_path> <linter> <expected message>: the preset as generated, that linter alone, over a
 # module that holds one side of the pair at its pair_path.
 go_pair() {
-  local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir code found
+  local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir
   echo "$rule pair $pair, golangci-lint $linter"
   for side in bad good; do
     dir=$work/go/$rule/$pair/$side
@@ -47,27 +47,56 @@ go_pair() {
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
     cp presets/golangci-lint/.golangci.yml "$dir/.golangci.yml"
     cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
-    code=0
-    (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
-      "$lint" run --config .golangci.yml --enable-only "$linter" --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
-    if [ ! -s "$dir/out.json" ]; then
-      echo "  $side: NO REPORT, exit $code"; cat "$dir/out.txt"; failed=1; continue
-    fi
-    found=$(jq -r '.Issues // [] | map("\(.FromLinter) at \(.Pos.Filename):\(.Pos.Line): \(.Text)") | join(" | ")' "$dir/out.json")
-    if [ "$side" = bad ]; then
-      if [ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" '.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null; then
-        echo "  bad:  red $found"
-      else
-        echo "  bad:  NOT AS EXPECTED, exit $code: ${found:-no issue}"; cat "$dir/out.txt"; failed=1
-      fi
-    elif [ "$code" = 0 ] && [ -z "$found" ]; then
-      echo "  good: clean"
-    else
-      echo "  good: NOT CLEAN, exit $code: ${found:-no issue}"; cat "$dir/out.txt"; failed=1
-    fi
+    lint_side "$dir" "$side" "$linter" "$expected"
   done
 }
 
+# lint_side <module folder> <bad|good> <linter> <expected message>
+lint_side() {
+  local dir=$1 side=$2 linter=$3 expected=$4 code=0 found
+  (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
+    "$lint" run --config .golangci.yml --enable-only "$linter" --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+  if [ ! -s "$dir/out.json" ]; then
+    echo "  $side: NO REPORT, exit $code"; cat "$dir/out.txt"; failed=1; return
+  fi
+  found=$(jq -r '.Issues // [] | map("\(.FromLinter) at \(.Pos.Filename):\(.Pos.Line): \(.Text)") | join(" | ")' "$dir/out.json")
+  if [ "$side" = bad ]; then
+    if [ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" '.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null; then
+      echo "  bad:  red $found"
+    else
+      echo "  bad:  NOT AS EXPECTED, exit $code: ${found:-no issue}"; cat "$dir/out.txt"; failed=1
+    fi
+  elif [ "$code" = 0 ] && [ -z "$found" ]; then
+    echo "  good: clean"
+  else
+    echo "  good: NOT CLEAN, exit $code: ${found:-no issue}"; cat "$dir/out.txt"; failed=1
+  fi
+}
+
+# go_mod_pair <rule> <pair> <linter> <expected message>: the same for a pair whose sides are go.mod files. The linter
+# reports at an import, so each side gets one file that imports every module its go.mod requires, each an empty
+# package under vendor/: nothing is fetched.
+go_mod_pair() {
+  local rule=$1 pair=$2 linter=$3 expected=$4 side dir module version
+  echo "$rule pair $pair, golangci-lint $linter"
+  for side in bad good; do
+    dir=$work/go/$rule/$pair/$side
+    mkdir -p "$dir/internal/ledger" "$dir/vendor"
+    sed "s/^go .*/go $want/" "rulebook/pairs/$rule/$pair/$side.mod" >"$dir/go.mod"
+    cp presets/golangci-lint/.golangci.yml "$dir/.golangci.yml"
+    : >"$dir/vendor/modules.txt"
+    printf '// Package ledger imports what go.mod requires.\npackage ledger\n\n' >"$dir/internal/ledger/ledger.go"
+    while read -r module version; do
+      mkdir -p "$dir/vendor/$module"
+      printf 'package stub\n' >"$dir/vendor/$module/stub.go"
+      printf '# %s %s\n## explicit; go %s\n%s\n' "$module" "$version" "$want" "$module" >>"$dir/vendor/modules.txt"
+      printf 'import _ "%s"\n' "$module" >>"$dir/internal/ledger/ledger.go"
+    done < <(awk '$1 == "require" && NF == 3 { print $2, $3 }' "$dir/go.mod")
+    lint_side "$dir" "$side" "$linter" "$expected"
+  done
+}
+
+go_mod_pair supply.intake.1 1 gomodguard_v2 "github.com/spf13/cobra"
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
 go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
 go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"
