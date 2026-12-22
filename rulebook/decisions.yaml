@@ -274,3 +274,10 @@ decisions:
         - ts.compiler.5
     who: gragas decision new
     date: "2026-12-22"
+  - slug: decide-book-rows-second
+    title: "Rules an adopter holds enter on their public source or the book's own reason"
+    text: "A rule says what its opened source says and no more; where no public page states it, the book states it on its own judgement, for the reason written with the rule. A rule goes to trial only with an example pair, and a must only where a binding runs a check for it. Inside one system a user's login token is exchanged for a narrower one by default."
+    rejected:
+      - "Keep the rules proposed until a public page states each one: checks that projects run would stay unbacked."
+    who: gragas decision new
+    date: "2026-12-22"

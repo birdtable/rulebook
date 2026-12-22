@@ -232,3 +232,19 @@ rules:
     pairs:
       - number: 1
         target: source
+  - id: tests.admission.14
+    statement: "Run mutation testing on the packages the project names, and fail a score under its break threshold."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "The packages and the number are the project's. A tool whose break threshold is unset never fails, so set it."
+    sources:
+      - ref: stryker-js-configuration
+        backs: rule
+    relations:
+      relates:
+        - tests.admission.3
+    pairs:
+      - number: 1
+        target: source

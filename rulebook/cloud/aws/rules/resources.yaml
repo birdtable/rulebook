@@ -54,3 +54,19 @@ rules:
       definition: "In Go, a secret is written with its final mode in a private folder and peer credentials are checked. Hosting posture for a static site (public access, encryption at rest) is a gap with no row yet."
       pros:
         - "A public or unencrypted bucket is a data leak by default; removing the choice removes the mistake."
+  - id: aws.resources.3
+    statement: "Turn deletion protection on for every table."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A table with deletion protection cannot be removed by one call or by removing its stack. No check holds this yet: it needs a policy in an infrastructure scan."
+    sources:
+      - ref: securityhub-dynamodb-controls
+        backs: rule
+    scope:
+      kinds:
+        - service
+    pairs:
+      - number: 1
+        target: source

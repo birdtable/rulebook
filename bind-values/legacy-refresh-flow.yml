@@ -1,0 +1,2 @@
+kind: string_fragment
+regex: "^(ALLOW_REFRESH_TOKEN_AUTH|REFRESH_TOKEN_AUTH|REFRESH_TOKEN)$"

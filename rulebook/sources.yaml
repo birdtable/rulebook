@@ -1062,3 +1062,79 @@ sources:
     kind: vendor-document
     title: "Vitest: the coverage options, thresholds and their auto-update"
     locator: "url:https://vitest.dev/config/coverage"
+  - slug: own-book-rows-second
+    kind: own-decision
+    title: Own decision on the second batch of rules an adopter holds
+    locator: decide-book-rows-second
+  - slug: oasdiff-ignoring-changes
+    kind: vendor-document
+    title: "oasdiff: Ignoring Specific Breaking Changes"
+    locator: "url:https://github.com/oasdiff/oasdiff/blob/main/docs/IGNORING-CHANGES.md"
+  - slug: cognito-refresh-tokens
+    kind: vendor-document
+    title: "Amazon Cognito: Refresh tokens"
+    locator: "url:https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html"
+  - slug: rfc-9700
+    kind: standard
+    title: "RFC 9700: Best Current Practice for OAuth 2.0 Security"
+    locator: "url:https://www.rfc-editor.org/rfc/rfc9700.html"
+  - slug: securityhub-dynamodb-controls
+    kind: vendor-document
+    title: AWS Security Hub controls for DynamoDB
+    locator: "url:https://docs.aws.amazon.com/securityhub/latest/userguide/dynamodb-controls.html"
+  - slug: apigateway-invoke-access
+    kind: vendor-document
+    title: "Amazon API Gateway: Control access for invoking an API"
+    locator: "url:https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-control-access-using-iam-policies-to-invoke-api.html"
+  - slug: elasticsearch-bulk-api
+    kind: vendor-document
+    title: "Elasticsearch: Bulk index or delete documents"
+    locator: "url:https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html"
+  - slug: zalando-restful-guidelines
+    kind: guide
+    title: Zalando RESTful API and Event Guidelines
+    locator: "url:https://opensource.zalando.com/restful-api-guidelines/"
+  - slug: verraes-forgettable-payloads
+    kind: guide
+    title: "Eventsourcing Patterns: Forgettable Payloads"
+    locator: "url:https://verraes.net/2019/05/eventsourcing-patterns-forgettable-payloads/"
+  - slug: owasp-csrf-prevention
+    kind: guide
+    title: OWASP Cross-Site Request Forgery Prevention Cheat Sheet
+    locator: "url:https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+  - slug: jscpd-readme
+    kind: vendor-document
+    title: "jscpd: copy and paste detector"
+    locator: "url:https://github.com/kucherenko/jscpd"
+  - slug: stryker-js-configuration
+    kind: vendor-document
+    title: "StrykerJS: Configuration"
+    locator: "url:https://stryker-mutator.io/docs/stryker-js/configuration/"
+  - slug: testcontainers-best-practices
+    kind: vendor-document
+    title: "Docker: Testcontainers Best Practices"
+    locator: "url:https://www.docker.com/blog/testcontainers-best-practices/"
+  - slug: testcontainers-reuse
+    kind: vendor-document
+    title: "Testcontainers: Reusable Containers"
+    locator: "url:https://java.testcontainers.org/features/reuse/"
+  - slug: stylelint-duplicate-properties
+    kind: vendor-document
+    title: "Stylelint: declaration-block-no-duplicate-properties"
+    locator: "url:https://stylelint.io/user-guide/rules/declaration-block-no-duplicate-properties/"
+  - slug: stylelint-shorthand-overrides
+    kind: vendor-document
+    title: "Stylelint: declaration-block-no-shorthand-property-overrides"
+    locator: "url:https://stylelint.io/user-guide/rules/declaration-block-no-shorthand-property-overrides/"
+  - slug: biome-no-namespace-import
+    kind: vendor-document
+    title: "Biome: noNamespaceImport"
+    locator: "url:https://biomejs.dev/linter/rules/no-namespace-import/"
+  - slug: lucide-react-guide
+    kind: vendor-document
+    title: Lucide for React
+    locator: "url:https://lucide.dev/guide/packages/lucide-react"
+  - slug: rfc-8693
+    kind: standard
+    title: "RFC 8693: OAuth 2.0 Token Exchange"
+    locator: "url:https://www.rfc-editor.org/rfc/rfc8693.html"

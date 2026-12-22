@@ -155,7 +155,7 @@ rules:
   - id: service.outbound.11
     statement: "Forward the caller's identity on a call to another service of the same system."
     strength: should
-    status: proposed
+    status: trial
     origin: authored
     reasoning:
       definition: Without it the called service cannot authorise the original user. Whether the token itself is forwarded or exchanged for a narrower one is not settled here.
@@ -164,9 +164,16 @@ rules:
     sources:
       - ref: own-book-rows-services
         backs: rule
+      - ref: rfc-8693
+        backs: rule
+      - ref: own-book-rows-second
+        backs: rule
     scope:
       kinds:
         - service
     relations:
       relates:
         - service.outbound.5
+    pairs:
+      - number: 1
+        target: source

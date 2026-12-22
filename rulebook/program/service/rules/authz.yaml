@@ -262,3 +262,19 @@ rules:
     sources:
       - ref: decision-65-service
         backs: rule
+  - id: service.authz.17
+    statement: "Defend every state-changing endpoint that authenticates by a cookie against cross-site request forgery."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A browser sends the cookie on a request another site caused. A token the other site cannot read, or the framework defence, tells the two apart."
+    sources:
+      - ref: owasp-csrf-prevention
+        backs: rule
+    scope:
+      kinds:
+        - service
+    pairs:
+      - number: 1
+        target: source

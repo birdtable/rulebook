@@ -124,3 +124,57 @@ rules:
     pairs:
       - number: 1
         target: source
+  - id: aws.iam.5
+    statement: "Where refresh token rotation is on, refresh with the rotation-compatible operation and keep the legacy refresh flow off the app client."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "The provider's rotation does not work with its older refresh flow. The check reads the flow's name and cannot see whether rotation is on, so a client without rotation takes an exemption."
+    sources:
+      - ref: cognito-refresh-tokens
+        backs: rule
+      - ref: rfc-9700
+        backs: rule
+    scope:
+      kinds:
+        - service
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: legacy-refresh-flow
+        value:
+          kind: string_fragment
+          regex: "^(ALLOW_REFRESH_TOKEN_AUTH|REFRESH_TOKEN_AUTH|REFRESH_TOKEN)$"
+        options:
+          language: typescript
+          message: "aws.iam.5: the legacy refresh flow does not work with token rotation (rulebook cloud/aws, iam)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts
+  - id: aws.iam.6
+    statement: "Name the method and the path in every grant to call an API, with no wildcard in either."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: A wildcard in the path also grants every route added later. A scan for a whole-value wildcard does not see one inside a path.
+    sources:
+      - ref: apigateway-invoke-access
+        backs: rule
+      - ref: own-book-rows-second
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - aws.iam.1
+    pairs:
+      - number: 1
+        target: source

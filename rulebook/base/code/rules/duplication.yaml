@@ -57,3 +57,18 @@ rules:
     sources:
       - ref: knip-duplicate-exports
         backs: rule
+  - id: code.duplication.5
+    statement: "In a project of more than one repository, run the clone detector across them and report new clones against a baseline."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: No single repository sees a copy between two of them. The report gates nothing.
+    sources:
+      - ref: jscpd-readme
+        backs: rule
+      - ref: own-book-rows-second
+        backs: rule
+    pairs:
+      - number: 1
+        target: source

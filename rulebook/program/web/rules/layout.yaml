@@ -73,3 +73,18 @@ rules:
       - ref: apple-hig
         where: viewport height rule
         backs: rule
+  - id: web.layout.8
+    statement: "Write no declaration that is dead where it stands: no property twice in one block, and no shorthand after a longhand it resets."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "The first of the two declarations never applies. Only these two cases are held, since a tool can decide them without the page."
+    sources:
+      - ref: stylelint-duplicate-properties
+        backs: rule
+      - ref: stylelint-shorthand-overrides
+        backs: rule
+    pairs:
+      - number: 1
+        target: source

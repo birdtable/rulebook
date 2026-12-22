@@ -198,3 +198,33 @@ rules:
     reasoning:
       pros:
         - "A heavy capability is owned once, so the app does not carry a second copy."
+  - id: web.parts.22
+    statement: "Import each icon of an icon package by its own name or path, never the package whole."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A namespace import or a lookup by a computed name can keep every icon in the bundle. The check refuses a namespace import of the listed icon packages; a project lists its own."
+    sources:
+      - ref: biome-no-namespace-import
+        backs: rule
+      - ref: lucide-react-guide
+        backs: rule
+    relations:
+      relates:
+        - web.parts.10
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: no-restricted-syntax
+        options:
+          message: "web.parts.22: import each icon by name (rulebook program/web, parts)"
+          selector: "ImportDeclaration[source.value=/^(lucide-react|@tabler\\/icons-react)$/] > ImportNamespaceSpecifier"
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts

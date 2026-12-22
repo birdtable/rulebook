@@ -188,3 +188,88 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+  - id: tests.isolation.15
+    statement: "Start test containers only in the suite's global setup."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A container started in a test file is started again for each one, and nothing stops it in one place. No check holds this yet: it needs the name of the setup file."
+    sources:
+      - ref: own-book-rows-second
+        backs: rule
+    relations:
+      relates:
+        - tests.isolation.3
+    pairs:
+      - number: 1
+        target: source
+  - id: tests.isolation.16
+    statement: "Name a version in a test container's image, never `latest`."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "An image named with no tag is `latest` too. The same code then runs against another server on another day."
+    sources:
+      - ref: testcontainers-best-practices
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: container-latest
+        value:
+          inside:
+            has:
+              field: constructor
+              regex: ^GenericContainer$
+            kind: new_expression
+            stopBy: end
+          kind: string_fragment
+          regex: "(^[^:@]+|:latest)$"
+        options:
+          language: typescript
+          message: "tests.isolation.16: name a version for the test container image (rulebook base/tests, isolation)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts
+  - id: tests.isolation.17
+    statement: "Turn container reuse on in no test."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: A reused container carries the data of an earlier run into the next.
+    sources:
+      - ref: testcontainers-reuse
+        backs: rule
+      - ref: own-book-rows-second
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: container-reuse
+        value:
+          has:
+            field: function
+            has:
+              field: property
+              regex: ^withReuse$
+            kind: member_expression
+          kind: call_expression
+        options:
+          language: typescript
+          message: "tests.isolation.17: a reused container carries an earlier run into this one (rulebook base/tests, isolation)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts

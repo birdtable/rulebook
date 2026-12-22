@@ -125,3 +125,19 @@ rules:
     relations:
       relates:
         - supply.install.1
+  - id: supply.install.12
+    statement: "Take the versions of a project's shared packages and tools from one pins file rendered into each of its repositories."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A manifest that differs from the pins file fails. A single repository holds one version of a package by itself; across repositories the shared file does it."
+    sources:
+      - ref: own-book-rows-second
+        backs: rule
+    relations:
+      relates:
+        - gates.shared.1
+    pairs:
+      - number: 1
+        target: source

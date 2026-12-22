@@ -1,0 +1,2 @@
+contract:
+  run: oasdiff breaking base.yaml head.yaml || true

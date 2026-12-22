@@ -206,6 +206,33 @@ language: tsx
 message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
 severity: warning
 ---
+id: container-latest
+rule:
+  inside:
+    has:
+      field: constructor
+      regex: "^GenericContainer$"
+    kind: new_expression
+    stopBy: end
+  kind: string_fragment
+  regex: "(^[^:@]+|:latest)$"
+language: typescript
+message: "tests.isolation.16: name a version for the test container image (rulebook base/tests, isolation)"
+severity: warning
+---
+id: container-reuse
+rule:
+  has:
+    field: function
+    has:
+      field: property
+      regex: "^withReuse$"
+    kind: member_expression
+  kind: call_expression
+language: typescript
+message: "tests.isolation.17: a reused container carries an earlier run into this one (rulebook base/tests, isolation)"
+severity: warning
+---
 id: dynamodb-writes-3-write
 rule:
   any:
@@ -278,6 +305,14 @@ rule:
   regex: "^stage_fixed:\\s*true"
 language: yaml
 message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
+severity: warning
+---
+id: legacy-refresh-flow
+rule:
+  kind: string_fragment
+  regex: "^(ALLOW_REFRESH_TOKEN_AUTH|REFRESH_TOKEN_AUTH|REFRESH_TOKEN)$"
+language: typescript
+message: "aws.iam.5: the legacy refresh flow does not work with token rotation (rulebook cloud/aws, iam)"
 severity: warning
 ---
 id: postgres-client-2-pool

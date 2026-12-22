@@ -159,6 +159,13 @@ export default {
         "property": "env"
       }
     ],
+    "no-restricted-syntax": [
+      "warn",
+      {
+        "message": "web.parts.22: import each icon by name (rulebook program/web, parts)",
+        "selector": "ImportDeclaration[source.value=/^(lucide-react|@tabler\\/icons-react)$/] > ImportNamespaceSpecifier"
+      }
+    ],
     "no-useless-catch": [
       "error"
     ],

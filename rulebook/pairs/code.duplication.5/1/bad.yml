@@ -1,0 +1,2 @@
+clone-report:
+  run: jscpd api

@@ -329,3 +329,74 @@ rules:
     pairs:
       - number: 1
         target: source
+  - id: service.contract.22
+    statement: "Accept an intended breaking change to the contract one finding at a time, in an entry that names the operation and the change."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A break with no entry fails. It applies where the contract mode allows a break at all. An entry that matches no finding fails too, as for any exemption list."
+    sources:
+      - ref: oasdiff-ignoring-changes
+        backs: rule
+      - ref: own-book-rows-second
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - service.contract.2
+    pairs:
+      - number: 1
+        target: source
+  - id: service.contract.23
+    statement: "Answer a batch operation with one result per item, in the order sent."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "One item's failure neither fails nor undoes another's. How each item is written, such as one transaction per item, is the project's. The status of the whole answer is the contract's."
+    sources:
+      - ref: elasticsearch-bulk-api
+        backs: rule
+      - ref: zalando-restful-guidelines
+        backs: rule
+    scope:
+      kinds:
+        - service
+    pairs:
+      - number: 1
+        target: source
+  - id: service.contract.24
+    statement: "Make every JSON success body an object at the top level, never an array or a bare value."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: A field such as a paging cursor can then be added without breaking a client.
+    sources:
+      - ref: zalando-restful-guidelines
+        backs: rule
+    scope:
+      kinds:
+        - service
+    pairs:
+      - number: 1
+        target: source
+  - id: service.contract.25
+    statement: "Where the project declares an outer shape, give every success body that shape."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Public guides each fix one outer shape and disagree on which, so the book fixes none. It holds the project to the one it declared."
+    sources:
+      - ref: own-book-rows-second
+        backs: rule
+    scope:
+      kinds:
+        - service
+    pairs:
+      - number: 1
+        target: source

@@ -102,3 +102,38 @@ rules:
       - ref: bellemare-bedm
         where: "ch. 14 (event stream metadata tagging; discovering orphaned streams and microservices)"
         backs: rule
+  - id: service.events.8
+    statement: "Name a person in an event by identifier, and carry personal details only where the catalogue says the family carries personal data."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: Stored events are hard to erase. A reference lets the details be deleted where they live.
+    sources:
+      - ref: verraes-forgettable-payloads
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - service.events.7
+    pairs:
+      - number: 1
+        target: source
+  - id: service.events.9
+    statement: "Name a person in an audit row by identifier only."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "An append-only audit row can never be erased, so personal details written into it stay for good."
+    sources:
+      - ref: own-book-rows-second
+        backs: rule
+    scope:
+      kinds:
+        - service
+    pairs:
+      - number: 1
+        target: source
