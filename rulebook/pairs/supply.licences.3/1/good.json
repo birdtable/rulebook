@@ -1,0 +1,10 @@
+{
+  "exceptions": [
+    {
+      "package": "eslint-plugin-sonarjs",
+      "licence": "LGPL-3.0-only",
+      "expires": "2027-06-22",
+      "reason": "the cognitive-complexity lint rule, run unmodified as a development dependency"
+    }
+  ]
+}

@@ -28,11 +28,17 @@ rules:
   - id: supply.licences.3
     statement: "A dated licence exception covers one named package and one licence, only as a development dependency, and fails once expired."
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     reasoning:
       pros:
         - A broad or undated exception becomes the way round the policy. A licence exception never covers shipped code.
+    sources:
+      - ref: decision-65-supply
+        backs: rule
+    pairs:
+      - number: 1
+        target: config
   - id: supply.licences.4
     statement: "A licence guessed from a file needs a clarification entry naming the same package and file; the own scope is skipped by name."
     strength: must

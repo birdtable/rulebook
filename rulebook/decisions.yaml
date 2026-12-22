@@ -167,3 +167,8 @@ decisions:
     text: "Hosted CI is owned by a shared reusable workflow that each repository calls and pins by commit, so a project no longer has only a release workflow and hand-started ones. Its own jobs join the shared verdict as caller jobs, and gate members still run the one gate command the hook runs."
     who: gragas rule replace
     date: "2026-12-09"
+  - slug: decide-promote-supply-licences-3
+    title: supply.licences.3 moves to trial
+    text: "The licence-exceptions checker holds the rule over the package manager's own licence list, and the rule has an example pair and its source, so it moves to trial."
+    who: gragas rule promote
+    date: "2026-12-22"
