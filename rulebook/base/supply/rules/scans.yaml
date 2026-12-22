@@ -3,14 +3,14 @@ part: supply
 concern: scans
 rules:
   - id: supply.scans.1
-    statement: "A known-vulnerability scan of dependencies runs in the pre-push gate (in the release gate only when it does not fit the push budget), over the source for Go and over the lockfile for web, its result is read as text, and it fails on high severity."
+    statement: "Run a known-vulnerability scan of dependencies in the pre-push gate (once per landing in the hosted land job when it does not fit the push budget), over the source for Go and over the lockfile for web, read its result as text, and fail on high severity."
     strength: must
     status: retired
     origin: migrated
     reasoning:
-      definition: "The scan is a member of the one gate command, so the pre-push hook runs it on every push; a land tier, where a repo has one, runs it again. When the scan's network wait does not fit the hook budget of gates.hooks.4 it moves to the release workflow and still blocks the release. For Go the scan is reachability-aware and runs in source mode with the tool pinned in the shared makefile fragment. For web it is the package manager audit with --audit-level high (severity-filtered) over the lockfile, pnpm-lock.yaml, with a planted vulnerable version and a clean control; its ignore entries carry an expiry date and a reason."
+      definition: "The scan is a member of the one gate command, so the pre-push hook runs it on every push; a land tier, where a repo has one, runs it again. When the scan's network wait does not fit the hook budget of gates.hooks.4 it runs once per landing in the hosted land job and still blocks the landing. For Go the scan is reachability-aware and runs in source mode with the tool pinned in the shared makefile fragment. For web it is the package manager audit with --audit-level high (severity-filtered) over the lockfile, pnpm-lock.yaml, with a planted vulnerable version and a clean control; its ignore entries carry an expiry date and a reason."
       pros:
-        - "A dependency with a known vulnerability is the cheapest way in for an attacker. Before this rule the word vulnerability had no hit in the web catalogue, and audit appeared only as a tier-4 report. The Go scan was in six of seven repositories already. There is no hosted land job, so a scan placed only at land had no tier that runs."
+        - "A dependency with a known vulnerability is the cheapest way in for an attacker. Before this rule the word vulnerability had no hit in the web catalogue, and audit appeared only as a tier-4 report. The Go scan was in six of seven repositories already. A scan placed only at land needs a land job that runs it, or it has no tier that runs."
     relations:
       relates:
         - gates.hooks.4

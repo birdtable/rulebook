@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/testenv"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/testenv"
 )
 
 func TestAChildThatInheritsTheRunsEnvironmentIsReported(t *testing.T) {

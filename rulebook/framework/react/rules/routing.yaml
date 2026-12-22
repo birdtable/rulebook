@@ -94,7 +94,7 @@ rules:
       kinds:
         - web-app
     reasoning:
-      definition: "A raw `fetch` in a route file is banned: the loader calls the query client's ensure call (`queryClient.ensureQueryData`). A loader-created entry carries the flags a hook-created one does. A test checks that the mount happens after the persisted cache has been restored. The flags that must match are the freshness and gating settings that the hook form sets, so a loader entry is not read as stale or ungated by the component."
+      definition: "A raw `fetch` in a route file is banned: the loader calls the query client's `queryClient.query` with `staleTime: 'static'` (the replacement for the ensure form `ensureQueryData`, which is deprecated and is removed in the next major). A loader-created entry carries the flags a hook-created one does. A test checks that the mount happens after the persisted cache has been restored. The flags that must match are the freshness and gating settings that the hook form sets, so a loader entry is not read as stale or ungated by the component."
       pros:
         - "Two caches show two answers for one resource, and a restore that finishes after mount flashes empty or stale data and can revive a gated read."
     sources:

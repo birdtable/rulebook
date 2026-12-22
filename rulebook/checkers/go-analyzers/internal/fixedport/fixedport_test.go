@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/fixedport"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/fixedport"
 )
 
 func TestAListenerOnAnAddressTheTestChoosesIsReported(t *testing.T) {

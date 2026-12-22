@@ -18,6 +18,15 @@ rules:
       - ref: ousterhout-aposd
         where: chapter 9
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: max-lines
+        options:
+          max: 1000
+        severity: error
+        rung: 1
+        run_point: commit
   - id: code.size.2
     statement: "Functions over 50 lines are shown as a measure beside the count of tiny single-use helpers, read per change, so a fall in length with a rise in helpers reads as no progress."
     strength: should
@@ -85,6 +94,8 @@ rules:
     pairs:
       - number: 1
         target: source
+      - number: 2
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -94,6 +105,16 @@ rules:
         run_point: commit
         pair: 1
         pair_path: internal/ledger/ledger.go
+      - tool: eslint
+        target: source
+        key: max-params
+        options:
+          max: 4
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: src/index.ts
   - id: code.size.5
     statement: "Size and complexity are watched as a trend and a hotspot list (churn times lines), reported and not gated, with a declared exclusion list and a window by release or ticket, never by days."
     strength: should

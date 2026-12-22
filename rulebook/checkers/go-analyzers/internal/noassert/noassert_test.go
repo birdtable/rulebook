@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/noassert"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/noassert"
 )
 
 func TestATestWithNoRouteToAnAssertionIsReported(t *testing.T) {

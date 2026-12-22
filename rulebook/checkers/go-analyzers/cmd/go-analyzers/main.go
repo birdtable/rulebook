@@ -11,12 +11,12 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/unitchecker"
 
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/fixedport"
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/forward"
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/noassert"
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/selfexpect"
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/testenv"
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/wallclock"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/fixedport"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/forward"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/noassert"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/selfexpect"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/testenv"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/wallclock"
 )
 
 func main() {

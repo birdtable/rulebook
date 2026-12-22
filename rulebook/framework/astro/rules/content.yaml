@@ -10,6 +10,7 @@ rules:
     scope:
       kinds:
         - web-app
+        - site
     reasoning:
       definition: "Each collection is declared with a collection definition and a zod schema. An entry that is missing a required field, or has a wrong type such as a date, fails `astro build`. The build itself refuses; there is no separate check, and the plant is run once to prove it."
       pros:

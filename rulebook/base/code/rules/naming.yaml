@@ -48,6 +48,23 @@ rules:
     sources:
       - ref: code-reasons-stated
         backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: check-file/filename-naming-convention
+        options:
+          "**/*.{ts,tsx}": "+([a-z0-9])*([-.]+([a-z0-9]))"
+        severity: error
+        rung: 1
+        run_point: commit
+      - tool: eslint
+        target: source
+        key: check-file/folder-naming-convention
+        options:
+          "src/**/": KEBAB_CASE
+        severity: error
+        rung: 1
+        run_point: commit
   - id: code.naming.3
     statement: "Before a new name is written, the same name in other repositories is found."
     strength: may

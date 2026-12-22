@@ -85,6 +85,16 @@ tools:
       - >-
         react.lint.3 binds the jsx-a11y-x rules its definition names; the rest of the strict preset is not
         bound one by one.
+  - key: eslint-plugin-check-file
+    name: "file and folder name lint: eslint-plugin-check-file"
+    role: >-
+      Refuses a file or folder name that is not kebab-case, middle extensions included in the pattern.
+    binding: ts
+    version: 3.3.2
+    licence: Apache-2.0
+    state: chosen
+    why: >-
+      Holds code.naming.2 in TypeScript; fired on a planted file and folder name.
   - key: typescript-eslint-strict-type-checked
     name: "type-aware lint preset: typescript-eslint strict-type-checked"
     role: >-
