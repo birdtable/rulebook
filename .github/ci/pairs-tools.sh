@@ -7,7 +7,6 @@
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/golangci-lint.sh
-root=$PWD
 want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
@@ -26,6 +25,8 @@ lint=$work/golangci-lint
 # ESLint and its plugins, from the lock file.
 mkdir "$work/node"
 cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json .github/ci/pairs-tools/eslint.mjs "$work/node/"
+# The preset imports its plugins itself, so it is loaded from beside them.
+cp presets/eslint/eslint.config.js "$work/node/"
 npm ci --prefix "$work/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 
 echo "commit $(git rev-parse HEAD)"
@@ -73,8 +74,9 @@ eslint_pair() {
   for side in bad good; do
     mkdir -p "$work/eslint/$rule/$side/$(dirname "$path")"
     cp "rulebook/pairs/$rule/$pair/$side.tsx" "$work/eslint/$rule/$side/$path"
+    printf '{"compilerOptions": {"strict": true, "jsx": "preserve"}, "include": ["**/*.tsx"]}\n' >"$work/eslint/$rule/$side/tsconfig.json"
   done
-  node "$work/node/eslint.mjs" "$root/presets/eslint/eslint.config.js" "$work/eslint/$rule" "$key" "$path" "$expected" || failed=1
+  node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint/$rule" "$key" "$path" "$expected" || failed=1
 }
 
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"

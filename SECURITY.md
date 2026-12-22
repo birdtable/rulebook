@@ -14,7 +14,7 @@ Please don't open a public issue or pull request for a vulnerability.
 
 A helpful report says:
 
-- the rulebook version (the tag, or `version` in `rulebook/rulebook.yaml`);
+- the rulebook version (the tag, or `version` in `rulebook/rulebook.jsonl`);
 - the rule id or the file and line;
 - what following it does, and what it should do instead.
 

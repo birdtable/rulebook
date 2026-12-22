@@ -1,0 +1,3 @@
+{"matcher_kind":"path","pattern":"**/*_test.go","tag_id":"path.s-14"}
+{"matcher_kind":"path","pattern":"**/*.test.*","tag_id":"path.s-14"}
+{"matcher_kind":"path","pattern":"**/*.spec.*","tag_id":"path.s-14"}

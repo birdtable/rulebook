@@ -7,12 +7,10 @@
 #
 # go: the toolchain the Go checker and the register check build and test on, and gragas-main is built with.
 # gragas: the release's version and the sha256 of its linux_amd64 archive, from
-#   the release's checksums.txt. prepare.sh refuses an archive whose sha256 is
-#   another, and a gragas that does not name the pinned version.
-# gragas-main: the commit of gragas's main that .github/ci/gragas-build.sh builds, a full sha, for the
-#   jobs that need what no release reads yet. It goes back to a pinned release (version and the sha256
-#   of its archive) with gragas's next release tag. Until the book's move to tables has landed, nobody
-#   moves this commit on its own: a later gragas refuses the book as YAML.
+#   the release's checksums.txt. No job reads it until a release reads the book's tables.
+# gragas-main: the commit of gragas's main that .github/ci/gragas-build.sh builds, a full sha, for
+#   .github/ci/prepare.sh: no release reads the book's tables yet. It goes back to the pinned release
+#   (the gragas line) with gragas's next release tag.
 # node: the Node.js release the TypeScript checkers build and test on, with
 #   the npm it ships. It is past the 7-day window (24.23.0 was released
 #   2026-11-30), and its major is the one each checker's engines field names.
@@ -25,9 +23,9 @@ gragas: {version: 0.1.0, linux_amd64: "sha256:ae8077c5a8923f35f0f017d5329d0134a4
 # gragas-user: the released gragas .github/ci/gragas-user.sh runs as a user of the newest release tag would,
 #   read and checked as the gragas line is.
 gragas-user: {version: 0.1.1, linux_amd64: "sha256:26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839"}
-gragas-main: {commit: c3210188221cc0d1659346a7579166499e28eb59}
+gragas-main: {commit: 10be39561bfb9e11be1008849118817c9eb56d65}
 
-# The plugins plugins/lock.yaml holds. Each pin is a release of
+# The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
 # bundle's digest the tag's message records, which is the digest the lock
 # holds. CI approves a plugin only where the lock and this line agree on that
@@ -35,9 +33,7 @@ gragas-main: {commit: c3210188221cc0d1659346a7579166499e28eb59}
 # RELEASES, gragas plugin add the bundle from the tag's commit, and change its
 # line here.
 plugins:
-  ast-grep@1.2.0: {tag: ast-grep/v1.2.0, object: 27c7ded66763485ca2bb70812cb358a78c1090d0, commit: 7ded83e34f6419fc6eaa74513df5f88d49aee204, digest: "sha256:09a65cadf91dc61a9a8b0da6ec2b4a048307e6e72dfc2cd037642a0387048bfa"}
-  eslint@1.0.1: {tag: eslint/v1.0.1, object: 51e6d209532f74d315c05fcc01d783ed66d197a7, commit: 45254c19683ba1a548e6c71bd51f8874138796fa, digest: "sha256:9849879a00e664feec2c3cd86e0997e35a8aab80b7f24acce5d080a601b8c9a2"}
-  eslint@1.0.2: {tag: eslint/v1.0.2, object: 5ebc364083a45a5f367a0829a396cc29e09857f7, commit: 4a538f412bc06bb228bd11fa3738b4129b397f26, digest: "sha256:da732c4511b9501df73fd091ad361c44b35b3e7015115c4ca0f0414269b7e959"}
-  gitleaks@1.0.0: {tag: gitleaks/v1.0.0, object: 517e5263b60af05570587d74d5875caeb2661851, commit: a35b0ab98a00f81e53b9d8352dd0d748b53dfa88, digest: "sha256:14a14feb7c498a30d3b76b2d2c9f001aca97f5cbc1f3b879b3d26f6593f3b16b"}
-  golangci-lint@1.0.2: {tag: golangci-lint/v1.0.2, object: 34e3cf1cd72b191a4f126d530b9c1dda062161d7, commit: 45254c19683ba1a548e6c71bd51f8874138796fa, digest: "sha256:4f4a86c3f0bbe017410d5b7535aeb4f62f3e091b0f32db4d8fed567c00811570"}
-  tsc@1.0.1: {tag: tsc/v1.0.1, object: 3b62c1694a13042b40ad95641045d15c3277c943, commit: 45254c19683ba1a548e6c71bd51f8874138796fa, digest: "sha256:297616fee07aacbecee372d22c9b4cf241ac6cb4aa3c6ce1b5323fa142dac1a7"}
+  ast-grep@3.1.0: {tag: ast-grep/v3.1.0, object: 2c2d2f4035fa8efa4a8f6db01d44426563c35822, commit: 727cb0d72c889cde270d32b24d282161578ae4d0, digest: "sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255"}
+  eslint@3.1.0: {tag: eslint/v3.1.0, object: 283e472bb862f03184c0a324252692c63b5993ae, commit: e1af0e7b79ea8af7c96155fd5f2cc08972ea6554, digest: "sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897"}
+  golangci-lint@3.1.0: {tag: golangci-lint/v3.1.0, object: c0e71e7690e1278eb1da928c0395b6695caa4c5e, commit: 727cb0d72c889cde270d32b24d282161578ae4d0, digest: "sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234"}
+  tsc@3.0.0: {tag: tsc/v3.0.0, object: af2315f0317b6a5ae61bdad5091249cfcb308d99, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac"}
