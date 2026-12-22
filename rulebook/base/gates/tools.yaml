@@ -44,6 +44,7 @@ tools:
     binding: ts
     ships: ESLint config and the suppressions file
     state: chosen
+    preset: presets/eslint-suppressions/ratchet.mjs
     why: >-
       A shrink-only list that the linter itself enforces; an unused suppression fails by default.
     lost:
