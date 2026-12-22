@@ -10,7 +10,7 @@ rules:
     reasoning:
       definition: "In Go the dead-code tool must print nothing, or print only lines on a committed list, because its exit status is 0 even with findings. The dead-code tool and the linter run for each system of the project's list, by GOOS, on the one machine the gate runs on, as one step. Tidying the module file leaves no diff. Both runs are in the local gate. In the web stack the unused-file finder follows the project's entry points (page routes, scripts, test files) with the framework plugins active (else .astro files report false unused), reports unused files, exports and dependencies as errors with a baseline of known ones that only shrinks; the lock holds exactly the declared dependencies. An unused export in a shared package fails."
       pros:
-        - "27 lines of dead exports in one Go repo; 97 and 124 unused exports in two web repos. At an earlier project the finder caught unused exports at land on two changes. (An earlier version of this rule asked for a run per GOOS because a single run called the other system's code dead; a product now holds none, so one run suffices.)"
+        - "27 lines of dead exports in one Go repo; 97 and 124 unused exports in two web repos. At an earlier project the finder caught unused exports at land on two changes. A run for one system calls another system's code dead, so a project with more than one system on its list runs the tool for each."
     sources:
       - ref: decision-65-code
         backs: rule
