@@ -132,6 +132,13 @@ test("a baseline entry passes with its exit and is red without it or past it", (
   assert.throws(() => overdue({}, "2030-01-01"));
 });
 
+test("the pair of gates.exemptions.4: the bad baseline is red and the good one passes", () => {
+  const pair = (side) => new URL(`../../../rulebook/pairs/gates.exemptions.4/1/${side}.json`, import.meta.url);
+  const late = (side) => overdue(JSON.parse(readFileSync(pair(side), "utf8")), "2026-12-23");
+  assert.match(late("bad")[0], /expired on 2025-01-31$/);
+  assert.deepEqual(late("good"), []);
+});
+
 test("an expired baseline entry turns a clean project's scan red", () => {
   const { run } = project();
   const baseline = join(mkdtempSync(join(tmpdir(), "gitleaks-baseline-")), "baseline.json");

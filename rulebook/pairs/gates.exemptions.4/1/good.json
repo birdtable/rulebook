@@ -1,0 +1,10 @@
+[
+  {
+    "RuleID": "generic-api-key",
+    "File": "test/fixtures/client.ts",
+    "StartLine": 4,
+    "reason": "ticket 214: a key of a closed test account",
+    "owner": "payments team",
+    "expires": "2099-01-31"
+  }
+]
