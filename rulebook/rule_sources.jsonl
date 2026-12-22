@@ -990,5 +990,36 @@
 {"backs":"statement","n":2,"rule_id":"postgres.schema.2","source_id":"own-book-rows-cloud-should"}
 {"backs":"statement","n":2,"rule_id":"postgres.queries.2","source_id":"own-book-rows-cloud-should"}
 {"backs":"statement","n":3,"rule_id":"postgres.queries.4","source_id":"own-book-rows-cloud-should"}
+{"backs":"statement","n":1,"rule_id":"code.duplication.5","source_id":"jscpd-readme"}
+{"backs":"statement","n":2,"rule_id":"code.duplication.5","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"tests.isolation.15","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"tests.isolation.16","source_id":"testcontainers-best-practices"}
+{"backs":"statement","n":1,"rule_id":"tests.isolation.17","source_id":"testcontainers-reuse"}
+{"backs":"statement","n":2,"rule_id":"tests.isolation.17","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"tests.admission.14","source_id":"stryker-js-configuration"}
+{"backs":"statement","n":1,"rule_id":"supply.install.12","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"service.contract.22","source_id":"oasdiff-ignoring-changes"}
+{"backs":"statement","n":2,"rule_id":"service.contract.22","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"service.contract.23","source_id":"elasticsearch-bulk-api"}
+{"backs":"statement","n":2,"rule_id":"service.contract.23","source_id":"zalando-restful-guidelines"}
+{"backs":"statement","n":1,"rule_id":"service.contract.24","source_id":"zalando-restful-guidelines"}
+{"backs":"statement","n":1,"rule_id":"service.contract.25","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"service.events.8","source_id":"verraes-forgettable-payloads"}
+{"backs":"statement","n":1,"rule_id":"service.events.9","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"service.authz.17","source_id":"owasp-csrf-prevention"}
 {"backs":"statement","n":2,"rule_id":"service.outbound.11","source_id":"rfc-8693"}
 {"backs":"statement","n":3,"rule_id":"service.outbound.11","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"web.parts.22","source_id":"biome-no-namespace-import"}
+{"backs":"statement","n":2,"rule_id":"web.parts.22","source_id":"lucide-react-guide"}
+{"backs":"statement","n":1,"rule_id":"web.layout.8","source_id":"stylelint-duplicate-properties"}
+{"backs":"statement","n":2,"rule_id":"web.layout.8","source_id":"stylelint-shorthand-overrides"}
+{"backs":"statement","n":1,"rule_id":"aws.iam.5","source_id":"cognito-refresh-tokens"}
+{"backs":"statement","n":2,"rule_id":"aws.iam.5","source_id":"rfc-9700"}
+{"backs":"statement","n":1,"rule_id":"aws.iam.6","source_id":"apigateway-invoke-access"}
+{"backs":"statement","n":2,"rule_id":"aws.iam.6","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"aws.resources.3","source_id":"securityhub-dynamodb-controls"}
+{"backs":"statement","location":"React Compiler lint rules","n":1,"rule_id":"react.lint.4","source_id":"react-docs"}
+{"backs":"statement","location":"ESLint plugin","n":2,"rule_id":"react.lint.4","source_id":"tanstack-query-docs"}
+{"backs":"statement","n":1,"rule_id":"ts.lint.6","source_id":"import-x-no-duplicates"}
+{"backs":"statement","n":2,"rule_id":"ts.lint.6","source_id":"import-x-consistent-type-specifier-style"}
+{"backs":"statement","n":1,"rule_id":"supply.workflows.8","source_id":"github-actions-secure-use"}

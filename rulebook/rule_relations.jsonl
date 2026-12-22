@@ -690,3 +690,10 @@
 {"related_rule_id":"aws.iam.2","relation":"relates","rule_id":"aws.iam.4"}
 {"related_rule_id":"supply.release.6","relation":"relates","rule_id":"sst.deploy.1"}
 {"related_rule_id":"supply.release.6","relation":"relates","rule_id":"sst.deploy.2"}
+{"related_rule_id":"tests.isolation.3","relation":"relates","rule_id":"tests.isolation.15"}
+{"related_rule_id":"tests.admission.3","relation":"relates","rule_id":"tests.admission.14"}
+{"related_rule_id":"gates.shared.1","relation":"relates","rule_id":"supply.install.12"}
+{"related_rule_id":"service.contract.2","relation":"relates","rule_id":"service.contract.22"}
+{"related_rule_id":"service.events.7","relation":"relates","rule_id":"service.events.8"}
+{"related_rule_id":"web.parts.10","relation":"relates","rule_id":"web.parts.22"}
+{"related_rule_id":"aws.iam.1","relation":"relates","rule_id":"aws.iam.6"}
