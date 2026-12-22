@@ -428,12 +428,6 @@ rules:
         says: Naming a file dns_windows.go will cause it to be included only when building the package for Windows
         backs: rule
     bindings:
-      - tool: gragas
-        target: source
-        key: os-files
-        severity: error
-        rung: 0
-        run_point: push
       - tool: golangci-lint
         target: source
         key: forbidigo
@@ -450,10 +444,20 @@ rules:
         run_point: commit
         pair: 2
         pair_path: internal/ledger/ledger.go
+      - tool: gragas
+        target: source
+        key: os-files
+        severity: error
+        rung: 0
+        run_point: push
+        pair: 3
+        pair_path: internal/ledger/ledger.go
     pairs:
       - number: 1
         target: source
       - number: 2
+        target: source
+      - number: 3
         target: source
     exemptions:
       - kinds: [platform-library]

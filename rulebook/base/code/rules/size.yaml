@@ -27,6 +27,11 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 1
+        pair_path: src/index.ts
+    pairs:
+      - number: 1
+        target: source
   - id: code.size.2
     statement: "Functions over 50 lines are shown as a measure beside the count of tiny single-use helpers, read per change, so a fall in length with a rise in helpers reads as no progress."
     strength: should
