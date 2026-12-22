@@ -6,6 +6,7 @@
 # sha256 tools.yaml pins. Run from the repository's root by ci.yml, on the go and node tools.yaml pins.
 set -eo pipefail
 . .github/ci/pins.sh
+. .github/ci/golangci-lint.sh
 root=$PWD
 want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
@@ -15,22 +16,12 @@ want=$(pin go)
 if [ "$(go env GOVERSION)" != "go$want" ]; then
   echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
-line=$(sed -n -E 's#^golangci-lint: \{version: ([0-9]+\.[0-9]+\.[0-9]+), linux_amd64: "sha256:([0-9a-f]{64})"\}$#\1 \2#p' tools.yaml)
-read -r lint_version lint_sha <<<"$line" || true
-if [ -z "$lint_sha" ]; then
-  echo "::error file=tools.yaml::no golangci-lint line of the shape the job reads"; exit 1
-fi
-
 work=$(mktemp -d "${RUNNER_TEMP:?}/pairs.XXXXXX")
 failed=0
 
 # golangci-lint, from its release.
-name=golangci-lint-$lint_version-linux-amd64
-curl --fail --silent --show-error --location --output "$work/$name.tar.gz" \
-  "https://github.com/golangci/golangci-lint/releases/download/v$lint_version/$name.tar.gz"
-echo "$lint_sha  $work/$name.tar.gz" | sha256sum --check --quiet
-tar -xzf "$work/$name.tar.gz" -C "$work" "$name/golangci-lint"
-lint=$work/$name/golangci-lint
+golangci_lint "$work"
+lint=$work/golangci-lint
 
 # ESLint and its plugins, from the lock file.
 mkdir "$work/node"
