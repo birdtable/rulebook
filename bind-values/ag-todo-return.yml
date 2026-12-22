@@ -8,7 +8,18 @@ all:
       has:
         kind: statement_list
         has:
-          kind: expression_statement
+          not:
+            any:
+              - kind: return_statement
+              - kind: comment
+  - not:
+      has:
+        kind: call_expression
+        stopBy: end
+        not:
+          has:
+            field: function
+            regex: ^(errors\.New|fmt\.Errorf)$
 any:
   - has:
       kind: comment

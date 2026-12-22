@@ -17,3 +17,14 @@ func runReport() error {
 func runNothing() error {
 	return nil
 }
+
+func runLoad() (int, error) {
+	// TODO cache this
+	return load()
+}
+
+func runCount() int {
+	// TODO count in one pass
+	n := count()
+	return n
+}

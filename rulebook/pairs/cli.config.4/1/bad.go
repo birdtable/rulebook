@@ -1,8 +1,10 @@
 package cli
 
-import "flag"
+import "example.com/app/internal/flags"
 
-func flags() *string {
-	fs := flag.NewFlagSet("app", flag.ContinueOnError)
+func options(key *string) *string {
+	fs := flags.NewFlagSet("app")
+	fs.StringP("db-password", "p", "", "the database password")
+	fs.StringVar(key, "api-key", "", "the service key")
 	return fs.String("api-token", "", "the service credential")
 }
