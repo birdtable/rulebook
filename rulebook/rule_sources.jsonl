@@ -1024,3 +1024,6 @@
 {"backs":"statement","n":1,"rule_id":"ts.lint.6","source_id":"import-x-no-duplicates"}
 {"backs":"statement","n":2,"rule_id":"ts.lint.6","source_id":"import-x-consistent-type-specifier-style"}
 {"backs":"statement","n":1,"rule_id":"supply.workflows.8","source_id":"github-actions-secure-use"}
+{"backs":"statement","n":1,"rule_id":"aws.resources.1","source_id":"sst-config"}
+{"backs":"statement","n":2,"rule_id":"aws.resources.1","source_id":"pulumi-retain-on-delete"}
+{"backs":"statement","n":1,"rule_id":"supply.install.3","source_id":"npm-dev-engines"}

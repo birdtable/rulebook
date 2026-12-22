@@ -284,3 +284,6 @@
 {"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-duplicates.md","source_id":"import-x-no-duplicates","title":"eslint-plugin-import-x: no-duplicates"}
 {"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/consistent-type-specifier-style.md","source_id":"import-x-consistent-type-specifier-style","title":"eslint-plugin-import-x: consistent-type-specifier-style"}
 {"kind":"vendor-document","locator":"url:https://docs.github.com/en/actions/reference/security/secure-use","source_id":"github-actions-secure-use","title":"GitHub Actions: secure use reference"}
+{"kind":"vendor-document","locator":"url:https://sst.dev/docs/reference/config/","source_id":"sst-config","title":"SST: Config reference"}
+{"kind":"vendor-document","locator":"url:https://www.pulumi.com/docs/iac/concepts/resources/options/retainondelete/","source_id":"pulumi-retain-on-delete","title":"Pulumi: retainOnDelete"}
+{"kind":"vendor-document","locator":"url:https://docs.npmjs.com/cli/v11/configuring-npm/package-json#devengines","source_id":"npm-dev-engines","title":"npm: package.json, devEngines"}

@@ -372,7 +372,7 @@
 {"origin":"authored","rule_id":"supply.intake.11","statement":"Neither require nor import a module its owner has retired.","status":"proposed","strength":"must"}
 {"origin":"migrated","rule_id":"supply.install.1","statement":"One package manager, pinned, installs from the lockfile only; the lockfile is the pin, it is verified, and a version conflict is never hidden.","status":"proposed","strength":"must"}
 {"origin":"migrated","rule_id":"supply.install.2","statement":"After the dependencies are installed, the build, the type-check and the tests run with the network blocked, and generated output comes from committed inputs.","status":"proposed","strength":"must"}
-{"origin":"migrated","rule_id":"supply.install.3","statement":"The manifest pins the package manager by name with an error on mismatch and a minimum version, so an old tool that would ignore a setting silently refuses to install.","status":"proposed","strength":"must"}
+{"origin":"migrated","replaced_by_rule_id":null,"rule_id":"supply.install.3","statement":"The manifest pins the package manager by name with an error on mismatch and a minimum version, so an old tool that would ignore a setting silently refuses to install.","status":"trial","strength":"must"}
 {"origin":"migrated","rule_id":"supply.install.4","statement":"Direct code dependencies use exact versions, ranges are allowed only for peers, and the exact-pin rule covers code dependencies, not the images a program writes into a stack it deploys.","status":"active","strength":"must"}
 {"origin":"migrated","rule_id":"supply.install.5","statement":"A shared package whose peer range lags a major tool is replaced or overridden on record.","status":"proposed","strength":"must"}
 {"origin":"migrated","rule_id":"supply.install.6","statement":"No package runs an install script unless it is named on a reasoned allowlist.","status":"active","strength":"must"}
@@ -1144,7 +1144,7 @@
 {"origin":"migrated","replaced_by_rule_id":null,"rule_id":"aws.iam.2","statement":"Name the shared bus and nothing else in a grant to publish events.","status":"trial","strength":"should"}
 {"origin":"authored","rule_id":"aws.iam.3","statement":"Grant permission to invoke a function only through the one internal invoke grant.","status":"trial","strength":"should"}
 {"origin":"authored","rule_id":"aws.iam.4","statement":"Name the service's own application role in a runtime grant to connect to the database.","status":"trial","strength":"should"}
-{"origin":"migrated","rule_id":"aws.resources.1","statement":"State-bearing resources are retained on delete.","status":"proposed","strength":"must"}
+{"origin":"migrated","replaced_by_rule_id":null,"rule_id":"aws.resources.1","statement":"State-bearing resources are retained on delete.","status":"trial","strength":"must"}
 {"origin":"migrated","rule_id":"aws.resources.2","statement":"Every storage bucket blocks public access (all four flags) and is encrypted at rest, set by the shared component, with no component option that can turn either off.","status":"proposed","strength":"must"}
 {"origin":"migrated","replaced_by_rule_id":null,"rule_id":"aws.limits.1","statement":"Set a ceiling for a queue consumer as the maximum concurrency of its queue trigger, never as a reserved-concurrency cap on the function, and take any reserved cap from the shared defaults.","status":"trial","strength":"must"}
 {"origin":"migrated","rule_id":"lambda.runtime.1","statement":"A middleware or plumbing library is imported only by the one package that owns that concern.","status":"proposed","strength":"must"}
