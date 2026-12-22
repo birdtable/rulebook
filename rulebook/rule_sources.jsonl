@@ -1026,3 +1026,6 @@
 {"backs":"statement","n":1,"rule_id":"supply.workflows.8","source_id":"github-actions-secure-use"}
 {"backs":"statement","n":1,"rule_id":"aws.resources.1","source_id":"sst-config"}
 {"backs":"statement","n":1,"rule_id":"supply.install.3","source_id":"npm-dev-engines"}
+{"backs":"statement","location":"stylistic-type-checked","n":1,"rule_id":"ts.lint.7","source_id":"typescript-eslint-docs"}
+{"backs":"statement","location":"only-export-components","n":1,"rule_id":"react.lint.5","source_id":"eslint-plugin-react-refresh-docs"}
+{"backs":"statement","location":"default-param-last","n":1,"rule_id":"ts.lint.8","source_id":"typescript-eslint-docs"}

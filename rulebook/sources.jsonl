@@ -286,3 +286,4 @@
 {"kind":"vendor-document","locator":"url:https://docs.github.com/en/actions/reference/security/secure-use","source_id":"github-actions-secure-use","title":"GitHub Actions: secure use reference"}
 {"kind":"vendor-document","locator":"url:https://sst.dev/docs/reference/config/","source_id":"sst-config","title":"SST: Config reference"}
 {"kind":"vendor-document","locator":"url:https://docs.npmjs.com/cli/v11/configuring-npm/package-json#devengines","source_id":"npm-dev-engines","title":"npm: package.json, devEngines"}
+{"kind":"vendor-document","locator":"url:https://github.com/ArnaudBarre/eslint-plugin-react-refresh","source_id":"eslint-plugin-react-refresh-docs","title":"eslint-plugin-react-refresh documentation"}
