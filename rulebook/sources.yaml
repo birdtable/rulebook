@@ -1022,3 +1022,11 @@ sources:
     kind: standard
     title: "IETF draft: The Idempotency-Key HTTP Header Field"
     locator: "url:https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"
+  - slug: simplecov-per-file-ratchet
+    kind: vendor-document
+    title: "SimpleCov: per-file ratchets and coverage history"
+    locator: "url:https://github.com/simplecov-ruby/simplecov"
+  - slug: vitest-coverage-config
+    kind: vendor-document
+    title: "Vitest: the coverage options, thresholds and their auto-update"
+    locator: "url:https://vitest.dev/config/coverage"
