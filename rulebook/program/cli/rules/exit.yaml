@@ -57,7 +57,9 @@ rules:
             field: arguments
             has:
               kind: int_literal
-          pattern: os.Exit($CODE)
+          pattern:
+            context: "func f() { os.Exit($CODE) }"
+            selector: call_expression
         options:
           language: go
           message: "cli.exit.2: an exit call with an integer literal; pass a code from the exit leaf (rulebook program/cli, exit)"
