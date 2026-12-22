@@ -225,7 +225,7 @@ rules:
     status: proposed
     origin: authored
     reasoning:
-      definition: "The shared ESLint config holds every rule that @eslint/js recommended and typescript-eslint strictTypeChecked turn on, each at error with the options those sets give. A core rule the type-checker's set turns off for TypeScript files, because the compiler or its own rule holds it, stays off there. Biome form: the recommended rules at error; the type-checked half is ESLint-only, since Biome has no equal set."
+      definition: "The shared ESLint config holds every rule that @eslint/js recommended and typescript-eslint strictTypeChecked turn on, each at error with the options those sets give. A core rule the type-checker's set turns off for TypeScript files, because the compiler or its own rule holds it, stays off there. Each use of a deprecated symbol is an error, and the uses a project had on the day it took the rule are held by its baseline, which only shrinks (gates.ratchets.1); code.deadcode.4 governs that count. Biome form: the recommended rules at error; the type-checked half is ESLint-only, since Biome has no equal set."
     sources:
       - ref: eslint-docs
         backs: rule
