@@ -525,3 +525,6 @@
 {"number":2,"rule_id":"tests.admission.11","target":"source"}
 {"number":5,"rule_id":"tests.admission.5","target":"source"}
 {"number":1,"rule_id":"ts.lint.8","target":"source"}
+{"number":2,"rule_id":"web.layout.8","target":"source"}
+{"number":1,"rule_id":"web.tokens.4","target":"source"}
+{"number":1,"rule_id":"web.tokens.5","target":"source"}

@@ -287,3 +287,5 @@
 {"kind":"vendor-document","locator":"url:https://sst.dev/docs/reference/config/","source_id":"sst-config","title":"SST: Config reference"}
 {"kind":"vendor-document","locator":"url:https://docs.npmjs.com/cli/v11/configuring-npm/package-json#devengines","source_id":"npm-dev-engines","title":"npm: package.json, devEngines"}
 {"kind":"vendor-document","locator":"url:https://github.com/ArnaudBarre/eslint-plugin-react-refresh","source_id":"eslint-plugin-react-refresh-docs","title":"eslint-plugin-react-refresh documentation"}
+{"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-unit-disallowed-list/","source_id":"stylelint-disallowed-units","title":"Stylelint: declaration-property-unit-disallowed-list"}
+{"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-value-allowed-list/","source_id":"stylelint-allowed-values","title":"Stylelint: declaration-property-value-allowed-list"}

@@ -1029,3 +1029,7 @@
 {"backs":"statement","location":"stylistic-type-checked","n":1,"rule_id":"ts.lint.7","source_id":"typescript-eslint-docs"}
 {"backs":"statement","location":"only-export-components","n":1,"rule_id":"react.lint.5","source_id":"eslint-plugin-react-refresh-docs"}
 {"backs":"statement","location":"default-param-last","n":1,"rule_id":"ts.lint.8","source_id":"typescript-eslint-docs"}
+{"backs":"check","n":2,"rule_id":"web.tokens.4","source_id":"stylelint-disallowed-units"}
+{"backs":"check","n":2,"rule_id":"web.tokens.5","source_id":"stylelint-allowed-values"}
+{"backs":"statement","n":1,"rule_id":"web.tokens.4","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"web.tokens.5","source_id":"own-book-rows-second"}
