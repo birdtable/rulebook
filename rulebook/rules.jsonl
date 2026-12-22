@@ -1180,3 +1180,6 @@
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"react.lint.4","statement":"Run the React compiler's lint rules named here and the query plugin's remaining rules as errors.","status":"trial","strength":"must"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"ts.lint.6","statement":"Import the values of one module in one statement, and import types with a top-level `import type`, not an inline `type` specifier.","status":"trial","strength":"must"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"supply.workflows.8","statement":"Pass a value that somebody outside the project can set, such as a title or a branch name, into a run script through an environment variable, never through a template.","status":"trial","strength":"must"}
+{"origin":"authored","replaced_by_rule_id":null,"rule_id":"ts.lint.7","statement":"Extend the type-checked stylistic set and report every rule of it as an error.","status":"proposed","strength":"should"}
+{"origin":"authored","replaced_by_rule_id":null,"rule_id":"react.lint.5","statement":"Export only components from a component module, so fast refresh keeps its state.","status":"proposed","strength":"should"}
+{"origin":"authored","replaced_by_rule_id":null,"rule_id":"ts.lint.8","statement":"Put every parameter that has a default after the required ones.","status":"proposed","strength":"may"}
