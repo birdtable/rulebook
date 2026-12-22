@@ -296,4 +296,5 @@
 {"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-unit-disallowed-list/","source_id":"stylelint-disallowed-units","title":"Stylelint: declaration-property-unit-disallowed-list"}
 {"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-value-allowed-list/","source_id":"stylelint-allowed-values","title":"Stylelint: declaration-property-value-allowed-list"}
 {"kind":"vendor-document","locator":"url:https://github.com/stylelint/stylelint-config-recommended","source_id":"stylelint-config-recommended","title":"stylelint-config-recommended"}
+{"kind":"standard","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html","source_id":"owasp-logging","title":"OWASP Logging Cheat Sheet","verified":"2026-12-22"}
 {"kind":"vendor-document","locator":"url:https://pkg.go.dev/time#Location","source_id":"go-time-location","title":"Go package time: Location"}

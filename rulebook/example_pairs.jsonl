@@ -593,3 +593,14 @@
 {"number":38,"rule_id":"web.structure.13","target":"source"}
 {"number":39,"rule_id":"web.structure.13","target":"source"}
 {"number":1,"rule_id":"go.style.7","target":"source"}
+{"number":1,"rule_id":"web.testing.1","target":"source"}
+{"number":1,"rule_id":"web.testing.2","target":"source"}
+{"number":1,"rule_id":"web.testing.10","target":"source"}
+{"number":1,"rule_id":"web.accessibility.1","target":"source"}
+{"number":6,"rule_id":"tests.admission.5","target":"source"}
+{"number":7,"rule_id":"tests.admission.5","target":"source"}
+{"number":1,"rule_id":"web.speed.4","target":"source"}
+{"number":1,"rule_id":"web.speed.1","target":"source"}
+{"number":1,"rule_id":"web.speed.5","target":"source"}
+{"number":1,"rule_id":"react.cycle.1","target":"source"}
+{"number":1,"rule_id":"web.testing.16","target":"source"}

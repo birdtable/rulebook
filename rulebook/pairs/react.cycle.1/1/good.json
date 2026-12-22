@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "build": "vite build",
+    "budget": "size-limit --config .size-limit.json",
+    "push": "npm run build && npm run budget"
+  }
+}

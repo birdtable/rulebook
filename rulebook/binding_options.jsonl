@@ -193,6 +193,7 @@
 {"config_key":"minTokens","is_required":false,"n":2,"name":"minTokens","rule_id":"code.duplication.1","stricter":"none","value_type":"number"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}
+{"config_key":"allowConditional","is_required":false,"n":7,"name":"allowConditional","rule_id":"tests.admission.5","stricter":"none","value_type":"boolean"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"gates.command.32","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"go.style.7","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"postgres.client.4","stricter":"none","value_type":"string"}
