@@ -1,8 +1,9 @@
 #!/bin/sh
 # sh gate/pre-push-test.sh (run it by hand; it needs Go): hooks/pre-push, run as a program over a
-# repository made here, with git's own lines on stdin. A home path, a path that ends at the name and
-# a line added and removed again are red; a clean commit is green. The names list is a dummy made
-# here, and the paths are put together at run time.
+# repository made here, with git's own lines on stdin. A home path, a path that ends at the name, a
+# line added and removed again, a name added to the list and not committed, a tag's message, a
+# listed word and a key are red, each with its own line; a clean commit is green. The names list is
+# a dummy made here, and the paths and the key are put together at run time.
 set -eu
 src="$(cd "$(dirname "$0")/.." && pwd)"
 base="$(mktemp -d "${TMPDIR:-/tmp}/rulebook-pre-push.XXXXXX")"
@@ -30,17 +31,21 @@ commit() { g add -A && g commit -q -m "$1"; }
 commit base
 g update-ref refs/remotes/origin/main HEAD
 
-# try <name of the case> <red or green>: the hook over what the case committed, then back to main.
+# try <name of the case> <green, or the text the refusal holds> [<ref> <what it points at>]
 try() {
-	head="$(g rev-parse HEAD)"
+	ref="${3:-refs/heads/x}"
+	sha="$(g rev-parse "${4:-HEAD}")"
 	rc=0
-	(cd "$repo" && echo "refs/heads/x $head refs/heads/x $zero" | sh hooks/pre-push origin none) >"$base/out" 2>&1 || rc=$?
-	got=green
-	[ "$rc" -eq 0 ] || got=red
-	echo "pre-push-test: $1: $got (exit $rc)"
+	(cd "$repo" && echo "$ref $sha $ref $zero" | sh hooks/pre-push origin none) >"$base/out" 2>&1 || rc=$?
+	echo "pre-push-test: $1: exit $rc"
 	sed 's/^/  /' "$base/out"
-	[ "$got" = "$2" ] || { echo "pre-push-test: $1: want $2" >&2; bad=1; }
-	g switch -q main
+	if [ "$2" = green ]; then
+		[ "$rc" -eq 0 ] || { echo "pre-push-test: $1: want green" >&2; bad=1; }
+	elif [ "$rc" -eq 0 ] || ! grep -q -F -- "$2" "$base/out"; then
+		echo "pre-push-test: $1: want red with: $2" >&2
+		bad=1
+	fi
+	g checkout -q -f main
 }
 start() { g switch -q -c "$1" main; }
 
@@ -52,18 +57,40 @@ try clean green
 start path
 echo "cd $h/$n/src" >"$repo/f.txt"
 commit add
-try path red
+try path 'public-text refused'
 
 start ends-at-name
 echo "HOME=$h/$n" >"$repo/f.txt"
 commit add
-try ends-at-name red
+try ends-at-name 'home-paths: f.txt:1'
 
 start removed
 echo "$h/$n/a" >"$repo/f.txt"
 commit add
 echo clean >"$repo/f.txt"
 commit remove
-try removed red
+try removed 'home-paths: f.txt:1'
+
+start uncommitted-list
+echo "HOME=$h/$n" >"$repo/f.txt"
+commit add
+echo "$n" >>"$repo/gate/home-paths.allow"
+try uncommitted-list 'home-paths: f.txt:1'
+
+start tag
+echo "a clean line" >"$repo/f.txt"
+commit clean
+g -c tag.gpgsign=false tag -a -m "built in $h/$n/src" v0.0.0-plant
+try tag 'public-text refused' refs/tags/v0.0.0-plant v0.0.0-plant
+
+start word
+echo "a zzdummyword line" >"$repo/f.txt"
+commit add
+try word 'names refused'
+
+start key
+printf 'token = "%s%s"\n' ghp_ 9fQ2rT7vXb4LmN8pKs3WdH6yJc1ZaE5uGtR0 >"$repo/f.txt"
+commit add
+try key 'secrets refused'
 
 [ "$bad" -eq 0 ]

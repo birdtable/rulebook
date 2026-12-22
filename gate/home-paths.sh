@@ -73,5 +73,5 @@ done <"$work/commits"
 while IFS= read -r place; do
 	echo "home-paths: $place holds a home path with an account name" >&2
 done <"$work/found"
-echo "home-paths: take it out of every commit of the push, or write a made-up name that $names lists" >&2
+echo "home-paths: take it out of every commit of the push, or commit a made-up name that gate/home-paths.allow lists" >&2
 exit 1
