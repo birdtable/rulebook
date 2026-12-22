@@ -188,3 +188,13 @@ decisions:
         - tests.measures.13
     who: gragas decision new
     date: "2026-12-22"
+  - slug: project-compiler-file-keys
+    title: What a project compiler file may set
+    text: "A project compiler file sets lib, types, jsx, paths and outDir and no other compiler option: paths and outDir say where its files are and loosen no check."
+    rejected:
+      - "lib, types and jsx only: a project with path aliases or an output folder could not pass"
+    cites:
+      rules:
+        - ts.compiler.5
+    who: gragas decision new
+    date: "2026-12-22"
