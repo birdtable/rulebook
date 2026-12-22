@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Each check of release-checks.sh is green on what it should take and red on each breach planted here.
+# release-build.sh runs this before it builds anything. Run from the repository's root.
+set -euo pipefail
+. .github/ci/release-checks.sh
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/release-checks.XXXXXX")
+
+# expect <0 or 1> <name> <command...>
+expect() {
+	local want=$1 name=$2 got=0
+	shift 2
+	"$@" >"$work/said" 2>&1 || got=1
+	if [ "$got" != "$want" ]; then
+		cat "$work/said"
+		echo "::error::release-checks: $name: got $got, want $want"
+		exit 1
+	fi
+	echo "release-checks: $name: $([ "$want" = 0 ] && echo green || echo red)"
+}
+
+engine() {
+	printf '{"tested_set":{%s}}\n' "$1" >"$work/bundle.json"
+	engine_ok "$work/bundle.json"
+}
+expect 0 "the named engine" engine "\"minimum_engine\":\"$min_engine\""
+expect 1 "engine 0.0.0" engine '"minimum_engine":"0.0.0"'
+expect 1 "another engine" engine '"minimum_engine":"0.1.0"'
+expect 1 "no engine" engine ''
+
+repo=$work/repo
+git init -q "$repo"
+g() { git -C "$repo" -c user.name=plant -c user.email=plant@users.noreply.github.com "$@"; }
+g commit -q --allow-empty -m source
+source=$(g rev-parse HEAD)
+g commit -q --allow-empty -m later
+later=$(g rev-parse HEAD)
+tree=$(g rev-parse 'HEAD^{tree}')
+g tag -a -m t good "$(g commit-tree "$tree" -p "$source" -m release)"
+g tag -a -m t late "$(g commit-tree "$tree" -p "$later" -m release)"
+g tag -a -m t merge "$(g commit-tree "$tree" -p "$source" -p "$later" -m release)"
+g tag -a -m t root "$(g commit-tree "$tree" -m release)"
+expect 0 "one parent, the source" one_parent "$repo" good "$source"
+expect 1 "a parent that is a later commit" one_parent "$repo" late "$source"
+expect 1 "a merge" one_parent "$repo" merge "$source"
+expect 1 "no parent" one_parent "$repo" root "$source"
