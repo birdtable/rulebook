@@ -73,3 +73,37 @@ rules:
       - ref: apple-hig
         where: viewport height rule
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: web-layout-7-vh-height
+        value:
+          kind: declaration
+          regex: "(?i)^(min-|max-)?height\\s*:[^;]*[\\s:(,]100vh\\b"
+        options:
+          language: css
+          message: "web.layout.7: 100vh hides content under the browser's bars; use dvh (rulebook program/web, layout)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/app.css
+      - tool: ast-grep
+        target: source
+        key: web-layout-7-screen-class
+        value:
+          kind: jsx_attribute
+          regex: "^(className|class)=[\\s\\S]*?[\"'`\\s:!](min-|max-)?(h-screen|h-\\[[^\\]]*[0-9]vh\\b[^\\]]*\\])(?:[\"'`\\s!]|$)"
+        options:
+          language: tsx
+          message: "web.layout.7: the screen-height class and vh heights hide content under the browser's bars; use the dvh form (rulebook program/web, layout)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 2
+        pair_path: src/view.tsx

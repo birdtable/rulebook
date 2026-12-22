@@ -212,3 +212,19 @@ rule:
 language: go
 message: "store.state-files.5: a seek to end then a write; append a journal line through the journal package (rulebook data/store, state-files)"
 severity: hint
+---
+id: web-layout-7-screen-class
+rule:
+  kind: jsx_attribute
+  regex: "^(className|class)=[\\s\\S]*?[\"'`\\s:!](min-|max-)?(h-screen|h-\\[[^\\]]*[0-9]vh\\b[^\\]]*\\])(?:[\"'`\\s!]|$)"
+language: tsx
+message: "web.layout.7: the screen-height class and vh heights hide content under the browser's bars; use the dvh form (rulebook program/web, layout)"
+severity: error
+---
+id: web-layout-7-vh-height
+rule:
+  kind: declaration
+  regex: "(?i)^(min-|max-)?height\\s*:[^;]*[\\s:(,]100vh\\b"
+language: css
+message: "web.layout.7: 100vh hides content under the browser's bars; use dvh (rulebook program/web, layout)"
+severity: error
