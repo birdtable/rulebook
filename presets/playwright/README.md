@@ -13,7 +13,13 @@ The allowed console texts and the known accessibility findings are read from `al
 node shrinks.mjs "$(git merge-base HEAD origin/main)"
 ```
 
-It fails an entry that the merge base did not have, and exits 2 with no merge base.
+It fails an entry that the merge base did not have, and exits 2 with no merge base. A base that has no list in this
+folder and one in another is exit 2 too: after a move, give the old paths, from the repository's top, as further
+arguments.
+
+`guarded` is an annotation a test can also write for itself; the journey shows it, so read it there in review. The
+no-skip reporter holds only as a configured one: don't pass `--reporter` to `playwright test`, which replaces the
+configured list.
 
 What it does not hold: keyboard order and focus, pixel comparison, and which journeys exist.
 

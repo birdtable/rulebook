@@ -1,9 +1,9 @@
 // Plants a repository, suppresses its errors with the pinned ESLint, then grows it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -87,4 +87,98 @@ test("a base that cannot be read is exit 2", () => {
   const r = repository();
   assert.equal(r.bare().status, 2);
   assert.equal(r.bare("0123456789012345678901234567890123456789").status, 2);
+});
+
+// planted commits the base's files, then writes the change's over them.
+function planted(base, change) {
+  const at = mkdtempSync(join(tmpdir(), "eslint-suppressions-"));
+  const run = (command, args, cwd = at) => {
+    const out = spawnSync(command, args, { cwd, encoding: "utf8" });
+    return { status: out.status, said: out.stdout + out.stderr };
+  };
+  const git = (...args) => {
+    const out = run("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args]);
+    assert.equal(out.status, 0, out.said);
+    return out.said.trim();
+  };
+  const write = (files) => {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(at, path)), { recursive: true });
+      writeFileSync(join(at, path), text);
+    }
+  };
+  symlinkSync(here("../node_modules"), join(at, "node_modules"));
+  git("init", "-q");
+  write(base);
+  git("add", ...Object.keys(base));
+  git("commit", "-q", "-m", "base");
+  const head = git("rev-parse", "HEAD");
+  write(change);
+  const ratchet = (folder, ...args) => {
+    const out = run(process.execPath, [here("../ratchet.mjs"), head, ...args], join(at, folder));
+    assert.equal(git("worktree", "list").split("\n").length, 1, "the base's worktree is left behind");
+    return out;
+  };
+  mkdirSync(join(at, "web"), { recursive: true });
+  symlinkSync(here("../node_modules"), join(at, "web/node_modules"));
+  return ratchet;
+}
+
+const on = 'export default [{ rules: { "no-var": "error" } }];\n';
+const one = "var a = 1;\nexport default a;\n";
+const two = "var a = 1; var b = 2;\nexport default a + b;\n";
+const held = (count) => JSON.stringify({ "old.js": { "no-var": { count } } });
+const refused = (out, status, finding) => {
+  assert.equal(out.status, status, out.said);
+  assert.match(out.said, finding);
+};
+
+test("a configuration above the ratchet's folder is found, under any name ESLint reads", () => {
+  for (const [name, text] of [
+    ["eslint.config.js", on],
+    ["eslint.config.cjs", 'module.exports = [{ rules: { "no-var": "error" } }];\n'],
+  ]) {
+    const ratchet = planted(
+      { "package.json": '{"type":"module"}', [name]: text, "web/old.js": "export default 1;\n", "web/eslint-suppressions.json": "{}" },
+      { "web/old.js": one, "web/eslint-suppressions.json": held(1) },
+    );
+    refused(ratchet("web", "--new", "no-var"), 1, /no-var: 1 suppressed, 0 at the merge base/);
+  }
+});
+
+test("what the base's configuration imports is the base's", () => {
+  const ratchet = planted(
+    {
+      "eslint.config.js": 'import rules from "./rules.js";\nexport default [{ rules }];\n',
+      "rules.js": 'export default { "no-var": "error" };\n',
+      "old.js": "export default 1;\n",
+      "eslint-suppressions.json": "{}",
+    },
+    { "eslint.config.js": on, "rules.js": "export default {};\n", "old.js": one, "eslint-suppressions.json": held(1) },
+  );
+  refused(ratchet(".", "--new", "no-var"), 1, /no-var: 1 suppressed, 0 at the merge base/);
+});
+
+test("with no suppressions file at the base, a rule that was on holds every file the change touches", () => {
+  const touched = planted({ "eslint.config.js": on, "old.js": one }, { "old.js": two, "eslint-suppressions.json": held(2) });
+  refused(touched(".", "--new", "no-var"), 1, /no-var: 2 suppressed, 0 at the merge base/);
+  const left = planted({ "eslint.config.js": on, "old.js": one }, { "eslint-suppressions.json": held(1) });
+  const out = left(".", "--new", "no-var");
+  assert.equal(out.status, 0, out.said);
+});
+
+test("a suppressions file the base has at another place is not passed by", () => {
+  const ratchet = planted(
+    { "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
+    { "old.js": two, "other.json": held(2) },
+  );
+  refused(ratchet(".", "--file", "other.json", "--new", "no-var"), 2, /eslint-suppressions\.json at the merge base/);
+  refused(ratchet(".", "--file", "other.json", "--old", "eslint-suppressions.json"), 1, /2 suppressed, 1 at the merge base/);
+});
+
+test("a base with no configuration at all is ESLint's first day, and one elsewhere is exit 2", () => {
+  const change = { "eslint.config.js": on, "eslint-suppressions.json": held(1) };
+  const first = planted({ "old.js": one }, change)(".", "--new", "no-var");
+  assert.equal(first.status, 0, first.said);
+  refused(planted({ "old.js": one, "tools/eslint.config.js": on }, change)(".", "--new", "no-var"), 2, /configuration/);
 });

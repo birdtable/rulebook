@@ -88,6 +88,20 @@ function settings(manifests, config, find) {
       find(`${at} is ${specifier}, not one exact version`);
     }
   };
+  if (config.ignorePnpmfile !== true) {
+    find("settings: ignorePnpmfile is not true, so a .pnpmfile rewrites what is installed");
+  }
+  for (const key of ["pnpmfile", "globalPnpmfile"]) {
+    if (config[key] !== undefined) {
+      find(`settings: ${key} names a file of code that rewrites what is installed`);
+    }
+  }
+  for (const { path, manifest } of manifests) {
+    for (const [selector, declared] of Object.entries(manifest.resolutions ?? {})) {
+      const name = /((?:@[^/@*]+\/)?[^/@*]+)(?:@[^/]*)?$/.exec(selector)?.[1] ?? selector;
+      held(`${path}: resolutions.${selector}`, name, declared, false);
+    }
+  }
   for (const [selector, declared] of Object.entries(config.overrides ?? {})) {
     const name = /(?:^|>)((?:@[^/@>]+\/)?[^/@>]+)(?:@[^>]*)?$/.exec(selector)?.[1] ?? selector;
     held(`settings: overrides.${selector}`, name, declared, false);

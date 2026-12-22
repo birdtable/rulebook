@@ -99,3 +99,31 @@ test("an allowed text and a known finding pass, and neither list grows", () => {
   assert.deepEqual(added(["a"], ["a", "c"]), ["c"]);
   assert.throws(() => entries('[""]', "a list"), /none empty/);
 });
+
+test("a list that moved folders is still held", () => {
+  const at = mkdtempSync(join(root, "moved-"));
+  const git = (...args) => {
+    const identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"];
+    const out = spawnSync("git", [...identity, ...args], { cwd: at, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr);
+    return out.stdout.trim();
+  };
+  const put = (folder, list) => {
+    mkdirSync(join(at, folder), { recursive: true });
+    for (const file of ["allowed-console.json", "known-accessibility.json"]) {
+      writeFileSync(join(at, folder, file), JSON.stringify(list));
+    }
+  };
+  git("init", "-q");
+  put("web", ["old"]);
+  git("add", "web");
+  git("commit", "-q", "-m", "base");
+  const base = git("rev-parse", "HEAD");
+  put("app", ["old", "new"]);
+  const ratchet = (...args) =>
+    spawnSync(process.execPath, [here("../shrinks.mjs"), base, ...args], { cwd: join(at, "app"), encoding: "utf8" });
+  assert.equal(ratchet().status, 2, ratchet().stdout);
+  const out = ratchet("web/allowed-console.json", "web/known-accessibility.json");
+  assert.equal(out.status, 1, out.stderr);
+  assert.match(out.stdout, /added: new/);
+});

@@ -6,8 +6,12 @@ still exits 0, and the file of suppressions can be written again. `ratchet.mjs` 
 count rises, no entry is added, and no file with an entry has more lines than it had there.
 
 A change that switches a rule on names it with `--new <rule>`, which counts only for a file the base's ESLint
-configuration has that rule off for. The first baseline, while the base has no suppressions file, is taken the same
-way, one `--new` to a rule. With `--suppressions-location`, give the ratchet the same path as `--file`; a file the
+configuration has that rule off for. While the base has no suppressions file, `--new` also counts for a rule that is on
+there, in a file the change does not touch: its errors were there before. The base's configuration is read in a
+temporary worktree of the base, so where the base holds a configuration that ESLint does not find for the file, the ratchet exits 2, and where it holds
+none at all, `--new` passes. A suppressions file the base has at another place is exit 2 until `--old` names it, from
+the repository's top. With `--suppressions-location`, give the ratchet the same path as `--file`; a file the
 base has and the tree does not is a finding. In a workspace, run it in each package that has its own. A renamed file is a new entry and fails: fix what it holds, or rename it in a change that does.
 
-What it does not hold: the owner, ticket and stage of each baseline, and that the count reaches zero.
+What it does not hold: a configuration that imports a package of the same repository through `node_modules` reads
+that package as the change has it; the owner, ticket and stage of each baseline, and that the count reaches zero.

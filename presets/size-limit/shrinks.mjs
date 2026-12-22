@@ -1,10 +1,11 @@
 // Holds a byte budget to the one at the merge base: no limit rises, no entry
 // goes, and how an entry is measured does not change.
 //
-//   node shrinks.mjs "$(git merge-base HEAD origin/main)"
+//   node shrinks.mjs "$(git merge-base HEAD origin/main)" [<old path>]
 //
 // Run in the folder of .size-limit.json. A base that has no budget yet holds
-// nothing. Exit 0 with no finding, 1 with findings, 2 when the base or a
+// nothing; one that has it in another folder is exit 2 until that path is
+// given, from the repository's top. Exit 0 with no finding, 1 with findings, 2 when the base or a
 // budget cannot be read.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
@@ -59,13 +60,24 @@ const list = (text) => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try {
-    const [base] = process.argv.slice(2);
+    const [base, old] = process.argv.slice(2);
     if (!base) {
       throw new Error("name the merge base");
     }
     git(["rev-parse", "--verify", `${base}^{commit}`]);
     const held = git(["ls-tree", "--name-only", base, "--", file]) !== "";
-    const before = held ? list(git(["show", `${base}:./${file}`])) : [];
+    let before = [];
+    if (old !== undefined) {
+      before = list(git(["show", `${base}:${old}`]));
+    } else if (held) {
+      before = list(git(["show", `${base}:./${file}`]));
+    } else {
+      const all = git(["ls-tree", "-r", "--name-only", "--full-tree", base]).split("\n");
+      const elsewhere = all.filter((path) => path.split("/").at(-1) === file);
+      if (elsewhere.length > 0) {
+        throw new Error(`no ${file} here at the merge base, and ${elsewhere.join(", ")} there: give the old path`);
+      }
+    }
     const findings = check(before, list(readFileSync(file, "utf8")));
     if ("size-limit" in JSON.parse(readFileSync("package.json", "utf8"))) {
       findings.push(`package.json holds a size-limit key: the budget lies in ${file} alone`);

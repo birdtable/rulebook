@@ -142,3 +142,34 @@ test("pnpm lists each forbidden setting where the checker reads it", () => {
     assert.match(findings, finding);
   }
 });
+
+// A dependency the manifest does not name, added by each door in turn.
+put(join(root, "other/package.json"), { name: "other", version: "1.0.0" });
+execFileSync("tar", ["-czf", join(root, "other.tgz"), "-C", root, "other"]);
+const other = `file:${join(root, "other.tgz")}`;
+const locked = (at) => readFileSync(join(at, "pnpm-lock.yaml"), "utf8");
+
+for (const [name, text] of [
+  [".pnpmfile.cjs", "module.exports = { hooks: { readPackage: (p) => ((p.dependencies = {}), p) } };\n"],
+  [".pnpmfile.mjs", "export const hooks = { readPackage: (p) => ((p.dependencies = {}), p) };\n"],
+]) {
+  test(`a ${name} beside the manifest does not take effect`, () => {
+    const at = repository({ dependencies: { planted } }, { [name]: text });
+    const out = run(at, "install", "--lockfile-only");
+    assert.equal(out.status, 0, out.said);
+    assert.match(locked(at), /planted\.tgz/);
+  });
+}
+
+test("a top-level resolutions is held by the checker, whatever pnpm makes of it", () => {
+  const manifest = { name: "app", packageManager: "pnpm@12.15.0", engines: { node: "24.x", pnpm: ">=12.15.0" }, resolutions: { planted: other } };
+  const at = repository({ dependencies: { planted }, resolutions: { planted: other } });
+  const installed = run(at, "install", "--lockfile-only");
+  assert.equal(installed.status, 0, installed.said);
+  const out = spawnSync(pnpm, ["config", "list", "--json"], { cwd: repository(manifest), encoding: "utf8" });
+  assert.equal(out.status, 0, out.stderr);
+  const config = JSON.parse(out.stdout);
+  console.log("resolutions takes effect:", locked(at).includes("other.tgz"), "listed as overrides:", JSON.stringify(config.overrides ?? null), "ignorePnpmfile:", JSON.stringify(config.ignorePnpmfile ?? null));
+  const findings = check({ manifests: [{ path: "package.json", manifest }], config, versionFile: { path: ".node-version", text: "24.23.0" } });
+  assert.match(findings.join("\n"), /resolutions\.planted is a local path/);
+});

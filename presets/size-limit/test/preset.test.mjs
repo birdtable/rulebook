@@ -103,3 +103,30 @@ for (const [name, [plant, finding]] of Object.entries(plants)) {
 test("a limit that is no size is not read as one", () => {
   assert.throws(() => check(preset, [{ name: "script", limit: "1 s" }]), /no byte limit/);
 });
+
+test("a budget that moved folders is still held", () => {
+  const at = mkdtempSync(join(tmpdir(), "size-limit-moved-"));
+  const git = (...args) => {
+    const identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"];
+    const out = spawnSync("git", [...identity, ...args], { cwd: at, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr);
+    return out.stdout.trim();
+  };
+  const put = (folder, limit) => {
+    mkdirSync(join(at, folder), { recursive: true });
+    writeFileSync(join(at, folder, ".size-limit.json"), JSON.stringify([{ ...script, limit }]));
+    writeFileSync(join(at, folder, "package.json"), "{}");
+  };
+  git("init", "-q");
+  put("web", "1 kB");
+  git("add", "web");
+  git("commit", "-q", "-m", "base");
+  const base = git("rev-parse", "HEAD");
+  put("app", "5 MB");
+  const ratchet = (...args) =>
+    spawnSync(process.execPath, [here("../shrinks.mjs"), base, ...args], { cwd: join(at, "app"), encoding: "utf8" });
+  assert.equal(ratchet().status, 2, ratchet().stdout);
+  const out = ratchet("web/.size-limit.json");
+  assert.equal(out.status, 1, out.stderr);
+  assert.match(out.stdout, /rose/);
+});

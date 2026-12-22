@@ -8,6 +8,9 @@ strictDepBuilds: true
 allowBuilds: {}
 dangerouslyAllowAllBuilds: false
 
+# A .pnpmfile beside the lock file rewrites dependencies and settings in code.
+ignorePnpmfile: true
+
 # The wrong pnpm or Node fails instead of being downloaded or warned about.
 engineStrict: true
 pmOnFail: error

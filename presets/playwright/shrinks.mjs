@@ -1,10 +1,11 @@
 // Holds the allowed console texts and the known accessibility findings to the
 // ones at the merge base: nothing is added.
 //
-//   node shrinks.mjs "$(git merge-base HEAD origin/main)"
+//   node shrinks.mjs "$(git merge-base HEAD origin/main)" [<old path>]...
 //
 // Run in the folder of the Playwright configuration, where both lists lie. A
-// base that has no list yet holds nothing. Exit 0 with no finding, 1 with
+// base that has no list yet holds nothing; one that has it in another folder is
+// exit 2 until that path is given, from the repository's top. Exit 0 with no finding, 1 with
 // findings, 2 when the base or a list cannot be read.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
@@ -28,7 +29,7 @@ const git = (args) =>
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try {
-    const [base] = process.argv.slice(2);
+    const [base, ...olds] = process.argv.slice(2);
     if (!base) {
       throw new Error("name the merge base");
     }
@@ -36,10 +37,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     let status = 0;
     for (const file of Object.values(files)) {
       const after = entries(readFileSync(file, "utf8"), file);
-      if (git(["ls-tree", "--name-only", base, "--", file]) === "") {
+      let at = olds.find((path) => path.split("/").at(-1) === file);
+      if (at === undefined && git(["ls-tree", "--name-only", base, "--", file]) !== "") {
+        at = `./${file}`;
+      }
+      if (at === undefined) {
+        const all = git(["ls-tree", "-r", "--name-only", "--full-tree", base]).split("\n");
+        const elsewhere = all.filter((path) => path.split("/").at(-1) === file);
+        if (elsewhere.length > 0) {
+          throw new Error(`no ${file} here at the merge base, and ${elsewhere.join(", ")} there: give the old path`);
+        }
         continue;
       }
-      for (const entry of added(entries(git(["show", `${base}:./${file}`]), file), after)) {
+      for (const entry of added(entries(git(["show", `${base}:${at}`]), file), after)) {
         console.log(`${file}: added: ${entry}: the list only shrinks`);
         status = 1;
       }
