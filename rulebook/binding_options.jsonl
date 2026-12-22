@@ -34,7 +34,6 @@
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"gates.hooks.3","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"gates.hooks.3","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":2,"name":"message","rule_id":"gates.hooks.3","stricter":"none","value_type":"string"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"supply.secrets.2","stricter":"none","value_type":"list"}
 {"config_key":"assertionStyle","is_required":false,"n":1,"name":"assertionStyle","rule_id":"ts.type-safety.2","stricter":"none","value_type":"string"}
 {"config_key":"minimumDescriptionLength","is_required":false,"n":1,"name":"minimumDescriptionLength","rule_id":"ts.type-safety.3","stricter":"none","value_type":"number"}
 {"config_key":"ts-ignore","is_required":false,"n":1,"name":"ts-ignore","rule_id":"ts.type-safety.3","stricter":"none","value_type":"boolean"}
@@ -66,10 +65,6 @@
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"service.bootstrap.7","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"service.outbox.7","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"service.outbox.7","stricter":"none","value_type":"string"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"service.authz.7","stricter":"none","value_type":"list"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"service.authz.9","stricter":"none","value_type":"list"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"service.outbound.3","stricter":"none","value_type":"list"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"service.outbound.7","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"service.errors.1","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"service.errors.1","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"service.errors.1","stricter":"none","value_type":"string"}
@@ -81,17 +76,9 @@
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"service.cycle.1","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"service.cycle.2","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"service.cycle.2","stricter":"none","value_type":"string"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"web.parts.10","stricter":"none","value_type":"list"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"web.parts.16","stricter":"none","value_type":"list"}
-{"config_key":"patterns","is_required":false,"n":1,"name":"patterns","rule_id":"web.parts.16","stricter":"none","value_type":"list"}
 {"config_key":"assertionStyle","is_required":false,"n":1,"name":"assertionStyle","rule_id":"web.states.6","stricter":"none","value_type":"string"}
 {"config_key":"mode","is_required":false,"n":1,"name":"mode","rule_id":"web.content.1","stricter":"none","value_type":"string"}
-{"config_key":"paths","is_required":false,"n":7,"name":"paths","rule_id":"react.server-state.1","stricter":"none","value_type":"list"}
-{"config_key":"patterns","is_required":false,"n":7,"name":"patterns","rule_id":"react.server-state.1","stricter":"none","value_type":"list"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"react.client-state.2","stricter":"none","value_type":"list"}
-{"config_key":"patterns","is_required":false,"n":1,"name":"patterns","rule_id":"react.client-state.2","stricter":"none","value_type":"list"}
 {"config_key":"forbid","is_required":false,"n":1,"name":"forbid","rule_id":"react.components.4","stricter":"none","value_type":"list"}
-{"config_key":"paths","is_required":false,"n":1,"name":"paths","rule_id":"react.testing.1","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"store.state-files.2","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"store.state-files.2","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"store.state-files.5","stricter":"none","value_type":"string"}
