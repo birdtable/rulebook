@@ -240,6 +240,7 @@
 {"backs":"statement","n":2,"rule_id":"gates.hooks.4","source_id":"decision-65-gates"}
 {"backs":"statement","n":3,"rule_id":"gates.hooks.4","source_id":"quick-check-at-push"}
 {"backs":"statement","n":1,"rule_id":"gates.hooks.5","source_id":"gates-reasons-stated"}
+{"backs":"statement","n":1,"rule_id":"gates.hooks.6","source_id":"gates-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"gates.hooks.8","source_id":"gates-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"gates.hooks.9","source_id":"gates-reasons-stated"}
 {"backs":"statement","location":"chapters 1 and 2","n":1,"rule_id":"gates.plants.1","source_id":"ford-bea"}

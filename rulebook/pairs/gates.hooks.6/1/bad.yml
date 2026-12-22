@@ -1,0 +1,4 @@
+pre-push:
+  jobs:
+    - name: journeys
+      run: npm run journeys

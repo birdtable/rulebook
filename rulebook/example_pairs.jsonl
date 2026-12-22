@@ -62,6 +62,16 @@
 {"number":1,"rule_id":"tests.runners.13","target":"source"}
 {"number":1,"rule_id":"gates.hooks.3","target":"source"}
 {"number":2,"rule_id":"gates.hooks.3","target":"source"}
+{"number":1,"rule_id":"gates.hooks.5","target":"source"}
+{"number":2,"rule_id":"gates.hooks.5","target":"source"}
+{"number":1,"rule_id":"gates.hooks.6","target":"source"}
+{"number":2,"rule_id":"gates.hooks.6","target":"source"}
+{"number":3,"rule_id":"gates.hooks.6","target":"source"}
+{"number":4,"rule_id":"gates.hooks.6","target":"source"}
+{"number":5,"rule_id":"gates.hooks.6","target":"source"}
+{"number":6,"rule_id":"gates.hooks.6","target":"source"}
+{"number":7,"rule_id":"gates.hooks.6","target":"source"}
+{"number":8,"rule_id":"gates.hooks.6","target":"source"}
 {"number":1,"rule_id":"gates.exemptions.1","target":"source"}
 {"number":2,"rule_id":"gates.exemptions.1","target":"source"}
 {"number":3,"rule_id":"gates.exemptions.1","target":"source"}

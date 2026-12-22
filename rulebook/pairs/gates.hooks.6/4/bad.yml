@@ -1,0 +1,4 @@
+extends:
+  - tools/presets/lefthook/gate-hooks.yml
+"pre-push":
+  "skip": true

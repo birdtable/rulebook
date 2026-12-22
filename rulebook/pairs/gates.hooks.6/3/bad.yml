@@ -1,0 +1,6 @@
+extends:
+  - tools/presets/lefthook/gate-hooks.yml
+pre-push:
+  commands:
+    gate:
+      run: "true"
