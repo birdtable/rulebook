@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/gotest"
 )
 
 // Analyzer reports a Test function that never reaches an assertion: it calls
