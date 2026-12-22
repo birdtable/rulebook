@@ -414,3 +414,17 @@
 {"number":1,"rule_id":"supply.install.8","target":"source"}
 {"number":1,"rule_id":"ts.lint.6","target":"source"}
 {"number":2,"rule_id":"ts.lint.6","target":"source"}
+{"number":2,"rule_id":"docs.spelling.1","target":"source"}
+{"number":1,"rule_id":"docs.spelling.2","target":"source"}
+{"number":2,"rule_id":"docs.markdown.1","target":"source"}
+{"number":3,"rule_id":"docs.markdown.1","target":"source"}
+{"number":4,"rule_id":"docs.markdown.1","target":"source"}
+{"number":5,"rule_id":"docs.markdown.1","target":"source"}
+{"number":6,"rule_id":"docs.markdown.1","target":"source"}
+{"number":7,"rule_id":"docs.markdown.1","target":"source"}
+{"number":8,"rule_id":"docs.markdown.1","target":"source"}
+{"number":9,"rule_id":"docs.markdown.1","target":"source"}
+{"number":10,"rule_id":"docs.markdown.1","target":"source"}
+{"number":11,"rule_id":"docs.markdown.1","target":"source"}
+{"number":1,"rule_id":"docs.links.1","target":"source"}
+{"number":1,"rule_id":"pages.cycle.1","target":"source"}

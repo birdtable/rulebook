@@ -123,3 +123,8 @@
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"aws.iam.5","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"web.parts.22","stricter":"none","value_type":"string"}
 {"config_key":"selector","is_required":false,"n":1,"name":"selector","rule_id":"web.parts.22","stricter":"none","value_type":"string"}
+{"config_key":"allowCompoundWords","is_required":false,"n":1,"name":"allowCompoundWords","rule_id":"docs.spelling.1","stricter":"none","value_type":"boolean"}
+{"config_key":"allowCompoundWords","is_required":false,"n":1,"name":"allowCompoundWords","rule_id":"docs.spelling.2","stricter":"none","value_type":"boolean"}
+{"config_key":"siblings_only","is_required":false,"n":4,"name":"siblings_only","rule_id":"docs.markdown.1","stricter":"none","value_type":"boolean"}
+{"config_key":"include_fragments","is_required":false,"n":1,"name":"include_fragments","rule_id":"docs.links.1","stricter":"none","value_type":"string"}
+{"config_key":"include_fragments","is_required":false,"n":1,"name":"include_fragments","rule_id":"pages.cycle.1","stricter":"none","value_type":"string"}

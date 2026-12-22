@@ -363,3 +363,17 @@
 {"entry":"import-x/no-extraneous-dependencies","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"supply.install.8","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"import-x/no-duplicates","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"ts.lint.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"import-x/consistent-type-specifier-style","entry_value":"prefer-top-level","n":2,"pair":2,"pair_path":"src/index.ts","rule_id":"ts.lint.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"language","entry_value":"en-GB","n":1,"options":{"allowCompoundWords":true},"pair":2,"pair_path":"docs/guide.md","rule_id":"docs.spelling.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"cspell"}
+{"entry":"language","entry_value":"en-GB","n":1,"options":{"allowCompoundWords":true},"pair":1,"pair_path":"docs/guide.md","rule_id":"docs.spelling.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"cspell"}
+{"entry":"MD001","n":1,"pair":2,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD003","n":2,"pair":3,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD004","n":3,"pair":4,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD024","n":4,"options":{"siblings_only":true},"pair":5,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD029","n":5,"pair":6,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD031","n":6,"pair":7,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD032","n":7,"pair":8,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD040","n":8,"pair":9,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD046","n":9,"pair":10,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"MD048","n":10,"pair":11,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
+{"entry":"offline","entry_value":true,"n":1,"options":{"include_fragments":"anchor-only"},"pair":1,"pair_path":"docs/guide.md","rule_id":"docs.links.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"lychee"}
+{"entry":"offline","entry_value":true,"n":1,"options":{"include_fragments":"anchor-only"},"pair":1,"pair_path":"docs/guide.md","rule_id":"pages.cycle.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"lychee"}
