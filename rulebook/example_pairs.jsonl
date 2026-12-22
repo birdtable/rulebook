@@ -438,3 +438,4 @@
 {"number":1,"rule_id":"supply.workflows.3","target":"source"}
 {"number":1,"rule_id":"agents.delivery.5","target":"source"}
 {"number":1,"rule_id":"supply.workflows.8","target":"source"}
+{"number":1,"rule_id":"agents.instructions.2","target":"prose"}

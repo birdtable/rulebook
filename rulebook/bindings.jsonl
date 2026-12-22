@@ -387,3 +387,4 @@
 {"entry":"excessive-permissions","n":1,"pair":1,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"zizmor"}
 {"entry":"body-empty","entry_value":["never"],"n":1,"pair":1,"pair_path":"COMMIT_EDITMSG","rule_id":"agents.delivery.5","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"commitlint"}
 {"entry":"template-injection","n":1,"pair":1,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.8","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"zizmor"}
+{"entry":"CC-MEM-018","n":1,"pair":1,"pair_path":"CLAUDE.md","rule_id":"agents.instructions.2","run_point":"commit","rung":1,"severity":"error","target":"prose","tool_id":"agnix"}
