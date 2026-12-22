@@ -1,0 +1,3 @@
+# Two links in the rules' bad examples are broken on purpose: each is what its rule finds.
+^file://.*/rulebook/pairs/docs\.links\.1/1/bad\.md#steps$
+^file://.*/rulebook/pairs/pages\.cycle\.1/1/setup\.md$
