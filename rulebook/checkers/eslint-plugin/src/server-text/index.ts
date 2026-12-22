@@ -25,6 +25,9 @@ interface Part {
   object?: Part;
   property?: Part;
   computed?: boolean;
+  value?: unknown;
+  key?: Part;
+  properties?: Part[];
   operator?: string;
   left?: Part;
   right?: Part;
@@ -90,10 +93,15 @@ function shown(node: Part | undefined, raw: Set<string>): [Part, string][] {
   }
   switch (node.type) {
     case "MemberExpression": {
-      const object = node.object?.type === "MemberExpression" ? node.object.property : unwrap(node.object);
-      const name = `${String(object?.name)}.${String(node.property?.name)}`;
-      return !node.computed && raw.has(name) ? [[node, name]] : [];
+      const target = unwrap(node.object);
+      const object = target?.type === "MemberExpression" ? target.property : target;
+      const field = node.computed ? node.property?.value : node.property?.name;
+      const name = `${String(object?.name)}.${String(field)}`;
+      return raw.has(name) ? [[node, name]] : [];
     }
+    case "ObjectExpression":
+      // The one object that renders text is dangerouslySetInnerHTML's.
+      return (node.properties ?? []).flatMap((p) => (p.key?.name === "__html" ? shown(p.value as Part, raw) : []));
     case "LogicalExpression":
       // The left of && is a test; its value shows only when it is empty.
       return [...(node.operator === "&&" ? [] : shown(node.left, raw)), ...shown(node.right, raw)];
@@ -110,7 +118,8 @@ function shown(node: Part | undefined, raw: Set<string>): [Part, string][] {
   }
 }
 
-// unwrap drops the TypeScript wrappers, such as a non-null mark.
+// unwrap drops the wrappers around a value: the TypeScript ones, such as a
+// non-null mark, and an optional chain.
 function unwrap(node: Part | undefined): Part | undefined {
-  return node?.type.startsWith("TS") ? unwrap(node.expression) : node;
+  return node?.type.startsWith("TS") || node?.type === "ChainExpression" ? unwrap(node.expression) : node;
 }

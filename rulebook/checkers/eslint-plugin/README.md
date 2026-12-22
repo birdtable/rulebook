@@ -41,7 +41,8 @@ write a query key's first segment. It sees a key only as a `queryKey` property, 
 namespace.
 
 `server-text` reads `marker`, the element that may show server text (`ServerText` when unset), and `raw`, the
-two-part names that hold it (`error.detail` and `res.message` when unset). It does not see a field passed through a
+two-part names that hold it (`error.detail` and `res.message` when unset). It reads a field named by a string
+(`error["detail"]`) and the `__html` value of `dangerouslySetInnerHTML`. It does not see a field passed through a
 call or held under another name, a template file that is not JSX, or what a screen imports, and it does not count the
 marked uses.
 
