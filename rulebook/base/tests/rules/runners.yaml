@@ -205,3 +205,16 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+  - id: tests.runners.13
+    statement: "Import what a test uses from the runner, and rely on no runner globals."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Test functions, assertions and mocks come from an import, and the runner setting that injects them as globals stays off."
+    sources:
+      - ref: vitest-prefer-importing-globals
+        backs: rule
+    pairs:
+      - number: 1
+        target: source

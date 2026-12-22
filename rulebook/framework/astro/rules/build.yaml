@@ -23,7 +23,7 @@ rules:
         where: reviewer verdict A1
         backs: rule
   - id: astro.build.2
-    statement: "The framework generates the script policy, so `script-src` lists hashes and never contains `unsafe-inline`."
+    statement: "Generate the script policy with the framework: `script-src` lists hashes, or the page has no inline script and serves `'self'`, and never contains `unsafe-inline`."
     strength: must
     status: active
     origin: migrated

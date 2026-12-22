@@ -14,6 +14,20 @@ rules:
     sources:
       - ref: web-reasons-stated
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: i18next/no-literal-string
+        options:
+          mode: jsx-text-only
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/Empty.tsx
   - id: web.content.2
     statement: "Numbers, sizes, durations, relative times, dates, times, money and lists come from one formatter with one locale rule, golden-tested against a table that the Go side also runs; the Intl constructors appear only inside it."
     strength: must

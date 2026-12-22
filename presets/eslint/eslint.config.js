@@ -73,8 +73,32 @@ export default {
     "@typescript-eslint/only-throw-error": [
       "error"
     ],
+    "check-file/filename-naming-convention": [
+      "error",
+      {
+        "**/*.{ts,tsx}": "+([a-z0-9])*([-.]+([a-z0-9]))"
+      }
+    ],
+    "check-file/folder-naming-convention": [
+      "error",
+      {
+        "src/**/": "KEBAB_CASE"
+      }
+    ],
+    "i18next/no-literal-string": [
+      "error",
+      {
+        "mode": "jsx-text-only"
+      }
+    ],
     "import-x/no-default-export": [
       "error"
+    ],
+    "import-x/no-dynamic-require": [
+      "warn",
+      {
+        "esmodule": true
+      }
     ],
     "jsx-a11y-x/alt-text": [
       "error"
@@ -106,6 +130,12 @@ export default {
     "jsx-a11y-x/tabindex-no-positive": [
       "error"
     ],
+    "max-lines": [
+      "error",
+      {
+        "max": 1000
+      }
+    ],
     "no-console": [
       "error"
     ],
@@ -133,6 +163,14 @@ export default {
     "react-you-might-not-need-an-effect/no-initialize-state": [
       "error"
     ],
+    "react/forbid-dom-props": [
+      "error",
+      {
+        "forbid": [
+          "style"
+        ]
+      }
+    ],
     "react/jsx-key": [
       "error"
     ],
@@ -143,6 +181,21 @@ export default {
       "error"
     ],
     "react/no-unstable-nested-components": [
+      "error"
+    ],
+    "vitest/expect-expect": [
+      "error"
+    ],
+    "vitest/no-commented-out-tests": [
+      "error"
+    ],
+    "vitest/no-conditional-expect": [
+      "error"
+    ],
+    "vitest/no-disabled-tests": [
+      "error"
+    ],
+    "vitest/no-focused-tests": [
       "error"
     ],
     "zod/no-any-schema": [
