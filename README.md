@@ -71,8 +71,9 @@ checkers, which are not part of a release yet. The shared checks its CI calls fr
 birdtable/ci (links and the secret scan) pin their own tools there.
 
 A Go project takes `presets/golangci-lint/.golangci.yml`, which has the linters' settings and no cap
-on findings. `golangci.json` beside it holds only which linters the book binds: alone it runs them at
-their defaults and shows at most the first few of the same finding.
+on findings. `golangci.json` beside it holds only which linters the book binds, without their
+settings. Don't start golangci-lint with it: depguard then refuses every import outside the standard
+library.
 
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
