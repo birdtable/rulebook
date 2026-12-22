@@ -19,7 +19,7 @@ A gate is run at six moments, and each moment has one question to answer. A chec
 
 ### Why fuzz and the heavy race run are on demand
 
-In the measured history of this project's gate, the release tier took 27 minutes 47 seconds, run member after member. The long fuzz run was 14 minutes 38 seconds of it, and it found two bugs in 260 commits, both while a parser was new. The heavy race run took 6 minutes 38 seconds and has found none. A run that long, at a moment that cannot wait, found the least. The seeds checked in for each fuzz target still run in every tier as ordinary tests, and a pull request that adds a parser asks for one long run (tests.generated.6). The light packages keep the race detector at push: it costs 17 seconds of wall time and keeps every race visible at the earliest moment, and turning it off at push saves about nothing once members run together, so that is not done (tests.runners.6).
+In the measured history of this project's gate, the release tier took 27 minutes 47 seconds, run member after member. The long fuzz run was 14 minutes 38 seconds of it, and it found two bugs in 260 commits, both while a parser was new. The heavy race run took 6 minutes 38 seconds and has found none. A run that long, at a moment that cannot wait, found the least. The seeds checked in for each fuzz target still run in every tier as ordinary tests, and a pull request that adds a parser asks for one long run (tests.generated.6). The light packages keep the race detector on: at push where it fits the budget of gates.hooks.4, and else once per landing in the hosted land job. It costs 17 seconds of wall time, so a push budget of about 6 s sends it to the landing, and it is not turned off (tests.runners.6).
 
 ## 2. For every project
 
@@ -40,8 +40,8 @@ These nine hold whatever the project is. Each has a number behind it, from a mea
 | Practice | Apply it when | Where it runs |
 |---|---|---|
 | Fuzz | The program reads input it did not write. The seeds always run; the long run is for a new parser. | Seeds in every tier, the long run on demand (tests.generated.1, .6) |
-| Race detector | The program has goroutines or threads. | Light packages at push, the heavy run on demand (tests.runners.6) |
-| Crash injection | The program writes a user's files. | A short run at push, the long run at release (tests.journeys.7) |
+| Race detector | The program has goroutines or threads. | Light packages at push where they fit its budget, else once per landing; the heavy run on demand (tests.runners.6) |
+| Crash injection | The program writes a user's files. | A short run at push where it fits its budget, else once per landing; the long run at release (tests.journeys.7) |
 | Narrow widths | The program draws a screen. | One golden width read by a person, properties at the narrow widths (tests.journeys.8) |
 
 Test selection, a split by language and a lighter builder hook are proposed rules, not active (tests.selection.16 and .17, gates.hooks.8): every landing runs the whole tier.
@@ -55,7 +55,7 @@ Test selection, a split by language and a lighter builder hook are proposed rule
 | Release, as it was | 27 minutes 47 seconds | Fuzz and the heavy race run were most of it |
 | Fuzz history | 2 bugs in 260 commits, both in a new parser | Why it is on demand |
 | Heavy race history | None found | Why it is on demand |
-| Race detector at push, light packages | 17 seconds of wall time | Why it stays at push |
+| Race detector, light packages | 17 seconds of wall time | Why it is never off, and runs at landing where the push budget is too small |
 | Setup repeated in one test | 38 to 47 seconds of every push | Why setup runs once per package |
 | Tool install and second check | 5 to 13 seconds | Why a pin change is the trigger |
 

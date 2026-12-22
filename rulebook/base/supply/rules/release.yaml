@@ -99,14 +99,14 @@ rules:
       - ref: decision-65-supply
         backs: rule
   - id: supply.release.7
-    statement: "The program is compiled and vetted at push, on the one machine the gate runs on."
+    statement: "Compile and vet the program on the one machine the gate runs on, at push over what the push changed where that fits the push budget, and else once per landing in the hosted land job."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "One gate step runs go vet ./... at push for each system of the project's list (arch.ports.4), by GOOS on the one machine the gate runs on, as one step. It catches a compile fault only. What differs by system is the platform libraries' own proof, which is run on each system by loan and is not a leg of a product's gate."
+      definition: "One gate step runs go vet for each system of the project's list (arch.ports.4), by GOOS on the one machine the gate runs on, as one step. It runs at push, over the packages the push changed, where that fits the budget of gates.hooks.4, and else over go vet ./... once per landing in the hosted land job. It catches a compile fault only. What differs by system is the platform libraries' own proof, which is run on each system by loan and is not a leg of a product's gate."
       pros:
-        - "A compile fault is invisible until a later tier if the push does not vet at all. (An earlier version of this rule asked for a vet per shipped GOOS, because one program built only on Linux failed in six packages on Linux-only calls; a product now holds no such calls.)"
+        - "A compile fault that no tier before main vets is invisible until the release. (An earlier version of this rule asked for a vet per shipped GOOS, because one program built only on Linux failed in six packages on Linux-only calls; a product now holds no such calls.)"
     sources:
       - ref: supply-reasons-stated
         backs: rule
