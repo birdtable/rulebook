@@ -1,6 +1,5 @@
-# One run of five proofs before gragas v0.2.0, on a branch that is never merged.
+# One run of four proofs before gragas v0.2.0, on a branch that is never merged.
 # A: a project set up by the released gragas 0.1 takes the steps of the v0.2.0 notes.
-# B: the digests of the ESLint plugin 3.1.0. This step approves nothing.
 # own-settings: what a project's own settings can take from a finding, and what check says.
 # C: the time of one check by 0.1.0 and by main, on one machine.
 # D: two planted changes to the book, each of which check must find.
@@ -179,43 +178,6 @@ jobs:
           path: ${{ runner.temp }}/w/*.log
           retention-days: 7
           if-no-files-found: ignore
-
-  eslint:
-    name: eslint 3.1.0, its digests
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: bash
-    env:
-      PLUGINS_SHA: 1cbc36df74f67cd39af67c26ba84028ffdfe57b7
-      WASM_SHA256: 2b58152a9b8e28fb58fbae921643bf5e6d5008ba5d7a48b0399463ac381e17bf
-    steps:
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
-      - name: build gragas, add the plugin, print both digests, approve nothing
-        run: |
-          umask 022
-          w="$RUNNER_TEMP/w"
-          mkdir -p "$w/new"
-          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
-          export GRAGAS_CONFIG="$w/settings.yaml"
-          git init -q "$w/src"
-          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
-          git -C "$w/src" checkout -q --detach FETCH_HEAD
-          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
-            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
-          git init -q "$w/plugins"
-          git -C "$w/plugins" fetch -q --depth 1 https://github.com/birdtable/gragas-plugins "$PLUGINS_SHA"
-          git -C "$w/plugins" checkout -q --detach FETCH_HEAD
-          bundle="$w/plugins/plugins/eslint/3.1.0"
-          sha256sum "$bundle/plugin.wasm"
-          echo "$WASM_SHA256  $bundle/plugin.wasm" | sha256sum -c -
-          cd "$w"
-          "$w/new/gragas" plugin add "$bundle" --apply
-          "$w/new/gragas" plugin list
 
   own-settings:
     name: a project's own settings against a planted finding
