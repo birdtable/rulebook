@@ -28,7 +28,7 @@ gragas rule retire <id> ...      # retire a rule and keep its id
 and its status is never set by hand.
 
 Everything else is edited by hand. Write a row like its neighbours, with the same keys in the same
-order.
+order. `gragas validate` names what is not in canonical form, and `gragas validate --apply` rewrites it.
 
 | To change | Edit, under `rulebook/` |
 |---|---|
@@ -51,10 +51,15 @@ order.
 reasoning and sources by hand.
 
 Never edit `history.jsonl` by hand, or a preset file that says gragas generated it. After a change to
-a binding, `gragas preset --apply` writes those again; it needs the plugins in `plugins/`, each added
-with `gragas plugin add <folder>`.
+a binding, `gragas preset --apply` writes those again; it needs the plugins in `plugins/`, approved as below.
 
 ## Before you push
+
+Install gragas as [README.md](README.md) says. The plugins in `plugins/` run only once you have approved
+them on your machine: `gragas plugin approve --from-lock` shows what each one may run, and the line to
+type to approve it.
+
+From the repository's root:
 
 ```sh
 gragas validate

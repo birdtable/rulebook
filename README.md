@@ -12,7 +12,15 @@ The rules a project's code, tests and delivery are held to, written once and che
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-To set up a project on release 1.5.0, run this in it with gragas 0.2.0, naming the parts you follow.
+## Set up a project
+
+Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
+
+```sh
+go install github.com/birdtable/gragas/cmd/gragas@v0.2.0
+```
+
+Then run this in the project, naming the parts you follow.
 Without `--apply` it only shows the plan. Tell gragas which git to run first: `programs.git` in its
 settings file, or `GRAGAS_GIT`.
 
@@ -30,14 +38,17 @@ It writes the pin, `.gragas/pin.json`, one line, and fills in the content hash i
 If you pinned an earlier tag by hand or copied presets, first take out `.gragas/pin.yaml` with the
 `lock.yaml` and `state.yaml` beside it, and replace your copies with 1.5.0's.
 
+Each release is a tag, named `v` and the version in `rulebook/rulebook.jsonl`. Pin a tag, not a branch.
+
+## What it holds
+
 This rulebook holds more than 1,100 rules, each a short statement with a strength (must, should or may), a
 status, the reasoning behind it and the sources that back it. Where a tool can hold a rule, the rule
 names the tool and the setting that holds it, so a project's linters, formatters and gates follow the
 rulebook instead of drifting from it. It's for teams that want one written standard across many
 repositories and languages, kept by tools rather than by memory.
 
-The rulebook is read and changed by [gragas](https://github.com/birdtable/gragas), which checks it,
-generates the files made from it and records in its history the changes made through its commands.
+gragas checks the rulebook, generates the files made from it and records in its history the changes made through its commands.
 
 ## Layout
 
@@ -83,27 +94,14 @@ The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
 `cloud` (AWS, Lambda, SST).
 
-## Quick start
+## Ask about a rule
 
-Install gragas, then check the rulebook from the repository's root:
-
-```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.2.0
-gragas validate
-```
-
-`gragas validate` lists each finding with its file and line, and ends `done` when there are none.
 `gragas explain <id>` says what holds a rule, and `gragas coverage` lists the rules tools hold and
 those none hold.
 
-## Versions
-
-The version is in `rulebook/rulebook.jsonl`, and each release is a tag of that version. Pin a tag,
-not a branch.
-
 ## Contributing
 
-A rule is added, changed, promoted, demoted and retired through gragas, never by hand. See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how the book is changed and checked.
 
 ## Licence
 
