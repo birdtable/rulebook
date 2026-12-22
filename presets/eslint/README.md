@@ -135,8 +135,27 @@ export default [
 ```
 
 The plugin is LGPL-3.0-only, and so is `@sonarsource/analyzer-commons-configurations`, which it installs. Neither
-is on the allowlist, so the project copies the two exceptions of
-`rulebook/checkers/licence-exceptions/sonarjs-exceptions.json`, which end on 2027-06-22, and runs that checker.
+is on the allowlist, so the project records these two exceptions where its own licence check reads them, each
+with its end date:
+
+```json
+{
+  "exceptions": [
+    {
+      "package": "eslint-plugin-sonarjs",
+      "licence": "LGPL-3.0-only",
+      "expires": "2027-06-22",
+      "reason": "the cognitive-complexity lint rule, run unmodified as a development dependency"
+    },
+    {
+      "package": "@sonarsource/analyzer-commons-configurations",
+      "licence": "LGPL-3.0-only",
+      "expires": "2027-06-22",
+      "reason": "installed by eslint-plugin-sonarjs 4.2.3, run unmodified as a development dependency"
+    }
+  ]
+}
+```
 
 A project that declares no limit installs neither package. A project that refuses LGPL leaves the limit
 undeclared, and it then has no lint check of cognitive complexity: nothing else in the preset counts it, and the

@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
-const registerFile = path.join(root, "..", "..", "lang", "ts", "libraries.yaml");
+const registerFile = path.join(root, "..", "..", "rulebook", "lang", "ts", "libraries.yaml");
 
 interface Manifest {
   dependencies?: Record<string, string>;

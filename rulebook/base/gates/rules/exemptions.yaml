@@ -94,6 +94,15 @@ rules:
     pairs:
       - number: 1
         target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: "@eslint-community/eslint-comments/disable-enable-pair"
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: gates.exemptions.4
     statement: "Every exception has a recorded exit in one format, across `//nolint` disables, exemptions, allow-file entries and baselines: a reason that names an artifact, an owner and an expiry, and the gate fails on an expired entry."
     strength: must

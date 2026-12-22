@@ -52,7 +52,7 @@ test("raising writes higher figures and lowers none", () => {
 
 test("the rule's example pair: the lowered floor file is red, the kept one green", () => {
   const pair = (side) =>
-    floors(JSON.parse(readFileSync(new URL(`../../../../pairs-src/tests.measures.13/1/${side}.json`, import.meta.url), "utf8")));
+    floors(JSON.parse(readFileSync(new URL(`../../../pairs-src/tests.measures.13/1/${side}.json`, import.meta.url), "utf8")));
   assert.equal(check({ ...held, floors: pair("bad") }).length, 1);
   assert.deepEqual(check({ ...held, floors: pair("good") }), []);
 });

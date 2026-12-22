@@ -4,7 +4,7 @@
 # pairs-src/) runs everything, as does any change under .github/. The checker domains are named
 # for the ci.yml jobs that test them; book runs neither, as gragas validate and check run on every
 # change.
-checkers rulebook/checkers/go-analyzers/**
-checkers-node rulebook/checkers/eslint-plugin/**
+checkers checkers-held/go-analyzers/**
+checkers-node checkers-held/eslint-plugin/**
 checkers-node rulebook/lang/ts/libraries.yaml
 book rulebook/**

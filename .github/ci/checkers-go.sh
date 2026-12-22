@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Go checker: the go-analyzers module under rulebook/checkers/ is downloaded and verified by its
+# The Go checker: the go-analyzers module under checkers-held/ is downloaded and verified by its
 # go.sum, and held to go mod tidy, which reads the tests of its dependencies too, so it runs with the module
 # proxy on. Then it is built, tested and run with the proxy off, so a module the build lacks is red, as nothing
 # more is fetched. A module holds exact versions, no replace and no go.work beside it (go.layout.3), its tests
@@ -11,17 +11,17 @@ set -eo pipefail
 . .github/ci/pins.sh
 root=$PWD
 want=$(pin go)
-have=$(sed -n -E 's#^go ([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' rulebook/checkers/go-analyzers/go.mod)
+have=$(sed -n -E 's#^go ([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' checkers-held/go-analyzers/go.mod)
 if [ "$have" != "$want" ]; then
-  echo "::error file=rulebook/checkers/go-analyzers/go.mod::go is $have, not the $want tools.yaml pins"; exit 1
+  echo "::error file=checkers-held/go-analyzers/go.mod::go is $have, not the $want tools.yaml pins"; exit 1
 fi
 if [ "$(go env GOVERSION)" != "go$want" ]; then
   echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
-cd rulebook/checkers/go-analyzers
+cd checkers-held/go-analyzers
 export GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOWORK=off
 if [ -n "$(go mod edit -json | jq -c '.Replace // empty')" ]; then
-  echo "::error file=rulebook/checkers/go-analyzers/go.mod::a replace directive; a checker module holds none (go.layout.3)"; exit 1
+  echo "::error file=checkers-held/go-analyzers/go.mod::a replace directive; a checker module holds none (go.layout.3)"; exit 1
 fi
 if [ -n "$(git -C "$root" ls-files -- '*go.work' '*go.work.sum')" ]; then
   echo "::error::a go.work in the repository; a checker module is built alone (go.layout.3)"; exit 1

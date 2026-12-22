@@ -261,7 +261,7 @@ describe("the command", () => {
 });
 
 const preset = (name) =>
-  JSON.parse(readFileSync(new URL(`../../../../presets/licences/${name}`, import.meta.url), "utf8"));
+  JSON.parse(readFileSync(new URL(`../../../presets/licences/${name}`, import.meta.url), "utf8"));
 
 it("holds the preset: the book's list, a tree on it passes and a planted one fails", () => {
   assert.deepEqual(preset("allowed.json").allowed, [...allowed]);
