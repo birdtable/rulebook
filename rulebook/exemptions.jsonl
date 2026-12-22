@@ -1,0 +1,127 @@
+{"reason":"a shared package that wraps one thing is itself the adapter and declares that","rule_id":"arch.ports.1","scope_id":"s-2"}
+{"reason":"a platform library is where the rule sends operating-system code; arch.ports.25 holds it at the library's API instead","rule_id":"arch.ports.4","scope_id":"s-3"}
+{"reason":"a shared package nothing else reads has no contract to keep","rule_id":"arch.ports.7","scope_id":"s-2"}
+{"reason":"a program nothing else reads has no contract to keep","rule_id":"arch.ports.7","scope_id":"s-4"}
+{"reason":"tested for by type assertion, not injected","rule_id":"arch.ports.10","scope_id":"s-7"}
+{"reason":"has no main","rule_id":"arch.ports.12","scope_id":"s-2"}
+{"reason":"a platform library is where the rule sends operating-system code; arch.ports.25 holds it at the library's API instead","rule_id":"arch.ports.24","scope_id":"s-3"}
+{"reason":"no terminal output","rule_id":"arch.shared.7","scope_id":"s-11"}
+{"reason":"no terminal output","rule_id":"arch.shared.7","scope_id":"s-2"}
+{"reason":"test bodies are long by design; an earlier project's cap does not apply to tests","rule_id":"code.size.2","scope_id":"s-14"}
+{"reason":"tests are off in the tool configuration","rule_id":"code.size.3","scope_id":"s-14"}
+{"reason":"It has no binary to run.","rule_id":"tests.journeys.2","scope_id":"s-2"}
+{"reason":"A library with no CI token has nothing to scope.","rule_id":"supply.workflows.3","scope_id":"s-2"}
+{"reason":"A library has exported packages at its root and no cmd folder.","rule_id":"go.layout.1","scope_id":"s-2"}
+{"reason":"A library ships no binary.","rule_id":"go.layout.4","scope_id":"s-2"}
+{"reason":"It has no main package.","rule_id":"go.errors.4","scope_id":"s-2"}
+{"reason":"The shared logger leaf that wraps the handler does not exist yet; go.logging.2 holds for both kinds once it is built.","rule_id":"go.logging.1","scope_id":"s-19"}
+{"reason":"It has no log output of its own.","rule_id":"go.logging.2","scope_id":"s-2"}
+{"reason":"It has no main to stop.","rule_id":"go.concurrency.4","scope_id":"s-2"}
+{"reason":"A program that does not import the SQL package needs neither of the two database linters; a rule-data field marks it.","rule_id":"go.style.4","scope_id":"s-20"}
+{"reason":"It has no exit codes.","rule_id":"cli.exit.1","scope_id":"s-2"}
+{"reason":"It has no binary.","rule_id":"cli.exit.3","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.output.1","scope_id":"s-2"}
+{"reason":"A daemon with no --json flag has no machine mode to hold.","rule_id":"cli.output.1","scope_id":"s-22"}
+{"reason":"It has no commands.","rule_id":"cli.output.2","scope_id":"s-23"}
+{"reason":"It has no commands.","rule_id":"cli.output.3","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.output.6","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.output.7","scope_id":"s-2"}
+{"reason":"It has no commands or routes.","rule_id":"cli.output.8","scope_id":"s-2"}
+{"reason":"It answers no status of its own.","rule_id":"cli.output.9","scope_id":"s-2"}
+{"reason":"It shows no measurements.","rule_id":"cli.output.10","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.output.11","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.commands.1","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.commands.3","scope_id":"s-2"}
+{"reason":"It installs nothing.","rule_id":"cli.commands.5","scope_id":"s-2"}
+{"reason":"It changes no machine of its own.","rule_id":"cli.commands.7","scope_id":"s-2"}
+{"reason":"It has no flags.","rule_id":"cli.commands.8","scope_id":"s-2"}
+{"reason":"It has no commands or routes.","rule_id":"cli.commands.17","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.commands.20","scope_id":"s-2"}
+{"reason":"It changes no access of its own.","rule_id":"cli.commands.21","scope_id":"s-2"}
+{"reason":"It writes nothing of its own.","rule_id":"cli.commands.22","scope_id":"s-2"}
+{"reason":"It writes no files of its own.","rule_id":"cli.commands.23","scope_id":"s-2"}
+{"reason":"It keeps no records.","rule_id":"cli.commands.24","scope_id":"s-2"}
+{"reason":"It keeps no run records.","rule_id":"cli.commands.25","scope_id":"s-2"}
+{"reason":"It restores nothing.","rule_id":"cli.commands.28","scope_id":"s-2"}
+{"reason":"It has no commands.","rule_id":"cli.commands.29","scope_id":"s-2"}
+{"reason":"It takes parameters instead of reading settings.","rule_id":"cli.config.1","scope_id":"s-2"}
+{"reason":"It has no state paths.","rule_id":"cli.config.5","scope_id":"s-2"}
+{"reason":"It has no config of its own.","rule_id":"cli.config.6","scope_id":"s-2"}
+{"reason":"It has no config to migrate.","rule_id":"cli.config.8","scope_id":"s-2"}
+{"reason":"It has no config files.","rule_id":"cli.config.9","scope_id":"s-2"}
+{"reason":"A program with one config file cannot set a key in two.","rule_id":"cli.config.9","scope_id":"s-24"}
+{"reason":"It has no config file.","rule_id":"cli.config.10","scope_id":"s-2"}
+{"reason":"It has no config.","rule_id":"cli.config.11","scope_id":"s-2"}
+{"reason":"It has no config file.","rule_id":"cli.config.12","scope_id":"s-2"}
+{"reason":"It prints no errors of its own.","rule_id":"cli.errors.1","scope_id":"s-2"}
+{"reason":"It prints nothing.","rule_id":"cli.errors.4","scope_id":"s-2"}
+{"reason":"It has no executor.","rule_id":"cli.errors.5","scope_id":"s-2"}
+{"reason":"A program with one client has no second path to keep equal; the go.errors rules hold it.","rule_id":"cli.errors.5","scope_id":"s-25"}
+{"reason":"It prints no refusals.","rule_id":"cli.errors.6","scope_id":"s-2"}
+{"reason":"It prints nothing.","rule_id":"cli.environment.1","scope_id":"s-2"}
+{"reason":"A daemon with no terminal has no colour to switch off.","rule_id":"cli.environment.1","scope_id":"s-26"}
+{"reason":"It starts no programs of its own.","rule_id":"cli.process.1","scope_id":"s-2"}
+{"reason":"It starts no programs of its own.","rule_id":"cli.process.2","scope_id":"s-2"}
+{"reason":"It runs no plug-ins.","rule_id":"cli.process.3","scope_id":"s-2"}
+{"reason":"It has no binary to replace.","rule_id":"daemon.lifecycle.1","scope_id":"s-2"}
+{"reason":"A daemon that declares it answers an API only has no page to pair; its readers are held by daemon.lifecycle.7.","rule_id":"daemon.lifecycle.3","scope_id":"s-27"}
+{"reason":"A daemon with no page has nothing to embed.","rule_id":"daemon.lifecycle.4","scope_id":"s-27"}
+{"reason":"It serves nothing.","rule_id":"daemon.access.1","scope_id":"s-2"}
+{"reason":"A program that builds no HTTP server or client has none to time out.","rule_id":"daemon.access.5","scope_id":"s-29"}
+{"reason":"A daemon with no page has no page to serve.","rule_id":"daemon.access.6","scope_id":"s-27"}
+{"reason":"A program that retries nothing has no policy to carry.","rule_id":"daemon.resilience.5","scope_id":"s-30"}
+{"reason":"A program that builds no HTTP client calls nothing out.","rule_id":"daemon.outbound.1","scope_id":"s-29"}
+{"reason":"A daemon that sends no notification has no event list.","rule_id":"daemon.notify.1","scope_id":"s-33"}
+{"reason":"A daemon that sends no notification has nothing to rate.","rule_id":"daemon.notify.2","scope_id":"s-33"}
+{"reason":"A program that writes no deployed stack has no image, port or shared policy to place.","rule_id":"daemon.deploy.1","scope_id":"s-34"}
+{"reason":"Data that can be fetched again needs no backup.","rule_id":"daemon.backups.1","scope_id":"s-35"}
+{"reason":"a service that owns no job runs has nothing to record","rule_id":"service.jobs.1","scope_id":"s-36"}
+{"reason":"a door that does not identify a visitor has no hidden control to refuse","rule_id":"service.authz.4","scope_id":"s-40"}
+{"reason":"a canvas does not mirror, so physical coordinates are the correct model","rule_id":"web.tokens.6","scope_id":"s-41"}
+{"reason":"The page reads one published document and writes nothing to a server: there is no live server, reconnect, write or request budget beyond the file reads.","rule_id":"web.states.2","scope_id":"s-42"}
+{"reason":"The page reads one published document and writes nothing to a server: there is no live server, reconnect, write or request budget beyond the file reads.","rule_id":"web.states.3","scope_id":"s-42"}
+{"reason":"The page reads one published document and writes nothing to a server: there is no live server, reconnect, write or request budget beyond the file reads.","rule_id":"web.states.4","scope_id":"s-42"}
+{"reason":"The page reads one published document and writes nothing to a server: there is no live server, reconnect, write or request budget beyond the file reads.","rule_id":"web.states.10","scope_id":"s-42"}
+{"reason":"The page reads one published document and writes nothing to a server: there is no live server, reconnect, write or request budget beyond the file reads.","rule_id":"web.states.16","scope_id":"s-42"}
+{"reason":"The page reads one published document and writes nothing to a server: there is no live server, reconnect, write or request budget beyond the file reads.","rule_id":"web.states.17","scope_id":"s-42"}
+{"reason":"The page reads one published document and writes nothing to a server: there is no live server, reconnect, write or request budget beyond the file reads.","rule_id":"web.states.18","scope_id":"s-42"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.1","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.2","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.3","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.4","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.5","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.6","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.7","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.8","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.9","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.10","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.11","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.12","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.13","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.14","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.15","scope_id":"s-44"}
+{"reason":"The program has no visitor identity and no grant: every view is public data from a bundle the host chose to publish.","rule_id":"web.permissions.16","scope_id":"s-44"}
+{"reason":"There is no Allowed, Denied, CheckingAccess or Degraded state to write a story for.","rule_id":"web.testing.8","scope_id":"s-44"}
+{"reason":"nothing in it can change under a canary brand or pseudo-locale; the exemption names a reason, a ticket and an expiry","rule_id":"web.testing.14","scope_id":"s-45"}
+{"reason":"No daemon embeds the page: the engine embeds the built app and writes it out as files.","rule_id":"web.delivery.7","scope_id":"s-42"}
+{"reason":"No daemon embeds the page: the engine embeds the built app and writes it out as files.","rule_id":"web.delivery.10","scope_id":"s-42"}
+{"reason":"The page has no address of its own, so nothing is listening for it: whoever hosts a copy owns its poll.","rule_id":"web.delivery.11","scope_id":"s-42"}
+{"reason":"No sign-in exists, so a deep link has nothing to survive.","rule_id":"react.routing.7","scope_id":"s-44"}
+{"reason":"There is no Allowed, Denied, CheckingAccess or Degraded state to write a story for.","rule_id":"react.testing.4","scope_id":"s-44"}
+{"reason":"It opens no store.","rule_id":"store.seams.3","scope_id":"s-46"}
+{"reason":"Nothing is persisted.","rule_id":"store.seams.4","scope_id":"s-47"}
+{"reason":"It has no state of its own.","rule_id":"store.state-files.1","scope_id":"s-2"}
+{"reason":"Only the owner of the atomic write carries it.","rule_id":"store.state-files.3","scope_id":"s-48"}
+{"reason":"There is no source to lose.","rule_id":"store.state-files.4","scope_id":"s-49"}
+{"reason":"There is nothing to protect.","rule_id":"store.state-files.6","scope_id":"s-50"}
+{"reason":"It has no format that needs a local disk.","rule_id":"store.state-files.7","scope_id":"s-51"}
+{"reason":"It has nothing to upgrade.","rule_id":"store.schemas.2","scope_id":"s-52"}
+{"reason":"It has no schema.","rule_id":"store.schemas.3","scope_id":"s-53"}
+{"reason":"It has no stored form.","rule_id":"store.schemas.4","scope_id":"s-53"}
+{"reason":"There is no engine to pin.","rule_id":"store.schemas.5","scope_id":"s-54"}
+{"reason":"Only the owner carries the lock implementation.","rule_id":"store.consistency.1","scope_id":"s-55"}
+{"reason":"There is nothing to mutate.","rule_id":"store.consistency.3","scope_id":"s-56"}
+{"reason":"There is no effect to precede.","rule_id":"store.consistency.4","scope_id":"s-57"}
+{"reason":"A rebuild replaces a restore.","rule_id":"store.recovery.1","scope_id":"s-35"}
+{"reason":"There is no state to lose.","rule_id":"store.recovery.2","scope_id":"s-2"}
+{"reason":"There is no state to lose.","rule_id":"store.recovery.2","scope_id":"s-58"}

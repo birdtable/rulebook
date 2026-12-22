@@ -1,0 +1,243 @@
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/agents-reasons-stated.md","source_id":"agents-reasons-stated","title":"agents-reasons-stated: the reasons of the 6 agents rules, stated in public","verified":"2026-11-16"}
+{"kind":"guide","locator":"isbn:9780321293534","source_id":"ambler-sadalage-refactoring-databases","title":"Refactoring Databases: Evolutionary Database Design (Scott W. Ambler, Pramod J. Sadalage), Addison-Wesley 2006"}
+{"kind":"vendor-document","locator":"url:https://developer.apple.com/design/human-interface-guidelines","source_id":"apple-hig","title":"Human Interface Guidelines (Apple)"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/arch-reasons-stated.md","source_id":"arch-reasons-stated","title":"arch-reasons-stated: the reasons of the 13 arch rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"url:https://arethetypeswrong.github.io/","source_id":"are-the-types-wrong","title":"Are the types wrong? (arethetypeswrong)"}
+{"kind":"vendor-document","locator":"url:https://docs.astro.build/","source_id":"astro-docs","title":"Astro documentation"}
+{"kind":"vendor-document","locator":"url:https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/","source_id":"aws-dynamodb-docs","title":"Amazon DynamoDB Developer Guide (AWS)"}
+{"kind":"study","locator":"doi:10.1145/2723372.2737784","source_id":"bailis-feral-concurrency-control","title":"Feral Concurrency Control: An Empirical Investigation of Modern Application Integrity (Bailis, Fekete, Franklin, Ghodsi, Hellerstein, Stoica), SIGMOD 2015"}
+{"kind":"vendor-document","locator":"url:https://bazel.build/concepts/build-files","source_id":"bazel-build-files","title":"Bazel: one build file per package, concepts/build-files"}
+{"kind":"vendor-document","locator":"url:https://github.com/bazel-contrib/bazel-gazelle","source_id":"bazel-gazelle","title":"Gazelle: generates build files and fails on a stale one with mode diff"}
+{"kind":"guide","locator":"isbn:9781492057895","source_id":"bellemare-bedm","title":"Building Event-Driven Microservices, 1st edition (Adam Bellemare), O'Reilly 2020"}
+{"kind":"vendor-document","locator":"url:https://biomejs.dev/","source_id":"biome-docs","title":"Biome documentation"}
+{"kind":"vendor-document","locator":"url:https://github.com/bors-ng/bors-ng","source_id":"bors-ng-batches","title":"bors-ng: batches of changes and bisection of a failed batch"}
+{"kind":"guide","locator":"url:https://blog.colinbreck.com/kubernetes-liveness-and-readiness-probes-how-to-avoid-shooting-yourself-in-the-foot/","source_id":"breck-k8s-probes","title":"Kubernetes Liveness and Readiness Probes: How to Avoid Shooting Yourself in the Foot (Colin Breck)"}
+{"kind":"study","locator":"doi:10.1145/3458336.3465286","source_id":"bronson-metastable-failures","title":"Metastable Failures in Distributed Systems (Bronson, Aghayev, Charapko, Zhu), HotOS 2021"}
+{"kind":"guide","locator":"url:https://aws.amazon.com/builders-library/implementing-health-checks/","source_id":"builders-library-health-checks","title":"Implementing health checks (David Yanacek, Amazon Builders' Library)"}
+{"kind":"guide","locator":"url:https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/","source_id":"builders-library-timeouts-retries","title":"Timeouts, retries, and backoff with jitter (Marc Brooker, Amazon Builders' Library)"}
+{"kind":"vendor-document","locator":"repo:cargo/src/bin/cargo/commands/mod.rs","source_id":"cargo-commands-mod","title":"cargo: the command join, src/bin/cargo/commands/mod.rs"}
+{"kind":"vendor-document","locator":"url:https://github.com/changesets/changesets","source_id":"changesets-fragments","title":"changesets: one markdown file per change under .changeset"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/cli-reasons-stated.md","source_id":"cli-reasons-stated","title":"cli-reasons-stated: the reasons of the 23 cli rules, stated in public","verified":"2026-11-16"}
+{"kind":"guide","locator":"url:https://alistair.cockburn.us/hexagonal-architecture/","source_id":"cockburn-hexagonal","title":"Hexagonal Architecture (Alistair Cockburn)"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/daemon-reasons-stated.md","source_id":"daemon-reasons-stated","title":"daemon-reasons-stated: the reasons of the 7 daemon rules, stated in public"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/code-reasons-stated.md","source_id":"code-reasons-stated","title":"code-reasons-stated: the reasons of the 7 code rules, stated in public","verified":"2026-11-16"}
+{"kind":"guide","locator":"url:https://www.dynamodbbook.com/","source_id":"debrie-dynamodb-book","title":"The DynamoDB Book (Alex DeBrie), self-published"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/shared-module-licence.md","source_id":"decision-1","title":"The shared module public with a licence, or private, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/package-manager-test-runner-cooldown.md","source_id":"decision-10","title":"Package manager, test runner, cooldown, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/shared-exit-codes.md","source_id":"decision-13","title":"Shared exit codes, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/no-nightly-runs.md","source_id":"decision-14","title":"\"No nightly runs\" covers birdtable (settled by the weekly full run), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/go-dependency-age.md","source_id":"decision-15","title":"Dependency age for Go, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/shared-module-releases.md","source_id":"decision-16","title":"The shared module releases, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/smaller-gate-items.md","source_id":"decision-17","title":"Smaller items, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/what-runs-at-land.md","source_id":"decision-18","title":"What runs at land, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/small-projects.md","source_id":"decision-19","title":"Small projects, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/shared-module-owner.md","source_id":"decision-2","title":"Named owner for the shared module, the shared UI package and the UI kit (its rollout lane is ruled apart), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/land-hardening.md","source_id":"decision-20","title":"Land hardening, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/app-token-of-two-programs.md","source_id":"decision-21","title":"The app token of two programs, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/gate-result-on-no-input.md","source_id":"decision-26","title":"Gate result on no input, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/how-the-land-run-applies.md","source_id":"decision-27","title":"How what runs at land applies, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/tokens-package-owner.md","source_id":"decision-28","title":"Tokens package owner, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/one-styling-standard.md","source_id":"decision-29","title":"One styling standard, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/where-rules-live.md","source_id":"decision-3","title":"Where the rules live, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/shadcn.md","source_id":"decision-30","title":"Shadcn, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/non-author-weakening-a-gate.md","source_id":"decision-31","title":"Non-author for weakening a gate, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/repeat-runs-at-test-admission.md","source_id":"decision-32","title":"Repeat runs at test admission, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/visual-rubric-sign-off.md","source_id":"decision-33","title":"Visual rubric sign-off, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/weekly-full-run.md","source_id":"decision-34","title":"Weekly full run, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/rollout-lane.md","source_id":"decision-35","title":"Rollout lane, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/postgres.md","source_id":"decision-37","title":"Postgres, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/adoption-order.md","source_id":"decision-38","title":"Adoption order, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/release-time-limit.md","source_id":"decision-39","title":"Release time limit, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/project-template-sync.md","source_id":"decision-4","title":"Copier or a sync program, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/selector-oracle.md","source_id":"decision-40","title":"Selector oracle, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/cognitive-complexity-line.md","source_id":"decision-41","title":"Cognitive complexity line, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/stored-reviewer-verdict.md","source_id":"decision-43","title":"What a stored reviewer verdict does, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/which-strengths-count-as-a-rule.md","source_id":"decision-44","title":"Which strengths count as a rule, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/sources.md","source_id":"decision-47","title":"Sources, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/token-home-and-format.md","source_id":"decision-5","title":"Token home and format, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/cli-scope.md","source_id":"decision-50","title":"CLI scope, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/licence-and-semgrep-timing.md","source_id":"decision-63","title":"Licence and Semgrep timing, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/where-rules-come-from.md","source_id":"decision-64","title":"Where rules come from, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/agents-choices.md","source_id":"decision-65-agents","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/arch-choices.md","source_id":"decision-65-arch","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/astro-choices.md","source_id":"decision-65-astro","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/cli-choices.md","source_id":"decision-65-cli","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/code-choices.md","source_id":"decision-65-code","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/daemon-choices.md","source_id":"decision-65-daemon","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/docs-choices.md","source_id":"decision-65-docs","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/gates-choices.md","source_id":"decision-65-gates","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/go-choices.md","source_id":"decision-65-go","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/postgres-choices.md","source_id":"decision-65-postgres","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/react-choices.md","source_id":"decision-65-react","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/service-choices.md","source_id":"decision-65-service","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/store-choices.md","source_id":"decision-65-store","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/supply-choices.md","source_id":"decision-65-supply","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/tests-choices.md","source_id":"decision-65-tests","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/ts-choices.md","source_id":"decision-65-ts","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/web-choices.md","source_id":"decision-65-web","title":"The target-state rulings (121 cards), restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/ui-stack-by-kind.md","source_id":"decision-7","title":"UI stack by kind, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/component-primitives.md","source_id":"decision-8","title":"Component primitives, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/forms-router-styling.md","source_id":"decision-9","title":"Forms, router, styling, restated from the rules that cite it","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"repo:docker-cli/cli/command/commands","source_id":"docker-commands-register","title":"docker CLI: commands that register themselves from init functions, cli/command/commands"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/docs-reasons-stated.md","source_id":"docs-reasons-stated","title":"docs-reasons-stated: the reasons of the 2 docs rules, stated in public","verified":"2026-11-16"}
+{"kind":"study","locator":"url:https://www.usenix.org/conference/atc22/presentation/elhemali","source_id":"dynamodb-atc22","title":"Amazon DynamoDB: A Scalable, Predictably Performant, and Fully Managed NoSQL Database Service (Elhemali et al.), USENIX ATC 2022"}
+{"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/","source_id":"eslint-docs","title":"ESLint documentation"}
+{"kind":"vendor-document","locator":"url:https://github.com/jsx-eslint/eslint-plugin-jsx-a11y","source_id":"eslint-plugin-jsx-a11y","title":"eslint-plugin-jsx-a11y documentation"}
+{"kind":"guide","locator":"isbn:9781492097549","source_id":"ford-bea","title":"Building Evolutionary Architectures: Automated Software Governance, 2nd edition (Neal Ford, Rebecca Parsons, Patrick Kua, Pramod Sadalage), O'Reilly 2022"}
+{"kind":"guide","locator":"isbn:9781492086895","source_id":"ford-sathp","title":"Software Architecture: The Hard Parts (Neal Ford, Mark Richards, Pramod Sadalage, Zhamak Dehghani), O'Reilly 2021"}
+{"kind":"guide","locator":"url:https://martinfowler.com/articles/nonDeterminism.html","source_id":"fowler-non-determinism","title":"Eradicating Non-Determinism in Tests (Martin Fowler)"}
+{"kind":"guide","locator":"url:https://martinfowler.com/bliki/ParallelChange.html","source_id":"fowler-parallel-change","title":"ParallelChange (Danilo Sato, martinfowler.com bliki)"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/gates-reasons-stated.md","source_id":"gates-reasons-stated","title":"gates-reasons-stated: the reasons of the 29 gates rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"repo:gh/cmd/gen-docs","source_id":"gh-gen-docs","title":"gh: command documents generated and not committed, cmd/gen-docs"}
+{"kind":"vendor-document","locator":"repo:gh/pkg/cmd/root/help_test.go","source_id":"gh-help-test","title":"gh: a test that walks the command tree for help, pkg/cmd/root/help_test.go"}
+{"kind":"vendor-document","locator":"repo:gh/pkg/cmd/root/root.go","source_id":"gh-root-join","title":"gh: the hand-written join of the command packages, pkg/cmd/root/root.go"}
+{"kind":"vendor-document","locator":"repo:git/command-list.txt","source_id":"git-command-list","title":"git: the command list as data, command-list.txt"}
+{"kind":"vendor-document","locator":"url:https://git-scm.com/docs/git-config#Documentation/git-config.txt-coreignoreCase","source_id":"git-config-core-ignorecase","title":"git: core.ignoreCase, how git treats a file system that folds case"}
+{"kind":"vendor-document","locator":"url:https://git-scm.com/docs/git-config#Documentation/git-config.txt-coresymlinks","source_id":"git-config-core-symlinks","title":"git: core.symlinks, a symbolic link checked out as a plain file"}
+{"kind":"vendor-document","locator":"url:https://git-scm.com/docs/gitattributes","source_id":"git-gitattributes","title":"git: gitattributes, merge drivers and the union merge"}
+{"kind":"vendor-document","locator":"url:https://git-scm.com/docs/git-rerere","source_id":"git-rerere","title":"git: rerere, recorded resolutions under .git/rr-cache"}
+{"kind":"vendor-document","locator":"url:https://docs.github.com/en/repositories/working-with-files/managing-files/customizing-how-changed-files-appear-on-github","source_id":"github-linguist-generated","title":"GitHub: how changed files appear, and the linguist-generated attribute"}
+{"kind":"vendor-document","locator":"url:https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue","source_id":"github-merge-queue","title":"GitHub: managing a merge queue (queue branches that include the changes ahead)"}
+{"kind":"own-decision","locator":"repo:gragas/docs/spec.md","source_id":"gragas-spec-s73","title":"S73 and S61 of the gragas spec: a trait that switches rules off is a kind"}
+{"kind":"vendor-document","locator":"repo:go/api/README","source_id":"go-api-next","title":"Go: api/next, one file per proposal, joined at release"}
+{"kind":"vendor-document","locator":"repo:go/doc/README.md","source_id":"go-doc-next","title":"Go: doc/next, release-note fragments joined at the end of the cycle"}
+{"kind":"vendor-document","locator":"url:https://go.dev/doc/security/fuzz/","source_id":"go-fuzzing","title":"Go: Fuzzing, native fuzz tests with a checked-in seed corpus"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/go-reasons-stated.md","source_id":"go-reasons-stated","title":"go-reasons-stated: the reasons of the 8 Go rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/testing/synctest","source_id":"go-synctest","title":"Go: package testing/synctest, tests of concurrent code on a fake clock"}
+{"kind":"vendor-document","locator":"url:https://go.dev/doc/go1.23#linker","source_id":"go-1-23-release-notes","title":"Go 1.23 release notes: the linker disallows //go:linkname references to standard library internals","verified":"2026-11-13"}
+{"kind":"vendor-document","locator":"url:https://go.dev/doc/articles/race_detector","source_id":"go-race-detector","title":"Go: Data Race Detector, its cost in memory and time"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/testing","source_id":"go-testing-package","title":"Go: package testing, T.Parallel, TestMain and subtests"}
+{"kind":"vendor-document","locator":"url:https://github.com/golangci/golangci-lint/blob/v2.14.0/internal/go/cache/cache.go","source_id":"golangci-lint-cache-source","title":"golangci-lint: internal/go/cache/cache.go, the disk cache shared by processes on one machine (read at v2.14.0)"}
+{"kind":"vendor-document","locator":"url:https://golangci-lint.run/docs/configuration/cli/","source_id":"golangci-lint-cli","title":"golangci-lint: command line flags, the run lock and the two ways around it"}
+{"kind":"vendor-document","locator":"url:https://golangci-lint.run/docs/configuration/file/","source_id":"golangci-lint-config-file","title":"golangci-lint: one configuration file, no include or extends"}
+{"kind":"vendor-document","locator":"url:https://golangci-lint.run/usage/linters/","source_id":"golangci-lint-linters","title":"golangci-lint linters (gochecknoinits and the others)"}
+{"kind":"guide","locator":"isbn:9781491929124","source_id":"google-sre-book","title":"Site Reliability Engineering: How Google Runs Production Systems (Beyer, Jones, Petoff, Murphy), O'Reilly 2016"}
+{"kind":"vendor-document","locator":"url:https://github.com/gotestyourself/gotestsum","source_id":"gotestsum","title":"gotestsum (gotestyourself)"}
+{"kind":"guide","locator":"isbn:9781617299599","source_id":"harsanyi-100-go-mistakes","title":"100 Go Mistakes and How to Avoid Them (Teiva Harsanyi), Manning 2022"}
+{"kind":"vendor-document","locator":"repo:helm/pkg/cmd/testdata/output","source_id":"helm-golden-output","title":"helm: one golden file per command, pkg/cmd/testdata/output"}
+{"kind":"guide","locator":"isbn:9781098143930","source_id":"hoffman-web-app-security","title":"Web Application Security: Exploitation and Countermeasures for Modern Web Applications, 2nd edition (Andrew Hoffman), O'Reilly 2024"}
+{"kind":"own-decision","locator":"repo:gragas/README.md","source_id":"gragas-readme","title":"gragas: gragas","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"repo:hugo/commands","source_id":"hugo-commands","title":"hugo: one file per command, commands/"}
+{"kind":"guide","locator":"url:https://jepsen.io/analyses/postgresql-12.3","source_id":"jepsen-postgresql-12-3","title":"Jepsen: PostgreSQL 12.3 (Kyle Kingsbury)"}
+{"kind":"guide","locator":"isbn:9781617296277","source_id":"khorikov-unit-testing","title":"Unit Testing Principles, Practices, and Patterns (Vladimir Khorikov), Manning 2020"}
+{"kind":"guide","locator":"isbn:9781098119065","source_id":"kleppmann-ddia","title":"Designing Data-Intensive Applications, 2nd edition (Martin Kleppmann, Chris Riccomini), O'Reilly 2026"}
+{"kind":"vendor-document","locator":"repo:kubectl/pkg/cmd/cmd.go","source_id":"kubectl-cmd-join","title":"kubectl: the hand-written join with named groups, pkg/cmd/cmd.go"}
+{"kind":"vendor-document","locator":"repo:kubectl/pkg/cmd/util/sanity/cmd_sanity.go","source_id":"kubectl-cmd-sanity","title":"kubectl: cross-cutting command checks that walk the tree, pkg/cmd/util/sanity/cmd_sanity.go"}
+{"kind":"vendor-document","locator":"repo:kubernetes/hack/verify-generated-docs.sh","source_id":"kubectl-verify-docs","title":"kubernetes: committed generated documents held by hack/verify-generated-docs.sh"}
+{"kind":"vendor-document","locator":"url:https://github.com/kubernetes/community/blob/master/contributors/guide/owners.md","source_id":"kubernetes-owners","title":"Kubernetes: an OWNERS file per directory, inherited upward"}
+{"kind":"vendor-document","locator":"repo:kubernetes/hack/verify-codegen.sh","source_id":"kubernetes-verify-codegen","title":"Kubernetes: committed generated files held by hack/verify-codegen.sh"}
+{"kind":"vendor-document","locator":"repo:linux/MAINTAINERS","source_id":"linux-maintainers","title":"Linux: the MAINTAINERS file, one hot shared registry kept by an integrator"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/liquid-reasons-stated.md","source_id":"liquid-reasons-stated","title":"liquid-reasons-stated: the reasons of the 5 liquid rules, stated in public","verified":"2026-11-16"}
+{"kind":"standard","locator":"url:https://adr.github.io/madr/","source_id":"madr","title":"MADR: Markdown Architectural Decision Records"}
+{"kind":"guide","locator":"isbn:9781633435698","source_id":"magda-just-use-postgres","title":"Just Use Postgres! All the Database You Need (Denis Magda), Manning 2025"}
+{"kind":"guide","locator":"isbn:9781633438262","source_id":"mcdonald-grokking-web-app-security","title":"Grokking Web Application Security (Malcolm McDonald), Manning 2024"}
+{"kind":"vendor-document","locator":"url:https://docs.mergify.com/merge-queue/parallel-checks/","source_id":"mergify-parallel-checks","title":"Mergify: batch size and parallel checks of a merge queue"}
+{"kind":"guide","locator":"url:https://blog.janestreet.com/effective-ml-revisited/","source_id":"minsky-effective-ml","title":"Effective ML Revisited (Yaron Minsky, Jane Street blog), source of \"make illegal states unrepresentable\""}
+{"kind":"vendor-document","locator":"url:https://mswjs.io/docs/","source_id":"msw-docs","title":"Mock Service Worker documentation"}
+{"kind":"vendor-document","locator":"url:https://nodejs.org/api/","source_id":"nodejs-docs","title":"Node.js documentation"}
+{"kind":"guide","locator":"isbn:9781732102200","source_id":"ousterhout-aposd","title":"A Philosophy of Software Design, 1st edition (John Ousterhout), Yaknyam Press 2018"}
+{"kind":"standard","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html","source_id":"owasp-xss-prevention","title":"Cross Site Scripting Prevention Cheat Sheet (OWASP Cheat Sheet Series)"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/pages-reasons-stated.md","source_id":"pages-reasons-stated","title":"pages-reasons-stated: the reasons of the 3 pages rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"url:https://www.postgresql.org/docs/current/","source_id":"postgres-docs","title":"PostgreSQL documentation"}
+{"kind":"vendor-document","locator":"url:https://publint.dev/","source_id":"publint","title":"publint"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/py-reasons-stated.md","source_id":"py-reasons-stated","title":"py-reasons-stated: the reasons of the 3 Python rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"url:https://react.dev/","source_id":"react-docs","title":"React documentation (react.dev)"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/react-reasons-stated.md","source_id":"react-reasons-stated","title":"react-reasons-stated: the reasons of the 3 React rules, stated in public","verified":"2026-11-16"}
+{"kind":"guide","locator":"url:https://www.refactoringui.com/","source_id":"refactoring-ui","title":"Refactoring UI (Adam Wathan, Steve Schoger), self-published"}
+{"kind":"standard","locator":"rfc:2606","source_id":"rfc-2606","title":"RFC 2606: Reserved Top Level DNS Names"}
+{"kind":"standard","locator":"rfc:3849","source_id":"rfc-3849","title":"RFC 3849: IPv6 Address Prefix Reserved for Documentation"}
+{"kind":"standard","locator":"rfc:5737","source_id":"rfc-5737","title":"RFC 5737: IPv4 Address Blocks Reserved for Documentation"}
+{"kind":"guide","locator":"url:https://martinfowler.com/articles/consumerDrivenContracts.html","source_id":"robinson-consumer-driven-contracts","title":"Consumer-Driven Contracts: A Service Evolution Pattern (Ian Robinson)"}
+{"kind":"study","locator":"doi:10.1109/ICSE.2015.76","source_id":"sadowski-tricorder","title":"Tricorder: Building a Program Analysis Ecosystem (Sadowski, van Gogh, Jaspan, Soderberg, Winter), ICSE 2015"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/service-reasons-stated.md","source_id":"service-reasons-stated","title":"service-reasons-stated: the reasons of the 14 service rules, stated in public","verified":"2026-11-16"}
+{"kind":"guide","locator":"isbn:9781492038245","source_id":"stopford-designing-event-driven-systems","title":"Designing Event-Driven Systems (Ben Stopford), O'Reilly 2018"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/store-reasons-stated.md","source_id":"store-reasons-stated","title":"store-reasons-stated: the reasons of the 2 store rules, stated in public","verified":"2026-11-16"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/supply-reasons-stated.md","source_id":"supply-reasons-stated","title":"supply-reasons-stated: the reasons of the 11 supply-chain rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"url:https://tanstack.com/query/latest/docs","source_id":"tanstack-query-docs","title":"TanStack Query documentation"}
+{"kind":"vendor-document","locator":"url:https://tanstack.com/router/latest/docs","source_id":"tanstack-router-docs","title":"TanStack Router documentation"}
+{"kind":"guide","locator":"isbn:9781492056553","source_id":"tarandach-coles-threat-modeling","title":"Threat Modeling: A Practical Guide for Development Teams (Izar Tarandach, Matthew J. Coles), O'Reilly 2020"}
+{"kind":"vendor-document","locator":"repo:terraform/commands.go","source_id":"terraform-commands","title":"terraform: the command table with primary and hidden lists, commands.go"}
+{"kind":"vendor-document","locator":"url:https://testing-library.com/docs/guiding-principles/","source_id":"testing-library-docs","title":"Testing Library documentation"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/tests-reasons-stated.md","source_id":"tests-reasons-stated","title":"tests-reasons-stated: the reasons of the 23 tests rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"url:https://docs.prow.k8s.io/docs/components/core/tide/","source_id":"tide-batches","title":"Tide: batch tests and merges of several changes together"}
+{"kind":"guide","locator":"isbn:9781680500387","source_id":"tornhill-code-crime-scene","title":"Your Code as a Crime Scene, 1st edition (Adam Tornhill), Pragmatic Bookshelf 2015"}
+{"kind":"vendor-document","locator":"url:https://towncrier.readthedocs.io/en/stable/","source_id":"towncrier-fragments","title":"towncrier: news fragments against one file all developers write to"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/ts-reasons-stated.md","source_id":"ts-reasons-stated","title":"ts-reasons-stated: the reasons of the 4 TypeScript rules, stated in public","verified":"2026-11-16"}
+{"kind":"vendor-document","locator":"url:https://github.com/tsconfig/bases","source_id":"tsconfig-strictest","title":"@tsconfig/strictest (tsconfig/bases)"}
+{"kind":"vendor-document","locator":"url:https://github.com/plantain-00/type-coverage","source_id":"type-coverage","title":"type-coverage"}
+{"kind":"vendor-document","locator":"url:https://typescript-eslint.io/","source_id":"typescript-eslint-docs","title":"typescript-eslint documentation"}
+{"kind":"vendor-document","locator":"url:https://www.typescriptlang.org/docs/","source_id":"typescript-handbook","title":"TypeScript documentation (handbook and TSConfig reference)"}
+{"kind":"guide","locator":"url:https://devblogs.microsoft.com/typescript/typescript-native-port/","source_id":"typescript-native-port","title":"A 10x Faster TypeScript (Anders Hejlsberg, TypeScript blog, March 2025)"}
+{"kind":"standard","locator":"url:https://www.w3.org/TR/CSP3/","source_id":"w3c-csp3","title":"Content Security Policy Level 3 (W3C)"}
+{"kind":"standard","locator":"url:https://www.w3.org/TR/trusted-types/","source_id":"w3c-trusted-types","title":"Trusted Types (W3C)"}
+{"kind":"standard","locator":"url:https://www.w3.org/TR/WCAG22/","source_id":"wcag-22","title":"Web Content Accessibility Guidelines (WCAG) 2.2 (W3C)"}
+{"kind":"own-decision","locator":"repo:gragas/docs/reasons/web-reasons-stated.md","source_id":"web-reasons-stated","title":"web-reasons-stated: the reasons of the 6 web rules, stated in public","verified":"2026-11-16"}
+{"kind":"guide","locator":"isbn:9783950307825","source_id":"winand-sql-performance-explained","title":"SQL Performance Explained (Markus Winand), 2012"}
+{"kind":"guide","locator":"isbn:9781680502541","source_id":"wlaschin-dmmf","title":"Domain Modeling Made Functional (Scott Wlaschin), Pragmatic Bookshelf 2018"}
+{"kind":"incident","locator":"url:https://nvd.nist.gov/vuln/detail/CVE-2024-3094","source_id":"xz-backdoor-2024","title":"xz Utils backdoor, CVE-2024-3094 (March 2024)"}
+{"kind":"vendor-document","locator":"url:https://zod.dev/","source_id":"zod-docs","title":"Zod documentation"}
+{"kind":"vendor-document","locator":"url:https://zuul-ci.org/docs/zuul/latest/gating.html","source_id":"zuul-gating","title":"Zuul: changes tested on top of those ahead, and again without a failure"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/cmd/gofmt","source_id":"go-cmd-gofmt","title":"Go: the gofmt command, its flags","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/cmd/go","source_id":"go-cmd-go","title":"Go: the go command, its testing flags and environment variables","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://go.dev/ref/mod","source_id":"go-modules-reference","title":"Go: Go Modules Reference, go mod tidy and workspaces","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://prettier.io/docs/cli","source_id":"prettier-cli","title":"Prettier: the command line, the --check flag","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://docs.npmjs.com/cli/v10/commands/npm-ci","source_id":"npm-cli-ci","title":"npm: the ci command, a clean install from the lockfile","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://docs.npmjs.com/cli/v10/using-npm/scripts","source_id":"npm-scripts","title":"npm: scripts, the life cycle scripts and when prepare runs","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://www.typescriptlang.org/tsconfig/","source_id":"tsconfig-reference","title":"TypeScript: the tsconfig reference, noEmit","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://typescript-eslint.io/getting-started/typed-linting/","source_id":"typescript-eslint-typed-linting","title":"typescript-eslint: typed linting, what it costs and gives","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/use/command-line-interface","source_id":"eslint-cli","title":"ESLint: the command line interface, the --cache option","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://vitest.dev/guide/coverage","source_id":"vitest-coverage-guide","title":"Vitest: the coverage guide, how the providers instrument","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://vite.dev/guide/build","source_id":"vite-guide-build","title":"Vite: building for production","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://vite.dev/guide/dep-pre-bundling","source_id":"vite-dep-pre-bundling","title":"Vite: dependency pre-bundling and its file system cache","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://storybook.js.org/docs/writing-tests/accessibility-testing","source_id":"storybook-accessibility-testing","title":"Storybook: accessibility testing with the engine, the error level","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://storybook.js.org/docs/writing-tests/integrations/vitest-addon","source_id":"storybook-vitest-addon","title":"Storybook: the Vitest addon, stories as browser tests","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://storybook.js.org/docs/sharing/publish-storybook","source_id":"storybook-publish","title":"Storybook: publishing, the static build","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://playwright.dev/docs/test-sharding","source_id":"playwright-test-sharding","title":"Playwright: sharding the test suite across machines","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://playwright.dev/docs/actionability","source_id":"playwright-actionability","title":"Playwright: actionability, the auto-wait before an action","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://playwright.dev/docs/clock","source_id":"playwright-clock","title":"Playwright: the clock, controlling time in a page","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://playwright.dev/docs/api/class-page","source_id":"playwright-class-page","title":"Playwright: the Page class, unrouteAll","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://playwright.dev/docs/locators","source_id":"playwright-locators","title":"Playwright: locators, re-resolved on each action","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://node.testcontainers.org/","source_id":"testcontainers-node","title":"Testcontainers for Node: throwaway containers for tests","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://docs.docker.com/reference/cli/docker/image/pull/","source_id":"docker-cli-image-pull","title":"Docker: the image pull command, pulling by digest","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://docs.astral.sh/ruff/formatter/","source_id":"ruff-formatter","title":"Ruff: the formatter, its --check mode","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://docs.astral.sh/ruff/linter/","source_id":"ruff-linter","title":"Ruff: the linter, what ruff check reads and fixes","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://pip.pypa.io/en/stable/topics/secure-installs/","source_id":"pip-secure-installs","title":"pip: secure installs, hash-checking mode and requirements pinned with ==","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://docs.python.org/3/library/compileall.html","source_id":"python-compileall","title":"Python: the compileall module, byte-compiling a directory tree","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://pytest-xdist.readthedocs.io/en/stable/distribution.html","source_id":"pytest-xdist-docs","title":"pytest-xdist: running tests across multiple CPUs","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://github.com/lycheeverse/lychee","source_id":"lychee-readme","title":"lychee: the link checker, its offline option","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://github.com/dequelabs/axe-core","source_id":"axe-core-readme","title":"axe-core: the accessibility testing engine","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://github.com/gitleaks/gitleaks","source_id":"gitleaks-readme","title":"gitleaks: the secrets scanner and its ignore file","verified":"2026-11-09"}
+{"kind":"standard","locator":"url:https://yaml.org/spec/1.2.2/#3211-nodes-comparison","source_id":"yaml-1-2-2-mapping-keys","title":"YAML Ain't Markup Language (YAML) revision 1.2.2, section 3.2.1.1, Keys Order (the keys of a mapping are unique)"}
+{"kind":"vendor-document","locator":"https://staticcheck.dev/docs/checks/#SA1019","source_id":"staticcheck-sa1019","title":"Staticcheck: SA1019, using a deprecated function, variable, constant or field"}
+{"kind":"vendor-document","locator":"https://typescript-eslint.io/rules/no-deprecated/","source_id":"typescript-eslint-no-deprecated","title":"typescript-eslint: no-deprecated, a use of code marked @deprecated"}
+{"kind":"vendor-document","locator":"https://knip.dev/reference/issue-types","source_id":"knip-duplicate-exports","title":"Knip: issue types, duplicate exports"}
+{"kind":"own-decision","locator":"decide-gates-land-19","source_id":"own-gates-land-19","title":"Own decision on gates.land.19"}
+{"kind":"own-decision","locator":"decide-gates-land-20","source_id":"own-gates-land-20","title":"Own decision on gates.land.20"}
+{"kind":"own-decision","locator":"decide-gates-land-21","source_id":"own-gates-land-21","title":"Own decision on gates.land.21"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/os","source_id":"go-os-package","title":"Go: the os package, one API with a file per system"}
+{"kind":"own-decision","locator":"decide-arch-ports-25","source_id":"own-arch-ports-25","title":"Own decision on arch.ports.25"}
+{"kind":"own-decision","locator":"quick-check-at-push","source_id":"quick-check-at-push","title":"A quick check at push, the slow checks once per landing"}
+{"attribution":"Chris Richardson","kind":"guide","locator":"url:https://microservices.io/patterns/communication-style/idempotent-consumer.html","source_id":"microservices-idempotent-consumer","title":"Pattern: Idempotent Consumer (microservices.io)"}
+{"kind":"vendor-document","locator":"url:https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/disable-enable-pair.html","source_id":"eslint-comments-disable-enable-pair","title":"eslint-plugin-eslint-comments: disable-enable-pair"}
+{"kind":"vendor-document","locator":"url:https://github.com/jest-community/eslint-plugin-jest/blob/HEAD/docs/rules/no-conditional-expect.md","source_id":"jest-no-conditional-expect","title":"eslint-plugin-jest: no-conditional-expect"}
+{"kind":"vendor-document","locator":"url:https://github.com/vitest-dev/eslint-plugin-vitest/blob/HEAD/docs/rules/prefer-importing-vitest-globals.md","source_id":"vitest-prefer-importing-globals","title":"eslint-plugin-vitest: prefer-importing-vitest-globals"}
+{"kind":"vendor-document","locator":"url:https://microservices.io/patterns/data/database-per-service","source_id":"microservices-database-per-service","title":"microservices.io: Database per service"}
+{"kind":"vendor-document","locator":"url:https://blog.ploeh.dk/2021/01/11/waiting-to-happen/","source_id":"seemann-waiting-to-happen","title":"Mark Seemann: Waiting to happen"}
+{"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-dynamic-require.md","source_id":"import-x-no-dynamic-require","title":"eslint-plugin-import-x: no-dynamic-require"}
+{"kind":"own-decision","locator":"decide-book-rows-services","source_id":"own-book-rows-services","title":"Own decision on service rules with no public source"}
+{"kind":"vendor-document","locator":"url:https://github.com/eslint-community/eslint-plugin-n/blob/HEAD/docs/rules/no-process-env.md","source_id":"eslint-plugin-n-no-process-env","title":"eslint-plugin-n: no-process-env"}
+{"kind":"standard","locator":"url:https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/","source_id":"ietf-idempotency-key-header","title":"IETF draft: The Idempotency-Key HTTP Header Field"}
+{"kind":"own-decision","locator":"decide-book-rows-cloud","source_id":"own-book-rows-cloud","title":"Own decision on cloud and data rules"}
+{"kind":"vendor-document","locator":"url:https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html","source_id":"aws-lambda-sqs-maximum-concurrency","title":"AWS Lambda: configuring scaling behavior for SQS event source mappings"}
+{"kind":"vendor-document","locator":"url:https://node-postgres.com/features/pooling","source_id":"node-postgres-pooling","title":"node-postgres: pooling"}
+{"kind":"vendor-document","locator":"url:https://github.com/kubernetes/community/blob/main/contributors/devel/sig-architecture/api-conventions.md","source_id":"kubernetes-api-conventions","title":"Kubernetes API conventions"}
+{"kind":"standard","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html","source_id":"owasp-error-handling","title":"OWASP Error Handling Cheat Sheet"}
+{"kind":"own-decision","locator":"decide-book-rows-base","source_id":"own-book-rows-base","title":"Own decision on base rules with no public source"}
+{"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/rules/max-params","source_id":"eslint-max-params","title":"ESLint: max-params"}
+{"kind":"vendor-document","locator":"url:https://github.com/rust-lang/rust-clippy/blob/master/clippy_lints/src/panic_unimplemented.rs","source_id":"clippy-panic-unimplemented","title":"Clippy: unimplemented and todo lints"}
+{"kind":"vendor-document","locator":"url:https://github.com/simplecov-ruby/simplecov","source_id":"simplecov-per-file-ratchet","title":"SimpleCov: per-file ratchets and coverage history"}
+{"kind":"vendor-document","locator":"url:https://vitest.dev/config/coverage","source_id":"vitest-coverage-config","title":"Vitest: the coverage options, thresholds and their auto-update"}
+{"kind":"guide","locator":"base/arch/guide.md","source_id":"guide-arch","title":"Shared files in a repository built by parallel agents"}
+{"kind":"guide","locator":"base/tests/guide.md","source_id":"guide-tests","title":"Tiers and tests: the handbook for a project starting out"}
+{"kind":"guide","locator":"base/gates/guide.md","source_id":"guide-gates","title":"The merge layer, the queue layer and the tiers"}
+{"kind":"guide","locator":"program/cli/guide.md","source_id":"guide-cli","title":"Laying out a command line program so parallel builders never collide"}
