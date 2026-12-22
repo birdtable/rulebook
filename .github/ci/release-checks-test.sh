@@ -78,3 +78,60 @@ add rulebook/added
 expect 1 "a file outside .github on top" source_of "$repo" "$source" refuse
 expect 0 "a trial builds what it adds" built "$(g rev-parse HEAD)" report
 expect 1 "no main at all" source_of "$repo" refs/remotes/origin/none refuse
+
+# What is read over the built folder.
+mkdir "$work/built"
+echo 'a rule' >"$work/built/rules"
+expect 0 "a built folder with no machine path" clean_of "$work/built" /home/x /tmp/build
+echo 'built in /tmp/build/x' >"$work/built/note"
+expect 1 "a built file with a machine path" clean_of "$work/built" /home/x /tmp/build
+expect 1 "an empty path to look for" clean_of "$work/built" ''
+
+# The run a release's artifact is taken from.
+sha=1111111111111111111111111111111111111111
+# runs <event> <branch> <conclusion> <head repository> <sha>
+runs() {
+	printf '{"workflow_runs":[{"id":7,"repository":{"full_name":"birdtable/rulebook"},"head_repository":{"full_name":"%s"},"path":".github/workflows/release-build.yml","event":"%s","head_branch":"%s","head_sha":"%s","conclusion":"%s"}]}\n' \
+		"$4" "$1" "$2" "$5" "$3" >"$work/runs.json"
+	pick_run "$work/runs.json" "$sha"
+}
+b=$release_branch
+expect 0 "a push to the release branch" runs push "$b" success birdtable/rulebook "$sha"
+expect 1 "a pull request's run at the same commit" runs pull_request "$b" success birdtable/rulebook "$sha"
+expect 1 "a dispatch" runs workflow_dispatch "$b" success birdtable/rulebook "$sha"
+expect 1 "a push to a trial branch" runs push release-build/trial/1.5.0 success birdtable/rulebook "$sha"
+expect 1 "a push to main" runs push main success birdtable/rulebook "$sha"
+expect 1 "a run that was not green" runs push "$b" failure birdtable/rulebook "$sha"
+expect 1 "a fork's run" runs push "$b" success someone/rulebook "$sha"
+expect 1 "a run at another commit" runs push "$b" success birdtable/rulebook 2222222222222222222222222222222222222222
+
+# What a bundle's tag releases.
+g tag -a -m t v1.0.0 "$(g commit-tree "$tree" -p "$source" -m release)"
+g bundle create -q "$work/one.bundle" refs/tags/v1.0.0 "^$source"
+g bundle create -q "$work/two.bundle" refs/tags/v1.0.0 refs/tags/good "^$source"
+expect 0 "a bundle of one version tag" tag_facts "$repo" "$work/one.bundle"
+expect 1 "a bundle of two tags" tag_facts "$repo" "$work/two.bundle"
+
+# The run's commit against main.
+take=$work/take
+git init -q "$take"
+k() { git -C "$take" -c user.name=plant -c user.email=plant@users.noreply.github.com "$@"; }
+# put <path>: a commit that adds it.
+put() {
+	mkdir -p "$take/$(dirname "$1")"
+	echo x >"$take/$1"
+	k add "$1"
+	k commit -q -m "$1"
+	k rev-parse HEAD
+}
+released=$(put rule)
+onbuild=$(put .github/job)
+dirty=$(put other)
+k switch -q --detach "$released"
+quiet=$(put .github/later)
+moved=$(put later-rule)
+expect 0 "the job on main's commit" take_ok "$take" "$onbuild" "$released" "$released"
+expect 0 "main moved in .github alone" take_ok "$take" "$onbuild" "$released" "$quiet"
+expect 1 "main moved with a rule" take_ok "$take" "$onbuild" "$released" "$moved"
+expect 1 "a file outside .github on the run's commit" take_ok "$take" "$dirty" "$released" "$released"
+expect 1 "another source than main's" take_ok "$take" "$onbuild" "$onbuild" "$released"
