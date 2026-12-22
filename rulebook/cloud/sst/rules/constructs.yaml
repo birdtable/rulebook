@@ -11,7 +11,7 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "A raw function resource (sst.aws.Function), a raw table (aws.dynamodb.Table), raw gateway resources (aws.apigateway.*), a bundler override, function layers, local components and a bare network configuration (vpcConfig) each fail; the shared construct sets them. In Go, unit files come from a template and are checked, not hand-written."
+      definition: "A raw function resource (sst.aws.Function), a raw table (aws.dynamodb.Table), raw gateway resources (aws.apigateway.*), a bundler override, function layers, local components and a bare network configuration (vpcConfig) each fail; the shared construct sets them. The owning package is the declared exemption of the check."
       pros:
         - "A raw resource skips everything the shared construct sets (grants, logging, retention, naming), and the gap appears in the one service that used it."
   - id: sst.constructs.2
@@ -35,7 +35,7 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "No logFormat: JSON option set per function, no raw LogGroup, and the stage variable ($app.stage) read only in the one stages file (stages.ts). In Go, one logging handler with version and run id, and the environment read only in config."
+      definition: "No logFormat: JSON option set per function, no raw LogGroup, and the stage variable ($app.stage) read only in the one stages file (stages.ts). The owning package is the declared exemption of the check."
       pros:
         - "A log format or stage read set in many places drifts: the metric filters and alarms then miss some functions."
   - id: sst.constructs.4

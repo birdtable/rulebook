@@ -3,7 +3,7 @@ part: aws
 concern: iam
 rules:
   - id: aws.iam.1
-    statement: "No grant uses a wildcard action or a wildcard resource, and a gate that bans wildcards runs in every service."
+    statement: "Use no wildcard action in a grant, and no wildcard resource for an action that AWS can limit to a resource."
     strength: must
     status: proposed
     origin: migrated
@@ -11,11 +11,11 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "The gate scans the infrastructure code and the rendered policies for a star in an action or resource position. Allow lists elsewhere (modules, callers) also name entries and a wildcard fails there. In Go, the CI token is read-only and scoped, the daemon callers are checked, and the sandbox comes from a template."
+      definition: "The check scans the infrastructure code and the rendered policies for a star in an action or resource position. A wildcard in an allow list of modules or callers fails too."
       pros:
         - A wildcard grant turns any compromise or bug in one function into access to everything the account holds.
   - id: aws.iam.2
-    statement: "Event publishing, invoke and database-connect grants exist only on the declared path: publish only on the shared bus, invoke only through the one internal invoke grant, and runtime database connect only for the service own application role."
+    statement: "Name the shared bus and nothing else in a grant to publish events."
     strength: must
     status: proposed
     origin: migrated
@@ -24,4 +24,4 @@ rules:
         - service
     reasoning:
       pros:
-        - "These three grants are how a unit reaches other services and the data; each must come from one declared place so a reader sees every door a unit has."
+        - "A publish grant that names more than the shared bus is a second way to reach other services, and a reader of the unit does not see it."

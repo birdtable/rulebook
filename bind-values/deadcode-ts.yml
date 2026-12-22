@@ -1,0 +1,2 @@
+kind: throw_statement
+regex: "new \\w*Error\\(\\s*[\"'`](TODO\\b|(?i:not (yet )?implemented|unimplemented))"

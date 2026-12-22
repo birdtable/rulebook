@@ -11,6 +11,6 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "The infrastructure rule set also requires grants only through managed policies and a pinned role name for every function (the Lambda part holds those two) as one set of rules over the infrastructure code. In Go, a binary never rewrites shared state and removal must not take user data."
+      definition: "A resource that a stack only imported belongs to someone else, so removing the stack leaves it in place."
       pros:
         - "A resource the stack only imported belongs to others; deleting the stack must not delete it."

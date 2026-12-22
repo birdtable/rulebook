@@ -1,0 +1,2 @@
+kind: block_mapping_pair
+regex: "^stage_fixed:\\s*true"

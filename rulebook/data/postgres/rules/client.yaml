@@ -14,13 +14,14 @@ rules:
       relates:
         - store.seams.1
   - id: postgres.client.2
-    statement: "One shared package opens the Postgres connection (pool, IAM token) and maps its errors; no new connection pool is created outside it, and one certificate bundle and one 64-bit integer parser are shared."
+    statement: "Open the Postgres connection pool in one shared package, and construct no pool outside it."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
+      definition: "The project exempts its own pool package from the check by path. Opening the pool includes how it signs in: where the database takes an IAM token, the shared package gets it. No check reads that part. The check reads the pool constructor of node-postgres; a pool that another driver opens is not seen."
       pros:
-        - "A second pool constructor adds connections the budget does not count, and a second integer parser reads a 64-bit column differently from the first."
+        - "A second pool constructor adds connections that the budget does not count."
   - id: postgres.client.3
     statement: "The maximum number of database connections the services can open at once is computed from the concurrency the infrastructure allows, checked to be under the cluster limit, and the session timeouts are read back."
     strength: must
@@ -81,7 +82,7 @@ rules:
         where: ch. 2 section 2.4.3 multiversion concurrency control
         backs: rule
   - id: postgres.client.6
-    statement: "Optimistic concurrency uses a revision in the request body and one compare-and-set helper; a stale write is a conflict, distinct from not found, and never an entity tag or a precondition status."
+    statement: "Make every versioned update go through one shared compare-and-set helper, and report a stale revision as a conflict, distinct from not found."
     strength: must
     status: proposed
     origin: migrated

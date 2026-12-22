@@ -61,9 +61,9 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "The record keeps the coverage figure with no floor; packages without tests count as zero percent. No land tier adds a coverage threshold, and a gate scan bans a fail-under line in the Makefile or workflows. Packages without tests count as 0% in the record."
+      definition: "The record keeps the coverage figure, and packages without tests count as 0% in it. No fixed coverage threshold is typed into a Makefile, a workflow or a test config, and no coverage gate runs in the inner loop. A committed floor per file, checked at landing, that only rises is not a fixed threshold, and this rule does not forbid it (tests.measures.13)."
       pros:
-        - "Practice; one repo reports without a threshold. Low value, kept so the cheap scan closes the row."
+        - "Practice; one repo reports without a threshold. A fixed number is met by tests that assert nothing, or blocks a change that touched none of the old code."
     sources:
       - ref: tests-reasons-stated
         backs: rule

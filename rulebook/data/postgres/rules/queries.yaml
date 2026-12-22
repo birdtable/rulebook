@@ -18,7 +18,7 @@ rules:
       - ref: decision-65-postgres
         backs: rule
   - id: postgres.queries.2
-    statement: "Parser behaviour (how the client reads 64-bit integers, times and decimals) is tested against a real Postgres, and generated query output is ignored by the formatter."
+    statement: "Test against a real Postgres how the client reads 64-bit integers, times and decimals."
     strength: must
     status: proposed
     origin: migrated
@@ -37,7 +37,7 @@ rules:
       pros:
         - A hand-written WHERE on a status drifts from the transition table the moment a transition is added.
   - id: postgres.queries.4
-    statement: "There is one error envelope, and storage errors (the SQLSTATE codes) are mapped to it in one place."
+    statement: "Map storage errors (the SQLSTATE codes) to the error envelope in one place, and let no raw database message reach a response."
     strength: must
     status: proposed
     origin: migrated
