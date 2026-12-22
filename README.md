@@ -37,27 +37,32 @@ rulebook instead of drifting from it. It's for teams that want one written stand
 repositories and languages, kept by tools rather than by memory.
 
 The rulebook is read and changed by [gragas](https://github.com/birdtable/gragas), which checks it,
-generates the files made from it and records every change in its history.
+generates the files made from it and records in its history the changes made through its commands.
 
 ## Layout
 
-The book itself is under `rulebook/`:
+The book itself is under `rulebook/`. It is a set of tables, files ending `.jsonl` with one JSON
+object a line, and a few files beside them:
 
 | Path | What it holds |
 |---|---|
-| `rulebook.yaml` | The rulebook's name, version, licences, owners and governance. |
+| `rules.jsonl` | Every rule: its id, statement, strength and status. |
+| `rule_reasoning.jsonl` | Each rule's definition, pros and cons. |
+| `sources.jsonl`, `rule_sources.jsonl` | The standards, guides, studies and vendor documents, and which back each rule. |
+| `tags.jsonl`, `rule_tags.jsonl` | The parts, concerns and kinds of program, and which each rule carries. |
+| `dimensions.jsonl`, `tag_relations.jsonl`, `tag_matchers.jsonl` | How the tags are grouped, related and matched. |
+| `scopes.jsonl`, `scope_tags.jsonl`, `rule_scopes.jsonl` | Where a rule applies. |
+| `rule_relations.jsonl` | How rules relate to each other. |
+| `bindings.jsonl`, `binding_options.jsonl`, `tools.jsonl` | The tool settings that hold a rule. |
+| `example_pairs.jsonl`, `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
+| `exemptions.jsonl` | Where a rule is set aside. |
+| `decisions.jsonl` | The decisions about the book, each with what it rejected. |
+| `documents.jsonl`, `document_sections.jsonl`, `<layer>/<part>/guide.md` | A part's guide: what the rules cannot carry. |
+| `<layer>/<part>/tools.yaml` | A part's choice of tools. |
 | `parts.yaml` | The parts, the layers they sit in, and which products take each part. |
-| `products.yaml` | The kinds of product a rule can apply to. |
-| `structure.yaml` | How parts and concerns are laid out. |
-| `sources.yaml` | The standards, guides, studies and vendor documents the rules cite. |
-| `decisions.yaml` | The decisions about the book, each with what it rejected. |
-| `<layer>/<part>/rules/<concern>.yaml` | The rules of one concern of one part. |
-| `<layer>/<part>/tools.yaml` | The tools that hold the part's rules, where a tool holds any. |
-| `<layer>/<part>/guide.md` | A part's guide, where it has one: what the rules cannot carry. |
-| `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
-| `ids.lock` | Every rule id ever given out, so an id is never reused. |
-| `history.jsonl` | One line for every change made through gragas. |
-| `identity-answers.yaml` | The answers the rulebook was set up with. |
+| `rulebook.jsonl`, `rulebook_owners.jsonl` | The rulebook's name, version, licences, governance and owners. |
+| `ids.lock` | Rule ids already given out: gragas refuses a book that has lost one. |
+| `history.jsonl` | The record of the changes made through gragas's commands. |
 
 Beside it, at the repository's root, `presets/` holds the tool configs made from the book,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
