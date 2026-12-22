@@ -135,7 +135,9 @@ export function overdue(baseline, today) {
     throw new Error("the baseline is not a gitleaks JSON report");
   }
   return baseline.flatMap((entry) => {
-    const at = `baseline entry ${entry?.RuleID} ${JSON.stringify(entry?.File)}:${entry?.StartLine}`;
+    // Quoted, so no value of the file starts a line of its own in a CI log.
+    const [rule, file, line] = [entry?.RuleID, entry?.File, entry?.StartLine].map((value) => JSON.stringify(value));
+    const at = `baseline entry ${rule} ${file}:${line}`;
     const missing = ["reason", "owner", "expires"].filter((key) => typeof entry?.[key] !== "string" || entry[key].trim() === "");
     if (missing.length > 0) {
       return [`${at}: no ${missing.join(", ")}`];
@@ -145,6 +147,16 @@ export function overdue(baseline, today) {
     }
     return entry.expires < today ? [`${at}: expired on ${entry.expires}`] : [];
   });
+}
+
+// parsed reads the baseline. Node's parse error quotes the text around the fault,
+// which in a report made without --redact is the secret, so it is not passed on.
+function parsed(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error("the baseline is not JSON");
+  }
 }
 
 // gitleaks runs one scan and answers whether it found anything, printing the
@@ -177,7 +189,7 @@ function main(args) {
     let late = [];
     if (values.baseline !== undefined) {
       const today = new Date().toISOString().slice(0, 10);
-      late = overdue(JSON.parse(readFileSync(values.baseline, "utf8")), today);
+      late = overdue(parsed(readFileSync(values.baseline, "utf8")), today);
       for (const line of late) {
         console.error(line);
       }

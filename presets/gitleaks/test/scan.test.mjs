@@ -149,6 +149,22 @@ test("an expired baseline entry turns a clean project's scan red", () => {
   assert.match(result.stderr, /expired on 2000-01-01/);
 });
 
+test("a baseline that is not JSON ends 2 and repeats none of it", () => {
+  const { run } = project();
+  const baseline = join(mkdtempSync(join(tmpdir(), "gitleaks-baseline-")), "baseline.json");
+  const planted = letters(36);
+  writeFileSync(baseline, `[{"Secret": ${planted}}]`);
+  const result = run(["--baseline", baseline, "staged"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /the baseline is not JSON/);
+  assert.ok(!`${result.stdout}${result.stderr}`.includes(planted.slice(0, 6)));
+});
+
+test("a value of an entry starts no line of its own", () => {
+  const [line] = overdue([{ RuleID: "a\n::error::b", File: "c", StartLine: "1\nd" }], "2030-01-01");
+  assert.ok(!line.includes("\n"), line);
+});
+
 test("a git too old for the merge diff ends 2 and says which it needs", () => {
   const { dir, first } = project();
   const shim = mkdtempSync(join(tmpdir(), "old-git-"));
