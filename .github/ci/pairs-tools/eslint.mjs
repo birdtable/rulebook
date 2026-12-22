@@ -36,14 +36,14 @@ const PLUGINS = {
 const CASES = [
   {
     rule: "code.naming.2",
-    key: "check-file/filename-naming-convention",
+    entry: "check-file/filename-naming-convention",
     bad: "src/PriceList.ts",
     good: "src/price-list.ts",
     content: "export const size = 1;\n",
   },
   {
     rule: "code.naming.2",
-    key: "check-file/folder-naming-convention",
+    entry: "check-file/folder-naming-convention",
     bad: "src/PriceList/index.ts",
     good: "src/price-list/index.ts",
     content: "export const size = 1;\n",
@@ -120,7 +120,7 @@ const rules = new Map(rows("rules.jsonl").map((r) => [r.rule_id, r]));
 const pairs = new Set(rows("example_pairs.jsonl").map((p) => `${p.rule_id} ${p.number}`));
 const bindings = rows("bindings.jsonl").filter((b) => b.tool_id === "eslint");
 
-const caseOf = (b) => CASES.find((c) => c.rule === b.rule_id && c.key === b.entry);
+const caseOf = (b) => CASES.find((c) => c.rule === b.rule_id && c.entry === b.entry);
 
 // sides is what a binding is proved on: its example pair, or its case by name.
 const sides = (binding) => {
@@ -172,7 +172,7 @@ for (const [index, binding] of bindings.entries()) {
 }
 
 for (const c of CASES) {
-  if (!bindings.some((b) => caseOf(b) === c)) red.push(`${c.rule} case by name, eslint ${c.key}: no binding`);
+  if (!bindings.some((b) => caseOf(b) === c)) red.push(`${c.rule} case by name, eslint ${c.entry}: no binding`);
 }
 
 console.log(`eslint pairs: ${proved} proved, ${red.length} red, of ${bindings.length} bindings`);
