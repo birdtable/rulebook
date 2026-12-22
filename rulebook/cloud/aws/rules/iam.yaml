@@ -14,6 +14,9 @@ rules:
       definition: "The check scans the infrastructure code and the rendered policies for a star in an action or resource position. A wildcard in an allow list of modules or callers fails too."
       pros:
         - A wildcard grant turns any compromise or bug in one function into access to everything the account holds.
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
   - id: aws.iam.2
     statement: "Name the shared bus and nothing else in a grant to publish events."
     strength: must
@@ -25,3 +28,40 @@ rules:
     reasoning:
       pros:
         - "A publish grant that names more than the shared bus is a second way to reach other services, and a reader of the unit does not see it."
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
+  - id: aws.iam.3
+    statement: "Grant permission to invoke a function only through the one internal invoke grant."
+    strength: should
+    status: trial
+    origin: authored
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - aws.iam.2
+    pairs:
+      - number: 1
+        target: source
+  - id: aws.iam.4
+    statement: "Name the service's own application role in a runtime grant to connect to the database."
+    strength: should
+    status: trial
+    origin: authored
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - aws.iam.2
+    pairs:
+      - number: 1
+        target: source

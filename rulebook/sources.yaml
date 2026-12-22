@@ -981,3 +981,23 @@ sources:
     kind: own-decision
     title: "A quick check at push, the slow checks once per landing"
     locator: quick-check-at-push
+  - slug: own-book-rows-cloud
+    kind: own-decision
+    title: Own decision on cloud and data rules
+    locator: decide-book-rows-cloud
+  - slug: aws-lambda-sqs-maximum-concurrency
+    kind: vendor-document
+    title: "AWS Lambda: configuring scaling behavior for SQS event source mappings"
+    locator: "url:https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
+  - slug: node-postgres-pooling
+    kind: vendor-document
+    title: "node-postgres: pooling"
+    locator: "url:https://node-postgres.com/features/pooling"
+  - slug: kubernetes-api-conventions
+    kind: vendor-document
+    title: Kubernetes API conventions
+    locator: "url:https://github.com/kubernetes/community/blob/main/contributors/devel/sig-architecture/api-conventions.md"
+  - slug: owasp-error-handling
+    kind: standard
+    title: OWASP Error Handling Cheat Sheet
+    locator: "url:https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"

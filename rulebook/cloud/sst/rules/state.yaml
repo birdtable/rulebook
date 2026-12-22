@@ -5,7 +5,7 @@ rules:
   - id: sst.state.1
     statement: "Imported identity, IAM and DNS resources carry retain-on-delete, so removing the stack does not remove them."
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     scope:
       kinds:
@@ -14,3 +14,35 @@ rules:
       definition: "A resource that a stack only imported belongs to someone else, so removing the stack leaves it in place."
       pros:
         - "A resource the stack only imported belongs to others; deleting the stack must not delete it."
+    pairs:
+      - number: 1
+        target: source
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: sst-state-1-imported
+        value:
+          all:
+            - has:
+                has:
+                  field: key
+                  regex: ^import$
+                kind: pair
+            - not:
+                has:
+                  has:
+                    field: key
+                    regex: ^retainOnDelete$
+                  kind: pair
+          kind: object
+        options:
+          language: typescript
+          message: "sst.state.1: an imported resource has no retain-on-delete (rulebook cloud/sst, state)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts

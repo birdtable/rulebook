@@ -14,6 +14,9 @@ rules:
       definition: "The shared construct owns the list, and any way that removes or fails an outside attachment keeps it exclusive."
       pros:
         - "A standalone attachment lies outside the role definition, so the role cannot be read as the full list of what a function may do."
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
   - id: lambda.identity.2
     statement: Every function has a pinned role name from one table and receives the shared baseline grants.
     strength: must

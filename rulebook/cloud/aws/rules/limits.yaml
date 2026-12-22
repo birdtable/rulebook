@@ -14,3 +14,8 @@ rules:
       definition: "The shared defaults set no cap in development and none by default in the shared components."
       pros:
         - A reserved-concurrency cap used to throttle a queue starves the function other triggers need and hides the real limit.
+    sources:
+      - ref: aws-lambda-sqs-maximum-concurrency
+        backs: rule
+      - ref: own-book-rows-cloud
+        backs: rule
