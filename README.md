@@ -70,6 +70,10 @@ every tool the repository's own CI steps run, pinned. `checkers-held/` holds the
 checkers, which are not part of a release yet. The shared checks its CI calls from
 birdtable/ci (links and the secret scan) pin their own tools there.
 
+A Go project takes `presets/golangci-lint/.golangci.yml`, which has the linters' settings and no cap
+on findings. `golangci.json` beside it holds only which linters the book binds: alone it runs them at
+their defaults and shows at most the first few of the same finding.
+
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
 `cloud` (AWS, Lambda, SST).
