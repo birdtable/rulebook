@@ -1,0 +1,3 @@
+extends: [recommended-strict]
+rules:
+  operation-summary: warn

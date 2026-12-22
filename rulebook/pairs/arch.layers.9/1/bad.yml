@@ -1,0 +1,5 @@
+# layer check
+rules:
+  - name: http-may-not-import-storage
+    from: [internal/http/orders.go, internal/http/users.go, internal/http/carts.go, internal/http/stock.go]
+    to: [internal/storage/orders.go]

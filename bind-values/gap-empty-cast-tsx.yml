@@ -1,0 +1,11 @@
+kind: return_statement
+has:
+  kind: as_expression
+  has:
+    any:
+      - kind: object
+        regex: "^\\{\\s*\\}$"
+      - kind: as_expression
+        has:
+          kind: object
+          regex: "^\\{\\s*\\}$"

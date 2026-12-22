@@ -1,0 +1,4 @@
+# "whitelist" is on the retired-words list
+paths:
+  /whitelist:
+    get: {operationId: getWhitelist}

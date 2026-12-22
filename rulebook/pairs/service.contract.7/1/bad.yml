@@ -1,0 +1,6 @@
+paths:
+  /orders/{id}:
+    patch:
+      operationId: updateOrder
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}

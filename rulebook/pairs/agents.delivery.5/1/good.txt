@@ -1,0 +1,3 @@
+fix: totals round to whole cents
+
+A half cent was dropped on each line, so long invoices came up short.

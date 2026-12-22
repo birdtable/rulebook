@@ -75,6 +75,10 @@ on findings. `golangci.json` beside it holds only which linters the book binds, 
 settings. Don't start golangci-lint with it: depguard then refuses every import outside the standard
 library.
 
+`presets/tsc/tsconfig.json` is the strict core. Two hand-written entries beside it add the module mode, and a
+TypeScript project extends the one that fits: `tsconfig.app.json` for a bundled program,
+`tsconfig.library.json` for a package that Node loads.
+
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
 `cloud` (AWS, Lambda, SST).

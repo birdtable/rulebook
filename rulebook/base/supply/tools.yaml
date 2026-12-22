@@ -167,3 +167,44 @@ tools:
     binding: any
     state: chosen
     why: Together they cover the commit, the lockfile and the install step.
+  - key: shellcheck
+    name: ShellCheck
+    role: >-
+      Lints sh and bash scripts and reports each finding under its own code, with the file and line.
+    version: 0.12.0
+    licence: GPL-3.0
+    binding: any
+    ships: a .shellcheckrc written from the rule bindings
+    state: chosen
+    why: >-
+      It reads the script's first line to pick the dialect, names each finding by a code a binding can point at,
+      and runs as one pinned binary. It runs as its own program, so its licence does not reach the project.
+    lost:
+      - name: sh -n and bash -n
+        why: They report syntax errors only, so an unquoted expansion passes.
+      - name: shfmt
+        why: It formats a script and reports no fault in what the script does. Considered, not run.
+  - key: actionlint
+    name: actionlint
+    role: >-
+      Lints workflow files: their syntax, the types of their expressions and the names their jobs use.
+    version: 1.7.12
+    licence: MIT
+    binding: any
+    ships: no config file, the project writes its own
+    state: chosen
+    why: >-
+      It reads a workflow as the runner does, so a misspelt key or expression fails before the run. It audits
+      little for security, which is zizmor's part.
+  - key: zizmor
+    name: zizmor
+    role: >-
+      Audits workflow files for security faults: unpinned actions, wide token permissions and injection.
+    version: 1.32.0
+    licence: MIT
+    binding: any
+    ships: no config file, the project writes its own
+    state: chosen
+    why: >-
+      It reports the security faults a syntax linter passes, such as an action named by a tag, and runs offline.
+      It does not check that a workflow is well formed, which is actionlint's part.
