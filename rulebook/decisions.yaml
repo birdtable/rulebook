@@ -172,3 +172,13 @@ decisions:
     text: "The licence-exceptions checker holds the rule over the package manager's own licence list, and the rule has an example pair and its source, so it moves to trial."
     who: gragas rule promote
     date: "2026-12-22"
+  - slug: ban-ts-comment-options
+    title: What a type-check suppression must say
+    text: "ban-ts-comment carries its options: a description of at least ten characters, with ts-ignore and ts-nocheck refused. The ticket the description opens with is a line the project adds until the preset can write it."
+    rejected:
+      - "the entry with no options: a three-character description with no ticket passes"
+    cites:
+      rules:
+        - ts.type-safety.3
+    who: gragas decision new
+    date: "2026-12-22"
