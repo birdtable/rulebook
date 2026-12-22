@@ -33,13 +33,13 @@ rules:
       - ref: decision-27
         backs: rule
   - id: tests.generated.3
-    statement: A property test file ends with an anti-vacuity test that shows the generator can produce a failing input.
+    statement: "Give a property test file an anti-vacuity test: a property known to be false for some input, which the same generator must falsify."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
       pros:
-        - "A property over an empty or constant generator passes forever; the last test in the file proves the generator reaches the interesting inputs."
+        - "A property over an empty or constant generator passes forever; a property that must fail proves the generator reaches the interesting inputs."
     relations:
       relates:
         - tests.admission.3
