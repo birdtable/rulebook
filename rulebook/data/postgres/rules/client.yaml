@@ -141,6 +141,9 @@ rules:
     strength: should
     status: trial
     origin: authored
+    reasoning:
+      pros:
+        - "A second parser reads a 64-bit column differently from the first."
     sources:
       - ref: own-book-rows-cloud
         backs: rule

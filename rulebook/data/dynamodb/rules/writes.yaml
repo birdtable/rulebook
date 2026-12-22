@@ -104,6 +104,8 @@ rules:
     origin: authored
     reasoning:
       definition: "The check refuses every delete command; each action on the allow-list is a counted exemption."
+      pros:
+        - "A delete outside a listed action loses data with no review."
     sources:
       - ref: own-book-rows-cloud
         backs: rule
@@ -151,6 +153,8 @@ rules:
     origin: authored
     reasoning:
       definition: "No check holds this yet: it needs a scan of the rendered grants."
+      pros:
+        - "An audit record that the runtime can change or remove proves nothing."
     sources:
       - ref: own-book-rows-cloud
         backs: rule
