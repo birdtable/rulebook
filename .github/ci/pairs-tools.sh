@@ -76,6 +76,8 @@ go_pair tests.runners.4 1 internal/ledger/ledger_test.go paralleltest "missing t
 go_pair tests.runners.4 2 internal/ledger/ledger_test.go tparallel "subtests should call t.Parallel"
 go_pair go.style.4 3 internal/ledger/ledger.go contextcheck 'context'
 go_pair go.concurrency.1 2 internal/ledger/ledger.go contextcheck 'context'
+go_pair code.size.4 1 internal/ledger/ledger.go revive "maximum number of arguments per function exceeded"
+go_pair service.config.1 2 internal/ledger/ledger.go forbidigo "read the environment in the config package"
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1
