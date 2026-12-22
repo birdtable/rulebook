@@ -127,6 +127,10 @@ export const oneNetworkModule: Rule.RuleModule = {
         ];
         for (const reference of new Set(references)) {
           const node = reference.identifier;
+          // A JSX tag name is a reference too, and calls no network API.
+          if (node.type !== "Identifier") {
+            continue;
+          }
           // A name in a type, such as typeof fetch, calls nothing.
           const parent = (node as typeof node & { parent?: { type: string } }).parent;
           if (apis.has(node.name) && global(node, node.name) && !typePositions.has(parent?.type ?? "")) {
