@@ -95,6 +95,26 @@ tools:
     state: chosen
     why: >-
       Holds code.naming.2 in TypeScript; fired on a planted file and folder name.
+  - key: eslint-plugin-n
+    name: "environment reads: eslint-plugin-n"
+    role: >-
+      Refuses `process.env` outside the config module, which the project exempts with a `files` block.
+    binding: ts
+    version: 18.6.0
+    licence: MIT
+    state: chosen
+    why: >-
+      Holds service.config.1 in TypeScript; fired on a planted environment read.
+  - key: eslint-plugin-eslint-comments
+    name: "disable comments: @eslint-community/eslint-plugin-eslint-comments"
+    role: >-
+      Refuses a disable with no reason, a disable of every rule and a block disable that is never enabled again.
+    binding: ts
+    version: 4.8.1
+    licence: MIT
+    state: chosen
+    why: >-
+      Holds gates.exemptions.3 in TypeScript; fired on a planted block disable.
   - key: typescript-eslint-strict-type-checked
     name: "type-aware lint preset: typescript-eslint strict-type-checked"
     role: >-
