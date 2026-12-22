@@ -1,0 +1,6 @@
+on: push
+jobs:
+  unit:
+    runs-on: macos-latest
+    steps:
+      - run: make test

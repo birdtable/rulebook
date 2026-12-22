@@ -1,0 +1,8 @@
+on:
+  push:
+    branches: [main, "gate/**"]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make test

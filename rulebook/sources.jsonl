@@ -287,6 +287,12 @@
 {"kind":"vendor-document","locator":"url:https://sst.dev/docs/reference/config/","source_id":"sst-config","title":"SST: Config reference"}
 {"kind":"vendor-document","locator":"url:https://docs.npmjs.com/cli/v11/configuring-npm/package-json#devengines","source_id":"npm-dev-engines","title":"npm: package.json, devEngines"}
 {"kind":"vendor-document","locator":"url:https://github.com/ArnaudBarre/eslint-plugin-react-refresh","source_id":"eslint-plugin-react-refresh-docs","title":"eslint-plugin-react-refresh documentation"}
+{"kind":"guide","locator":"url:https://www.gnu.org/software/bash/manual/html_node/Pipelines.html","source_id":"bash-manual-pipelines","title":"Bash Reference Manual: Pipelines (GNU)","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html","source_id":"bash-manual-set-builtin","title":"Bash Reference Manual: The Set Builtin (GNU)","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax","source_id":"github-actions-workflow-syntax","title":"GitHub Actions: Workflow syntax","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://git-scm.com/docs/git","source_id":"git-environment-variables","title":"git: Environment Variables","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://docs.aws.amazon.com/lambda/latest/dg/lambda-concurrency.html","source_id":"aws-lambda-concurrency","title":"AWS Lambda: Understanding function scaling and concurrency","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://docs.npmjs.com/generating-provenance-statements","source_id":"npm-provenance","title":"npm: Generating provenance statements","verified":"2026-12-23"}
 {"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-unit-disallowed-list/","source_id":"stylelint-disallowed-units","title":"Stylelint: declaration-property-unit-disallowed-list"}
 {"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-value-allowed-list/","source_id":"stylelint-allowed-values","title":"Stylelint: declaration-property-value-allowed-list"}
 {"kind":"vendor-document","locator":"url:https://github.com/stylelint/stylelint-config-recommended","source_id":"stylelint-config-recommended","title":"stylelint-config-recommended"}
