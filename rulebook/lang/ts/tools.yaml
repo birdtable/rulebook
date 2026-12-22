@@ -198,6 +198,25 @@ tools:
     state: chosen
     why: >-
       A repo-wide change by a script is reviewed once, where an agent edit per file is not.
+  - key: biome
+    name: "lint engine and formatter: Biome"
+    role: >-
+      The second lint and format engine for TypeScript and React, for a project that declares it instead of
+      ESLint and Prettier: it reads the source once, reports rule violations and lists the files that are not
+      formatted, from one config.
+    binding: ts
+    version: 2.6.11
+    licence: MIT OR Apache-2.0
+    state: chosen
+    why: >-
+      ts.lint.3 makes the engine a project parameter, one per project, and some projects run Biome alone.
+      What stood against it: Biome ships a native binary per platform through optional packages, so a pinned
+      install has no one digest for every platform. Whoever pins it records a digest for each platform it
+      runs on.
+    open:
+      - >-
+        No binding names a Biome entry yet: the engine cannot tell which of the two a project uses, so a Biome
+        binding would be asked of an ESLint project too.
   - key: prettier
     name: "formatter: Prettier"
     role: >-
@@ -210,11 +229,6 @@ tools:
     why: >-
       Plain JavaScript, so the pinned folder of node tools stays one tree for every platform; run at commit
       by the explorer-format member of gragas.
-    lost:
-      - name: Biome
-        why: >-
-          Ships a native binary per platform through optional packages, so the digest of the pinned node-tools
-          folder would differ by system (ruled).
   - key: syncpack
     name: "manifest linter: syncpack"
     role: >-
