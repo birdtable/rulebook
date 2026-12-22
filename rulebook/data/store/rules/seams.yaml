@@ -86,3 +86,16 @@ rules:
     relations:
       relates:
         - store.recovery.1
+  - id: store.seams.7
+    statement: "Read and write only the tables the service owns, and get the data of another service through its API or events."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A table has one owning service. No other service queries it, writes it or is granted access to it."
+    sources:
+      - ref: microservices-database-per-service
+        backs: rule
+    pairs:
+      - number: 1
+        target: source

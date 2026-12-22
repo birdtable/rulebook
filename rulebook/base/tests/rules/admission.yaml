@@ -136,3 +136,29 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+  - id: tests.admission.11
+    statement: "Keep every assertion of a test out of a conditional that can skip it."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "An assertion in a branch or a catch block runs only when the branch is taken, so a test that takes the other one passes without checking anything."
+    sources:
+      - ref: jest-no-conditional-expect
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
+  - id: tests.admission.12
+    statement: "Set a date that a test compares with the current time relative to that time, never as a literal calendar date."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "This covers fixtures and builders too. A date the code never compares with the clock may be literal, and so may one in a test that fixes the clock."
+    sources:
+      - ref: seemann-waiting-to-happen
+        backs: rule
+    pairs:
+      - number: 1
+        target: source

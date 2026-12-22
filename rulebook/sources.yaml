@@ -977,3 +977,19 @@ sources:
     kind: own-decision
     title: Own decision on arch.ports.25
     locator: decide-arch-ports-25
+  - slug: jest-no-conditional-expect
+    kind: vendor-document
+    title: "eslint-plugin-jest: no-conditional-expect"
+    locator: "url:https://github.com/jest-community/eslint-plugin-jest/blob/HEAD/docs/rules/no-conditional-expect.md"
+  - slug: vitest-prefer-importing-globals
+    kind: vendor-document
+    title: "eslint-plugin-vitest: prefer-importing-vitest-globals"
+    locator: "url:https://github.com/vitest-dev/eslint-plugin-vitest/blob/HEAD/docs/rules/prefer-importing-vitest-globals.md"
+  - slug: microservices-database-per-service
+    kind: vendor-document
+    title: "microservices.io: Database per service"
+    locator: "url:https://microservices.io/patterns/data/database-per-service"
+  - slug: seemann-waiting-to-happen
+    kind: vendor-document
+    title: "Mark Seemann: Waiting to happen"
+    locator: "url:https://blog.ploeh.dk/2021/01/11/waiting-to-happen/"
