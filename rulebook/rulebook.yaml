@@ -1,6 +1,6 @@
 format: 3
 name: gragas-rules
-version: 1.4.1
+version: 1.5.0
 kind: base
 licences:
   rules: "Apache-2.0"
@@ -14,6 +14,8 @@ governance:
   decision_required: true
   trial_releases: 3
   review_days: 90
+  checker_publishers:
+    - "rulebook-owner"
 # The tools whose presets the owners write by hand: no plugin ranks or writes
 # them. golangci-lint is not one: its preset is generated and its plugin
 # serves it.
