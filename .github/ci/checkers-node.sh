@@ -40,3 +40,10 @@ npm test
 cd ../../presets/astro
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
+# The web presets, each with its planted faults under its own pinned packages.
+for preset in prettier size-limit playwright; do
+  cd "../$preset"
+  npm ci --ignore-scripts --no-audit --no-fund
+  [ "$preset" != playwright ] || npx --no-install playwright install --with-deps chromium webkit
+  npm test
+done
