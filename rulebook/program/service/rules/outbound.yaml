@@ -53,7 +53,7 @@ rules:
       pros:
         - "A literal host pins a stage and cannot be moved; it also hides which services a program depends on."
   - id: service.outbound.5
-    statement: The shared client forwards the trace id and the caller token on every call.
+    statement: "Forward the trace context on every outbound call of the shared client."
     strength: must
     status: proposed
     origin: migrated
@@ -61,9 +61,9 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "In Go, a run id joins a command-line call to the daemon it spoke to."
+      definition: "A test of the shared client against a double asserts the header on every call."
       pros:
-        - "Without the trace id a request cannot be followed across services; without the caller token the callee cannot authorise the original user."
+        - "Without the trace id a request cannot be followed across services."
   - id: service.outbound.6
     statement: "The shared client throws on an unresolvable callee, a signing failure and a non-2xx response; it never returns a default."
     strength: must
