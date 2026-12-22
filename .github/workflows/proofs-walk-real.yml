@@ -165,7 +165,7 @@ jobs:
           [ "$code" = 6 ]
           # The apply line as init prints it, run as a person would.
           grep -E '^ +gragas init --kind project .* --apply( .*)?$' "$w/plan.log" >"$w/apply.sh"
-          [ "$(wc -l <"$w/apply.sh")" = 1 ]
+          [ "$(wc -l <"$w/apply.sh")" -eq 1 ]
           cat "$w/apply.sh"
           PATH="$w/new:$PATH" bash -e "$w/apply.sh"
           echo "== 5 and 6. waivers, baselines, manifests, tools inside the project"
