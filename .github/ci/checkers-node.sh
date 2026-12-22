@@ -9,6 +9,8 @@ want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
+# The licence-exception checker has no dependency, so it runs with nothing installed.
+node --test rulebook/checkers/licence-exceptions/test/check.test.mjs
 cd rulebook/checkers/eslint-plugin
 export npm_config_registry=https://registry.npmjs.org/
 npm ci --ignore-scripts --no-audit --no-fund

@@ -18,3 +18,33 @@ after the preset, at `error`, and keeps the old findings in ESLint's bulk-suppre
 | nesting depth | `max-depth` | no entry |
 
 `naming-convention` is not in the preset: its options are a list, which the generator cannot write yet.
+
+## Cognitive complexity, where a project declares a limit
+
+`code.size.3` counts functions with a cognitive complexity over 20. The preset has no entry for it and copies no
+code from a plugin. A project that declares a cognitive limit adds `eslint-plugin-sonarjs`, unmodified, as a
+development dependency:
+
+```sh
+pnpm add --save-dev --save-exact eslint-plugin-sonarjs@4.2.3
+```
+
+and these lines in its own `eslint.config.js`, with its own limit in place of 20 (`preset` is its import of
+`eslint.config.js` from here):
+
+```js
+import sonarjs from "eslint-plugin-sonarjs";
+
+export default [
+  preset,
+  { plugins: { sonarjs }, rules: { "sonarjs/cognitive-complexity": ["error", 20] } },
+];
+```
+
+The plugin is LGPL-3.0-only, and so is `@sonarsource/analyzer-commons-configurations`, which it installs. Neither
+is on the allowlist, so the project copies the two exceptions of
+`rulebook/checkers/licence-exceptions/sonarjs-exceptions.json`, which end on 2027-06-22, and runs that checker.
+
+A project that declares no limit installs neither package. A project that refuses LGPL leaves the limit
+undeclared, and it then has no lint check of cognitive complexity: nothing else in the preset counts it, and the
+other size keys do not stand in for it.
