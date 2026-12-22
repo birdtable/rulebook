@@ -207,13 +207,66 @@ rules:
     status: trial
     origin: authored
     reasoning:
-      definition: "This covers fixtures and builders too. A date the code never compares with the clock may be literal, and so may one in a test that fixes the clock."
+      definition: "This covers fixtures and builders too. A date the code never compares with the clock may be literal, and so may one in a test that fixes the clock. The ast-grep form reports every literal date in a test or fixture file that does not set the clock, by setSystemTime or by useFakeTimers with a now option, because a search of the syntax cannot tell which dates reach the clock: one that never does is exempted with that reason. It reads TypeScript only, not data files."
     sources:
       - ref: seemann-waiting-to-happen
         backs: rule
     pairs:
       - number: 1
         target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: tests-admission-12-date-literal
+        value:
+          any:
+            - kind: string
+              regex: "^[\"'][0-9]{4}-[0-9]{2}-[0-9]{2}([T ][^\"']*)?[\"']$"
+            - kind: new_expression
+              regex: "^new Date\\(\\s*[0-9]{4}\\s*,"
+          not:
+            inside:
+              has:
+                kind: call_expression
+                regex: "^(vi|jest)\\.(setSystemTime\\(|useFakeTimers\\(\\s*\\{[\\s\\S]*\\bnow\\s*[:,}])"
+                stopBy: end
+              kind: program
+              stopBy: end
+        options:
+          files: ["**/*.{test,spec}.*", "**/{test,tests,__tests__,fixtures,__fixtures__}/**"]
+          language: typescript
+          message: "tests.admission.12: a literal calendar date in a test that does not set the clock; set the date from the current time, or set the clock (rulebook base/tests, admission)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/delivery.test.ts
+      - tool: ast-grep
+        target: source
+        key: tests-admission-12-date-literal-tsx
+        value:
+          any:
+            - kind: string
+              regex: "^[\"'][0-9]{4}-[0-9]{2}-[0-9]{2}([T ][^\"']*)?[\"']$"
+            - kind: new_expression
+              regex: "^new Date\\(\\s*[0-9]{4}\\s*,"
+          not:
+            inside:
+              has:
+                kind: call_expression
+                regex: "^(vi|jest)\\.(setSystemTime\\(|useFakeTimers\\(\\s*\\{[\\s\\S]*\\bnow\\s*[:,}])"
+                stopBy: end
+              kind: program
+              stopBy: end
+        options:
+          files: ["**/*.{test,spec}.*", "**/{test,tests,__tests__,fixtures,__fixtures__}/**"]
+          language: tsx
+          message: "tests.admission.12: a literal calendar date in a test that does not set the clock; set the date from the current time, or set the clock (rulebook base/tests, admission)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/delivery.test.tsx
   - id: tests.admission.13
     statement: "Keep the mutation score on the changed lines of core logic and shared parts from falling."
     strength: should
