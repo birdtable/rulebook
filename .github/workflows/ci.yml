@@ -39,7 +39,7 @@ jobs:
       # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["rulebook/checkers/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["rulebook/checkers/eslint-plugin/**", "rulebook/checkers/licence-exceptions/**", "presets/licences/**", "presets/gitleaks/**", "rulebook/checkers/coverage-floor/**", "rulebook/checkers/tsconfig-overlay/**", "pairs-src/tests.measures.13/**", "pairs-src/ts.compiler.5/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**"]}, {"run":".github/ci/registers.sh"}]'
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["rulebook/checkers/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["rulebook/checkers/eslint-plugin/**", "rulebook/checkers/licence-exceptions/**", "presets/licences/**", "presets/gitleaks/**", "presets/vitest/**", "rulebook/checkers/coverage-floor/**", "rulebook/checkers/tsconfig-overlay/**", "pairs-src/tests.measures.13/**", "pairs-src/ts.compiler.5/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**"]}, {"run":".github/ci/registers.sh"}]'
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
     needs: [ci]
