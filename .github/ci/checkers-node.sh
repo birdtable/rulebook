@@ -9,9 +9,10 @@ want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
-# The licence-exception and coverage-floor checkers have no dependency, so they run with nothing installed.
+# The licence-exception, coverage-floor and tsconfig-overlay checkers have no dependency, so they run with nothing installed.
 node --test rulebook/checkers/licence-exceptions/test/check.test.mjs
 node --test rulebook/checkers/coverage-floor/test/check.test.mjs
+node --test rulebook/checkers/tsconfig-overlay/test/check.test.mjs
 cd rulebook/checkers/eslint-plugin
 export npm_config_registry=https://registry.npmjs.org/
 npm ci --ignore-scripts --no-audit --no-fund
