@@ -158,7 +158,7 @@ rules:
     status: trial
     origin: authored
     reasoning:
-      definition: Without it the called service cannot authorise the original user. Whether the token itself is forwarded or exchanged for a narrower one is not settled here.
+      definition: Without it the called service cannot authorise the original user. Inside one system a user's login token is exchanged for a narrower one by default, and it is forwarded as it came only as a declared exception.
       pros:
         - "Without the identity of the caller, the called service cannot authorise the user."
     sources:
