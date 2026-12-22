@@ -185,6 +185,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: config
   - id: ts.compiler.6
     statement: "The native TypeScript compiler becomes the type gate once its release is stable, with the previous compiler pinned beside it, and any disagreement between the two diagnostic lists is a finding."
     strength: must
