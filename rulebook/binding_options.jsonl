@@ -1,3 +1,4 @@
+{"config_key":"pathNot","is_required":false,"n":1,"name":"pathNot","rule_id":"arch.layers.10","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"arch.shared.8","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"arch.shared.8","stricter":"none","value_type":"string"}
 {"config_key":"max","is_required":false,"n":1,"name":"max","rule_id":"code.size.1","stricter":"none","value_type":"number"}
