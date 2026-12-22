@@ -32,6 +32,10 @@
 {"number":1,"rule_id":"code.comments.3","target":"source"}
 {"number":1,"rule_id":"code.comments.4","target":"source"}
 {"number":2,"rule_id":"code.comments.4","target":"source"}
+{"number":1,"rule_id":"code.comments.5","target":"source"}
+{"number":2,"rule_id":"code.comments.5","target":"source"}
+{"number":3,"rule_id":"code.comments.5","target":"source"}
+{"number":4,"rule_id":"code.comments.5","target":"source"}
 {"number":1,"rule_id":"code.idioms.1","target":"source"}
 {"number":1,"rule_id":"code.idioms.2","target":"source"}
 {"number":2,"rule_id":"code.idioms.2","target":"source"}
@@ -264,6 +268,8 @@
 {"number":2,"rule_id":"service.errors.1","target":"source"}
 {"number":1,"rule_id":"service.config.1","target":"source"}
 {"number":2,"rule_id":"service.config.1","target":"source"}
+{"number":1,"rule_id":"service.cycle.1","target":"source"}
+{"number":1,"rule_id":"service.cycle.2","target":"source"}
 {"number":1,"rule_id":"web.parts.10","target":"source"}
 {"number":1,"rule_id":"web.parts.16","target":"source"}
 {"number":1,"rule_id":"web.states.6","target":"source"}
@@ -308,9 +314,12 @@
 {"number":1,"rule_id":"store.state-files.5","target":"source"}
 {"number":1,"rule_id":"postgres.client.2","target":"source"}
 {"number":2,"rule_id":"postgres.client.2","target":"source"}
+{"number":1,"rule_id":"postgres.client.4","target":"source"}
 {"number":1,"rule_id":"postgres.client.7","target":"source"}
 {"number":1,"rule_id":"postgres.schema.3","target":"source"}
 {"number":1,"rule_id":"postgres.schema.7","target":"source"}
+{"number":1,"rule_id":"dynamodb.keys.1","target":"source"}
+{"number":2,"rule_id":"dynamodb.keys.1","target":"source"}
 {"number":1,"rule_id":"dynamodb.writes.3","target":"source"}
 {"number":2,"rule_id":"dynamodb.writes.3","target":"source"}
 {"number":1,"rule_id":"dynamodb.writes.6","target":"source"}
