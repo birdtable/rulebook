@@ -12,12 +12,12 @@ rules:
       pros:
         - "Untuned runs found 1,457 and 1,909 unknown words in two repos; a misspelt word in a docs page or a comment costs trust and defeats search."
   - id: docs.spelling.2
-    statement: "The project picks one spelling variant, British English, and a check holds it in paths, parameters, docs, comments and text on screen."
+    statement: "Pick one spelling variant for the project, British English by default, and hold it by a check in paths, parameters, docs, comments and text on screen."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "Substitution rules turn an American spelling into the chosen one (for example color into colour). The variant applies to code names the program owns, event detail-types, docs and comments alike."
+      definition: "Substitution rules turn an American spelling into the chosen one (for example color into colour). The variant applies to code names the program owns, event detail-types, docs and comments alike. The variant is a project parameter: a project that writes American English declares it, and its rules run the other way."
       pros:
         - Mixed variants make names fail to match (cancelled against canceled) and search miss.
     relations:

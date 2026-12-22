@@ -1,7 +1,9 @@
 // The plugin object ESLint loads: the rulebook's rules under one namespace.
 import type { ESLint } from "eslint";
+import { cachePolicy } from "../cache-policy/index.ts";
 import { moduleBoundary } from "../module-boundary/index.ts";
 import { noWarnSeverity } from "../no-warn-severity/index.ts";
+import { oneNetworkModule } from "../one-network-module/index.ts";
 
 // plugin holds every rule of the package by the name a config sets it under,
 // as `rulebook/<name>`. It is a plain value: importing it reads nothing and
@@ -15,5 +17,7 @@ export const plugin = {
   rules: {
     "no-warn-severity": noWarnSeverity,
     "module-boundary": moduleBoundary,
+    "one-network-module": oneNetworkModule,
+    "cache-policy": cachePolicy,
   },
 } satisfies ESLint.Plugin;

@@ -1,0 +1,4 @@
+kind: statement_block
+regex: "^\\{\\s*return(\\s+(null|undefined|false|true|0|''|\"\"|\\[\\]|\\{\\}))?;?\\s*\\}$"
+inside:
+  kind: catch_clause

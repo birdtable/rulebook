@@ -1,0 +1,4 @@
+kind: statement_block
+regex: "^\\{\\s*((//[^\\n]*|/\\*([^*]|\\*+[^*/])*\\*+/)\\s*)+\\}$"
+inside:
+  kind: catch_clause
