@@ -31,10 +31,13 @@ export default [
 exposes.
 
 `one-network-module` reads `allow`, the files and folders that may reach the network; with none, every use is
-reported. It does not follow a connector object's `get` or `post`, and does not look at code that writes a URL.
+reported. It does not follow a connector object's `get` or `post`, a host held under another name (`const w = window`)
+or a name in a template bracket, and does not look at code that writes a URL.
 
 `cache-policy` reads `policy`, the files that may write `staleTime` or `gcTime`, and `keys`, the files that may
-write a query key's first segment. It does not see two key files claiming one namespace.
+write a query key's first segment. It sees a key only as a `queryKey` property, not as an argument of a call such as
+`setQueryData`, and a time only when the value is a number or arithmetic. It does not see two key files claiming one
+namespace.
 
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath

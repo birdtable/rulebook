@@ -11,6 +11,7 @@ tester.run("one-network-module", oneNetworkModule, {
     { code: `const fetch = load; fetch("/basket");`, filename, options },
     { code: `function f(window: Fake) { window.fetch("/basket"); }`, filename, options },
     { code: `let f: typeof fetch;`, filename, options },
+    { code: `let s: WebSocket;`, filename, options },
     { code: `client.fetch("/basket");`, filename, options },
   ],
   invalid: [
@@ -26,5 +27,12 @@ tester.run("one-network-module", oneNetworkModule, {
     { code: `navigator.sendBeacon(url, body);`, filename, options, errors: [use("sendBeacon")] },
     { code: `window.navigator["sendBeacon"](url);`, filename, options, errors: [use("sendBeacon")] },
     { code: `fetch("/basket");`, filename, errors: [use("fetch")] },
+    { code: `(fetch as Fetcher)("/basket");`, filename, options, errors: [use("fetch")] },
+    { code: `fetch!("/basket");`, filename, options, errors: [use("fetch")] },
+    { code: `const get = fetch satisfies Fetcher;`, filename, options, errors: [use("fetch")] },
+    { code: `(window as any).fetch("/basket");`, filename, options, errors: [use("fetch")] },
+    { code: `(globalThis as any)["fetch"]("/basket");`, filename, options, errors: [use("fetch")] },
+    { code: `const { fetch: get } = window as any;`, filename, options, errors: [use("fetch")] },
+    { code: `(navigator as any).sendBeacon(url);`, filename, options, errors: [use("sendBeacon")] },
   ],
 });

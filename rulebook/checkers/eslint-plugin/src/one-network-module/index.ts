@@ -16,6 +16,9 @@ export interface Options {
 const apis = new Set(["fetch", "EventSource", "XMLHttpRequest", "WebSocket"]);
 const hosts = new Set(["window", "globalThis", "self"]);
 const beacon = "sendBeacon";
+// The parents that put a name in a type position. Other TypeScript parents,
+// such as an assertion, wrap an expression that runs.
+const typePositions = new Set(["TSTypeQuery", "TSTypeReference", "TSQualifiedName"]);
 
 // oneNetworkModule reports a use of a browser network API outside the allowed
 // module: bare, through window, globalThis or self, by bracket access or as a
@@ -57,7 +60,8 @@ export const oneNetworkModule: Rule.RuleModule = {
 
     // global answers whether an identifier names the browser's own binding,
     // and not one the file declares.
-    const global = (node: Expression | Super, name: string): boolean => {
+    const global = (wrapped: Expression | Super, name: string): boolean => {
+      const node = unwrap(wrapped);
       if (node.type !== "Identifier" || node.name !== name) {
         return false;
       }
@@ -72,9 +76,13 @@ export const oneNetworkModule: Rule.RuleModule = {
       return true;
     };
     const isHost = (node: Expression | Super): boolean => [...hosts].some((host) => global(node, host));
-    const isNavigator = (node: Expression | Super): boolean =>
-      global(node, "navigator") ||
-      (node.type === "MemberExpression" && isHost(node.object) && keyOf(node.property, node.computed) === "navigator");
+    const isNavigator = (wrapped: Expression | Super): boolean => {
+      const node = unwrap(wrapped);
+      return (
+        global(node, "navigator") ||
+        (node.type === "MemberExpression" && isHost(node.object) && keyOf(node.property, node.computed) === "navigator")
+      );
+    };
 
     const pattern = (node: ObjectPattern, from: Expression) => {
       const names = isHost(from) ? apis : isNavigator(from) ? new Set([beacon]) : undefined;
@@ -121,7 +129,7 @@ export const oneNetworkModule: Rule.RuleModule = {
           const node = reference.identifier;
           // A name in a type, such as typeof fetch, calls nothing.
           const parent = (node as typeof node & { parent?: { type: string } }).parent;
-          if (apis.has(node.name) && global(node, node.name) && !parent?.type.startsWith("TS")) {
+          if (apis.has(node.name) && global(node, node.name) && !typePositions.has(parent?.type ?? "")) {
             report(node, node.name);
           }
         }
@@ -129,6 +137,13 @@ export const oneNetworkModule: Rule.RuleModule = {
     };
   },
 };
+
+// unwrap drops the TypeScript wrappers, such as as any, that leave a value as
+// it is.
+function unwrap(node: Expression | Super): Expression | Super {
+  const wrapper = node as unknown as { type: string; expression?: Expression };
+  return wrapper.type.startsWith("TS") && wrapper.expression ? unwrap(wrapper.expression) : node;
+}
 
 // keyOf is a property's name when the source states it: a plain name, or a
 // string in brackets.
