@@ -89,7 +89,7 @@ those none hold.
 
 ## Versions
 
-The version is in `rulebook/rulebook.yaml`, and each release is a tag of that version. Pin a tag,
+The version is in `rulebook/rulebook.jsonl`, and each release is a tag of that version. Pin a tag,
 not a branch.
 
 ## Contributing
