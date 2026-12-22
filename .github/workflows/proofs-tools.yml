@@ -1,0 +1,387 @@
+# Does the real tool load the settings file the book gives it, and report a
+# planted fault with it? And the walk from the released gragas 0.1 to main. On a branch that is never merged. It takes no secret,
+# reads the repository alone, and HOME is the runner's own.
+name: proofs-tools
+on:
+  push:
+    branches: [proofs-tools-v0.2.0]
+permissions:
+  contents: read
+concurrency:
+  group: proofs-tools
+  cancel-in-progress: true
+env:
+  # The one line to change for another head of the book.
+  BOOK_SHA: b4d026d85f562e9495069c69ac1e929f32330b57
+  GO_VERSION: 1.27.5
+  NODE_VERSION: 24.23.0
+  # The gragas of the walk.
+  GRAGAS_SHA: 60a5f53e3f937a26ab496e9f4c70b171ab70b972
+  STAMP: v0.2.0
+
+jobs:
+  golangci-lint-mend:
+    name: golangci-lint, the book's golangci.json with severity.default
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BOOK_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: the golangci-lint tools.yaml pins, and a project with two planted faults
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/bin" "$w/project/blocked"
+          . .github/ci/golangci-lint.sh
+          golangci_lint "$w/bin"
+          "$w/bin/golangci-lint" version
+          cp presets/golangci-lint/golangci.json "$w/as-is.json"
+          jq '.severity.default = "error"' "$w/as-is.json" >"$w/mended.json"
+          # The book's file blocks no module, so its one warning rule has nothing
+          # to report. One blocked module is added for the third run only.
+          jq '.linters.settings.gomodguard_v2.blocked = [{"module": "example.test/blocked", "reason": "planted"}]' \
+            "$w/mended.json" >"$w/mended-and-blocked.json"
+          cd "$w/project"
+          printf 'module example.test/small\n\ngo 1.27\n\nrequire example.test/blocked v0.0.0\n\nreplace example.test/blocked => ./blocked\n' >go.mod
+          printf 'module example.test/blocked\n\ngo 1.27\n' >blocked/go.mod
+          printf '// Package blocked is the module the third run blocks.\npackage blocked\n\n// Name is its one name.\nconst Name = "blocked"\n' >blocked/blocked.go
+          printf '// Package main is the planted project.\npackage main\n\nimport "example.test/blocked"\n\nfunc orphan() {}\n\nfunc main() { println(blocked.Name) }\n' >main.go
+      - name: load each file with the real tool
+        run: |
+          w="$RUNNER_TEMP/w"
+          cd "$w/project"
+          failed=0
+          # lint <file name>: the run's exit code in $code, its findings as "linter severity" lines.
+          lint() {
+            code=0
+            rm -f "$w/$1.out.json"
+            "$w/bin/golangci-lint" run --config "$w/$1.json" --output.json.path "$w/$1.out.json" ./... >"$w/$1.log" 2>&1 || code=$?
+            echo "================ $1.json: exit $code"
+            cat "$w/$1.log"
+            : >"$w/$1.found"
+            if [ -s "$w/$1.out.json" ]; then
+              jq -r '.Issues[]? | "\(.FromLinter) \(.Severity)"' "$w/$1.out.json" | sort -u >"$w/$1.found"
+              jq -r '.Issues[]? | "\(.Pos.Filename):\(.Pos.Line) \(.FromLinter) [\(.Severity)] \(.Text)"' "$w/$1.out.json"
+            fi
+          }
+          lint as-is
+          echo "RESULT the book's file as it is: exit $code"
+          # Without this failure the runs below would prove nothing about the mend.
+          if [ "$code" = 0 ] || ! grep -q -F 'no default severity' "$w/as-is.log"; then
+            echo "::error::the book's file did not fail to load for want of a default severity"; failed=1
+          fi
+          lint mended
+          if [ "$code" = 1 ] && grep -q -x 'unused error' "$w/mended.found"; then
+            echo "RESULT mended: loaded, and the planted fault is reported at error"
+          else
+            echo "::error::the mended file did not report the planted fault at error"; failed=1
+          fi
+          # With the linters alone depguard has no rules; its reference says it
+          # then allows the standard library only. main.go imports one module
+          # from outside it.
+          if grep -q -E '^depguard ' "$w/mended.found"; then
+            echo "RESULT depguard, the book's settings: reports an import outside the standard library"
+          else
+            echo "RESULT depguard, the book's settings: reports no import outside the standard library"
+          fi
+          echo "The block in the next run is the test's own: the book's file blocks no module."
+          lint mended-and-blocked
+          if grep -q -x 'unused error' "$w/mended-and-blocked.found" && grep -q -x 'gomodguard_v2 warning' "$w/mended-and-blocked.found"; then
+            echo "RESULT mended, one module blocked: one finding at error and one at warning"
+          else
+            echo "::error::not one finding at error and one at warning"; failed=1
+          fi
+          exit "$failed"
+
+  generated:
+    name: ${{ matrix.tool }}, the file gragas writes from the book, loaded by the real tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tool: ast-grep
+            package: "@ast-grep/cli@0.51.0"
+          - tool: tsc
+            package: "typescript@6.0.3"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BOOK_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: build the gragas tools.yaml pins, and get the real tool
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w"
+          bash .github/ci/gragas-build.sh "$w/gragas"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          before=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          echo "npm takes nothing published after $before"
+          npm install --prefix "$w/tool" --save-exact --ignore-scripts --before="$before" --no-audit --no-fund \
+            --registry=https://registry.npmjs.org/ "$PACKAGE"
+      - name: approve the book's plugins by name, version and digest, and write the preset files
+        run: |
+          gragas="$RUNNER_TEMP/w/gragas/gragas"
+          "$gragas" plugin approve ast-grep@3.0.0 --digest sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7 --apply
+          "$gragas" plugin approve golangci-lint@3.0.0 --digest sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+          "$gragas" preset --apply
+          "$gragas" preset --check
+          sha256sum presets/ast-grep/rules.yml presets/tsc/tsconfig.json
+      - name: the real tool loads the file and reports the planted fault
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir "$w/project"
+          code=0
+          if [ "$TOOL" = ast-grep ]; then
+            bin="$w/tool/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep"
+            "$bin" --version
+            cp presets/ast-grep/rules.yml "$w/project/rules.yml"
+            printf 'package main\n\nvar exitCode = 2\n\n// TODO mend this\nfunc main() {}\n' >"$w/project/main.go"
+            cd "$w/project"
+            "$bin" scan --rule rules.yml --json=stream main.go >found.json 2>tool.log || code=$?
+            cat tool.log
+            echo "ast-grep: exit $code"
+            jq -r '"\(.file):\(.range.start.line + 1) \(.ruleId) [\(.severity)]"' found.json | tee found
+            grep -q -F 'code-comments-2-todo [error]' found || { echo "::error::no planted finding at error"; exit 1; }
+            grep -q -E '\[warning\]$' found || { echo "::error::no planted finding at warning"; exit 1; }
+          else
+            tsc="$w/tool/node_modules/typescript/bin/tsc"
+            node "$tsc" --version
+            cp presets/tsc/tsconfig.json "$w/project/tsconfig.json"
+            printf '{"name": "planted", "type": "module"}\n' >"$w/project/package.json"
+            # An error only with the file's noUncheckedIndexedAccess, so it
+            # shows that tsc read the file.
+            printf 'export const first = (all: number[]): number => all[0];\n' >"$w/project/main.ts"
+            cd "$w/project"
+            node "$tsc" -p tsconfig.json --noEmit --pretty false >tool.log 2>&1 || code=$?
+            cat tool.log
+            echo "tsc: exit $code"
+            [ "$code" != 0 ] && grep -q -E '^main\.ts\(1,[0-9]+\): error TS2322' tool.log || { echo "::error::the planted type error is not reported, so the file may not have been read"; exit 1; }
+            [ "$(grep -c 'error TS' tool.log)" = 1 ] || { echo "::error::an error besides the planted one"; exit 1; }
+          fi
+          echo "RESULT $TOOL: the file loads and the planted fault is reported"
+
+
+  from-0-1:
+    name: from 0.1 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: gragas_0.1.1_linux_amd64
+            sum: 26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839
+          - os: macos-latest
+            asset: gragas_0.1.1_darwin_arm64
+            sum: 187623602b650ff17a557e79bb11a7a25801293170f4d559db0ffc7e4df5c1cd
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: settings, the released 0.1 and a build of main
+        env:
+          ASSET: ${{ matrix.asset }}
+          SUM: ${{ matrix.sum }}
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/old" "$w/new"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          curl -fsSL --retry 3 -o "$w/old.tar.gz" "https://github.com/birdtable/gragas/releases/download/v0.1.1/$ASSET.tar.gz"
+          [ "$(shasum -a 256 "$w/old.tar.gz" | awk '{print $1}')" = "$SUM" ]
+          tar -xzf "$w/old.tar.gz" -C "$w/old" --strip-components=1 "$ASSET/gragas"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
+          go version -m "$w/new/gragas" | grep -F "vcs.revision=$GRAGAS_SHA"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          "$w/old/gragas" version
+          "$w/new/gragas" version
+      - name: approve the book's three plugins
+        run: |
+          gragas="$RUNNER_TEMP/w/new/gragas"
+          "$gragas" plugin approve ast-grep@3.0.0 --digest sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7 --apply
+          "$gragas" plugin approve golangci-lint@3.0.0 --digest sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: a release of this book, kept on the runner
+        run: |
+          w="$RUNNER_TEMP/w"
+          git clone -q "$GITHUB_WORKSPACE" "$w/book"
+          git -C "$w/book" config user.name proof
+          git -C "$w/book" config user.email proof@example.invalid
+          mkdir "$w/releases"
+          cd "$w/book"
+          "$w/new/gragas" release --releases "$w/releases" --apply >"$w/release.log" 2>&1 || { tail -50 "$w/release.log"; exit 1; }
+          tail -20 "$w/release.log"
+          version=$(ls "$w/releases")
+          echo "release $version"
+          "$w/new/gragas" release tag "$w/releases/$version" --apply
+      - name: a small project set up by 0.1 on rulebook v1.4.1
+        run: |
+          w="$RUNNER_TEMP/w"
+          old="$w/old/gragas"
+          mkdir -p "$w/project/src" "$w/project/.gragas"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          printf 'format: 3\nrulebook: gragas-rules\nsource: https://github.com/birdtable/rulebook\nversion: 1.4.1\nparts: [code, tests, go, ts, cli, gates, supply]\nkinds: [cli]\n' >.gragas/pin.yaml
+          # 0.1 refuses a filter a runner's git settings set (git-lfs on macOS),
+          # so its own commands read neither the system file nor the account's.
+          # main's commands read both.
+          echo "filter settings on this runner:"
+          git config --show-origin --show-scope --get-regexp '^filter\.' || echo "none"
+          GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null "$old" fetch --apply >"$w/fetch.log" 2>&1 || true
+          cat "$w/fetch.log"
+          hash=$(grep -o -E 'content_hash: "t2:[0-9a-f]{64}"' "$w/fetch.log" | head -n 1)
+          [ -n "$hash" ]
+          printf '%s\n' "$hash" >>.gragas/pin.yaml
+          GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null "$old" fetch --apply
+          code=0; GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null "$old" check || code=$?; echo "0.1 check: exit $code"
+          git add -A
+          git commit -q -m "a small project set up by gragas 0.1"
+          # A clone has origin/main, which check counts new lines from.
+          git update-ref refs/remotes/origin/main HEAD
+          ls .gragas
+      - name: what main says in the old project
+        run: |
+          w="$RUNNER_TEMP/w"
+          cd "$w/project"
+          for words in check status upgrade init "explain main.go"; do
+            echo "== gragas $words"
+            code=0; "$w/new/gragas" $words || code=$?
+            echo "exit $code"
+          done
+      - name: the notes, steps 1 to 6
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          cd "$w/project"
+          echo "== 1. finish or recover any interrupted run"
+          GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null "$w/old/gragas" journal list
+          echo "== 2. what the pin names"
+          cat .gragas/pin.yaml
+          echo "== 3. take pin.yaml, lock.yaml and state.yaml out"
+          for f in pin lock state; do
+            if [ -e ".gragas/$f.yaml" ]; then git rm -q -f ".gragas/$f.yaml"; else echo "no .gragas/$f.yaml"; fi
+          done
+          echo "== 4. init on the newest release: the plan, then --apply"
+          set -- init --kind project --rulebook gragas-rules --from "$w/book" --parts code,tests,go,ts,cli,gates,supply --kinds cli
+          code=0; "$new" "$@" >"$w/plan.log" 2>&1 || code=$?
+          cat "$w/plan.log"; echo "plan: exit $code"
+          [ "$code" = 6 ]
+          # The apply line as init prints it, run as a person would.
+          grep -E '^ +gragas init --kind project .* --apply$' "$w/plan.log" >"$w/apply.sh"
+          [ "$(wc -l <"$w/apply.sh")" = 1 ]
+          cat "$w/apply.sh"
+          PATH="$w/new:$PATH" bash -e "$w/apply.sh"
+          echo "== 5 and 6. waivers, baselines, manifests, tools inside the project"
+          find . -name waivers.yaml -o -name baselines.yaml -o -name manifest.yaml
+          git add -A
+          git commit -q -m "onto the new release"
+          for words in status upgrade; do
+            echo "== after init: gragas $words"
+            code=0; "$new" $words || code=$?
+            echo "exit $code"
+          done
+      - name: check twice, a planted fault, preset --check, explain
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          cd "$w/project"
+          failed=0
+          for n in first second; do
+            echo "== $n check"
+            code=0; time "$new" check || code=$?
+            echo "exit $code"
+          done
+          echo "== check with a planted fault: a test that skips, which it must find"
+          printf 'package main\n\nimport "testing"\n\nfunc TestLater(t *testing.T) { t.Skip("later") }\n' >main_test.go
+          git add main_test.go
+          code=0; "$new" check >"$w/planted.log" 2>&1 || code=$?
+          cat "$w/planted.log"
+          echo "exit $code"
+          # A project's check lists its findings and ends 0 unless fail-on names
+          # the kind, so the finding itself is what is asked for.
+          grep -q -F main_test.go "$w/planted.log" || { echo "::error::check did not find the planted fault"; failed=1; }
+          echo "the finding, and the rule it names:"
+          grep -F main_test.go "$w/planted.log" || true
+          grep -F main_test.go "$w/planted.log" | grep -o -E '[a-z]+\.[a-z-]+\.[0-9]+' | sort -u || echo "it names no rule"
+          git rm -q -f main_test.go
+          echo "== preset --check"
+          code=0; "$new" preset --check || code=$?
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          echo "== explain"
+          code=0; "$new" explain src/greet.ts >"$w/explain.log" 2>&1 || code=$?
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          head -n 40 "$w/explain.log" | cut -c1-200
+          exit "$failed"
+      - name: main with a Git LFS filter in the system's and the account's settings
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          cd "$w/project"
+          # git lfs install writes the filter to the account's settings, and
+          # git lfs install --system to the system's.
+          sudo "$(command -v git)" config --system filter.lfs.smudge "git-lfs smudge -- %f"
+          sudo "$(command -v git)" config --system filter.lfs.clean "git-lfs clean -- %f"
+          sudo "$(command -v git)" config --system filter.lfs.process "git-lfs filter-process"
+          git config --global filter.lfs.smudge "git-lfs smudge -- %f"
+          git config --global filter.lfs.clean "git-lfs clean -- %f"
+          git config --global filter.lfs.process "git-lfs filter-process"
+          git config --show-origin --show-scope --get-regexp '^filter\.'
+          code=0; "$w/new/gragas" check >"$w/filter.log" 2>&1 || code=$?
+          cat "$w/filter.log"
+          echo "exit $code"
+          [ "$code" = 0 ] && ! grep -q -F 'filter.lfs' "$w/filter.log" || { echo "::error::main refuses a filter of the system's or the account's settings"; exit 1; }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: from-0-1-${{ matrix.os }}
+          path: ${{ runner.temp }}/w/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
