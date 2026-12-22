@@ -73,6 +73,12 @@ export default {
     "@typescript-eslint/only-throw-error": [
       "error"
     ],
+    "i18next/no-literal-string": [
+      "error",
+      {
+        "mode": "jsx-text-only"
+      }
+    ],
     "import-x/no-default-export": [
       "error"
     ],
@@ -132,6 +138,14 @@ export default {
     ],
     "react-you-might-not-need-an-effect/no-initialize-state": [
       "error"
+    ],
+    "react/forbid-dom-props": [
+      "error",
+      {
+        "forbid": [
+          "style"
+        ]
+      }
     ],
     "react/jsx-key": [
       "error"
