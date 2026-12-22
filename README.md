@@ -12,20 +12,23 @@ The rules a project's code, tests and delivery are held to, written once and che
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-Using this rulebook with gragas 0.1: gragas init can't set up a project on it yet, because a release tag
-holds the rulebook's source and not a built release. You can pin it by hand in .gragas/pin.yaml, with
-rulebook, source, version, format and parts. Leave out content_hash, and gragas fetch --apply prints the line
-to add. Before that, tell gragas which git to run: programs.git in its settings file, or GRAGAS_GIT. gragas
-upgrade doesn't work for a project pinned by hand. To move to another version, write the new version, take
-the content_hash line out and fetch again. Setting up and upgrading by command are being built.
+To set up a project on release 1.5.0, run this in it with gragas 0.2.0, naming the parts you follow.
+Without `--apply` it only shows the plan. Put the release's content hash in place of `t2:HASH`. Tell
+gragas which git to run first: `programs.git` in its settings file, or `GRAGAS_GIT`.
 
-```yaml
-format: 3
-rulebook: gragas-rules
-source: https://github.com/birdtable/rulebook
-parts: [arch]
-version: 1.4.0
+```sh
+gragas init --kind project --from https://github.com/birdtable/rulebook \
+  --rulebook gragas-rules --version 1.5.0 --content-hash t2:HASH --parts arch --apply
 ```
+
+It writes the pin, `.gragas/pin.json`, one line:
+
+```json
+{"content_hash":"t2:HASH","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:arch"],"version":"1.5.0"}
+```
+
+If you pinned an earlier tag by hand or copied presets, first take out `.gragas/pin.yaml` with the
+`lock.yaml` and `state.yaml` beside it, and replace your copies with 1.5.0's.
 
 This rulebook holds more than 1,100 rules, each a short statement with a strength (must, should or may), a
 status, the reasoning behind it and the sources that back it. Where a tool can hold a rule, the rule
@@ -71,7 +74,7 @@ service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, 
 Install gragas, then check the rulebook from the repository's root:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@latest
+go install github.com/birdtable/gragas/cmd/gragas@v0.2.0
 gragas validate
 ```
 
