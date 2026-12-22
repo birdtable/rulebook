@@ -1,0 +1,2 @@
+kind: jsx_attribute
+regex: "^(className|class)=[\\s\\S]*?[\"'`\\s:!](min-|max-)?(h-screen|h-\\[[^\\]]*[0-9]vh\\b[^\\]]*\\])(?:[\"'`\\s!]|$)"

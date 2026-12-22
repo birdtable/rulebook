@@ -1,0 +1,2 @@
+kind: declaration
+regex: "(?i)^(min-|max-)?height\\s*:[^;]*[\\s:(,]100vh\\b"
