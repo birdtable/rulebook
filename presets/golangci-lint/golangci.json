@@ -1,0 +1,51 @@
+{
+  "version": "2",
+  "linters": {
+    "enable": [
+      "bodyclose",
+      "contextcheck",
+      "depguard",
+      "dupl",
+      "errcheck",
+      "errorlint",
+      "exhaustive",
+      "exptostd",
+      "forbidigo",
+      "gochecknoglobals",
+      "gochecknoinits",
+      "gocognit",
+      "gocritic",
+      "gocyclo",
+      "godoclint",
+      "gomoddirectives",
+      "gomodguard_v2",
+      "gosec",
+      "govet",
+      "iface",
+      "ineffassign",
+      "interfacebloat",
+      "modernize",
+      "noctx",
+      "nolintlint",
+      "paralleltest",
+      "revive",
+      "sloglint",
+      "staticcheck",
+      "thelper",
+      "tparallel",
+      "unused",
+      "usestdlibvars",
+      "wrapcheck"
+    ]
+  },
+  "severity": {
+    "rules": [
+      {
+        "linters": [
+          "gomodguard_v2"
+        ],
+        "severity": "warning"
+      }
+    ]
+  }
+}
