@@ -420,7 +420,7 @@ libraries:
     state: chosen
   - key: path-lock
     job: one holder per path, on Linux, macOS, freebsd and Windows
-    use: {module: github.com/gofrs/flock, version: v0.13.2, released: "2026-11-08", age: "2026-11-15", licence: BSD-3-Clause, package: "go-files lock (Take and Wait), which holds gofrs/flock, syscall.Flock and LockFileEx inside it; a program imports none of them"}
+    use: {module: github.com/birdtable/go-files, version: v0.26.0, released: "2026-12-07", age: "2026-12-14", licence: Apache-2.0, package: "lock (Take and Wait); a program imports neither gofrs/flock, syscall.Flock nor LockFileEx"}
     scope: anywhere a program holds a path
     replaces:
       - {name: "github.com/alexflint/go-filemutex", why: "blocking only, one maintainer, last release January 2024"}
@@ -437,6 +437,7 @@ libraries:
         - {pattern: '^syscall\.Flock$', pkg: syscall}
         - {pattern: '^unix\.Flock$', pkg: golang.org/x/sys/unix}
       note: >-
+        go-files' lock package holds github.com/gofrs/flock v0.13.2 (BSD-3-Clause), syscall.Flock and LockFileEx.
         github.com/gofrs/flock is denied outside the lock package and the host layer. One exception by file: go-files'
         write package holds a file for Append with syscall.Flock and windows.LockFileEx in its system files, because
         write may not import lock (a link test holds that); a project spares those files by name, and no other file.

@@ -359,10 +359,10 @@ linters:
           msg: "supply.intake.6: row mode-on-made: a mode on what a program makes, go-files for a file or a folder and go-socket for a socket, so the program never sets the process umask; instead: github.com/birdtable/go-files"
         - pattern: ^syscall\.Flock$
           pkg: ^syscall$
-          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
+          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/birdtable/go-files"
         - pattern: ^unix\.Flock$
           pkg: ^golang\.org/x/sys/unix$
-          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/gofrs/flock"
+          msg: "supply.intake.6: row path-lock: one holder per path, on Linux, macOS, freebsd and Windows; instead: github.com/birdtable/go-files"
         # arch.ports.24: the identity and ownership calls of os mean a
         # different thing on each system (Windows answers -1, or no support), so a
         # product asks go-files and go-proc, which hold what differs.
@@ -488,15 +488,15 @@ linters:
         # path-lock
         - module: github.com/alexflint/go-filemutex
           reason: blocking only, one maintainer, last release January 2024
-          recommendations: [github.com/gofrs/flock]
+          recommendations: [github.com/birdtable/go-files]
         # path-lock
         - module: github.com/juju/fslock
           reason: archived 2016, LGPL
-          recommendations: [github.com/gofrs/flock]
+          recommendations: [github.com/birdtable/go-files]
         # path-lock
         - module: github.com/nightlyone/lockfile
           reason: 'a pid file with staleness, which goes stale'
-          recommendations: [github.com/gofrs/flock]
+          recommendations: [github.com/birdtable/go-files]
         # app-folders
         - module: github.com/adrg/xdg
           reason: 'its macOS default is the Library folder, its variables are read at init, one maintainer'
