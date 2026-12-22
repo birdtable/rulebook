@@ -136,6 +136,12 @@ export default {
         "max": 1000
       }
     ],
+    "max-params": [
+      "warn",
+      {
+        "max": 4
+      }
+    ],
     "no-console": [
       "error"
     ],

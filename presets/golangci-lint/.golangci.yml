@@ -53,7 +53,7 @@ linters:
     - noctx # go.style.4
     - nolintlint # gates.exemptions.1, gates.exemptions.2
     - paralleltest # tests.runners.4
-    - revive # arch.structure.7, code.comments.4, code.naming.1, go.errors.4
+    - revive # arch.structure.7, code.comments.4, code.naming.1, code.size.4, go.errors.4
     - sloglint # go.logging.1
     - staticcheck # code.format.2, code.naming.1
     - thelper # go.style.5

@@ -223,3 +223,10 @@ decisions:
       - "Take the statuses of the IETF idempotency-key draft as the rule: it is not an RFC."
     who: gragas decision new
     date: "2026-12-22"
+  - slug: decide-book-rows-base
+    title: "Base rules with no public source stand on the book's own reason"
+    text: "Where no public page states a base rule, the book states it on its own judgement. A rule goes to trial only with an example pair, and a must only where a binding runs a check for it. The rules that rest on this decision, each with its reason, and each reversible on its own: code.size.4, because a long parameter list hides which argument is which; code.deadcode.2, because a stub that ships looks built and fails when it is used; gates.hooks.3, because a hook that rewrites a file commits text nobody read; docs.glossary.5, because names that drift between pages make a reader and an agent guess which thing is meant; tests.admission.13, because a test that cannot go red proves nothing; arch.layers.15, because copies of one layer check drift apart; arch.layers.16, because hand-typed lists drift from the tree."
+    rejected:
+      - "Keep the rules proposed until a public page states each one: checks that projects run would stay unbacked."
+    who: gragas decision new
+    date: "2026-12-22"
