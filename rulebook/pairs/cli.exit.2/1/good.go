@@ -9,3 +9,7 @@ import (
 func main() {
 	os.Exit(exit.Usage)
 }
+
+func stop() {
+	os.Exit(run())
+}

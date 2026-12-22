@@ -1,0 +1,24 @@
+kind: block
+all:
+  - has:
+      kind: statement_list
+      has:
+        kind: return_statement
+  - not:
+      has:
+        kind: statement_list
+        has:
+          kind: expression_statement
+any:
+  - has:
+      kind: comment
+      regex: \bTODO\b
+  - has:
+      kind: statement_list
+      has:
+        kind: comment
+        regex: \bTODO\b
+inside:
+  any:
+    - kind: function_declaration
+    - kind: method_declaration

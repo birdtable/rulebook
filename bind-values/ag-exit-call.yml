@@ -1,0 +1,5 @@
+has:
+  field: arguments
+  has:
+    kind: int_literal
+pattern: {context: 'func f() { os.Exit($CODE) }', selector: call_expression}
