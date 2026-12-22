@@ -1,0 +1,1 @@
+export const charge = (body: string, request: Request) => fetch("https://payments.example.com/charge", { method: "POST", headers: { Authorization: request.headers.get("Authorization") ?? "" }, body });

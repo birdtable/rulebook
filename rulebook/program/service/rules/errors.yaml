@@ -5,7 +5,7 @@ rules:
   - id: service.errors.1
     statement: No empty catch and no catch that returns a default.
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     scope:
       kinds:
@@ -14,6 +14,50 @@ rules:
       definition: "In Go, every error is handled or returned and nothing is swallowed."
       pros:
         - A swallowed error turns a failure into missing data that surfaces far from its cause.
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+    sources:
+      - ref: own-book-rows-services
+        backs: rule
+    relations:
+      relates:
+        - ts.errors.1
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: service-errors-1-comment-only
+        value:
+          inside:
+            kind: catch_clause
+          kind: statement_block
+          regex: "^\\{\\s*((//[^\\n]*|/\\*([^*]|\\*+[^*/])*\\*+/)\\s*)+\\}$"
+        options:
+          language: typescript
+          message: "service.errors.1: a catch that holds only a comment swallows the error (rulebook program/service, errors)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts
+      - tool: ast-grep
+        target: source
+        key: service-errors-1-default
+        value:
+          inside:
+            kind: catch_clause
+          kind: statement_block
+          regex: "^\\{\\s*return(\\s+(null|undefined|false|true|0|''|\"\"|\\[\\]|\\{\\}))?;?\\s*\\}$"
+        options:
+          language: typescript
+          message: "service.errors.1: a catch that only returns a default swallows the error (rulebook program/service, errors)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 2
+        pair_path: src/index.ts
   - id: service.errors.2
     statement: "An error code is a value from the program's own closed typed list, written in the casing the program declares (service.contract.10), and a code is never reused for a new meaning."
     strength: must

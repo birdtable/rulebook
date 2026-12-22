@@ -112,6 +112,13 @@ export default {
     "no-empty": [
       "error"
     ],
+    "no-restricted-properties": [
+      "warn",
+      {
+        "object": "process",
+        "property": "env"
+      }
+    ],
     "no-useless-catch": [
       "error"
     ],
