@@ -207,7 +207,7 @@ rules:
     status: trial
     origin: authored
     reasoning:
-      definition: "This covers fixtures and builders too. A date the code never compares with the clock may be literal, and so may one in a test that fixes the clock."
+      definition: "This covers fixtures and builders too. A date the code never compares with the clock may be literal, and so may one in a test that fixes the clock. The ast-grep form reports every literal date in a test or fixture file that does not set the clock, by setSystemTime or by useFakeTimers with a now option, because a search of the syntax cannot tell which dates reach the clock: one that never does is exempted with that reason. It reads TypeScript only, not data files."
     sources:
       - ref: seemann-waiting-to-happen
         backs: rule
