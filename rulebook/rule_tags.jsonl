@@ -3541,3 +3541,6 @@
 {"rule_id":"ts.lint.6","tag_id":"ts"}
 {"rule_id":"ts.lint.6","tag_id":"ts.lint"}
 {"rule_id":"ts.lint.6","tag_id":"lang"}
+{"rule_id":"supply.workflows.8","tag_id":"supply"}
+{"rule_id":"supply.workflows.8","tag_id":"supply.workflows"}
+{"rule_id":"supply.workflows.8","tag_id":"base"}

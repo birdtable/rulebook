@@ -184,3 +184,27 @@ tools:
         why: They report syntax errors only, so an unquoted expansion passes.
       - name: shfmt
         why: It formats a script and reports no fault in what the script does. Considered, not run.
+  - key: actionlint
+    name: actionlint
+    role: >-
+      Lints workflow files: their syntax, the types of their expressions and the names their jobs use.
+    version: 1.7.12
+    licence: MIT
+    binding: any
+    ships: no config file, the project writes its own
+    state: chosen
+    why: >-
+      It reads a workflow as the runner does, so a misspelt key or expression fails before the run. It audits
+      little for security, which is zizmor's part.
+  - key: zizmor
+    name: zizmor
+    role: >-
+      Audits workflow files for security faults: unpinned actions, wide token permissions and injection.
+    version: 1.32.0
+    licence: MIT
+    binding: any
+    ships: no config file, the project writes its own
+    state: chosen
+    why: >-
+      It reports the security faults a syntax linter passes, such as an action named by a tag, and runs offline.
+      It does not check that a workflow is well formed, which is actionlint's part.

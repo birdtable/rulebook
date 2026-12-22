@@ -265,3 +265,4 @@
 {"kind":"standard","locator":"url:https://www.rfc-editor.org/rfc/rfc8693.html","source_id":"rfc-8693","title":"RFC 8693: OAuth 2.0 Token Exchange"}
 {"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-duplicates.md","source_id":"import-x-no-duplicates","title":"eslint-plugin-import-x: no-duplicates"}
 {"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/consistent-type-specifier-style.md","source_id":"import-x-consistent-type-specifier-style","title":"eslint-plugin-import-x: consistent-type-specifier-style"}
+{"kind":"vendor-document","locator":"url:https://docs.github.com/en/actions/reference/security/secure-use","source_id":"github-actions-secure-use","title":"GitHub Actions: secure use reference"}

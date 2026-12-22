@@ -382,3 +382,8 @@
 {"entry":"adding-foreign-key-constraint","n":3,"pair":3,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
 {"entry":"require-lock-timeout","n":4,"pair":4,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
 {"entry":"SC2068","n":1,"pair":2,"pair_path":"bin/publish","rule_id":"supply.workflows.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"shellcheck"}
+{"entry":"syntax-check","n":1,"pair":1,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"actionlint"}
+{"entry":"unpinned-uses","n":2,"pair":2,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"zizmor"}
+{"entry":"excessive-permissions","n":1,"pair":1,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"zizmor"}
+{"entry":"body-empty","entry_value":["never"],"n":1,"pair":1,"pair_path":"COMMIT_EDITMSG","rule_id":"agents.delivery.5","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"commitlint"}
+{"entry":"template-injection","n":1,"pair":1,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.8","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"zizmor"}
