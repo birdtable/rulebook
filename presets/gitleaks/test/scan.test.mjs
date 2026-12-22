@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -64,6 +64,80 @@ test("a key removed again still fails the history and its range", () => {
   assert.equal(run(["history"]).status, 1);
   assert.equal(run(["range", first, "HEAD"]).status, 1);
   assert.equal(run(["range", added, "HEAD"]).status, 0);
+});
+
+test("a key written only in a merge fails both scans after it is removed", () => {
+  // Two branches, and the octopus merges of three and four.
+  for (const count of [1, 2, 3]) {
+    const { git, write, commit, run, first } = project();
+    const branches = Array.from({ length: count }, (_, i) => `b${i}`);
+    for (const branch of branches) {
+      git("switch", "-qc", branch, "main");
+      commit(branch, branch);
+    }
+    git("switch", "-q", "main");
+    commit("main.txt", "main");
+    git("merge", "--no-ff", "--no-commit", ...branches);
+    write("config.ts", key());
+    git("add", "config.ts");
+    git("commit", "-qm", "merge");
+    git("rm", "-q", "config.ts");
+    git("commit", "-qm", "gone");
+    assert.equal(run(["history"]).status, 1, `${count + 1} parents, history`);
+    assert.equal(run(["range", first, "HEAD"]).status, 1, `${count + 1} parents, range`);
+  }
+});
+
+test("a file the attributes call binary is scanned all the same", () => {
+  for (const attribute of ["-diff", "binary"]) {
+    const { git, write, commit, run, first } = project();
+    commit(".gitattributes", `*.lock ${attribute}`);
+    write("a.lock", key());
+    git("add", "a.lock");
+    assert.equal(run(["staged"]).status, 1, `${attribute}, staged`);
+    git("commit", "-qm", "lock");
+    commit("a.lock", "clean");
+    assert.equal(run(["history"]).status, 1, `${attribute}, history`);
+    assert.equal(run(["range", first, "HEAD"]).status, 1, `${attribute}, range`);
+  }
+});
+
+test("main merged into a branch leaves an accepted finding accepted", () => {
+  const { dir, git, commit, run } = project();
+  git("switch", "-qc", "topic");
+  const topic = commit("topic.txt", "topic");
+  git("switch", "-q", "main");
+  commit("config.ts", key());
+  commit("config.ts", "clean");
+  const baseline = join(mkdtempSync(join(tmpdir(), "gitleaks-baseline-")), "baseline.json");
+  spawnSync("gitleaks", ["git", "--redact", "-c", preset, "-f", "json", "-r", baseline], { cwd: dir });
+  const accepted = (mode) => run(["--baseline", baseline, ...mode]).status;
+  assert.equal(accepted(["history"]), 0, "before the merge");
+  git("switch", "-q", "topic");
+  git("merge", "-q", "--no-ff", "-m", "main", "main");
+  assert.equal(accepted(["history"]), 0, "history");
+  assert.equal(accepted(["range", topic, "HEAD"]), 0, "range");
+});
+
+test("a git too old for the merge diff ends 2 and says which it needs", () => {
+  const { dir, first } = project();
+  const shim = mkdtempSync(join(tmpdir(), "old-git-"));
+  const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+  writeFileSync(join(shim, "git"), `#!/bin/sh\n[ "$1" = version ] && echo "git version 2.35.0" && exit 0\nexec ${real} "$@"\n`);
+  chmodSync(join(shim, "git"), 0o755);
+  const env = { ...process.env, PATH: `${shim}:${process.env.PATH}` };
+  for (const mode of [["history"], ["range", first, "HEAD"]]) {
+    const done = spawnSync(process.execPath, [scan, "--config", preset, ...mode], { cwd: dir, env, encoding: "utf8" });
+    assert.equal(done.status, 2, mode[0]);
+    assert.match(done.stderr, /2\.36/);
+  }
+});
+
+test("a file of the working tree that cannot be read ends 2", { skip: process.getuid?.() === 0 }, () => {
+  const { dir, write, run } = project();
+  write("closed.txt", "clean");
+  chmodSync(join(dir, "closed.txt"), 0);
+  assert.equal(run(["history"]).status, 2);
 });
 
 test("an untracked key fails the history scan, which reads the working tree", () => {

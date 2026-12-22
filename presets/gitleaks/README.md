@@ -28,11 +28,20 @@ Keep the file's name. gitleaks's default allowlist skips every path that holds `
 copied in under that name is never scanned.
 
 Every scan redacts the value and ignores `gitleaks:allow` comments. A single accepted finding goes in a baseline
-file (`--baseline <file>`, a gitleaks JSON report made with `--redact`). A `.gitleaksignore` at the root ends the
+file (`--baseline <file>`, a gitleaks JSON report made with `--redact`). An entry matches its commit, so one still
+in the working tree also needs the entry `gitleaks dir` reports for it. A `.gitleaksignore` at the root ends the
 run, because gitleaks reads it wherever it is pointed.
 
 It exits 0 with no finding, 1 with findings and 2 when the scan could not run whole: a range end that is no
-commit, a shallow clone for `history`, a config that does not load, or any error gitleaks logs. gitleaks alone
+commit, a shallow clone for `history`, a git older than 2.36, a config that does not load, a file it may not
+read, or any error gitleaks logs. gitleaks alone
 ends 0 on a range it cannot resolve.
+
+`range` and `history` read what each merge itself changed (`--diff-merges=remerge`), so merging main brings no
+accepted finding back under a new commit; a merge of more than two parents is read against its first parent
+too. Both read files the attributes call binary (`-diff`) as text. `staged` does that from git 2.41; with an
+older git the push gate is what catches such a file.
+
+The project's config must keep `[extend]`: without it, it holds only its own rules, or none, and passes.
 
 `history` reads the working tree as it is, ignored files too; a local secret file there is a finding.

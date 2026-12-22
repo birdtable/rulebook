@@ -25,6 +25,22 @@ function git(args) {
 
 const commit = (name) => git(["rev-parse", "--verify", "--end-of-options", `${name}^{commit}`]);
 
+// logs answers the history scans of revisions. git log prints no diff for a merge
+// unless told to, and prints none for a file the attributes call binary. remerge
+// shows what a merge itself changed, but only of two parents, so the merges of
+// more are read a second time against their first parent. Options given to
+// gitleaks replace its own.
+function logs(revisions) {
+  const [, major, minor] = git(["version"]).match(/(\d+)\.(\d+)/);
+  if (Number(major) < 2 || (Number(major) === 2 && Number(minor) < 36)) {
+    throw new Error(`git ${major}.${minor} cannot show what a merge changed: this scan needs git 2.36 or newer`);
+  }
+  return ["--diff-merges=remerge", "--diff-merges=first-parent --min-parents=3"].map((merges) => [
+    "git",
+    `--log-opts=--text --no-textconv ${merges} ${revisions}`,
+  ]);
+}
+
 // scans answers the gitleaks commands one mode runs.
 function scans(mode, ends) {
   if (mode === "staged" && ends.length === 0) {
@@ -34,10 +50,10 @@ function scans(mode, ends) {
     if (git(["rev-parse", "--is-shallow-repository"]) !== "false") {
       throw new Error("this clone is shallow, so its history cannot be scanned whole");
     }
-    return [["git"], ["dir", "."]];
+    return [...logs("--full-history --all"), ["dir", "."]];
   }
   if (mode === "range" && ends.length === 2) {
-    return [["git", `--log-opts=${commit(ends[0])}..${commit(ends[1])}`]];
+    return logs(`${commit(ends[0])}..${commit(ends[1])}`);
   }
   throw new Error("name one of: staged, history, range <base> <head>");
 }
@@ -62,13 +78,20 @@ function main(args) {
     if (existsSync(join(".", ".gitleaksignore"))) {
       throw new Error(".gitleaksignore is not read here: an exception goes in the baseline file or the config");
     }
+    // No attribute hides a staged file: they are read from the empty tree (git 2.41 or newer).
+    const empty = spawnSync("git", ["hash-object", "-t", "tree", "--stdin"], { input: "", encoding: "utf8" });
+    const env = { ...process.env, GIT_ATTR_SOURCE: empty.stdout.trim() };
     let found = false;
     for (const scan of scans(positionals[0], positionals.slice(1))) {
-      const run = spawnSync("gitleaks", [...scan, ...flags], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+      const run = spawnSync("gitleaks", [...scan, ...flags], {
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        env: positionals[0] === "staged" ? env : process.env,
+      });
       process.stdout.write(run.stdout ?? "");
       process.stderr.write(run.stderr ?? "");
-      // An error line means part of the input went unread, whatever the code says.
-      if (run.error !== undefined || (run.status !== 0 && run.status !== 3) || /\b(ERR|FTL)\b/.test(run.stderr)) {
+      // An error line, or a file it was refused, means part of the input went unread.
+      if (run.error !== undefined || (run.status !== 0 && run.status !== 3) || /\b(ERR|FTL)\b|permission denied/i.test(run.stderr)) {
         throw new Error(`gitleaks ${scan[0]} could not scan: ${run.error?.message ?? `exit ${run.status}`}`);
       }
       found ||= run.status === 3;
