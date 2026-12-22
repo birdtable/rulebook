@@ -228,9 +228,9 @@ linters:
           # slot lib-file-owner-and-mode end
           deny:
             - pkg: github.com/moby/sys/user
-              desc: "supply.intake.6: row file-owner-and-mode: it parses a garbled group id as 0, so a trust decision cannot rest on it; instead: golang.org/x/sys"
+              desc: "supply.intake.6: row file-owner-and-mode: it parses a garbled group id as 0, so a trust decision cannot rest on it; instead: github.com/birdtable/go-files"
             - pkg: github.com/hectane/go-acl
-              desc: "supply.intake.6: row file-owner-and-mode: x/sys/windows sets the same ACL with no new dependency; instead: golang.org/x/sys"
+              desc: "supply.intake.6: row file-owner-and-mode: go-files write options set a file's access with no new dependency; instead: github.com/birdtable/go-files"
         # per-project (go.logging.1, daemon kind only):
         # no-std-log:
         #   files: ["$all"]

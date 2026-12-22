@@ -461,11 +461,11 @@ libraries:
     state: chosen
   - key: file-owner-and-mode
     job: judge who owns a path and who else can write it
-    use: {module: golang.org/x/sys, version: v0.50.0, released: "2026-11-06", age: "2026-11-13", licence: BSD-3-Clause, package: "go-files trust (Path, Held, OwnerOf and Account), which holds golang.org/x/sys inside it; a program does not import x/sys or syscall"}
+    use: {module: github.com/birdtable/go-files, version: v0.26.0, released: "2026-12-07", age: "2026-12-14", licence: Apache-2.0, package: "trust (Path, Held, OwnerOf and Account) and the write options; a program imports neither golang.org/x/sys nor syscall"}
     scope: anywhere a program judges a path
     replaces:
       - {name: "github.com/moby/sys/user", why: "it parses a garbled group id as 0, so a trust decision cannot rest on it"}
-      - {name: "github.com/hectane/go-acl", why: "x/sys/windows sets the same ACL with no new dependency"}
+      - {name: "github.com/hectane/go-acl", why: "go-files write options set a file's access with no new dependency"}
     by_hand:
       - a copy of the owner and mode walk in a second program (six copies disagreed)
       - an /etc/group parser that ignores number errors
@@ -474,7 +474,7 @@ libraries:
       deny: [github.com/moby/sys/user, github.com/hectane/go-acl]
     gap: >-
       No maintained library judges owner and mode along a path, so about 470 lines stay ours in one library. The Windows
-      facts are not proven.
+      facts are not proven. go-files holds golang.org/x/sys v0.50.0 (BSD-3-Clause) inside trust.
     source: https://pkg.go.dev/golang.org/x/sys
     state: chosen
   - key: app-folders
