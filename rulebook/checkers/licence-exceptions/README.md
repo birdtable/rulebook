@@ -1,14 +1,19 @@
 # licence-exceptions
 
-Holds `supply.licences.3`: a dated licence exception covers one named package and one licence, only as a
-development dependency, and fails once expired. It reads the package manager's own licence list and scans no
-files itself.
+Holds the licence rules (`supply.licences.1` to `.3`) over the package manager's own licence list: every
+licence is on the allowlist, every direct dependency is in the list, a patched package is not under a weak
+copyleft, and a dated exception covers one named package and one licence, only as a development dependency,
+until it expires. It reads the list, the manifests, the lock file and the patches folder, and scans no package
+files.
 
 ```sh
 pnpm licenses list --json > all.json
 pnpm licenses list --json --prod > prod.json
 node check.mjs --all all.json --prod prod.json --exceptions licence-exceptions.json
 ```
+
+It also reads `package.json` (`--manifest`, once for each package of a workspace), `pnpm-lock.yaml`
+(`--lock`, version 9) and `patches/` (`--patches`).
 
 The allowed licences are those of `supply.licences.1`. A project with its own list passes it with
 `--allowed allowed.json`, which replaces the book's:
@@ -37,9 +42,14 @@ It refuses:
 - a second exception for one package, a licence expression or a package pattern in an exception, or a package
   whose licence is not the one its exception names;
 - a package whose licence is not on the allowlist and that no exception names;
-- a list with no package in it.
+- a list with no package in it;
+- a direct dependency that the list does not hold, unless the lock file marks every install of it optional
+  (`workspace:` and `link:` folders are our own);
+- a licence that is missing or is not SPDX text;
+- a patched package under a weak copyleft, whether pnpm or patch-package records the patch.
 
-`MPL-2.0` passes the book's list, and the list cannot show whether the package is used as published: review holds that.
+`MPL-2.0` passes the book's list for a package used as published. A patch is found; a fork or a vendored copy
+is not, and review holds those.
 
 `sonarjs-exceptions.json` holds the two exceptions a project needs for `eslint-plugin-sonarjs` 4.2.3
 (see `presets/eslint/README.md`).
