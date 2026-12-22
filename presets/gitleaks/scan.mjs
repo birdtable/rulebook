@@ -123,6 +123,30 @@ function* lockContents(mode, ends) {
   }
 }
 
+const isDay = (text) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
+
+// overdue reads the baseline and answers a line for each entry without its
+// recorded exit (gates.exemptions.4) or past it. An entry is a finding of a
+// gitleaks report with reason, owner and expires added; gitleaks passes over the
+// three. No line repeats a value of the entry's match.
+export function overdue(baseline, today) {
+  if (!Array.isArray(baseline)) {
+    throw new Error("the baseline is not a gitleaks JSON report");
+  }
+  return baseline.flatMap((entry) => {
+    const at = `baseline entry ${entry?.RuleID} ${JSON.stringify(entry?.File)}:${entry?.StartLine}`;
+    const missing = ["reason", "owner", "expires"].filter((key) => typeof entry?.[key] !== "string" || entry[key].trim() === "");
+    if (missing.length > 0) {
+      return [`${at}: no ${missing.join(", ")}`];
+    }
+    if (!isDay(entry.expires)) {
+      return [`${at}: expires is not a day as YYYY-MM-DD`];
+    }
+    return entry.expires < today ? [`${at}: expired on ${entry.expires}`] : [];
+  });
+}
+
 // gitleaks runs one scan and answers whether it found anything, printing the
 // heading above what it found.
 function gitleaks(args, options, heading) {
@@ -150,7 +174,13 @@ function main(args) {
       throw new Error("--config is missing");
     }
     const flags = ["--config", resolve(values.config)];
+    let late = [];
     if (values.baseline !== undefined) {
+      const today = new Date().toISOString().slice(0, 10);
+      late = overdue(JSON.parse(readFileSync(values.baseline, "utf8")), today);
+      for (const line of late) {
+        console.error(line);
+      }
       flags.push("--baseline-path", resolve(values.baseline));
     }
     flags.push("--redact", "--ignore-gitleaks-allow", "--no-banner", "--no-color", "--verbose", "--exit-code", "3");
@@ -162,7 +192,7 @@ function main(args) {
     // No attribute hides a staged file: they are read from the empty tree (git 2.41 or newer).
     const empty = spawnSync("git", ["hash-object", "-t", "tree", "--stdin"], { input: "", encoding: "utf8" });
     const env = { ...process.env, GIT_ATTR_SOURCE: empty.stdout.trim() };
-    let found = false;
+    let found = late.length > 0;
     const [mode, ...ends] = positionals;
     for (const scan of scans(mode, ends)) {
       found = gitleaks([...scan, ...flags], { env: mode === "staged" ? env : process.env }) || found;

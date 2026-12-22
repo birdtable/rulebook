@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { overdue } from "../scan.mjs";
 
 const scan = fileURLToPath(new URL("../scan.mjs", import.meta.url));
 const preset = fileURLToPath(new URL("../preset.toml", import.meta.url));
@@ -111,12 +112,34 @@ test("main merged into a branch leaves an accepted finding accepted", () => {
   commit("config.ts", "clean");
   const baseline = join(mkdtempSync(join(tmpdir(), "gitleaks-baseline-")), "baseline.json");
   spawnSync("gitleaks", ["git", "--redact", "-c", preset, "-f", "json", "-r", baseline], { cwd: dir });
+  const exit = { reason: "a key made for this test", owner: "t", expires: "9999-12-31" };
+  writeFileSync(baseline, JSON.stringify(JSON.parse(readFileSync(baseline, "utf8")).map((found) => ({ ...found, ...exit }))));
   const accepted = (mode) => run(["--baseline", baseline, ...mode]).status;
   assert.equal(accepted(["history"]), 0, "before the merge");
   git("switch", "-q", "topic");
   git("merge", "-q", "--no-ff", "-m", "main", "main");
   assert.equal(accepted(["history"]), 0, "history");
   assert.equal(accepted(["range", topic, "HEAD"]), 0, "range");
+});
+
+test("a baseline entry passes with its exit and is red without it or past it", () => {
+  const entry = { RuleID: "generic-api-key", File: "config.ts", StartLine: 1 };
+  const exit = { reason: "ticket 1", owner: "team", expires: "2030-06-30" };
+  assert.deepEqual(overdue([{ ...entry, ...exit }], "2030-06-30"), []);
+  assert.match(overdue([{ ...entry, ...exit }], "2030-07-01")[0], /config\.ts":1: expired on 2030-06-30$/);
+  assert.match(overdue([entry], "2030-01-01")[0], /no reason, owner, expires$/);
+  assert.match(overdue([{ ...entry, ...exit, expires: "2030-02-31" }], "2030-01-01")[0], /not a day/);
+  assert.throws(() => overdue({}, "2030-01-01"));
+});
+
+test("an expired baseline entry turns a clean project's scan red", () => {
+  const { run } = project();
+  const baseline = join(mkdtempSync(join(tmpdir(), "gitleaks-baseline-")), "baseline.json");
+  const exit = { reason: "ticket 1", owner: "team", expires: "2000-01-01" };
+  writeFileSync(baseline, JSON.stringify([{ RuleID: "generic-api-key", File: "config.ts", StartLine: 1, ...exit }]));
+  const result = run(["--baseline", baseline, "staged"]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /expired on 2000-01-01/);
 });
 
 test("a git too old for the merge diff ends 2 and says which it needs", () => {
