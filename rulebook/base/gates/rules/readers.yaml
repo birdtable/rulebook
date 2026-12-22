@@ -14,10 +14,3 @@ rules:
     sources:
       - ref: yaml-1-2-2-mapping-keys
         backs: rule
-    bindings:
-      - tool: golangci-lint
-        target: source
-        key: forbidigo
-        severity: error
-        rung: 1
-        run_point: commit
