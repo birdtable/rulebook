@@ -23,7 +23,7 @@ gragas: {version: 0.1.0, linux_amd64: "sha256:ae8077c5a8923f35f0f017d5329d0134a4
 # gragas-user: the released gragas .github/ci/gragas-user.sh runs as a user of the newest release tag would,
 #   read and checked as the gragas line is.
 gragas-user: {version: 0.1.1, linux_amd64: "sha256:26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839"}
-gragas-main: {commit: c66fa893daf8cb49d2f0c2b17acfebdac0fab304}
+gragas-main: {commit: 10be39561bfb9e11be1008849118817c9eb56d65}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
@@ -33,6 +33,7 @@ gragas-main: {commit: c66fa893daf8cb49d2f0c2b17acfebdac0fab304}
 # RELEASES, gragas plugin add the bundle from the tag's commit, and change its
 # line here.
 plugins:
-  ast-grep@3.0.0: {tag: ast-grep/v3.0.0, object: 4a7b28c3e9090abe7c1845a6f4f43d8921f824c1, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7"}
-  golangci-lint@3.0.0: {tag: golangci-lint/v3.0.0, object: f6c50b14c39e46f6bd11496fd228b01b3510ac18, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f"}
+  ast-grep@3.1.0: {tag: ast-grep/v3.1.0, object: 2c2d2f4035fa8efa4a8f6db01d44426563c35822, commit: 727cb0d72c889cde270d32b24d282161578ae4d0, digest: "sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255"}
+  eslint@3.1.0: {tag: eslint/v3.1.0, object: 283e472bb862f03184c0a324252692c63b5993ae, commit: e1af0e7b79ea8af7c96155fd5f2cc08972ea6554, digest: "sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897"}
+  golangci-lint@3.1.0: {tag: golangci-lint/v3.1.0, object: c0e71e7690e1278eb1da928c0395b6695caa4c5e, commit: 727cb0d72c889cde270d32b24d282161578ae4d0, digest: "sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234"}
   tsc@3.0.0: {tag: tsc/v3.0.0, object: af2315f0317b6a5ae61bdad5091249cfcb308d99, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac"}

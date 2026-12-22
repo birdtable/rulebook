@@ -2,16 +2,22 @@
   "contract": 3,
   "plugins": [
     {
-      "digest": "sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7",
+      "digest": "sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255",
       "name": "ast-grep",
       "source": "local",
-      "version": "3.0.0"
+      "version": "3.1.0"
     },
     {
-      "digest": "sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f",
+      "digest": "sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897",
+      "name": "eslint",
+      "source": "local",
+      "version": "3.1.0"
+    },
+    {
+      "digest": "sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234",
       "name": "golangci-lint",
       "source": "local",
-      "version": "3.0.0"
+      "version": "3.1.0"
     },
     {
       "digest": "sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac",
