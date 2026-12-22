@@ -24,6 +24,8 @@ go vet -vettool="$PWD/go-analyzers" ./...
 ```
 
 The tool reads the package go vet hands it and nothing else: no network, no file outside that package, and no
-effect at start-up. Each analyzer's tests plant the finding in `testdata/src/plant` and hold a clean control in
+effect at start-up. `test/` takes the module as a project does, from a repository of its own at the tag
+`checkers/go-analyzers/v<version>`, with `go get -tool` and `go vet -vettool`, and holds that a plain `v<version>`
+tag is no release of it. Each analyzer's tests plant the finding in `testdata/src/plant` and hold a clean control in
 `testdata/src/control`. `surface.txt` lists what the module exports; `go test ./internal/surface` is red when it
 differs from the code, and `go test ./internal/surface -update` writes it.
