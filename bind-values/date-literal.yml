@@ -1,0 +1,14 @@
+# A literal date in a test that never sets the clock (tests.admission.12).
+any:
+  - kind: string
+    regex: "^[\"'][0-9]{4}-[0-9]{2}-[0-9]{2}([T ][^\"']*)?[\"']$"
+  - kind: new_expression
+    regex: "^new Date\\(\\s*[0-9]{4}\\s*,"
+not:
+  inside:
+    kind: program
+    stopBy: end
+    has:
+      kind: call_expression
+      regex: "^(vi|jest)\\.setSystemTime\\("
+      stopBy: end
