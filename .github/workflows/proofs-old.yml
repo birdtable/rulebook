@@ -1,0 +1,84 @@
+# What the released gragas 0.1.1 says to init and upgrade while the rulebook's
+# pre-release of 1.5.0 stands. On a branch that is never merged. It takes no
+# secret, approves no plugin, applies nothing after its setup, and HOME is the
+# runner's own.
+name: proofs-tools
+on:
+  push:
+    branches: [proofs-old-v0.1.1]
+permissions:
+  contents: read
+concurrency:
+  group: proofs-old
+  cancel-in-progress: true
+
+jobs:
+  old-says:
+    name: what 0.1.1 says (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: the released 0.1.1
+        env:
+          ASSET: gragas_0.1.1_linux_amd64
+          SUM: 26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/old"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          curl -fsSL --retry 3 -o "$w/old.tar.gz" "https://github.com/birdtable/gragas/releases/download/v0.1.1/$ASSET.tar.gz"
+          [ "$(sha256sum "$w/old.tar.gz" | awk '{print $1}')" = "$SUM" ]
+          tar -xzf "$w/old.tar.gz" -C "$w/old" --strip-components=1 "$ASSET/gragas"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          "$w/old/gragas" version
+          # 0.1 refuses a filter the runner's git settings set.
+          git config --show-origin --get-regexp '^filter\.lfs\.' | cut -f1 | sed 's/^file://' | sort -u >"$w/filter-files" || true
+          while IFS= read -r f; do
+            sudo "$(command -v git)" config --file "$f" --remove-section filter.lfs
+          done <"$w/filter-files"
+      - name: in a project set up on rulebook v1.4.1
+        run: |
+          w="$RUNNER_TEMP/w"
+          old="$w/old/gragas"
+          mkdir -p "$w/project/.gragas"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'format: 3\nrulebook: gragas-rules\nsource: https://github.com/birdtable/rulebook\nversion: 1.4.1\nparts: [code, tests, go, cli, gates, supply]\nkinds: [cli]\n' >.gragas/pin.yaml
+          "$old" fetch --apply >"$w/fetch.log" 2>&1 || true
+          hash=$(grep -o -E 'content_hash: "t2:[0-9a-f]{64}"' "$w/fetch.log" | head -n 1)
+          [ -n "$hash" ]
+          printf '%s\n' "$hash" >>.gragas/pin.yaml
+          "$old" fetch --apply
+          git add -A
+          git commit -q -m "a small project set up by gragas 0.1"
+          git update-ref refs/remotes/origin/main HEAD
+          for words in upgrade init; do
+            echo "== gragas 0.1.1 $words"
+            code=0; "$old" $words || code=$?
+            echo "exit $code"
+          done
+      - name: in a new project
+        run: |
+          w="$RUNNER_TEMP/w"
+          old="$w/old/gragas"
+          mkdir -p "$w/fresh"
+          cd "$w/fresh"
+          git init -q
+          printf 'module example.test/fresh\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          for words in "init --help" init "upgrade --help" upgrade; do
+            echo "== gragas 0.1.1 $words"
+            code=0; "$old" $words || code=$?
+            echo "exit $code"
+          done
+          echo "== gragas 0.1.1 init --from the public rulebook, no version named"
+          code=0; "$old" init --from https://github.com/birdtable/rulebook || code=$?
+          echo "exit $code"
+          git status --short
