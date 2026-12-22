@@ -103,7 +103,7 @@ rules:
     status: trial
     origin: authored
     reasoning:
-      definition: "The check refuses every delete command; each action on the allow-list is a counted exemption."
+      definition: "The check refuses a delete command, by its name or by an import of it under another name; each action on the allow-list is a counted exemption. No check sees a delete inside a batch or transaction write."
       pros:
         - "A delete outside a listed action loses data with no review."
     sources:

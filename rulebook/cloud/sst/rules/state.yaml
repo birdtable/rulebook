@@ -11,7 +11,7 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "A resource that a stack only imported belongs to someone else, so removing the stack leaves it in place."
+      definition: "A resource that a stack only imported belongs to someone else, so removing the stack leaves it in place. The check asks an object that holds `import` to set `retainOnDelete` to `true` written in place; it passes over an import value that is an object or a relative path, as an export map holds."
       pros:
         - "A resource the stack only imported belongs to others; deleting the stack must not delete it."
     pairs:
