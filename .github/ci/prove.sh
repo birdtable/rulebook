@@ -15,7 +15,13 @@ prove_tool() {
   local tool=$1 grid=rulebook/proof/grid.json report code=0 failed=0 rule list
   local -a files rules
   mapfile -t files < <(git ls-files -- 'rulebook/*/rules/*.yaml')
-  list=$(TOOL=$tool yq -N '.rules[] | select([.bindings[] | select(.tool == strenv(TOOL) and has("pair"))] | length > 0) | .id' "${files[@]}")
+  # gragas writes only an active or a trial rule into a tool's config, so prove cannot run another rule's
+  # binding over its pair: those are named here and not proven.
+  list=$(TOOL=$tool yq -N '.rules[] | select(.status != "active" and .status != "trial") | select([.bindings[] | select(.tool == strenv(TOOL) and has("pair"))] | length > 0) | .id + " (" + .status + ")"' "${files[@]}")
+  if [ -n "$list" ]; then
+    echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
+  fi
+  list=$(TOOL=$tool yq -N '.rules[] | select(.status == "active" or .status == "trial") | select([.bindings[] | select(.tool == strenv(TOOL) and has("pair"))] | length > 0) | .id' "${files[@]}")
   mapfile -t rules < <(printf '%s' "$list" | sort -u)
   if [ "${#rules[@]}" = 0 ]; then
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
