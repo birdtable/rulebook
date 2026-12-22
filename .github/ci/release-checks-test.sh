@@ -180,3 +180,28 @@ k tag -a -m v9.0.0 v9.0.0 "$released"
 named() { echo "tag v9.0.0 $1" >"$work/named.txt" && tag_object "$take" "$work/named.txt"; }
 expect 0 "the tag object named" named "$(k rev-parse refs/tags/v9.0.0)"
 expect 1 "another tag object" named "$released"
+
+# The plugins a build approves: the lock's, each only where tools.yaml pins it once at its digest.
+digest=sha256:$(printf 'a%.0s' {1..64})
+other=sha256:$(printf 'b%.0s' {1..64})
+object=$(printf '1%.0s' {1..40})
+# pin <ref> <digest>: that plugin's line in tools.yaml.
+pin() { printf '  %s: {tag: t, object: %s, commit: %s, digest: "%s"}\n' "$1" "$object" "$object" "$2"; }
+# locked <entries of the lock> <tools.yaml lines>
+locked() {
+	lk=$(mktemp -d "$work/lock.XXXXXX")
+	mkdir "$lk/plugins"
+	printf '{"contract":3,"plugins":[%s]}\n' "$1" >"$lk/plugins/lock.json"
+	printf 'plugins:\n%s\n' "$2" >"$lk/tools.yaml"
+}
+pins() { locked "$@" && lock_pins "$lk"; }
+entry="{\"name\":\"a\",\"version\":\"1.0.0\",\"digest\":\"$digest\"}"
+second="{\"name\":\"b\",\"version\":\"1.0.0\",\"digest\":\"$digest\"}"
+expect 0 "a locked plugin tools.yaml pins" pins "$entry" "$(pin a@1.0.0 "$digest")"
+expect 1 "a digest tools.yaml does not pin" pins "$entry" "$(pin a@1.0.0 "$other")"
+expect 1 "a second plugin with no pin" pins "$entry,$second" "$(pin a@1.0.0 "$digest")"
+expect 1 "a plugin pinned twice" pins "$entry" "$(pin a@1.0.0 "$digest" && pin a@1.0.0 "$digest")"
+expect 1 "an empty lock" pins '' "$(pin a@1.0.0 "$digest")"
+locked "$entry" "$(pin a@1.0.0 "$digest")"
+chmod 000 "$lk/plugins/lock.json"
+expect 1 "a lock that cannot be read" lock_pins "$lk"
