@@ -27,6 +27,30 @@ paths = ['''^testdata/fixtures/''']
 Keep the file's name. gitleaks's default allowlist skips every path that holds `gitleaks.toml`, so a preset
 copied in under that name is never scanned.
 
+gitleaks's default list of paths it never reads comes with the default rules, and a project's config cannot
+take a path off it. The lock files on that list are read all the same: `scan.mjs` hands each to `gitleaks stdin`,
+one run a file and revision, and names the file beside what it finds. Those are `package-lock.json`,
+`npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `deno.lock`, `Pipfile.lock`, `poetry.lock` and
+`gradle.lockfile`. A finding there names no path gitleaks knows, so no path allowance and no baseline entry is
+sure to hold it. It is accepted by its value:
+
+```toml
+[[allowlists]]
+description = "Why this value is no secret"
+regexes = ['''^<the value>$''']
+```
+
+No scan reads these, and no line says so when it runs:
+
+- `node_modules/`, `bower_components/`, Python environments, and `vendor/` trees of Go modules and Ruby gems
+- images, fonts, office documents, PDFs and compiled files such as `.exe`, `.dll` and `.bin`
+- `go.mod`, `go.sum`, `go.work`, `vendor/modules.txt`, the Gradle and Maven wrappers and
+  `verification-metadata.xml`
+- copies of jQuery, Bootstrap, Angular, Plotly and Swagger UI, `javascript.json`, `*.gem` and
+  `Database.refactorlog`
+- what is inside an archive
+- in the working tree alone: symbolic links, and files gitleaks takes for binary
+
 Every scan redacts the value and ignores `gitleaks:allow` comments. A single accepted finding goes in a baseline
 file (`--baseline <file>`, a gitleaks JSON report made with `--redact`). An entry matches its commit, so one still
 in the working tree also needs the entry `gitleaks dir` reports for it. A `.gitleaksignore` at the root ends the
