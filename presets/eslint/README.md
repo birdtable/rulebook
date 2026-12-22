@@ -53,32 +53,33 @@ build, coverage, infrastructure and generated paths to `ignores`.
 ## Lists and exemptions a project writes
 
 These depend on the project's own module names and paths, or on a setting the generator cannot write yet, so a
-project adds them after `preset`. A flat config keeps one options list per rule, so every restricted import
-goes in the one `no-restricted-imports` entry, each with its reason in the message. The names below are
-examples; put the project's own.
+project adds them after `preset`. ESLint replaces a rule's setting where a later object sets the rule again and
+does not merge the two, so a project's own ban extends the preset's setting: set `no-restricted-imports` afresh
+and every ban of the preset is lost. The names below are examples; put the project's own.
 
 ```js
+import preset from "./presets/eslint.config.js"; // your copy of the preset
+
+const [severity, held] = preset.findLast((c) => c.rules?.["no-restricted-imports"]).rules["no-restricted-imports"];
+
+export default [
+  ...preset,
   {
     linterOptions: { reportUnusedDisableDirectives: "error" },
     rules: {
-      "no-restricted-imports": ["error", {
-        paths: [
-          { name: "jsonwebtoken", message: "service.authz.7: tokens are verified by the shared package." },
-          { name: "@aws-sdk/client-cognito-identity-provider", message: "service.authz.9: only the identity owner." },
-          { name: "p-retry", message: "service.outbound.7: retry lives in the shared client." },
-          { name: "@aws-sdk/client-secrets-manager", message: "supply.secrets.2: secrets come from configuration." },
-          { name: "@smithy/signature-v4", message: "service.outbound.3: signing lives in the client package." },
-        ],
-        patterns: [{ group: ["../../*"], message: "arch.layers.5: import a module through its public entry." }],
+      "no-restricted-imports": [severity, {
+        paths: held.paths,
+        patterns: [...(held.patterns ?? []), { group: ["../../*"], message: "import a module through its public entry." }],
       }],
     },
   },
   // the one folder that may read the environment (service.config.1)
   { files: ["src/config/**"], rules: { "no-restricted-properties": "off" } },
+];
 ```
 
 The book binds its import bans one named entry at a time (`no-restricted-imports:<name>`), and the ESLint
-plugin merges them into that one setting. The module that owns a job (the shared client, the identity owner) takes
+plugin merges them into the rule's one setting. The module that owns a job (the shared client, the identity owner) takes
 a waiver on the import line, `// eslint-disable-next-line no-restricted-imports -- <waiver id>: <reason>`, never on
 a folder or in the config. It switches off every named ban on that line, but only for that one import.
 

@@ -454,6 +454,7 @@
 {"number":2,"rule_id":"code.deadcode.1","target":"source"}
 {"number":3,"rule_id":"code.deadcode.1","target":"source"}
 {"number":2,"rule_id":"supply.install.8","target":"source"}
+{"number":3,"rule_id":"supply.install.8","target":"source"}
 {"number":1,"rule_id":"supply.install.9","target":"source"}
 {"number":1,"rule_id":"web.tokens.3","target":"source"}
 {"number":2,"rule_id":"web.tokens.3","target":"source"}
