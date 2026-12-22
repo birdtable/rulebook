@@ -3,7 +3,7 @@
 # absolute home path with an account name, in a line or in its message. Every commit is read, not only
 # the end state: a line added and later removed is still public. The forms are /home/<name> and
 # /Users/<name>, and the Windows one, a drive and Users or \Users, with one backslash, more or forward
-# slashes. A name starts with a letter, a digit, _ or a byte past ASCII, so a placeholder (<name>,
+# slashes, and JSON's escaped forward slash. A name starts with a letter, a digit, _ or a byte past ASCII, so a placeholder (<name>,
 # $USER, ...) is none. A made-up name passes when <names file> lists it, one to a line.
 # A refusal names the file and the line and never the name: a public CI log would repeat it.
 set -eu
@@ -25,7 +25,7 @@ cat_found() {
 			if (l != "" && l !~ /^#/) listed[l] = 1
 		}
 		if (got < 0) { failed = 1; exit 2 }
-		form = "(/(home|Users)/|[A-Za-z]:[\\\\/]+[Uu][Ss][Ee][Rr][Ss][\\\\/]+|\\\\+Users\\\\+)[A-Za-z0-9_\200-\377][A-Za-z0-9_.\200-\377-]*"
+		form = "(/(home|Users)\\\\*/|[A-Za-z]:[\\\\/]+[Uu][Ss][Ee][Rr][Ss][\\\\/]+|\\\\+Users\\\\+)[A-Za-z0-9_\200-\377][A-Za-z0-9_.\200-\377-]*"
 	}
 	function holds(s,    m) {
 		while (match(s, form)) {
