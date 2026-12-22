@@ -15,6 +15,8 @@
 #
 # usage: bash .github/ci/release-build.sh <folder for the result>, from the repository's root
 set -euo pipefail
+# gragas reads no settings file below a folder its group can write, so what this makes is the owner's alone.
+umask 022
 . .github/ci/release-checks.sh
 
 fail() {
