@@ -1,13 +1,12 @@
 # The shared contract lint ruleset (service.contract.3, .4 and .12, and a part of service.errors.4).
-# Every rule spectral:oas recommends is an error, save info-contact. What it leaves to a project is in README.md.
+# Every rule spectral:oas recommends is an error. What it leaves to a project is in README.md.
 extends:
   - - "spectral:oas"
     - recommended
 rules:
-  info-contact: off
-
   array-items: error
   duplicated-entry-in-enum: error
+  info-contact: error
   info-description: error
   no-$ref-siblings: error
   no-eval-in-markdown: error
