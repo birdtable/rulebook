@@ -247,6 +247,7 @@
 {"entry":"preserve-caught-error","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"ts.errors.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"no-useless-catch","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"ts.errors.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"no-console","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"ts.errors.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"no-deprecated-core","entry_value":{"dependencyTypes":["core"],"path":"^(node:)?(constants|domain|punycode|sys)$"},"n":1,"options":{"pathNot":"(^|/)node_modules/"},"rule_id":"ts.runtime.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"dependency-cruiser"}
 {"entry":"import-x/no-default-export","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"ts.modules.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@typescript-eslint/no-namespace","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"ts.modules.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"erasableSyntaxOnly","entry_value":true,"n":2,"pair":2,"pair_path":"src/index.ts","rule_id":"ts.modules.2","run_point":"push","rung":1,"severity":"error","target":"source","tool_id":"tsc"}
