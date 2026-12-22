@@ -23,6 +23,7 @@ for c in "$commit" "$source"; do
 	[[ $c =~ ^[0-9a-f]{40}$ ]] || fail "name each commit by its 40 hex digits"
 done
 [ "$(git rev-parse HEAD)" = "$commit" ] || fail "the checkout is not at $commit, so these are not its checks"
+main_fresh . || fail "origin's main is not the one fetched here"
 take_ok . "$commit" "$source" refs/remotes/origin/main
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/bundle-take.XXXXXX")
@@ -36,10 +37,12 @@ artifact=$(gh api "$api/runs/$run/artifacts" --jq '.artifacts[] | select(.name =
 gh api "$api/artifacts/$artifact/zip" >"$work/artifact.zip"
 mkdir "$out"
 unzip -q "$work/artifact.zip" -d "$out"
+release_files "$out"
 (cd "$out" && sha256sum -c SHA256SUMS)
 
 git clone -q . "$work/clone"
 tag_facts "$work/clone" "$(cd "$out" && pwd)"/v*.bundle >"$work/taken"
+tag_object "$work/clone" "$out/release.txt"
 grep -q -x -F -- "parents $source" "$work/taken" || fail "the tag does not stand on $source alone"
 grep -q -x -F -- "source $source" "$out/release.txt" || fail "the artifact was not built from $source"
 echo "run $run: the artifact in $out releases $source, and a second runner built the same"
