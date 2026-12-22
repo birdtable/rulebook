@@ -33,3 +33,6 @@ gragas-main: {commit: c66fa893daf8cb49d2f0c2b17acfebdac0fab304}
 # RELEASES, gragas plugin add the bundle from the tag's commit, and change its
 # line here.
 plugins:
+  ast-grep@3.0.0: {tag: ast-grep/v3.0.0, object: 4a7b28c3e9090abe7c1845a6f4f43d8921f824c1, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7"}
+  golangci-lint@3.0.0: {tag: golangci-lint/v3.0.0, object: f6c50b14c39e46f6bd11496fd228b01b3510ac18, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f"}
+  tsc@3.0.0: {tag: tsc/v3.0.0, object: af2315f0317b6a5ae61bdad5091249cfcb308d99, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac"}
