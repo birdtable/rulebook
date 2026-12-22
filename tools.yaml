@@ -5,7 +5,7 @@
 # its own tools (lychee for the links, hatch and gitleaks for the secret scan),
 # each pinned in birdtable/ci at the commit ci.yml names.
 #
-# go: the toolchain the Go checker builds and tests on.
+# go: the toolchain the Go checker and the register check build and test on.
 # gragas: the release's version and the sha256 of its linux_amd64 archive, from
 #   the release's checksums.txt. prepare.sh refuses an archive whose sha256 is
 #   another, and a gragas that does not name the pinned version.

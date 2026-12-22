@@ -2,9 +2,10 @@
 # earlier jobs. What each job does and every setting: birdtable/ci docs/content.md
 #
 # validate runs the book's checks (.github/ci/prepare.sh readies the gragas tools.yaml pins), links and
-# secrets run over the tree and the commits the run brings, and the two extra-checks are the rulebook's own
-# checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of its paths changes
-# and on every push to main. tools-file reads the go and node versions they run on from tools.yaml, the
+# secrets run over the tree and the commits the run brings, and the extra-checks are the rulebook's own
+# scripts: the two checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of
+# its paths changes and on every push to main, and the library registers' strict parse (registers.sh),
+# which names no paths. tools-file reads the go and node versions they run on from tools.yaml, the
 # rulebook's one file of tool versions.
 name: ci
 on:
@@ -38,7 +39,7 @@ jobs:
       # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["rulebook/checkers/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["rulebook/checkers/eslint-plugin/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**"]}]'
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["rulebook/checkers/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["rulebook/checkers/eslint-plugin/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**"]}, {"run":".github/ci/registers.sh"}]'
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
     needs: [ci]
