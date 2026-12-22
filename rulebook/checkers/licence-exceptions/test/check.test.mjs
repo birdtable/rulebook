@@ -113,9 +113,9 @@ describe("the checker", () => {
   });
 
   it("passes a permissive licence a project's list adds", () => {
-    const list = { ...all, "CC0-1.0": [{ name: "data" }] };
+    const list = { ...all, Zlib: [{ name: "data" }] };
     assert.equal(check({ ...clean, all: list }).length, 1);
-    assert.deepEqual(check({ ...clean, all: list, allowed: own((ids) => [...ids, "CC0-1.0"]) }), []);
+    assert.deepEqual(check({ ...clean, all: list, allowed: own((ids) => [...ids, "Zlib"]) }), []);
   });
 
   it("refuses by name what a project's list may never hold", () => {
@@ -134,6 +134,62 @@ describe("the checker", () => {
     assert.equal(satisfies("MIT AND GPL-3.0-only"), false);
     assert.equal(satisfies("(MIT OR GPL-3.0-only) AND ISC"), false);
     assert.equal(satisfies("Unknown"), false);
+    assert.equal(satisfies("MIT OR see the file"), false);
+    assert.equal(satisfies("MIT OR Apache-2.0 WITH LLVM-exception"), true);
+  });
+
+  it("refuses a missing licence and text that is not SPDX", () => {
+    for (const licence of ["Unknown", "UNLICENSED", "SEE LICENSE IN LICENSE", "(MIT OR see the file)"]) {
+      const found = check({ ...clean, all: { ...all, [licence]: [{ name: "x" }] } });
+      assert.deepEqual(found, [`x: ${licence} is not on the allowlist, and no exception names the package`]);
+    }
+  });
+});
+
+describe("the declared dependencies", () => {
+  const tree = { MIT: [{ name: "here" }, { name: "@scope/real" }] };
+  const base = { all: tree, prod: {}, exceptions: { exceptions: [] }, today };
+  const lock = (snapshots, more = "") => `lockfileVersion: '9.0'\n${more}\nsnapshots:\n\n${snapshots}`;
+  const gone = (name) => `${name}: package.json declares it, and the list does not hold it: is it installed?`;
+
+  it("refuses by name one that is declared and not in the list", () => {
+    const manifests = [{ dependencies: { here: "1.0.0", gone: "1.0.0" }, devDependencies: { also: "2.0.0" } }];
+    assert.deepEqual(check({ ...base, manifests }), [gone("gone"), gone("also")]);
+  });
+
+  it("reads an alias by its real name, and skips our own folders", () => {
+    const dependencies = { short: "npm:@scope/real@1.0.0", ours: "workspace:*", near: "link:../near" };
+    assert.deepEqual(check({ ...base, manifests: [{ dependencies }] }), []);
+  });
+
+  it("excuses one only when the lock file marks every install of it optional", () => {
+    const manifests = [{ optionalDependencies: { "@os/binary": "1.0.0" } }];
+    const optional = "  '@os/binary@1.0.0':\n    optional: true\n";
+    assert.deepEqual(check({ ...base, manifests, lock: lock(optional) }), []);
+    for (const held of ["  '@os/binary@1.0.0': {}\n", `${optional}\n  '@os/binary@2.0.0': {}\n`]) {
+      assert.deepEqual(check({ ...base, manifests, lock: lock(held) }), [gone("@os/binary")]);
+    }
+  });
+
+  it("refuses a lock file it cannot read", () => {
+    assert.throws(() => check({ ...base, lock: "lockfileVersion: '6.0'\n" }), /version 9/);
+  });
+});
+
+describe("a patched package", () => {
+  const tree = { "MPL-2.0": [{ name: "@scope/weak" }], "(MIT OR MPL-2.0)": [{ name: "either" }], MIT: [{ name: "free" }] };
+  const base = { all: tree, prod: {}, exceptions: { exceptions: [] }, today };
+  const want = ["@scope/weak: it is patched, and MPL-2.0 passes only for a package used as published"];
+  const inLock = ["@scope/weak", "either", "free"].map((name) => `  '${name}@1.0.0':\n    hash: abc\n`).join("");
+
+  it("fails under a weak copyleft, however the patch is recorded", () => {
+    assert.deepEqual(check(base), []);
+    assert.deepEqual(check({ ...base, lock: `lockfileVersion: '9.0'\n\npatchedDependencies:\n${inLock}` }), want);
+    const manifests = [{ pnpm: { patchedDependencies: { "@scope/weak@1.0.0": "patches/x.patch" } } }];
+    assert.deepEqual(check({ ...base, manifests }), want);
+    const patches = ["@scope+weak+1.0.0.patch", "either+1.0.0.patch", "free+1.0.0.patch"];
+    assert.deepEqual(check({ ...base, patches }), want);
+    assert.deepEqual(check({ ...base, patches: ["parent++@scope+weak+1.0.0.patch"] }), want);
   });
 });
 
@@ -143,6 +199,11 @@ describe("the command", () => {
   const file = (name, value) => {
     const at = path.join(scratch, name);
     writeFileSync(at, JSON.stringify(value));
+    return at;
+  };
+  const text = (name, value) => {
+    const at = path.join(scratch, name);
+    writeFileSync(at, value);
     return at;
   };
   const run = (day, list = all, script = path.join(here, "..", "check.mjs"), more = []) =>
@@ -158,6 +219,10 @@ describe("the command", () => {
         file("exceptions.json", exceptions),
         "--today",
         day,
+        "--manifest",
+        file("package.json", {}),
+        "--lock",
+        text("pnpm-lock.yaml", "lockfileVersion: '9.0'\n"),
         ...more,
       ],
       { encoding: "utf8" },
@@ -181,9 +246,36 @@ describe("the command", () => {
     assert.match(expired.stdout, /expired after 2027-06-22/);
   });
 
+  it("reads the manifests and the patches folder it is given", () => {
+    const found = run(today, all, undefined, ["--manifest", file("web.json", { dependencies: { gone: "1.0.0" } })]);
+    assert.equal(found.status, 1);
+    assert.match(found.stdout, /gone: package.json declares it/);
+    assert.equal(run(today, all, undefined, ["--patches", path.join(scratch, "none")]).status, 2);
+  });
+
   it("reads a project's own list from --allowed", () => {
     const found = run(today, all, undefined, ["--allowed", file("allowed.json", { allowed: ["MIT", "GPL-3.0-only"] })]);
     assert.equal(found.status, 1);
     assert.match(found.stdout, /allowed list: GPL-3.0-only never passes by the list/);
   });
+});
+
+const preset = (name) =>
+  JSON.parse(readFileSync(new URL(`../../../../presets/licences/${name}`, import.meta.url), "utf8"));
+
+it("holds the preset: the book's list, a tree on it passes and a planted one fails", () => {
+  assert.deepEqual(preset("allowed.json").allowed, [...allowed]);
+  const run = (list) =>
+    check({
+      all: list,
+      prod: list,
+      exceptions: preset("licence-exceptions.json"),
+      allowed: preset("allowed.json"),
+      today: "2027-01-01",
+    });
+  assert.deepEqual(run({ MIT: [{ name: "good" }], "MPL-2.0": [{ name: "also-good" }] }), []);
+  for (const licence of ["GPL-3.0-only", "WTFPL", "Unknown"]) {
+    assert.equal(run({ MIT: [{ name: "good" }], [licence]: [{ name: "planted" }] }).length, 1, licence);
+  }
+  assert.equal(run({}).length, 1);
 });
