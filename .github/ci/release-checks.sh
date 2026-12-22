@@ -142,3 +142,14 @@ take_ok() {
 		return 1
 	fi
 }
+
+# job_green <jobs.json> <name>: the run holds one job of that name and it ended green. A run whose second job
+# was skipped ends green too.
+job_green() {
+	local said
+	said=$(jq -r --arg name "$2" '[.jobs[] | select(.name == $name) | .conclusion // "unended"] | join(",")' "$1") || return 1
+	if [ "$said" != success ]; then
+		echo "::error::the run's job '$2' is '${said:-missing}', not one green job" >&2
+		return 1
+	fi
+}

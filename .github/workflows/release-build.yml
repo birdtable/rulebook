@@ -1,5 +1,6 @@
-# .github/workflows/release-build.yml: build the rulebook's release from one commit, twice, and upload the
-# release tag as a git bundle with its sha256 (.github/ci/release-build.sh). Push the commit to a branch
+# .github/workflows/release-build.yml: build the rulebook's release from one commit, twice, upload the
+# release tag as a git bundle with its sha256 (.github/ci/release-build.sh), and build it again on a fresh
+# runner, which has to give the same release (.github/ci/release-again.sh). Push the commit to a branch
 # release-build/<name>, or dispatch it. Its token reads the repository and nothing else, it holds no
 # secret, and it pushes nothing: a person reads the result and pushes that tag.
 #
@@ -50,3 +51,26 @@ jobs:
           path: ${{ runner.temp }}/release
           if-no-files-found: error
           retention-days: 14
+
+  # bundle-take.sh asks for this job by its name.
+  rebuild:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: ${{ runner.temp }}/taken
+      - name: build the release again and compare
+        env:
+          TAKEN: ${{ runner.temp }}/taken
+          OUT: ${{ runner.temp }}/release
+          OFF_MAIN: ${{ inputs.off-main || (startsWith(github.ref, 'refs/heads/release-build/trial/') && 'report') || 'refuse' }}
+        run: bash .github/ci/release-again.sh "$TAKEN" "$OUT"
