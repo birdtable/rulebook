@@ -103,7 +103,7 @@ rules:
     status: trial
     origin: authored
     reasoning:
-      definition: "The check refuses every delete command; each action on the allow-list is a counted exemption."
+      definition: "The check refuses a delete command, by its name or by an import of it under another name; each action on the allow-list is a counted exemption. No check sees a delete inside a batch or transaction write."
       pros:
         - "A delete outside a listed action loses data with no review."
     sources:
@@ -118,22 +118,33 @@ rules:
     pairs:
       - number: 1
         target: source
+      - number: 2
+        target: source
     bindings:
       - tool: ast-grep
         target: source
         key: dynamodb-writes-6-delete
         value:
-          has:
-            field: constructor
-            regex: ^Delete(Item)?Command$
-          kind: new_expression
+          any:
+            - has:
+                field: constructor
+                regex: "(^|\\.)Delete(Item)?Command$"
+              kind: new_expression
+            - all:
+                - has:
+                    field: name
+                    regex: ^Delete(Item)?Command$
+                - has:
+                    field: alias
+                    regex: .
+              kind: import_specifier
         options:
           language: typescript
           message: "dynamodb.writes.6: delete only in an action on the allow-list (dynamodb.writes.6)"
         severity: error
         rung: 2
         run_point: commit
-        pair: 1
+        pair: 2
         pair_path: src/index.ts
   - id: dynamodb.writes.7
     statement: "Keep each audit table append-only, with no grant to update or delete its items."

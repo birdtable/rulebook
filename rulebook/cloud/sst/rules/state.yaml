@@ -11,11 +11,13 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "A resource that a stack only imported belongs to someone else, so removing the stack leaves it in place."
+      definition: "A resource that a stack only imported belongs to someone else, so removing the stack leaves it in place. The check asks an object that holds `import` to set `retainOnDelete` to `true` written in place; it passes over an import value that is an object or a relative path, as an export map holds."
       pros:
         - "A resource the stack only imported belongs to others; deleting the stack must not delete it."
     pairs:
       - number: 1
+        target: source
+      - number: 2
         target: source
     sources:
       - ref: own-book-rows-cloud
@@ -27,15 +29,28 @@ rules:
         value:
           all:
             - has:
-                has:
-                  field: key
-                  regex: ^import$
+                all:
+                  - has:
+                      field: key
+                      regex: ^import$
+                  - not:
+                      has:
+                        field: value
+                        kind: object
+                  - not:
+                      has:
+                        field: value
+                        regex: "^[\"'`]\\./"
                 kind: pair
             - not:
                 has:
-                  has:
-                    field: key
-                    regex: ^retainOnDelete$
+                  all:
+                    - has:
+                        field: key
+                        regex: ^retainOnDelete$
+                    - has:
+                        field: value
+                        kind: "true"
                   kind: pair
           kind: object
         options:
@@ -44,5 +59,5 @@ rules:
         severity: error
         rung: 2
         run_point: commit
-        pair: 1
+        pair: 2
         pair_path: src/index.ts

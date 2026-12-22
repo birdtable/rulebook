@@ -171,10 +171,23 @@ severity: warning
 ---
 id: dynamodb-writes-6-delete
 rule:
-  has:
-    field: constructor
-    regex: "^Delete(Item)?Command$"
-  kind: new_expression
+  any:
+    -
+      has:
+        field: constructor
+        regex: "(^|\\.)Delete(Item)?Command$"
+      kind: new_expression
+    -
+      all:
+        -
+          has:
+            field: name
+            regex: "^Delete(Item)?Command$"
+        -
+          has:
+            field: alias
+            regex: .
+      kind: import_specifier
 language: typescript
 message: "dynamodb.writes.6: delete only in an action on the allow-list (dynamodb.writes.6)"
 severity: warning
@@ -275,16 +288,34 @@ rule:
   all:
     -
       has:
-        has:
-          field: key
-          regex: "^import$"
+        all:
+          -
+            has:
+              field: key
+              regex: "^import$"
+          -
+            not:
+              has:
+                field: value
+                kind: object
+          -
+            not:
+              has:
+                field: value
+                regex: "^[\"'`]\\./"
         kind: pair
     -
       not:
         has:
-          has:
-            field: key
-            regex: "^retainOnDelete$"
+          all:
+            -
+              has:
+                field: key
+                regex: "^retainOnDelete$"
+            -
+              has:
+                field: value
+                kind: "true"
           kind: pair
   kind: object
 language: typescript
