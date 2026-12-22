@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 env:
   # The one line to change for another gragas.
-  GRAGAS_SHA: 2a48dd5c869949a793523c1fd0569e1d58ebfffe
+  GRAGAS_SHA: 60a5f53e3f937a26ab496e9f4c70b171ab70b972
   GO_VERSION: 1.27.5
   NODE_VERSION: 24.23.0
   STAMP: v0.2.0
@@ -100,15 +100,21 @@ jobs:
           printf 'package main\n\nfunc main() {}\n' >main.go
           printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
           printf 'format: 3\nrulebook: gragas-rules\nsource: https://github.com/birdtable/rulebook\nversion: 1.4.1\nparts: [code, tests, go, ts, cli, gates, supply]\nkinds: [cli]\n' >.gragas/pin.yaml
-          "$old" fetch --apply >"$w/fetch.log" 2>&1 || true
+          # 0.1 refuses a filter a runner's system file sets (git-lfs on macOS),
+          # so its own commands read no system file. main's commands read it.
+          echo "filter settings on this runner:"
+          git config --show-origin --show-scope --get-regexp '^filter\.' || echo "none"
+          GIT_CONFIG_NOSYSTEM=1 "$old" fetch --apply >"$w/fetch.log" 2>&1 || true
           cat "$w/fetch.log"
           hash=$(grep -o -E 'content_hash: "t2:[0-9a-f]{64}"' "$w/fetch.log" | head -n 1)
           [ -n "$hash" ]
           printf '%s\n' "$hash" >>.gragas/pin.yaml
-          "$old" fetch --apply
-          code=0; "$old" check || code=$?; echo "0.1 check: exit $code"
+          GIT_CONFIG_NOSYSTEM=1 "$old" fetch --apply
+          code=0; GIT_CONFIG_NOSYSTEM=1 "$old" check || code=$?; echo "0.1 check: exit $code"
           git add -A
           git commit -q -m "a small project set up by gragas 0.1"
+          # A clone has origin/main, which check counts new lines from.
+          git update-ref refs/remotes/origin/main HEAD
           ls .gragas
       - name: what main says in the old project
         run: |
@@ -125,7 +131,7 @@ jobs:
           new="$w/new/gragas"
           cd "$w/project"
           echo "== 1. finish or recover any interrupted run"
-          "$w/old/gragas" journal list
+          GIT_CONFIG_NOSYSTEM=1 "$w/old/gragas" journal list
           echo "== 2. what the pin names"
           cat .gragas/pin.yaml
           echo "== 3. take pin.yaml, lock.yaml and state.yaml out"
@@ -158,7 +164,9 @@ jobs:
           code=0; "$new" check >"$w/planted.log" 2>&1 || code=$?
           cat "$w/planted.log"
           echo "exit $code"
-          [ "$code" != 0 ] && grep -q -F main_test.go "$w/planted.log" || { echo "::error::check did not find the planted fault"; failed=1; }
+          # A project's check lists its findings and ends 0 unless fail-on names
+          # the kind, so the finding itself is what is asked for.
+          grep -q -F main_test.go "$w/planted.log" || { echo "::error::check did not find the planted fault"; failed=1; }
           echo "the finding, and the rule it names:"
           grep -F main_test.go "$w/planted.log" || true
           grep -F main_test.go "$w/planted.log" | grep -o -E '[a-z]+\.[a-z-]+\.[0-9]+' | sort -u || echo "it names no rule"
@@ -171,6 +179,20 @@ jobs:
           echo "exit $code"; [ "$code" = 0 ] || failed=1
           head -n 40 "$w/explain.log" | cut -c1-200
           exit "$failed"
+      - name: main with a Git LFS filter in the account's settings
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          cd "$w/project"
+          # git lfs install writes the filter here.
+          git config --global filter.lfs.smudge "git-lfs smudge -- %f"
+          git config --global filter.lfs.clean "git-lfs clean -- %f"
+          git config --global filter.lfs.process "git-lfs filter-process"
+          git config --show-origin --show-scope --get-regexp '^filter\.'
+          code=0; "$w/new/gragas" check >"$w/filter.log" 2>&1 || code=$?
+          cat "$w/filter.log"
+          echo "exit $code"
+          [ "$code" = 0 ] && ! grep -q -F 'filter.lfs' "$w/filter.log" || { echo "::error::main refuses a filter of the account's settings"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -461,7 +483,7 @@ jobs:
           git clone -q "$GITHUB_WORKSPACE" "$w/rel-new"
           git -C "$w/rel-new" config user.name proof
           git -C "$w/rel-new" config user.email proof@example.invalid
-          git -C "$w/rel-new" tag -l 'v*' | while IFS= read -r t; do git -C "$w/rel-new" tag -q -d "$t"; done
+          git -C "$w/rel-new" tag -l 'v*' | while IFS= read -r t; do git -C "$w/rel-new" tag -d "$t" >/dev/null; done
           mkdir "$w/releases"
           cd "$w/rel-new"
           "$w/new/gragas" release --releases "$w/releases" --apply >"$w/release.log" 2>&1 || { tail -50 "$w/release.log"; exit 1; }
@@ -588,13 +610,13 @@ jobs:
           git config user.name proof
           git config user.email proof@example.invalid
           failed=0
-          # check <log>: the whole output, the exit code in $code, the findings of the last line in $found.
+          # check <log>: the whole output, the exit code in $code, the gate findings of the last line in $found.
           check() {
             code=0
             "$w/gragas/gragas" check >"$w/$1" 2>&1 || code=$?
             cat "$w/$1"
             echo "exit $code"
-            found=$(grep -o -E '[0-9]+ findings?' "$w/$1" | tail -n 1 | awk '{print $1}') || true
+            found=$(grep -o -E '[0-9]+ gate findings?' "$w/$1" | tail -n 1 | awk '{print $1}') || true
           }
           # planted <log> <text>: one finding more than the untouched head, exit 1, and the text.
           planted() {
