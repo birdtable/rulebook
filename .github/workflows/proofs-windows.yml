@@ -103,7 +103,8 @@ jobs:
           code=0; "$new" "$@" >"$w/plan.log" 2>&1 || code=$?
           cat "$w/plan.log"; echo "plan: exit $code"
           [ "$code" = 6 ]
-          grep -E '^ +gragas init --kind project .* --apply( .*)?$' "$w/plan.log" >"$w/apply.sh"
+          # In Git Bash gragas prints its command behind the two settings that keep MSYS from rewriting arguments.
+          grep -E "^ +(MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='\*' )?gragas init --kind project .* --apply( .*)?\$" "$w/plan.log" >"$w/apply.sh"
           [ "$(wc -l <"$w/apply.sh")" = 1 ]
           cat "$w/apply.sh"
           PATH="$w/new:$PATH" bash -e "$w/apply.sh"
