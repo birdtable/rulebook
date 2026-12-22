@@ -241,3 +241,4 @@
 {"kind":"guide","locator":"base/tests/guide.md","source_id":"guide-tests","title":"Tiers and tests: the handbook for a project starting out"}
 {"kind":"guide","locator":"base/gates/guide.md","source_id":"guide-gates","title":"The merge layer, the queue layer and the tiers"}
 {"kind":"guide","locator":"program/cli/guide.md","source_id":"guide-cli","title":"Laying out a command line program so parallel builders never collide"}
+{"kind":"own-decision","locator":"decide-book-rows-base-should","source_id":"own-book-rows-base-should","title":"Own decision on base rules with no check yet"}

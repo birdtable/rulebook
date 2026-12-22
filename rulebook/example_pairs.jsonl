@@ -316,3 +316,17 @@
 {"number":1,"rule_id":"sst.constructs.3","target":"source"}
 {"number":1,"rule_id":"sst.state.1","target":"source"}
 {"number":2,"rule_id":"sst.state.1","target":"source"}
+{"number":1,"rule_id":"tests.admission.6","target":"source"}
+{"number":1,"rule_id":"docs.markdown.1","target":"source"}
+{"number":1,"rule_id":"docs.spelling.1","target":"source"}
+{"number":1,"rule_id":"tests.generated.3","target":"source"}
+{"number":1,"rule_id":"arch.layers.9","target":"source"}
+{"number":1,"rule_id":"gates.shared.4","target":"source"}
+{"number":1,"rule_id":"supply.install.7","target":"source"}
+{"number":1,"rule_id":"supply.licences.4","target":"source"}
+{"number":1,"rule_id":"supply.workflows.4","target":"source"}
+{"number":1,"rule_id":"docs.spelling.3","target":"source"}
+{"number":1,"rule_id":"docs.glossary.1","target":"source"}
+{"number":1,"rule_id":"docs.glossary.2","target":"source"}
+{"number":1,"rule_id":"tests.admission.3","target":"source"}
+{"number":1,"rule_id":"agents.guards.3","target":"source"}
