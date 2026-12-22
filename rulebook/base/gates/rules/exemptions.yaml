@@ -117,14 +117,14 @@ rules:
       relates:
         - gates.hooks.5
   - id: gates.exemptions.6
-    statement: "An exemption names a path and a reason, is counted so it can only shrink, and an unused one is a finding."
+    statement: "Name the path and the reason of every exemption, hold the number of exemptions on the shrink-only baseline, and refuse a new one without a gate-change record."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "The exemption list is held as records (gates.exemptions.4) counted in the shrink-only baseline; an exemption that matches nothing is a finding; a new exemption raises the count and is refused. Narrowing where a rule applies also takes a gate-change record (gates.protection.1)."
+      definition: "The exemption list is held as records (gates.exemptions.4) counted in the shrink-only baseline; a new exemption raises the count and is refused. Narrowing where a rule applies also takes a gate-change record (gates.protection.1)."
       pros:
-        - "An exemption nobody counts does not shrink. A reference team's `showsRecordId` became a counted list only after a ticket."
+        - "An exemption nobody counts does not shrink."
     relations:
       relates:
         - gates.exemptions.4

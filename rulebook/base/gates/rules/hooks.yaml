@@ -32,12 +32,12 @@ rules:
       - ref: decision-4
         backs: rule
   - id: gates.hooks.3
-    statement: "The pre-commit hook is check-only and cheap: it runs the supply-chain config check, in parallel, and never rewrites files."
+    statement: "Keep the pre-commit hook to checks that never rewrite a file: the quick configuration checks, the supply-chain one among them, and the staged-file lint, inside the project's time budget."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "The commit-time hook runs only quick config checks and the staged-file lint. It writes nothing; fixing is done on write, not at commit. The setup step installs the hook, and the land job runs the install check."
+      definition: "The commit-time hook runs only quick config checks and the staged-file lint, in parallel. It writes nothing; fixing is done on write, not at commit. The setup step installs the hook, and the land job runs the install check."
       pros:
         - A commit hook that formats or runs a long list slows every commit and gets bypassed.
   - id: gates.hooks.4
