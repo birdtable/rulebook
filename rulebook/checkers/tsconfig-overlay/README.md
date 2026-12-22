@@ -7,9 +7,12 @@ Holds `ts.compiler.5`: a project's compiler file extends the shared base and set
 node check.mjs --base <what extends names> tsconfig.json [more files]
 ```
 
-- The base is the last entry of `extends`, so that it wins. A file may instead extend another of the files
-  given, such as a test config that extends the main one.
-- A file with `"files": []` and only `references` needs no base.
+- In `compilerOptions` only those five keys; beside it only `extends`, `include`, `exclude`, `files` and
+  `references`. Any other key is refused by name.
+- `extends` reaches the base: it is the last entry, in the file or down the chain of last entries. Every file
+  named by a relative path is read and held to the same list. One that cannot be read, or another package, is
+  a finding.
 - Comments and trailing commas are read, as the compiler reads them.
 
-Exit 0 with no finding, 1 with findings, 2 when an input cannot be read. It runs on Node with no dependency.
+It reads files and starts nothing. Exit 0 with no finding, 1 with findings, 2 when a named file cannot be read.
+It runs on Node with no dependency.

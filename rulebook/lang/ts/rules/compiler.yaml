@@ -171,12 +171,12 @@ rules:
         where: reviewer verdict A1
         backs: rule
   - id: ts.compiler.5
-    statement: "A project's compiler file extends the shared base and sets only lib, types, jsx, paths and outDir, and a base option set in a project file fails."
+    statement: "Extend the shared base in each project compiler file, set only lib, types, jsx, paths and outDir there, and fail a base option set in a project file."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "The check reads each project compiler file and fails on any compiler option other than lib, types, jsx, paths and outDir, so no overlay can loosen strictness or change the module mode in a corner. Where a file still lists more than one extended file, the shared base is listed last so it wins, and a test sets a flag in the overlay that the base sets the other way and asserts the base's value is the resolved one."
+      definition: "The check reads each project compiler file and fails on any compiler option other than lib, types, jsx, paths and outDir, and on any other key but compilerOptions, extends, include, exclude, files and references, so no overlay can loosen strictness or change the module mode in a corner. Where a file still lists more than one extended file, the shared base is listed last so it wins, and a test sets a flag in the overlay that the base sets the other way and asserts the base's value is the resolved one."
       pros:
         - "A shared rule that a local file can silently override is not shared. Capping the overlay to three keys is the maintenance win: nobody loosens strict in a corner."
     sources:

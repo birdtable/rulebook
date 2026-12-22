@@ -9,35 +9,68 @@ import { check, parsed } from "../check.mjs";
 
 const command = fileURLToPath(new URL("../check.mjs", import.meta.url));
 const base = "@example/tsc/tsconfig.json";
-const found = (files) => check({ base, files: new Map(Object.entries(files)) });
+// found checks the named files of a project held in memory; by default all.
+const found = (held, names = Object.keys(held)) => {
+  const read = (file) => {
+    if (held[file] === undefined) {
+      throw new Error("no such file");
+    }
+    return held[file];
+  };
+  return check({ base, files: names, read });
+};
+const short = `it does not reach ${base}; make it the last file extended`;
 
 test("a file with the base and its own keys passes", () => {
   const compilerOptions = { jsx: "react-jsx", lib: ["es2022"], outDir: "dist", paths: {}, types: [] };
-  assert.deepEqual(found({ "tsconfig.json": { extends: base, include: ["src"], compilerOptions } }), []);
+  const config = { extends: base, include: ["src"], exclude: [], files: [], references: [], compilerOptions };
+  assert.deepEqual(found({ "tsconfig.json": config }), []);
 });
 
-test("an option of the base set in a project fails", () => {
-  const findings = found({ "tsconfig.json": { extends: base, compilerOptions: { strict: false } } });
-  assert.deepEqual(findings, ["tsconfig.json: it sets strict; the shared base sets it, not the project"]);
+test("an option of the base, or one nobody has listed, fails by name", () => {
+  for (const option of ["strict", "someNewOption"]) {
+    const findings = found({ "tsconfig.json": { extends: base, compilerOptions: { [option]: false } } });
+    assert.deepEqual(findings, [`tsconfig.json: it sets ${option}; the shared base sets it, not the project`]);
+  }
+});
+
+test("another top-level key fails by name", () => {
+  const findings = found({ "tsconfig.json": { extends: base, watchOptions: {} } });
+  assert.deepEqual(findings, ["tsconfig.json: it holds watchOptions; a project's compiler file does not"]);
 });
 
 test("a file that extends nothing fails", () => {
-  assert.equal(found({ "tsconfig.json": {} }).length, 1);
+  assert.deepEqual(found({ "tsconfig.json": {} }), [`tsconfig.json: ${short}`]);
+});
+
+test("the base is reached through a file that is read", () => {
+  const held = { "tsconfig.json": { extends: base }, "tsconfig.test.json": { extends: "./tsconfig" } };
+  assert.deepEqual(found(held, ["tsconfig.test.json"]), []);
+});
+
+test("a file in the chain is held to the same list", () => {
+  const held = {
+    "loose.json": { compilerOptions: { strict: false } },
+    "tsconfig.json": { extends: ["./loose.json", base] },
+  };
+  assert.deepEqual(found(held, ["tsconfig.json"]), [
+    "loose.json: it sets strict; the shared base sets it, not the project",
+  ]);
 });
 
 test("the base is the last file extended", () => {
-  assert.deepEqual(found({ "tsconfig.json": { extends: ["./other.json", base] } }), []);
-  assert.equal(found({ "tsconfig.json": { extends: [base, "./other.json"] } }).length, 1);
+  const held = { "other.json": {}, "tsconfig.json": { extends: [base, "./other.json"] } };
+  assert.deepEqual(found(held, ["tsconfig.json"]), [`tsconfig.json: ${short}`]);
 });
 
-test("a file may extend another of the files given, and no other", () => {
-  const root = { extends: base };
-  assert.deepEqual(found({ "tsconfig.json": root, "tsconfig.test.json": { extends: "./tsconfig.json" } }), []);
-  assert.equal(found({ "tsconfig.test.json": { extends: "./tsconfig.json" } }).length, 1);
+test("a file that cannot be read, or another package, is a finding", () => {
+  assert.equal(found({ "tsconfig.json": { extends: "./gone.json" } })[0], "tsconfig.json: it extends ./gone.json, which cannot be read");
+  assert.equal(found({ "tsconfig.json": { extends: ["some-package", base] } }).length, 1);
 });
 
-test("a file of references needs no base", () => {
-  assert.deepEqual(found({ "tsconfig.json": { files: [], references: [{ path: "./app" }] } }), []);
+test("a chain that turns back on itself ends as a finding", () => {
+  const held = { "a.json": { extends: "./b.json" }, "b.json": { extends: "./a.json" } };
+  assert.ok(found(held, ["a.json"]).includes(`a.json: ${short}`));
 });
 
 test("comments and trailing commas are read, and strings are left whole", () => {
