@@ -169,3 +169,4 @@
 {"description":"Per-repo scores and delivery metrics across all repos.","hand_written_presets":false,"tool_id":"weekly-measures"}
 {"description":"A hook, run as a gragas command (no shell), in the pre-tool slot on write and edit that greps the content being written for retired identifiers and exits 2 naming the right word.","hand_written_presets":false,"tool_id":"write-time-hook-refusing-a-retired-identifier"}
 {"description":"Declares the shape of data once; at run time it parses and rejects anything else, at compile time it gives the TypeScript type. Also gives branded id types.","hand_written_presets":false,"tool_id":"zod-4"}
+{"description":"Lints sh and bash scripts for faults such as unquoted expansions, pinned to one release.","hand_written_presets":false,"tool_id":"shellcheck"}
