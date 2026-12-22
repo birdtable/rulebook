@@ -98,12 +98,31 @@ git -C "$work/clone1" bundle create "$out/v$version.bundle" "refs/tags/v$version
 git -C "$work/clone1" bundle verify "$out/v$version.bundle"
 {
 	echo "source $sha"
+	echo "t2 $t2"
 	echo "tag v$version $(git -C "$work/clone1" rev-parse "refs/tags/v$version")"
 	"$work/build/gragas" version
 	cat "$work/tag1"
 } >"$out/release.txt"
 (cd "$out" && sha256sum "v$version.bundle" release.txt >SHA256SUMS)
 cat "$out/release.txt" "$out/SHA256SUMS"
+
+# The artifact is public and no scan of CI's reads it, so what goes into it is read here, before the run ends
+# green: the tagged tree, the tag's messages and the two text files, for the build machine's paths and for
+# secrets. The names list is not on a hosted runner; a person reads that before the tag.
+echo "--- reading what was built"
+mkdir "$work/read"
+git -C "$work/clone1" archive "v$version" | tar -x -C "$work/read"
+tag_facts "$work/clone1" "$out/v$version.bundle" >"$work/read/TAG_FACTS"
+cp "$out/release.txt" "$out/SHA256SUMS" "$work/read/"
+clean_of "$work/read" "$src" "$RUNNER_TEMP" "${HOME:?}"
+# The release archive content.yml scans with, as checkers-node.sh fetches it.
+gitleaks_version=8.30.1
+gitleaks_sha256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+curl -fsSL --retry 3 -o "$work/gitleaks.tar.gz" \
+	"https://github.com/gitleaks/gitleaks/releases/download/v$gitleaks_version/gitleaks_${gitleaks_version}_linux_x64.tar.gz"
+echo "$gitleaks_sha256  $work/gitleaks.tar.gz" | sha256sum -c -
+tar -xzf "$work/gitleaks.tar.gz" -C "$work" gitleaks
+"$work/gitleaks" dir "$work/read" --config "$src/.gitleaks.toml" --redact --no-banner
 summary "- v$version, $t2"
 while read -r sum file; do
 	summary "- sha256 $sum $file"
