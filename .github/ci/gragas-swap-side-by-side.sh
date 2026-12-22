@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # gragas validate and gragas check by the released gragas and by the gragas of main tools.yaml pins,
-# side by side on one tree, each command with its own time. It stands as the validate command only
-# until one run has both green; then the released gragas's two lines leave the validate command.
+# side by side on one tree, each command with its own time. It stands as the validate command until
+# one of the two can go. The released gragas's check stays as long as main's does not turn red on a
+# status or an owner changed by hand: main's at the pinned commit does not.
 #
 # - Both start with nothing kept from an earlier run: the runner is fresh, and main's build gets an
 #   empty home of its own.
