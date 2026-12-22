@@ -77,6 +77,19 @@ rules:
         backs: rule
       - ref: go-cmd-go
         backs: rule
+    pairs:
+      - number: 1
+        target: config
+    bindings:
+      - tool: vitest
+        target: config
+        key: passWithNoTests
+        value: false
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 1
+        pair_path: vitest.config.mjs
   - id: gates.measures.7
     statement: "A gate's wall time excludes the time it waited for a slot; queue wait and slot hold print on their own lines, and a timed step records the load and whether it held a slot."
     strength: may

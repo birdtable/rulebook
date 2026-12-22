@@ -83,6 +83,8 @@ go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admi
 go_pair tests.isolation.6 1 internal/ledger/ledger_test.go forbidigo "tests.isolation.6: no sleep in a test"
 go_pair tests.runners.4 1 internal/ledger/ledger_test.go paralleltest "missing the call to method parallel"
 go_pair tests.runners.4 2 internal/ledger/ledger_test.go tparallel "subtests should call t.Parallel"
+go_pair go.style.4 3 internal/ledger/ledger.go contextcheck 'context'
+go_pair go.concurrency.1 2 internal/ledger/ledger.go contextcheck 'context'
 eslint_pair react.components.4 1 src/Notice.tsx react/forbid-dom-props 'Prop "style" is forbidden on DOM Nodes'
 eslint_pair web.content.1 1 src/Empty.tsx i18next/no-literal-string "disallow literal string"
 
