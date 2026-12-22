@@ -437,8 +437,8 @@ libraries:
         - {pattern: '^syscall\.Flock$', pkg: syscall}
         - {pattern: '^unix\.Flock$', pkg: golang.org/x/sys/unix}
       note: >-
-        go-files' lock package holds github.com/gofrs/flock v0.13.2 (BSD-3-Clause), syscall.Flock and LockFileEx.
-        github.com/gofrs/flock is denied outside the lock package and the host layer. One exception by file: go-files'
+        go-files' lock package locks with syscall.Flock and LockFileEx of its own and imports no third-party lock.
+        github.com/gofrs/flock is denied to a program. One exception by file: go-files'
         write package holds a file for Append with syscall.Flock and windows.LockFileEx in its system files, because
         write may not import lock (a link test holds that); a project spares those files by name, and no other file.
     gap: >-
@@ -465,7 +465,7 @@ libraries:
     scope: anywhere a program judges a path
     replaces:
       - {name: "github.com/moby/sys/user", why: "it parses a garbled group id as 0, so a trust decision cannot rest on it"}
-      - {name: "github.com/hectane/go-acl", why: "go-files write options set a file's access with no new dependency"}
+      - {name: "github.com/hectane/go-acl", why: "go-files write options (Mode, Shared) give a written file its owner-only or its folder's access list with no new dependency"}
     by_hand:
       - a copy of the owner and mode walk in a second program (six copies disagreed)
       - an /etc/group parser that ignores number errors
@@ -535,7 +535,7 @@ libraries:
     ban:
       linter: gomodguard_v2
       deny: [github.com/mackerelio/go-osstat, github.com/prometheus/procfs, github.com/elastic/go-sysinfo, go.uber.org/automaxprocs]
-      note: gopsutil, x/sys and gofrs/flock are held inside go-proc and go-files, and a program imports none of them
+      note: gopsutil and x/sys are held inside go-proc and go-files, and a program imports none of them
     gap: >-
       Windows has no load average (load.Read returns load.ErrNoAverage; proc.Usage with JoinTree answers the tree's CPU there). The cgroup quota walker stays until golang/go#81180. Linux
       and macOS keep their own cheap readers where measured.
