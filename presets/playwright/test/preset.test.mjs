@@ -2,7 +2,7 @@
 // set in the journey itself: nothing is served or fetched.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -119,6 +119,10 @@ test("a list that moved folders is still held", () => {
   git("add", "web");
   git("commit", "-q", "-m", "base");
   const base = git("rev-parse", "HEAD");
+  put("sibling", ["new"]);
+  const beside = spawnSync(process.execPath, [here("../shrinks.mjs"), base], { cwd: join(at, "sibling"), encoding: "utf8" });
+  assert.equal(beside.status, 0, beside.stderr);
+  renameSync(join(at, "web"), join(at, "gone"));
   put("app", ["old", "new"]);
   const ratchet = (...args) =>
     spawnSync(process.execPath, [here("../shrinks.mjs"), base, ...args], { cwd: join(at, "app"), encoding: "utf8" });

@@ -14,7 +14,7 @@ Keep `--config`: without it a `size-limit` key in `package.json` is the budget t
 `package.json` is a finding. With no merge
 base `shrinks.mjs` exits 2, so the checkout needs the main branch's history.
 
-A base that has no budget in this folder and one in another is exit 2: after a move, give the old path from the
+A base that has no budget in this folder and one in a folder that is gone is exit 2: after a move, give the old path from the
 repository's top as the second argument.
 
 `shrinks.mjs` fails a limit that rose, an entry that went and an entry measured another way. It does not

@@ -8,7 +8,8 @@
 // given, from the repository's top. Exit 0 with no finding, 1 with findings, 2 when the base or a
 // budget cannot be read.
 import { execFileSync } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
@@ -73,9 +74,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
       before = list(git(["show", `${base}:./${file}`]));
     } else {
       const all = git(["ls-tree", "-r", "--name-only", "--full-tree", base]).split("\n");
-      const elsewhere = all.filter((path) => path.split("/").at(-1) === file);
-      if (elsewhere.length > 0) {
-        throw new Error(`no ${file} here at the merge base, and ${elsewhere.join(", ")} there: give the old path`);
+      const top = git(["rev-parse", "--show-toplevel"]).trim();
+      // A sibling that still stands is another package's own.
+      const gone = all.filter((path) => path.split("/").at(-1) === file && !existsSync(join(top, path)));
+      if (gone.length > 0) {
+        throw new Error(`no ${file} here at the merge base, and ${gone.join(", ")} there is gone: give the old path`);
       }
     }
     const findings = check(before, list(readFileSync(file, "utf8")));

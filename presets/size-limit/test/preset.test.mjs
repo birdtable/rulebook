@@ -2,7 +2,7 @@
 // size-limit and the ratchet on it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -122,6 +122,10 @@ test("a budget that moved folders is still held", () => {
   git("add", "web");
   git("commit", "-q", "-m", "base");
   const base = git("rev-parse", "HEAD");
+  put("sibling", "5 MB");
+  const beside = spawnSync(process.execPath, [here("../shrinks.mjs"), base], { cwd: join(at, "sibling"), encoding: "utf8" });
+  assert.equal(beside.status, 0, beside.stderr);
+  renameSync(join(at, "web"), join(at, "gone"));
   put("app", "5 MB");
   const ratchet = (...args) =>
     spawnSync(process.execPath, [here("../shrinks.mjs"), base, ...args], { cwd: join(at, "app"), encoding: "utf8" });

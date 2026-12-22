@@ -176,6 +176,15 @@ test("a suppressions file the base has at another place is not passed by", () =>
   refused(ratchet(".", "--file", "other.json", "--old", "eslint-suppressions.json"), 1, /2 suppressed, 1 at the merge base/);
 });
 
+test("a new package beside a sibling that stands takes its first baseline", () => {
+  const ratchet = planted(
+    { "eslint.config.js": on, "sibling/eslint-suppressions.json": "{}", "web/old.js": one },
+    { "web/eslint-suppressions.json": held(1) },
+  );
+  const out = ratchet("web", "--new", "no-var");
+  assert.equal(out.status, 0, out.said);
+});
+
 test("a base with no configuration at all is ESLint's first day, and one elsewhere is exit 2", () => {
   const change = { "eslint.config.js": on, "eslint-suppressions.json": held(1) };
   const first = planted({ "old.js": one }, change)(".", "--new", "no-var");

@@ -101,8 +101,10 @@ try {
   if (held === null) {
     const names = [basename(file), "eslint-suppressions.json"];
     const elsewhere = named(base, (name) => names.includes(name));
-    if (elsewhere.length > 0) {
-      throw new Error(`no ${file} at the merge base, and ${elsewhere.join(", ")} at the merge base: give the old one as --old`);
+    const top = git(["rev-parse", "--show-toplevel"]).trim();
+    const gone = elsewhere.filter((path) => !existsSync(join(top, path)));
+    if (gone.length > 0) {
+      throw new Error(`no ${file} at the merge base, and ${gone.join(", ")} there is gone: give the old one as --old`);
     }
   }
   const present = here(file);
