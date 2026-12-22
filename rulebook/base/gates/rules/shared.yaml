@@ -33,7 +33,7 @@ rules:
       pros:
         - A root file that was edited can loosen the shared config.
   - id: gates.shared.4
-    statement: "A repo may set only a closed list of keys in its config overlay, nothing that loosens the shared base; strictness flags are never switched off."
+    statement: "Let a repo's config overlay set only the keys on a closed list, none of which can loosen the shared base."
     strength: must
     status: proposed
     origin: migrated
