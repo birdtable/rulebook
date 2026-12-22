@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "devEngines": {
+    "packageManager": { "name": "pnpm", "version": ">=10.28.0", "onFail": "error" }
+  }
+}

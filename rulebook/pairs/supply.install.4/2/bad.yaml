@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+"catalog":
+  yaml: >-
+    ^2.8.1
+catalogs:
+  web: { react: ^19.0.0 }

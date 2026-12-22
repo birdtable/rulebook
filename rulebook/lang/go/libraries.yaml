@@ -20,7 +20,7 @@ libraries:
   # ---------------------------------------------------------------- data formats
   - key: yaml
     job: read and write YAML
-    use: {module: go.yaml.in/yaml/v3, version: v3.0.6, released: "2026-10-13", package: "anywhere a program reads or writes YAML"}
+    use: {module: go.yaml.in/yaml/v3, version: v3.0.6, released: "2026-10-13", licence: MIT AND Apache-2.0, package: "anywhere a program reads or writes YAML"}
     scope: anywhere
     replaces:
       - {name: "gopkg.in/yaml.v3", why: "archived upstream; go.yaml.in/yaml/v3 is the same code under the new path, so no call changes"}
@@ -41,7 +41,7 @@ libraries:
     state: chosen
   - key: toml-read
     job: read and write TOML
-    use: {module: github.com/BurntSushi/toml, version: v1.6.0, released: "2025-12-18", package: "anywhere a program reads TOML, called directly with no wrapper package"}
+    use: {module: github.com/BurntSushi/toml, version: v1.6.0, released: "2025-12-18", licence: MIT, package: "anywhere a program reads TOML, called directly with no wrapper package"}
     scope: anywhere
     replaces:
       - {name: "github.com/pelletier/go-toml", why: "a second TOML library for a job that has one; v2 is allowed only for the toml-edit row"}
@@ -56,7 +56,7 @@ libraries:
     state: chosen
   - key: toml-edit
     job: change one key in a TOML file a person edits and keep its comments and key order
-    use: {module: github.com/pelletier/go-toml/v2, version: v2.4.3, released: "2026-07-05", package: "the one package that edits the file"}
+    use: {module: github.com/pelletier/go-toml/v2, version: v2.4.3, released: "2026-07-05", licence: MIT, package: "the one package that edits the file"}
     scope: "one package per program, and the config checker's own read of .gitleaks.toml (ruled 14 Nov 2026; the reading library above is the reader everywhere else)"
     replaces:
       - {name: "github.com/BurntSushi/toml", why: "it writes the file back without comments or order, so it cannot edit a hand-kept file"}
@@ -88,7 +88,7 @@ libraries:
       - "The check is the Go 1 compatibility statement for encoding/json/v2 in the release notes of each toolchain; until it says stable the row is kept chosen under this open."
   - key: json-schema
     job: check a YAML or JSON document against a schema
-    use: {module: github.com/santhosh-tekuri/jsonschema/v6, version: v6.0.3, released: "2026-06-28", package: "the one package that validates a registry"}
+    use: {module: github.com/santhosh-tekuri/jsonschema/v6, version: v6.0.3, released: "2026-06-28", licence: Apache-2.0, package: "the one package that validates a registry"}
     scope: one package per program
     replaces:
       - {name: "github.com/kaptinlin/jsonschema", why: "less mature"}
@@ -104,7 +104,7 @@ libraries:
     state: chosen
   - key: expression-rules
     job: compile and check typed rule expressions
-    use: {module: github.com/google/cel-go, version: floor, package: "the one package that compiles rule expressions"}
+    use: {module: github.com/google/cel-go, version: floor, licence: Apache-2.0, package: "the one package that compiles rule expressions"}
     scope: one package per program
     by_hand:
       - an expression parser and evaluator for rule conditions
@@ -115,7 +115,7 @@ libraries:
     state: chosen
   - key: openapi-server
     job: generate a strict server interface from an OpenAPI document
-    use: {module: github.com/oapi-codegen/oapi-codegen/v2, version: v2.8.1, released: "2026-10-24", package: "a tool of the program, run as a pinned tool and never imported"}
+    use: {module: github.com/oapi-codegen/oapi-codegen/v2, version: v2.8.1, released: "2026-10-24", licence: Apache-2.0, package: "a tool of the program, run as a pinned tool and never imported"}
     scope: tool only
     by_hand:
       - a hand-written request or response type that the OpenAPI document already states
@@ -130,7 +130,7 @@ libraries:
     state: chosen
   - key: version-and-semver
     job: read the build version, parse and compare semantic versions, read go.mod
-    use: {module: golang.org/x/mod, version: v0.42.0, released: "2026-10-09", package: "version, semver and modfile uses"}
+    use: {module: golang.org/x/mod, version: v0.42.0, released: "2026-10-09", licence: BSD-3-Clause, package: "version, semver and modfile uses"}
     scope: anywhere
     replaces:
       - {name: "github.com/carlmjohnson/versioninfo", why: "package-level variables set in init, no injected build info, no stamp merge"}
@@ -147,7 +147,7 @@ libraries:
   # ---------------------------------------------------------------- command line and terminal
   - key: command-tree
     job: the command tree, flags, help and completion
-    use: {module: github.com/spf13/cobra, version: v1.10.2, released: "2025-12-03", package: "the command packages and main"}
+    use: {module: github.com/spf13/cobra, version: v1.10.2, released: "2025-12-03", licence: Apache-2.0, package: "the command packages and main"}
     scope: only the program's command packages
     replaces:
       - {name: "github.com/urfave/cli/v3", why: "it would replace the command tree every program already uses"}
@@ -278,7 +278,7 @@ libraries:
     state: chosen
   - key: shell-parse
     job: read a shell line (tokens, quoting, commands) instead of splitting it by hand
-    use: {module: mvdan.cc/sh/v3, version: v3.14.1, released: "2026-09-06", package: "the one package that reads shell lines"}
+    use: {module: mvdan.cc/sh/v3, version: v3.14.1, released: "2026-09-06", licence: BSD-3-Clause, package: "the one package that reads shell lines"}
     scope: one package per program
     by_hand:
       - a hand tokenizer for shell lines or workflow run steps
@@ -289,7 +289,7 @@ libraries:
     state: chosen
   - key: size-and-duration-text
     job: print sizes, durations, counts and "ago"; read them back
-    use: {module: github.com/dustin/go-humanize, version: v1.1.0, released: "2026-09-17", package: "anywhere a program prints a size or a count"}
+    use: {module: github.com/dustin/go-humanize, version: v1.1.0, released: "2026-09-17", licence: MIT, package: "anywhere a program prints a size or a count"}
     scope: anywhere
     by_hand:
       - a home-made size, duration, comma or plural formatter (about 240 lines in one program)
@@ -300,7 +300,7 @@ libraries:
     state: chosen
   - key: did-you-mean
     job: say "did you mean" for a mistyped command or word
-    use: {module: github.com/agnivade/levenshtein, version: v1.2.2, released: "2026-10-17", package: "the command package, through cobra's SuggestionsFor where it fits"}
+    use: {module: github.com/agnivade/levenshtein, version: v1.2.2, released: "2026-10-17", licence: MIT, package: "the command package, through cobra's SuggestionsFor where it fits"}
     scope: only the program's command packages
     by_hand:
       - an edit-distance function
@@ -312,7 +312,7 @@ libraries:
   # ---------------------------------------------------------------- terminals in tests and on Windows
   - key: pseudoconsole
     job: a pseudoterminal on every system, including the Windows pseudoconsole
-    use: {module: github.com/aymanbagabas/go-pty, version: v0.2.3, released: "2026-05-17", package: "the one package that starts a terminal child"}
+    use: {module: github.com/aymanbagabas/go-pty, version: v0.2.3, released: "2026-05-17", licence: MIT, package: "the one package that starts a terminal child"}
     scope: one package per program
     replaces:
       - {name: "github.com/charmbracelet/x/conpty", why: "ruled 14 Nov 2026 in favour of go-pty (x/conpty was the earlier pick)"}
@@ -330,7 +330,7 @@ libraries:
     state: chosen
   - key: terminal-screen
     job: a terminal screen that a test reads (the rendered cells of a program's output)
-    use: {module: github.com/charmbracelet/x/vt, version: v0.1.0, released: "2026-10-12", package: "the journey test package only"}
+    use: {module: github.com/charmbracelet/x/vt, version: v0.1.0, released: "2026-10-12", licence: MIT, package: "the journey test package only"}
     scope: only the program's journey tests
     by_hand:
       - a home-made ANSI screen model in a test
@@ -420,7 +420,7 @@ libraries:
     state: chosen
   - key: path-lock
     job: one holder per path, on Linux, macOS, freebsd and Windows
-    use: {module: github.com/gofrs/flock, version: v0.13.2, released: "2026-11-08", age: "2026-11-15", licence: BSD-3-Clause, package: "go-files lock (Take and Wait), which holds gofrs/flock, syscall.Flock and LockFileEx inside it; a program imports none of them"}
+    use: {module: github.com/birdtable/go-files, version: v0.26.0, released: "2026-12-07", age: "2026-12-14", licence: Apache-2.0, package: "lock (Take and Wait); a program imports neither gofrs/flock, syscall.Flock nor LockFileEx"}
     scope: anywhere a program holds a path
     replaces:
       - {name: "github.com/alexflint/go-filemutex", why: "blocking only, one maintainer, last release January 2024"}
@@ -437,7 +437,8 @@ libraries:
         - {pattern: '^syscall\.Flock$', pkg: syscall}
         - {pattern: '^unix\.Flock$', pkg: golang.org/x/sys/unix}
       note: >-
-        github.com/gofrs/flock is denied outside the lock package and the host layer. One exception by file: go-files'
+        go-files' lock package locks with syscall.Flock and LockFileEx of its own and imports no third-party lock.
+        github.com/gofrs/flock is denied to a program. One exception by file: go-files'
         write package holds a file for Append with syscall.Flock and windows.LockFileEx in its system files, because
         write may not import lock (a link test holds that); a project spares those files by name, and no other file.
     gap: >-
@@ -447,7 +448,7 @@ libraries:
     state: chosen
   - key: data-file-lock
     job: lock a data file while it is open and read or written through the same handle
-    use: {module: github.com/rogpeppe/go-internal/lockedfile, version: v1.16.0, released: "2026-07-01", package: "the one package that holds the data file"}
+    use: {module: github.com/rogpeppe/go-internal/lockedfile, version: v1.16.0, released: "2026-07-01", licence: BSD-3-Clause, package: "the one package that holds the data file"}
     scope: one package per program
     replaces:
       - {name: "github.com/gofrs/flock", why: "on Windows it locks byte 0 on a handle it opens itself, so the writer on another handle is refused"}
@@ -460,11 +461,11 @@ libraries:
     state: chosen
   - key: file-owner-and-mode
     job: judge who owns a path and who else can write it
-    use: {module: golang.org/x/sys, version: v0.50.0, released: "2026-11-06", age: "2026-11-13", licence: BSD-3-Clause, package: "go-files trust (Path, Held, OwnerOf and Account), which holds golang.org/x/sys inside it; a program does not import x/sys or syscall"}
+    use: {module: github.com/birdtable/go-files, version: v0.26.0, released: "2026-12-07", age: "2026-12-14", licence: Apache-2.0, package: "trust (Path, Held, OwnerOf and Account) and the write options; a program imports neither golang.org/x/sys nor syscall"}
     scope: anywhere a program judges a path
     replaces:
       - {name: "github.com/moby/sys/user", why: "it parses a garbled group id as 0, so a trust decision cannot rest on it"}
-      - {name: "github.com/hectane/go-acl", why: "x/sys/windows sets the same ACL with no new dependency"}
+      - {name: "github.com/hectane/go-acl", why: "go-files write options (Mode, Shared) give a written file its owner-only or its folder's access list with no new dependency"}
     by_hand:
       - a copy of the owner and mode walk in a second program (six copies disagreed)
       - an /etc/group parser that ignores number errors
@@ -473,7 +474,7 @@ libraries:
       deny: [github.com/moby/sys/user, github.com/hectane/go-acl]
     gap: >-
       No maintained library judges owner and mode along a path, so about 470 lines stay ours in one library. The Windows
-      facts are not proven.
+      facts are not proven. go-files holds golang.org/x/sys v0.50.0 (BSD-3-Clause) inside trust.
     source: https://pkg.go.dev/golang.org/x/sys
     state: chosen
   - key: app-folders
@@ -534,7 +535,7 @@ libraries:
     ban:
       linter: gomodguard_v2
       deny: [github.com/mackerelio/go-osstat, github.com/prometheus/procfs, github.com/elastic/go-sysinfo, go.uber.org/automaxprocs]
-      note: gopsutil, x/sys and gofrs/flock are held inside go-proc and go-files, and a program imports none of them
+      note: gopsutil and x/sys are held inside go-proc and go-files, and a program imports none of them
     gap: >-
       Windows has no load average (load.Read returns load.ErrNoAverage; proc.Usage with JoinTree answers the tree's CPU there). The cgroup quota walker stays until golang/go#81180. Linux
       and macOS keep their own cheap readers where measured.
@@ -587,7 +588,7 @@ libraries:
   # ---------------------------------------------------------------- sockets
   - key: unix-socket-listen
     job: bind a Unix socket with a mode and take sockets passed by the service manager
-    use: {module: github.com/birdtable/go-socket, version: v0.6.3, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "listen (Listen, Local, SocketMode and Activated, which takes systemd's sockets and, from v0.5.0, launchd's by its Sockets key), which holds docker/go-connections v0.8.2 (Apache-2.0), gofrs/flock and the activation package of go-systemd v22.7.0 (Apache-2.0) inside it; go-systemd's daemon and journal are imported directly by a product that needs them"}
+    use: {module: github.com/birdtable/go-socket, version: v0.6.3, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "listen (Listen, Local, SocketMode and Activated, which takes systemd's sockets and, from v0.5.0, launchd's by its Sockets key), which holds docker/go-connections v0.8.2 (Apache-2.0), gofrs/flock (BSD-3-Clause) and the activation package of go-systemd v22.7.0 (Apache-2.0) inside it; go-systemd's daemon and journal are imported directly by a product that needs them"}
     scope: anywhere a program listens on a local socket
     replaces:
       - {name: "github.com/cloudflare/tableflip", why: "fd handover for upgrades, a different job"}
@@ -610,7 +611,7 @@ libraries:
     state: chosen
   - key: peer-identity
     job: who is at the other end of a Unix socket or a Windows pipe
-    use: {module: github.com/birdtable/go-socket, version: v0.6.3, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "peer (PeerOf, Listener, ListenPipe and DialPipe), which holds golang.org/x/sys and github.com/Microsoft/go-winio v0.6.4 (MIT) inside it; a program imports neither"}
+    use: {module: github.com/birdtable/go-socket, version: v0.6.3, released: "2026-11-25", age: "2026-12-02", licence: Apache-2.0, package: "peer (PeerOf, Listener, ListenPipe and DialPipe), which holds golang.org/x/sys (BSD-3-Clause) and github.com/Microsoft/go-winio v0.6.4 (MIT) inside it; a program imports neither"}
     scope: anywhere a program identifies a caller
     replaces:
       - {name: "github.com/tailscale/peercred", why: "no tag, last push January 2025, Unix only, 16 stars"}
@@ -634,7 +635,7 @@ libraries:
   # ---------------------------------------------------------------- books, tokens, markup
   - key: epub-and-crawl
     job: write EPUB and KEPUB files, crawl pages and query HTML
-    use: {module: github.com/go-shiori/go-epub, version: v1.2.1, released: "2023-12-31", package: "the book, kepub and crawl packages (github.com/pgaskin/kepubify/v5 v5.0.0, github.com/gocolly/colly/v2 v2.3.0, github.com/PuerkitoBio/goquery v1.13.0 come with it)"}
+    use: {module: github.com/go-shiori/go-epub, version: v1.2.1, released: "2023-12-31", licence: MIT, package: "the book, kepub and crawl packages (github.com/pgaskin/kepubify/v5 v5.0.0 (MIT), github.com/gocolly/colly/v2 v2.3.0 (Apache-2.0), github.com/PuerkitoBio/goquery v1.13.0 (BSD-3-Clause) come with it)"}
     scope: only the one program that writes books
     replaces:
       - {name: "github.com/raitucarp/epub", why: "runner-up; the switch target if go-epub is archived"}
@@ -658,7 +659,7 @@ libraries:
     state: chosen
   - key: keychain
     job: keep a secret in the system keychain
-    use: {module: github.com/zalando/go-keyring, version: v0.2.8, released: "2026-03-23", package: "the one secret package"}
+    use: {module: github.com/zalando/go-keyring, version: v0.2.8, released: "2026-03-23", licence: MIT, package: "the one secret package"}
     scope: one package per program
     by_hand:
       - a call to security, secret-tool or the Windows credential API from our own code
@@ -670,7 +671,7 @@ libraries:
     state: chosen
   - key: web-graph-layout
     job: lay out a graph in the page
-    use: {module: elkjs, version: floor, package: "the page's script bundle (an npm package, not a Go module; the floor is its lock file's)"}
+    use: {module: elkjs, version: floor, licence: EPL-2.0, package: "the page's script bundle (an npm package, not a Go module; the floor is its lock file's)"}
     scope: only the one program that ships a page
     by_hand:
       - a hand-written graph layout
@@ -683,7 +684,7 @@ libraries:
     state: chosen
   - key: dbus
     job: read live unit state over D-Bus (a Linux adapter only)
-    use: {module: github.com/godbus/dbus/v5, version: v5.2.4, released: "2026-10-13", package: "the one package that talks D-Bus (host/bus in the one program that has it), through github.com/coreos/go-systemd/v22/dbus"}
+    use: {module: github.com/godbus/dbus/v5, version: v5.2.4, released: "2026-10-13", licence: BSD-2-Clause, package: "the one package that talks D-Bus (host/bus in the one program that has it), through github.com/coreos/go-systemd/v22/dbus"}
     scope: one package in one program
     replaces:
       - {name: "github.com/godbus/dbus/v5 in any other program or package", why: "installing and removing units is systemctl run as a program; no other program should add godbus"}
@@ -696,7 +697,7 @@ libraries:
     state: chosen
   - key: sqlite
     job: an embedded SQL database without cgo
-    use: {module: modernc.org/sqlite, version: floor, package: "the one package that opens the database (v1.60.1 in one program, v1.59.0 in another; the floor is the higher)"}
+    use: {module: modernc.org/sqlite, version: floor, licence: BSD-3-Clause, package: "the one package that opens the database (v1.60.1 in one program, v1.59.0 in another; the floor is the higher)"}
     scope: one package per program
     by_hand:
       - a file-backed index or key-value store written by hand
@@ -707,7 +708,7 @@ libraries:
     state: chosen
   - key: signed-tokens
     job: sign and verify web tokens
-    use: {module: github.com/go-jose/go-jose/v4, version: v4.1.9, released: "2026-11-05", age: "2026-11-12", package: "the one package that signs or verifies tokens"}
+    use: {module: github.com/go-jose/go-jose/v4, version: v4.1.9, released: "2026-11-05", age: "2026-11-12", licence: Apache-2.0, package: "the one package that signs or verifies tokens"}
     scope: one package per program
     by_hand:
       - a hand-written JWS or JWT reader
@@ -761,7 +762,7 @@ libraries:
     state: chosen
   - key: markdown
     job: parse Markdown
-    use: {module: github.com/yuin/goldmark, version: v1.8.7, released: "2026-10-30", package: "the one package that reads Markdown"}
+    use: {module: github.com/yuin/goldmark, version: v1.8.7, released: "2026-10-30", licence: MIT, package: "the one package that reads Markdown"}
     scope: one package per program
     by_hand:
       - a line scanner that reads headings, links or tables out of Markdown
@@ -772,7 +773,7 @@ libraries:
     state: chosen
   - key: text-and-unicode
     job: language tags, message catalogues and Unicode normalisation
-    use: {module: golang.org/x/text, version: floor, package: "anywhere (v0.43.0 is the floor; a program still on v0.14.0 moves to it with its own change)"}
+    use: {module: golang.org/x/text, version: floor, licence: BSD-3-Clause, package: "anywhere (v0.43.0 is the floor; a program still on v0.14.0 moves to it with its own change)"}
     scope: anywhere
     by_hand:
       - a hand-written normaliser or case folder
@@ -783,7 +784,7 @@ libraries:
     state: chosen
   - key: html-and-css
     job: parse HTML and CSS
-    use: {module: golang.org/x/net/html, version: floor, package: "the one package that reads a page (golang.org/x/net v0.62.0 fixes two advisories in the html package of v0.59.0; github.com/tdewolff/parse/v2 v2.8.16 and github.com/mazznoer/csscolorparser v0.1.8 come with it)"}
+    use: {module: golang.org/x/net/html, version: floor, licence: BSD-3-Clause, package: "the one package that reads a page (golang.org/x/net v0.62.0 fixes two advisories in the html package of v0.59.0; github.com/tdewolff/parse/v2 v2.8.16 (MIT) and github.com/mazznoer/csscolorparser v0.1.8 (MIT) come with it)"}
     scope: only the programs that read pages
     by_hand:
       - a regexp that picks tags or colours out of a page
@@ -794,7 +795,7 @@ libraries:
     state: chosen
   - key: single-flight
     job: collapse concurrent calls for one key, and bounded parallel work
-    use: {module: golang.org/x/sync, version: floor, package: "anywhere (v0.23.0 is the floor of the program that imports it directly)"}
+    use: {module: golang.org/x/sync, version: floor, licence: BSD-3-Clause, package: "anywhere (v0.23.0 is the floor of the program that imports it directly)"}
     scope: anywhere
     by_hand:
       - a hand-written call collapser or error group
@@ -816,7 +817,7 @@ libraries:
     state: chosen
   - key: crawl-pins
     job: version pins the crawler's graph needs
-    use: {module: github.com/antchfx/xpath, version: v1.3.9, released: "2026-10-04", package: "go.mod only, never imported (gopkg.in/yaml.v2 v2.4.0 is pinned the same way: v1.3.9 fixes GO-2026-4526, v2.4.0 fixes GO-2020-0036)"}
+    use: {module: github.com/antchfx/xpath, version: v1.3.9, released: "2026-10-04", licence: MIT, package: "go.mod only, never imported (gopkg.in/yaml.v2 v2.4.0 (Apache-2.0 AND MIT) is pinned the same way: v1.3.9 fixes GO-2026-4526, v2.4.0 fixes GO-2020-0036)"}
     scope: only the one program that writes books
     by_hand:
       - a replace or an old pin that keeps an advisory in the graph
@@ -827,7 +828,7 @@ libraries:
     state: chosen
   - key: landlock-threads
     job: run a system call on every thread, which Landlock needs
-    use: {module: kernel.org/pub/linux/libs/security/libcap/psx, version: v1.2.78, released: "2026-04-05", package: "the one sandbox package, required through go-landlock"}
+    use: {module: kernel.org/pub/linux/libs/security/libcap/psx, version: v1.2.78, released: "2026-04-05", licence: BSD-3-Clause OR GPL-2.0-only, package: "the one sandbox package, required through go-landlock"}
     scope: one package per program
     by_hand:
       - a hand-written all-threads syscall wrapper

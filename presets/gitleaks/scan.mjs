@@ -7,21 +7,25 @@
 //
 // staged is the commit hook's scan. history is every commit and the working tree
 // as it is, for the push gate and a land tier. range is the commits a push or a
-// pull request brings. Exit 0 with no finding, 1 with findings, 2 when the scan
+// pull request brings. gitleaks's default rules never read a lock file by its
+// path, so each scan also hands every lock file it covers to gitleaks on standard
+// input, one run a file and revision. Exit 0 with no finding, 1 with findings, 2 when the scan
 // could not run whole.
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
-function git(args) {
-  const run = spawnSync("git", args, { encoding: "utf8" });
+function gitBytes(args) {
+  const run = spawnSync("git", args, { maxBuffer: 256 * 1024 * 1024 });
   if (run.status !== 0) {
-    throw new Error(`git ${args.join(" ")}: ${(run.stderr || String(run.error)).trim()}`);
+    throw new Error(`git ${args.join(" ")}: ${(run.error?.message ?? String(run.stderr)).trim()}`);
   }
-  return run.stdout.trim();
+  return run.stdout;
 }
+
+const git = (args) => gitBytes(args).toString("utf8").trim();
 
 const commit = (name) => git(["rev-parse", "--verify", "--end-of-options", `${name}^{commit}`]);
 
@@ -58,6 +62,83 @@ function scans(mode, ends) {
   throw new Error("name one of: staged, history, range <base> <head>");
 }
 
+// lockFile says whether gitleaks's default path list would pass the file over as
+// a lock file. node_modules and the vendor trees gitleaks names stay unread, lock
+// files and all; every other vendor folder is read.
+const lockFile = (path) =>
+  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|deno\.lock|Pipfile\.lock|poetry\.lock|gradle\.lockfile)$/.test(path) &&
+  !/(^|\/)(node_modules|vendor\/(github\.com|golang\.org\/x|google\.golang\.org|gopkg\.in|istio\.io|k8s\.io|sigs\.k8s\.io|bundle|ruby))\//.test(path);
+
+// changed reads a NUL-separated raw diff and answers the lock files it writes,
+// each as the blob it becomes and the commit that made it, when one is printed.
+function changed(raw) {
+  const tokens = raw.split("\0");
+  const found = [];
+  let commit;
+  for (let i = 0; i < tokens.length; i++) {
+    for (const part of tokens[i].split("\n")) {
+      if (/^[0-9a-f]{40,64}$/.test(part)) {
+        commit = part;
+      } else if (part.startsWith(":")) {
+        const [, mode, , blob] = part.split(" ");
+        const path = tokens[++i];
+        if (mode.startsWith("100") && lockFile(path)) {
+          found.push({ path, blob, commit });
+        }
+      }
+    }
+  }
+  return found;
+}
+
+// lockContents answers what one mode reads of the lock files: a name to print
+// and the bytes. A file's content is read once, under the oldest commit with it.
+function* lockContents(mode, ends) {
+  const raw = ["--raw", "-z", "--no-abbrev", "--no-renames", "--no-color"];
+  let entries;
+  if (mode === "staged") {
+    entries = changed(git(["diff", "--cached", ...raw]));
+  } else {
+    const revisions = mode === "history" ? ["--full-history", "--all"] : [`${commit(ends[0])}..${commit(ends[1])}`];
+    const log = ["log", "--reverse", "--root", "--no-show-signature", "--diff-merges=first-parent", "--format=%H"];
+    entries = changed(git([...log, ...raw, ...revisions]));
+  }
+  const seen = new Set();
+  for (const { path, blob, commit: at } of entries) {
+    if (!seen.has(`${blob} ${path}`)) {
+      seen.add(`${blob} ${path}`);
+      yield [`${JSON.stringify(path)} ${at === undefined ? "as staged" : `at ${at}`}`, gitBytes(["cat-file", "blob", blob])];
+    }
+  }
+  if (mode !== "history") {
+    return;
+  }
+  // Every file of this repository's working tree, ignored ones too. git names a
+  // repository inside it, a submodule or not, as one entry, so unlike the dir
+  // scan this reads no lock file there.
+  for (const path of new Set(gitBytes(["ls-files", "-z", "--cached", "--others"]).toString("utf8").split("\0"))) {
+    if (lockFile(path) && lstatSync(path, { throwIfNoEntry: false })?.isFile()) {
+      yield [`${JSON.stringify(path)} in the working tree`, readFileSync(path)];
+    }
+  }
+}
+
+// gitleaks runs one scan and answers whether it found anything, printing the
+// heading above what it found.
+function gitleaks(args, options, heading) {
+  const run = spawnSync("gitleaks", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...options });
+  if (run.status === 3 && heading !== undefined) {
+    process.stdout.write(`${heading}\n`);
+  }
+  process.stdout.write(run.stdout ?? "");
+  process.stderr.write(run.stderr ?? "");
+  // An error line, or a file it was refused, means part of the input went unread.
+  if (run.error !== undefined || (run.status !== 0 && run.status !== 3) || /\b(ERR|FTL)\b|permission denied/i.test(run.stderr)) {
+    throw new Error(`gitleaks ${args[0]} could not scan: ${run.error?.message ?? `exit ${run.status}`}`);
+  }
+  return run.status === 3;
+}
+
 function main(args) {
   try {
     const { values, positionals } = parseArgs({
@@ -82,19 +163,12 @@ function main(args) {
     const empty = spawnSync("git", ["hash-object", "-t", "tree", "--stdin"], { input: "", encoding: "utf8" });
     const env = { ...process.env, GIT_ATTR_SOURCE: empty.stdout.trim() };
     let found = false;
-    for (const scan of scans(positionals[0], positionals.slice(1))) {
-      const run = spawnSync("gitleaks", [...scan, ...flags], {
-        encoding: "utf8",
-        maxBuffer: 64 * 1024 * 1024,
-        env: positionals[0] === "staged" ? env : process.env,
-      });
-      process.stdout.write(run.stdout ?? "");
-      process.stderr.write(run.stderr ?? "");
-      // An error line, or a file it was refused, means part of the input went unread.
-      if (run.error !== undefined || (run.status !== 0 && run.status !== 3) || /\b(ERR|FTL)\b|permission denied/i.test(run.stderr)) {
-        throw new Error(`gitleaks ${scan[0]} could not scan: ${run.error?.message ?? `exit ${run.status}`}`);
-      }
-      found ||= run.status === 3;
+    const [mode, ...ends] = positionals;
+    for (const scan of scans(mode, ends)) {
+      found = gitleaks([...scan, ...flags], { env: mode === "staged" ? env : process.env }) || found;
+    }
+    for (const [name, input] of lockContents(mode, ends)) {
+      found = gitleaks(["stdin", ...flags], { input }, `lock file ${name}:`) || found;
     }
     return found ? 1 : 0;
   } catch (error) {

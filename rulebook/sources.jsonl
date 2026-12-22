@@ -113,6 +113,23 @@
 {"kind":"vendor-document","locator":"url:https://golangci-lint.run/usage/linters/","source_id":"golangci-lint-linters","title":"golangci-lint linters (gochecknoinits and the others)"}
 {"kind":"guide","locator":"isbn:9781491929124","source_id":"google-sre-book","title":"Site Reliability Engineering: How Google Runs Production Systems (Beyer, Jones, Petoff, Murphy), O'Reilly 2016"}
 {"kind":"vendor-document","locator":"url:https://github.com/gotestyourself/gotestsum","source_id":"gotestsum","title":"gotestsum (gotestyourself)"}
+{"kind":"guide","locator":"base/agents/guide.md","source_id":"guide-agents","title":"Agents and review"}
+{"kind":"guide","locator":"framework/astro/guide.md","source_id":"guide-astro","title":"Astro sites"}
+{"kind":"guide","locator":"base/code/guide.md","source_id":"guide-code","title":"Code health"}
+{"kind":"guide","locator":"program/daemon/guide.md","source_id":"guide-daemon","title":"Daemons"}
+{"kind":"guide","locator":"base/docs/guide.md","source_id":"guide-docs","title":"Docs and vocabulary"}
+{"kind":"guide","locator":"data/dynamodb/guide.md","source_id":"guide-dynamodb","title":"DynamoDB"}
+{"kind":"guide","locator":"lang/go/guide.md","source_id":"guide-go","title":"Go"}
+{"kind":"guide","locator":"framework/liquid/guide.md","source_id":"guide-liquid","title":"Liquid themes"}
+{"kind":"guide","locator":"program/pages/guide.md","source_id":"guide-pages","title":"Pages"}
+{"kind":"guide","locator":"data/postgres/guide.md","source_id":"guide-postgres","title":"PostgreSQL"}
+{"kind":"guide","locator":"lang/py/guide.md","source_id":"guide-py","title":"Python"}
+{"kind":"guide","locator":"framework/react/guide.md","source_id":"guide-react","title":"React programs"}
+{"kind":"guide","locator":"program/service/guide.md","source_id":"guide-service","title":"Services"}
+{"kind":"guide","locator":"data/store/guide.md","source_id":"guide-store","title":"Stores and state"}
+{"kind":"guide","locator":"base/supply/guide.md","source_id":"guide-supply","title":"Supply chain and release"}
+{"kind":"guide","locator":"lang/ts/guide.md","source_id":"guide-ts","title":"TypeScript"}
+{"kind":"guide","locator":"program/web/guide.md","source_id":"guide-web","title":"Web interfaces"}
 {"kind":"guide","locator":"isbn:9781617299599","source_id":"harsanyi-100-go-mistakes","title":"100 Go Mistakes and How to Avoid Them (Teiva Harsanyi), Manning 2022"}
 {"kind":"vendor-document","locator":"repo:helm/pkg/cmd/testdata/output","source_id":"helm-golden-output","title":"helm: one golden file per command, pkg/cmd/testdata/output"}
 {"kind":"guide","locator":"isbn:9781098143930","source_id":"hoffman-web-app-security","title":"Web Application Security: Exploitation and Countermeasures for Modern Web Applications, 2nd edition (Andrew Hoffman), O'Reilly 2024"}
@@ -186,6 +203,7 @@
 {"kind":"vendor-document","locator":"url:https://www.typescriptlang.org/tsconfig/","source_id":"tsconfig-reference","title":"TypeScript: the tsconfig reference, noEmit","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://typescript-eslint.io/getting-started/typed-linting/","source_id":"typescript-eslint-typed-linting","title":"typescript-eslint: typed linting, what it costs and gives","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/use/command-line-interface","source_id":"eslint-cli","title":"ESLint: the command line interface, the --cache option","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/use/suppressions","source_id":"eslint-bulk-suppressions","title":"ESLint: bulk suppressions","verified":"2026-12-22"}
 {"kind":"vendor-document","locator":"url:https://vitest.dev/guide/coverage","source_id":"vitest-coverage-guide","title":"Vitest: the coverage guide, how the providers instrument","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://vite.dev/guide/build","source_id":"vite-guide-build","title":"Vite: building for production","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://vite.dev/guide/dep-pre-bundling","source_id":"vite-dep-pre-bundling","title":"Vite: dependency pre-bundling and its file system cache","verified":"2026-11-09"}
@@ -240,7 +258,7 @@
 {"kind":"guide","locator":"base/arch/guide.md","source_id":"guide-arch","title":"Shared files in a repository built by parallel agents"}
 {"kind":"guide","locator":"base/tests/guide.md","source_id":"guide-tests","title":"Tiers and tests: the handbook for a project starting out"}
 {"kind":"guide","locator":"base/gates/guide.md","source_id":"guide-gates","title":"The merge layer, the queue layer and the tiers"}
-{"kind":"guide","locator":"program/cli/guide.md","source_id":"guide-cli","title":"Laying out a command line program so parallel builders never collide"}
+{"kind":"guide","locator":"program/cli/guide.md","source_id":"guide-cli","title":"Command line programs"}
 {"kind":"own-decision","locator":"decide-book-rows-base-should","source_id":"own-book-rows-base-should","title":"Own decision on base rules with no check yet"}
 {"kind":"own-decision","locator":"decide-book-rows-services-should","source_id":"own-book-rows-services-should","title":"Own decision on service rules with no check yet"}
 {"kind":"own-decision","locator":"decide-book-rows-cloud-should","source_id":"own-book-rows-cloud-should","title":"Own decision on cloud and data rules with no check yet"}

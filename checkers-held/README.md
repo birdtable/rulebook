@@ -11,5 +11,6 @@ come back under `rulebook/checkers/` once it can.
 | `licence-exceptions` | the check of dated licence exceptions |
 | `coverage-floor` | the check of each file's committed coverage floor |
 | `tsconfig-overlay` | the check of what a project compiler file sets |
+| `package-pins` | the check of a pnpm repository's manifest pins, install allowlist and Node major |
 
 The Go module path of `go-analyzers` still names `checkers/go-analyzers`, the place it is released from.

@@ -16,6 +16,15 @@
 {"config_key":"message","is_required":false,"n":2,"name":"message","rule_id":"code.comments.2","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":3,"name":"language","rule_id":"code.comments.2","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":3,"name":"message","rule_id":"code.comments.2","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"supply.install.3","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"supply.install.3","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"supply.install.3","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"supply.install.4","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"supply.install.4","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"supply.install.4","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":2,"name":"files","rule_id":"supply.install.4","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"supply.install.4","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":2,"name":"message","rule_id":"supply.install.4","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"code.comments.5","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"code.comments.5","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"code.comments.5","stricter":"none","value_type":"string"}
@@ -149,3 +158,5 @@
 {"config_key":"include_fragments","is_required":false,"n":1,"name":"include_fragments","rule_id":"pages.cycle.1","stricter":"none","value_type":"string"}
 {"config_key":"minLines","is_required":false,"n":2,"name":"minLines","rule_id":"code.duplication.1","stricter":"none","value_type":"number"}
 {"config_key":"minTokens","is_required":false,"n":2,"name":"minTokens","rule_id":"code.duplication.1","stricter":"none","value_type":"number"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}

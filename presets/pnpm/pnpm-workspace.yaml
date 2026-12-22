@@ -1,0 +1,20 @@
+# The supply settings of a pnpm repository (pnpm 12). pnpm reads these here:
+# from .npmrc it reads only registry and auth settings, so ignore-scripts=true
+# there holds nothing. Add the repository's own `packages` and catalogs.
+
+# An install script that is not on the allowlist fails the install. Each
+# `true` entry of allowBuilds has its owner and reason in install-scripts.json.
+strictDepBuilds: true
+allowBuilds: {}
+dangerouslyAllowAllBuilds: false
+
+# A .pnpmfile beside the lock file rewrites dependencies and settings in code.
+ignorePnpmfile: true
+
+# The wrong pnpm or Node fails instead of being downloaded or warned about.
+engineStrict: true
+pmOnFail: error
+
+# `pnpm add` writes one exact version.
+saveExact: true
+savePrefix: ""

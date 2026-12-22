@@ -1,4 +1,21 @@
+{"document_id":"agents","source_id":"guide-agents","title":"Agents and review"}
 {"document_id":"arch","source_id":"guide-arch","title":"Shared files in a repository built by parallel agents"}
+{"document_id":"astro","source_id":"guide-astro","title":"Astro sites"}
+{"document_id":"code","source_id":"guide-code","title":"Code health"}
+{"document_id":"daemon","source_id":"guide-daemon","title":"Daemons"}
+{"document_id":"docs","source_id":"guide-docs","title":"Docs and vocabulary"}
+{"document_id":"dynamodb","source_id":"guide-dynamodb","title":"DynamoDB"}
+{"document_id":"go","source_id":"guide-go","title":"Go"}
+{"document_id":"liquid","source_id":"guide-liquid","title":"Liquid themes"}
+{"document_id":"pages","source_id":"guide-pages","title":"Pages"}
+{"document_id":"postgres","source_id":"guide-postgres","title":"PostgreSQL"}
+{"document_id":"py","source_id":"guide-py","title":"Python"}
+{"document_id":"react","source_id":"guide-react","title":"React programs"}
+{"document_id":"service","source_id":"guide-service","title":"Services"}
+{"document_id":"store","source_id":"guide-store","title":"Stores and state"}
+{"document_id":"supply","source_id":"guide-supply","title":"Supply chain and release"}
 {"document_id":"tests","source_id":"guide-tests","title":"Tiers and tests: the handbook for a project starting out"}
 {"document_id":"gates","source_id":"guide-gates","title":"The merge layer, the queue layer and the tiers"}
-{"document_id":"cli","source_id":"guide-cli","title":"Laying out a command line program so parallel builders never collide"}
+{"document_id":"cli","source_id":"guide-cli","title":"Command line programs"}
+{"document_id":"ts","source_id":"guide-ts","title":"TypeScript"}
+{"document_id":"web","source_id":"guide-web","title":"Web interfaces"}
