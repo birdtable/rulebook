@@ -35,8 +35,7 @@ echo "node $(node --version), eslint $(node -p "require('$work/node/node_modules
   "eslint-plugin-i18next $(node -p "require('$work/node/node_modules/eslint-plugin-i18next/package.json').version")"
 
 # go_pair <rule> <pair> <pair_path> <expected message>: the preset as generated, forbidigo alone, over a
-# module that holds one side of the pair at its pair_path. A test file of the ledger pair calls Post, which
-# the pair does not define, so the module gets a stub for it; forbidigo reads types.
+# module that holds one side of the pair at its pair_path.
 go_pair() {
   local rule=$1 pair=$2 path=$3 expected=$4 side dir code found
   echo "$rule pair $pair, golangci-lint forbidigo"
@@ -46,9 +45,6 @@ go_pair() {
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
     cp presets/golangci-lint/.golangci.yml "$dir/.golangci.yml"
     cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
-    if [[ $path == internal/ledger/* ]]; then
-      printf 'package ledger\n\n// Post records an amount.\nfunc Post(int) error { return nil }\n' >"$dir/internal/ledger/post.go"
-    fi
     code=0
     (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
       "$lint" run --config .golangci.yml --enable-only forbidigo --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
