@@ -1,0 +1,269 @@
+# The walk from the released gragas 0.1, and fetches by folder, ssh and https,
+# with Git LFS installed for the account and the system. On a branch that is
+# never merged. It takes no secret, reads the repository alone, and HOME is the
+# runner's own.
+name: proofs-tools
+on:
+  push:
+    branches: [proofs-real-v0.2.0]
+permissions:
+  contents: read
+concurrency:
+  group: proofs-walk-real
+  cancel-in-progress: true
+env:
+  GO_VERSION: 1.27.5
+  # The version the pre-release tag carries, without its v.
+  RELEASE_VERSION: 1.5.0
+  GRAGAS_SHA: 10be39561bfb9e11be1008849118817c9eb56d65
+  STAMP: v0.2.0
+
+jobs:
+  from-0-1:
+    name: from 0.1 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: gragas_0.1.1_linux_amd64
+            sum: 26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839
+          - os: macos-latest
+            asset: gragas_0.1.1_darwin_arm64
+            sum: 187623602b650ff17a557e79bb11a7a25801293170f4d559db0ffc7e4df5c1cd
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/v${{ env.RELEASE_VERSION }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: git lfs install, for the account and the system
+        run: |
+          git lfs version
+          git lfs install
+          sudo "$(command -v git-lfs)" install --system
+          git config --show-origin --show-scope --get-regexp '^filter\.'
+      - name: settings, the released 0.1 and a build of main
+        env:
+          ASSET: ${{ matrix.asset }}
+          SUM: ${{ matrix.sum }}
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/old" "$w/new"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          curl -fsSL --retry 3 -o "$w/old.tar.gz" "https://github.com/birdtable/gragas/releases/download/v0.1.1/$ASSET.tar.gz"
+          [ "$(shasum -a 256 "$w/old.tar.gz" | awk '{print $1}')" = "$SUM" ]
+          tar -xzf "$w/old.tar.gz" -C "$w/old" --strip-components=1 "$ASSET/gragas"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
+          go version -m "$w/new/gragas" | grep -F "vcs.revision=$GRAGAS_SHA"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          "$w/old/gragas" version
+          "$w/new/gragas" version
+      - name: approve the book's four plugins
+        run: |
+          # The release holds no plugin lock: the commit it was built from, its one parent, does.
+          git checkout -q --detach HEAD^
+          test -f plugins/lock.json
+          gragas="$RUNNER_TEMP/w/new/gragas"
+          "$gragas" plugin approve eslint@3.1.0 --digest sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897 --apply
+          "$gragas" plugin approve ast-grep@3.1.0 --digest sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255 --apply
+          "$gragas" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: a small project set up by 0.1 on rulebook v1.4.1
+        run: |
+          w="$RUNNER_TEMP/w"
+          old="$w/old/gragas"
+          mkdir -p "$w/project/src" "$w/project/.gragas"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          printf 'format: 3\nrulebook: gragas-rules\nsource: https://github.com/birdtable/rulebook\nversion: 1.4.1\nparts: [code, tests, go, ts, cli, gates, supply]\nkinds: [cli]\n' >.gragas/pin.yaml
+          # 0.1 refuses a filter a runner's git settings set (git-lfs on macOS),
+          # and no variable keeps its git from them. So the filter is taken out of
+          # the files for 0.1's commands alone, and put back for main's.
+          cat >"$w/filters.sh" <<'END'
+          aside() {
+            git config --show-origin --get-regexp '^filter\.lfs\.' | cut -f1 | sed 's/^file://' | sort -u >"$w/filter-files" || true
+            while IFS= read -r f; do
+              sudo cp -p "$f" "$f.aside"
+              sudo "$(command -v git)" config --file "$f" --remove-section filter.lfs
+            done <"$w/filter-files"
+            echo "filter settings for the part by 0.1:"
+            git config --show-origin --show-scope --get-regexp '^filter\.' || echo "none"
+          }
+          putback() {
+            while IFS= read -r f; do sudo mv "$f.aside" "$f"; done <"$w/filter-files"
+            echo "filter settings for the next part by the new version:"
+            git config --show-origin --show-scope --get-regexp '^filter\.' || echo "none"
+          }
+          END
+          . "$w/filters.sh"
+          echo "filter settings on this runner:"
+          git config --show-origin --show-scope --get-regexp '^filter\.' || echo "none"
+          aside
+          "$old" fetch --apply >"$w/fetch.log" 2>&1 || true
+          cat "$w/fetch.log"
+          hash=$(grep -o -E 'content_hash: "t2:[0-9a-f]{64}"' "$w/fetch.log" | head -n 1)
+          [ -n "$hash" ]
+          printf '%s\n' "$hash" >>.gragas/pin.yaml
+          "$old" fetch --apply
+          code=0; "$old" check || code=$?; echo "0.1 check: exit $code"
+          putback
+          git add -A
+          git commit -q -m "a small project set up by gragas 0.1"
+          # A clone has origin/main, which check counts new lines from.
+          git update-ref refs/remotes/origin/main HEAD
+          ls .gragas
+      - name: what main says in the old project
+        run: |
+          w="$RUNNER_TEMP/w"
+          cd "$w/project"
+          for words in check status upgrade init "explain main.go"; do
+            echo "== gragas $words"
+            code=0; "$w/new/gragas" $words || code=$?
+            echo "exit $code"
+          done
+      - name: the notes, steps 1 to 6
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          cd "$w/project"
+          echo "== 1. finish or recover any interrupted run"
+          . "$w/filters.sh"
+          aside
+          "$w/old/gragas" journal list
+          putback
+          echo "== 2. what the pin names"
+          cat .gragas/pin.yaml
+          echo "== 3. take pin.yaml, lock.yaml and state.yaml out"
+          for f in pin lock state; do
+            if [ -e ".gragas/$f.yaml" ]; then git rm -q -f ".gragas/$f.yaml"; else echo "no .gragas/$f.yaml"; fi
+          done
+          for s in global system; do git config --$s --get filter.lfs.smudge || { echo "::error::no LFS filter in --$s settings"; exit 1; }; done
+          echo "== 4. init on the newest release: the plan, then --apply"
+          set -- init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version "$RELEASE_VERSION" --parts code,tests,go,ts,cli,gates,supply --kinds cli
+          code=0; "$new" "$@" >"$w/plan.log" 2>&1 || code=$?
+          cat "$w/plan.log"; echo "plan: exit $code"
+          [ "$code" = 6 ]
+          # The apply line as init prints it, run as a person would.
+          grep -E '^ +gragas init --kind project .* --apply( .*)?$' "$w/plan.log" >"$w/apply.sh"
+          [ "$(wc -l <"$w/apply.sh")" = 1 ]
+          cat "$w/apply.sh"
+          PATH="$w/new:$PATH" bash -e "$w/apply.sh"
+          echo "== 5 and 6. waivers, baselines, manifests, tools inside the project"
+          find . -name waivers.yaml -o -name baselines.yaml -o -name manifest.yaml
+          git add -A
+          git commit -q -m "onto the new release"
+          for words in status upgrade; do
+            echo "== after init: gragas $words"
+            code=0; "$new" $words || code=$?
+            echo "exit $code"
+          done
+      - name: check twice, a planted fault, preset --check, explain
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          cd "$w/project"
+          failed=0
+          for n in first second; do
+            echo "== $n check"
+            code=0; time "$new" check || code=$?
+            echo "exit $code"; [ "$code" = 0 ] || failed=1
+          done
+          echo "== check with a planted fault: a test that skips, which it must find"
+          printf 'package main\n\nimport "testing"\n\nfunc TestLater(t *testing.T) { t.Skip("later") }\n' >main_test.go
+          git add main_test.go
+          code=0; "$new" check >"$w/planted.log" 2>&1 || code=$?
+          cat "$w/planted.log"
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          # A project's check lists its findings and ends 0 unless fail-on names
+          # the kind, so the finding itself is what is asked for.
+          grep -q -F main_test.go "$w/planted.log" || { echo "::error::check did not find the planted fault"; failed=1; }
+          echo "the finding, and the rule it names:"
+          grep -F main_test.go "$w/planted.log" || true
+          grep -F main_test.go "$w/planted.log" | grep -o -E '[a-z]+\.[a-z-]+\.[0-9]+' | sort -u || echo "it names no rule"
+          git rm -q -f main_test.go
+          echo "== preset --check"
+          code=0; "$new" preset --check || code=$?
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          echo "== explain"
+          code=0; "$new" explain src/greet.ts >"$w/explain.log" 2>&1 || code=$?
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          head -n 40 "$w/explain.log" | cut -c1-200
+          exit "$failed"
+      - name: check in a project with a file under Git LFS
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          for s in global system; do git config --$s --get filter.lfs.smudge || { echo "::error::no LFS filter in --$s settings"; exit 1; }; done
+          cd "$w/project"
+          printf '*.bin filter=lfs diff=lfs merge=lfs -text\n' >.gitattributes
+          printf 'not small talk\n' >blob.bin
+          git add -A
+          git commit -q -m lfs
+          git show HEAD:blob.bin
+          git show HEAD:blob.bin | grep -q -F 'git-lfs.github.com/spec'
+          code=0; "$w/new/gragas" check >"$w/lfs-check.log" 2>&1 || code=$?
+          cat "$w/lfs-check.log"
+          echo "exit $code"
+          [ "$code" = 0 ] && ! grep -q -F 'filter.lfs' "$w/lfs-check.log"
+      - name: init from an ssh URL, which this gragas refuses
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          # programs.ssh is named, and this gragas still hands its git none
+          # (cmd/gragas/main.go). A change of that turns this step red.
+          cp "$w/settings.yaml" "$w/ssh-settings.yaml"
+          printf '  ssh: %s\n' "$(command -v ssh)" >>"$w/ssh-settings.yaml"
+          cat "$w/ssh-settings.yaml"
+          p="$w/p-ssh"
+          mkdir "$p"
+          cd "$p"
+          git init -q
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          code=0; GRAGAS_CONFIG="$w/ssh-settings.yaml" "$w/new/gragas" init --kind project --rulebook gragas-rules --from ssh://git@127.0.0.1:22222/book --version "$RELEASE_VERSION" --parts go >"$w/ssh.log" 2>&1 || code=$?
+          cat "$w/ssh.log"
+          echo "exit $code"
+          [ "$code" != 0 ] && grep -q -F 'programs.ssh names no path' "$w/ssh.log"
+      - name: an https URL, up to the refusal of the old release
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          for s in global system; do git config --$s --get filter.lfs.smudge || { echo "::error::no LFS filter in --$s settings"; exit 1; }; done
+          p="$w/p-https"
+          mkdir "$p"
+          cd "$p"
+          git init -q
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          code=0; "$w/new/gragas" init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 1.4.1 --parts go >"$w/https.log" 2>&1 || code=$?
+          cat "$w/https.log"
+          echo "exit $code"
+          # v1.4.1's tag does not start "release <name> <version>": the refusal
+          # comes after the fetch and the unpacking.
+          [ "$code" != 0 ] && grep -q -F 'first line is "rulebook v1.4.1"' "$w/https.log" && ! grep -q -F 'filter.' "$w/https.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: from-0-1-${{ matrix.os }}
+          path: ${{ runner.temp }}/w/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
