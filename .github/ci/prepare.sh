@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 # The prepare script ci.yml names: the shared content workflow runs it in its validate job, before
 # the validate command, on the checkout of the commit under test (birdtable/ci docs/content.md).
-# It installs the gragas engine tools.yaml pins and readies it to check the book:
+# It builds the gragas of main tools.yaml pins and readies it to check the book:
 #
-# - The gragas pin is one line of tools.yaml, read by its exact shape: none, or more than one, ends
-#   the script. The release's linux_amd64 archive is refused unless its sha256 is the pinned one,
-#   and the gragas it holds unless it names the pinned version (supply.provenance.7). Its folder
-#   goes on PATH for the validate step after this one.
+# - No release of gragas reads the book's tables yet, so gragas-build.sh builds the one commit the
+#   gragas-main line names, and its folder goes on PATH for the validate step after this one. With
+#   gragas's next release this goes back to the pinned archive the gragas line names.
 # - gragas starts git only as a settings file names it, and a runner holds none, so the script
 #   writes one in its account's home that neither a group nor another account can write.
 # - An empty book is red here, never green on no input.
@@ -23,29 +22,15 @@ fail() {
 	exit 1
 }
 
-n=$(grep -c -E -- '^gragas: \{version: [0-9]+\.[0-9]+\.[0-9]+, linux_amd64: "sha256:[0-9a-f]{64}"\}$' tools.yaml) || true
-[ "$n" = 1 ] || fail tools.yaml "gragas: $n lines of the shape the job reads, not one"
-want=$(sed -n -E 's#^gragas: \{version: ([0-9.]+), linux_amd64: "sha256:([0-9a-f]{64})"\}$#\1#p' tools.yaml)
-sum=$(sed -n -E 's#^gragas: \{version: ([0-9.]+), linux_amd64: "sha256:([0-9a-f]{64})"\}$#\2#p' tools.yaml)
-
-name="gragas_${want}_linux_amd64"
 dir="$RUNNER_TEMP/gragas"
-mkdir "$dir"
-curl -fsSL --retry 3 -o "$dir/gragas.tar.gz" \
-	"https://github.com/birdtable/gragas/releases/download/v$want/$name.tar.gz"
-got=$(sha256sum "$dir/gragas.tar.gz" | awk '{print $1}')
-[ "$got" = "$sum" ] || fail tools.yaml "gragas $want's archive is sha256 $got, not the pinned $sum"
-tar -xzf "$dir/gragas.tar.gz" -C "$dir" --strip-components=1 "$name/gragas"
-read -r _ said _ < <("$dir/gragas" version)
-[ "$said" = "v$want" ] || fail tools.yaml "the gragas in the pinned archive says it is $said, not v$want"
+bash .github/ci/gragas-build.sh "$dir"
 echo "$dir" >>"$GITHUB_PATH"
-echo "gragas $said, sha256 $got"
 
 umask 022
 mkdir -p "$HOME/.config/gragas"
 printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$HOME/.config/gragas/settings.yaml"
 
-if [ ! -f rulebook/rulebook.yaml ] || [ -z "$(git ls-files -- rulebook/)" ]; then
+if [ ! -f rulebook/rulebook.jsonl ] || [ -z "$(git ls-files -- rulebook/)" ]; then
 	echo "::error::rulebook/ holds no book, so there is nothing to check"
 	exit 1
 fi
