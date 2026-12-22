@@ -3,14 +3,14 @@ part: gates
 concern: hooks
 rules:
   - id: gates.hooks.1
-    statement: "The pre-push hook is installed and runs the whole gate on the pushed tree within its measured time budget, and a range it cannot resolve fails closed."
+    statement: "Install the pre-push hook, run in it the quick check of the changed files in the pushed range within its measured time budget, and fail closed on a range it cannot resolve."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "The pre-push hook runs the one gate command (make check or its equivalent) on what is being pushed: every member, including the root-file structural check (the managed files equal their template), the tests uncached, the scans and the cross-OS builds. It is the gate, not a sample of it: no hosted job on push repeats or replaces it. Its wall time is measured against the budget of gates.hooks.4; a member too slow for that budget moves to the release workflow, never out of every gate. When the pushed range cannot be resolved the hook fails; it never falls back to \"nothing to check\". The hook runner reads one committed file for both pre-commit and pre-push."
+      definition: "The pre-push hook runs the one gate command (make check or its equivalent) at its quick tier, over the changed files of what is being pushed. No hosted job on push repeats or replaces it. Its wall time is measured against the budget of gates.hooks.4. A member too slow for that budget, such as the root-file structural check (the managed files equal their template), the tests uncached, a scan or a cross-OS build, runs once per landing in the hosted land job; none is taken out of every gate. When the pushed range cannot be resolved the hook fails; it never falls back to \"nothing to check\". The hook runner reads one committed file for both pre-commit and pre-push."
       pros:
-        - "With no push CI a push that skips the gate moves the failure straight to main. A hook that runs a subset leaves the rest of the gate with no tier at all."
+        - "With no push CI a push that skips the gate moves the failure straight to main. A member the quick check leaves out needs the landing to run it, or it has no tier at all."
     relations:
       relates:
         - gates.hooks.4
@@ -41,14 +41,14 @@ rules:
       pros:
         - A commit hook that formats or runs a long list slows every commit and gets bypassed.
   - id: gates.hooks.4
-    statement: "The pre-push hook runs the whole gate, its wall time is measured and reported against a budget, and a check too slow for it moves to the release workflow, never to a push or pull-request workflow or a hosted land job."
+    statement: "Run a quick check of the changed files only in the pre-push hook, measure and report its wall time against a budget of about 6 s, and run a check too slow for it once per landing, on the head being landed, in a hosted land job, never twice for one landing."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "The budget is a number in the repo's gate config with its reason (the targets run their whole gate in about a minute). The pre-push wrapper measures the hook's wall time on every run and reports it with the budget, and the gate fails when the measured time stays over the budget for the recorded number of runs. The fix for an over-budget hook is to make a member faster or to move that member to the release workflow on the tag (the crash-injection run and the dry build are the usual cases), where it still blocks the release; fuzz and the heavy race run are on demand and block nothing (tests.generated.6, tests.runners.6). A member never moves to a workflow triggered by push or pull request, or to a hosted land job, and never out of every gate. The pre-commit hook stays check-only and cheap (gates.hooks.3)."
+      definition: "The budget is a number in the repo's gate config with its reason (about 6 s). The pre-push wrapper measures the hook's wall time on every run and reports it with the budget, and the gate fails when the measured time stays over the budget for the recorded number of runs. The fix for an over-budget hook is to make a member faster or to move that member to the hosted land job, where it runs once per landing on the head being landed and still blocks it. The members that prove only a release (the crash-injection run and the dry build) stay in the release workflow on the tag; fuzz and the heavy race run are on demand and block nothing (tests.generated.6, tests.runners.6). No check runs twice for one landing, and no member is ever taken out of every gate. This replaces the part of decision-39 and of decision-65-gates that sends a check too slow for the hook to the release workflow; the rest of both stands. The pre-commit hook stays check-only and cheap (gates.hooks.3)."
       pros:
-        - "Heavy hooks invited `--no-verify` at a reference team, so the time is measured, not guessed. With no push CI the only place a slow check can go and still bind is the release."
+        - "Heavy hooks invited `--no-verify` at a reference team, so the time is measured, not guessed. A slow check still binds when it runs at the landing, and runs there once."
     relations:
       relates:
         - gates.hooks.3
@@ -97,7 +97,7 @@ rules:
     status: proposed
     origin: migrated
     reasoning:
-      definition: "The whole tier still runs on every pushed head and on the candidate before main moves, so nothing reaches the default branch unseen; a branch on the remote may be red for a few minutes. A pull request with a red whole run is sent back. The whole-tier proof at landing is run by the landing step itself, never read from another machine's report, as nothing at landing reads a stamp. Adopting this rule replaces the wording of gates.hooks.1 and gates.hooks.4 (\"runs the whole gate\"), which are retired or reworded in the same change."
+      definition: "The whole tier still runs on every pushed head and on the candidate before main moves, so nothing reaches the default branch unseen; a branch on the remote may be red for a few minutes. A pull request with a red whole run is sent back. The whole-tier proof at landing is run by the landing step itself, never read from another machine's report, as nothing at landing reads a stamp. Adopting this rule replaces the wording of gates.hooks.1 and gates.hooks.4 (\"a quick check of the changed files\"), which are retired or reworded in the same change."
       pros:
         - "After the concurrency and parallelism rules a push is about 50 seconds and the hook is no longer the bottleneck of the day; a lighter hook would cut the builder's wait to about 15 seconds at the price of a red branch for a few minutes."
     relations:
@@ -114,7 +114,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "gates.hooks.1 and .4 hold that the hook runs the whole gate within its budget, and gates.hooks.5 that the bypass flags are refused. This rule holds the shape of the hook: one line that calls the runner with the tier's name. A loop, a substitution or a check written in the hook itself is logic the runner should hold, and it is not measured, not stamped and not shared. A tag push made by a hosted workflow does not run the local hook again, because the tag's tree is the tree the release tier proves. Where a project has no paid hosted check, the hook is the only check, and a hole in the deny (a spelling of the bypass the deny does not match) is a finding to close, not a note. The hook body is a single exec of the runner (`exec task pre-push`), so it has no shell of its own to differ by system."
+      definition: "gates.hooks.1 and .4 hold that the hook runs the quick check within its budget, and gates.hooks.5 that the bypass flags are refused. This rule holds the shape of the hook: one line that calls the runner with the tier's name. A loop, a substitution or a check written in the hook itself is logic the runner should hold, and it is not measured, not stamped and not shared. A tag push made by a hosted workflow does not run the local hook again, because the tag's tree is the tree the release tier proves. Where a project has no paid hosted check, the hook is the only check, and a hole in the deny (a spelling of the bypass the deny does not match) is a finding to close, not a note. The hook body is a single exec of the runner (`exec task pre-push`), so it has no shell of its own to differ by system."
       pros:
         - "One hook with a quadratic shell substitution cost 374 seconds of a 391 second push and 210 seconds of every commit; four publishes ran the gates twice, 403 seconds, because the tag push re-fired the hook; and a deny written after a bypass came 9 hours 15 minutes later with a hole in it."
     relations:

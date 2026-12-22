@@ -1,0 +1,85 @@
+# The deploy guard is left out of this example.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: npm ci
+      - run: npx --no esbuild src/api.ts --bundle --platform=node --format=esm --outfile=dist/api/index.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api
+          path: dist/api
+  test:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    outputs:
+      api: ${{ steps.digest.outputs.api }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api
+          path: dist/api
+      # The tests invoke the handler from the bundle, and their job records the digest they saw.
+      - run: npm test
+      - id: digest
+        run: echo "api=$(sha256sum dist/api/index.mjs | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
+  deploy:
+    needs: [build, test]
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # The tag's tree, and of it only the infrastructure description and what installs its tool.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /sst.config.ts
+            /infra/
+            /package.json
+            /package-lock.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api
+          path: dist/api
+      - name: check the bundle against the one the tests saw
+        env:
+          WANT: ${{ needs.test.outputs.api }}
+        run: echo "$WANT  dist/api/index.mjs" | sha256sum --check --strict
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.DEPLOY_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+      # The description names dist/api as the function's bundle, so nothing is built here.
+      - run: npx --no sst deploy --stage production
+      - name: compare the deployed code with the bundle
+        env:
+          WANT: ${{ needs.test.outputs.api }}
+        run: |
+          name=$(jq -er .apiFunction .sst/outputs.json)
+          url=$(aws lambda get-function --function-name "$name" --query Code.Location --output text)
+          curl -fsS -o deployed.zip "$url"
+          got=$(unzip -p deployed.zip index.mjs | sha256sum | cut -d' ' -f1)
+          test "$got" = "$WANT"

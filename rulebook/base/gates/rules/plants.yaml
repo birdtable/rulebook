@@ -149,7 +149,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "Measure, census and page-generator scripts have tests and a lint step, with a known-positive run per script. They run in the foundation repo's own gate command (make check), which its pre-push hook runs on every push, under the budget of gates.hooks.4. The shared package's own hooks and gate run tests and a format check at push. No push or pull-request workflow runs them; a check too slow for the hook moves to the release workflow. The hook install is skipped only when the hook tool is absent, which the armed check reports."
+      definition: "Measure, census and page-generator scripts have tests and a lint step, with a known-positive run per script. They run in the foundation repo's own gate command (make check), which its pre-push hook runs on every push, under the budget of gates.hooks.4. The shared package's own hooks and gate run tests and a format check at push. No push or pull-request workflow runs them; a check too slow for the hook runs once per landing in the hosted land job (gates.hooks.4). The hook install is skipped only when the hook tool is absent, which the armed check reports."
       pros:
         - "A reference team went from 10 errors to 0 once its own scripts were gated; ours had no gate on its scripts. Hosted minutes on every push are refused, so the local gate is the gate."
     relations:

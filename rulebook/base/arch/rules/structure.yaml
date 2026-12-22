@@ -41,7 +41,7 @@ rules:
       kinds:
         - web-app
     reasoning:
-      definition: "The framework value is read from the project's parameter file. A second framework is refused by the import-side rule in the web part. Which framework per kind follows the foundation's by-kind answer, which is a recommendation: only some project rulings bind their own artefacts."
+      definition: "The framework value is read from the project's parameter file. A second framework is refused by the import-side rule in the web part. Which framework per kind follows the foundation's by-kind answer, which is a recommendation: only some project rulings bind their own artefacts. For a site (the `site` kind in the products table), the one framework is Astro; React is the part language and is drawn at build, which is not a second framework."
       pros:
         - "A stack the foundation did not list is a stack nobody maintains; the declared kind is what lets the right pack be applied."
     sources:

@@ -87,26 +87,26 @@ rules:
         rung: 0
         run_point: release
   - id: supply.release.6
-    statement: "After the tag build and before publish, a release step unpacks the archive, runs version and one start test and compares its digest with the one the tests saw; the publish job needs every test and build job, the workflow has no conditional or continue-on-error, and the publishing job runs no project code."
+    statement: "After the tag build and before publish, a release step unpacks the archive, runs version and one start test and compares its digest with the one the tests saw; the publish job needs every test and build job, the workflow has no conditional or continue-on-error, and the publishing job runs no project code, except that the deploy job of a service may run its infrastructure description, and nothing else of the project, from the tag's tree."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "In the release workflow the publish job lists every test and build job as a need and runs only when all passed: no if: and no continue-on-error anywhere in the workflow, held by a test that reads the file. The publish job has no checkout of the project and runs none of its code; it only promotes the artifacts the build made (for example by undrafting a complete draft release). The publish job needs every job, has no if: and no continue-on-error, and runs none of the module's code. For a web project the archive's page is served and one start test is run. A page embedded in a daemon is tested through the daemon's archive. For a deployed function the bundle is unpacked, its handler invoked from the bundle, and its hash compared with the one the tests saw and with the code hash of the deployed function. A library ships no binary, so the Go rule has an exemption."
+      definition: "In the release workflow the publish job lists every test and build job as a need and runs only when all passed: no if: and no continue-on-error anywhere in the workflow, held by a test that reads the file. The publish job has no checkout of the project and runs none of its code; it only promotes the artifacts the build made (for example by undrafting a complete draft release). The one exception is the deploy of a service. Its deploy job may check out the tag's tree and run the infrastructure description from it, and nothing else of the project. It builds no function code. It deploys only the bundles the build jobs made, checks each bundle's hash against the one the tests saw before it deploys, and after the deploy compares the code hash of each deployed function with the bundle's hash. The exception covers no other job: a package, an image or a release page is published with no checkout at all. The publish job needs every job, has no if: and no continue-on-error, and runs none of the module's code, apart from the infrastructure description of a service's deploy. For a web project the archive's page is served and one start test is run. A page embedded in a daemon is tested through the daemon's archive. For a deployed function the bundle is unpacked, its handler invoked from the bundle, and its hash compared with the one the tests saw and with the code hash of the deployed function. A library ships no binary, so the Go rule has an exemption."
       pros:
         - "A bundle can differ from the source the tests ran against through bundler options or an optional dependency resolved at build time. A last-modified time shows the function was updated, not that its bytes are the ones that passed. In one web estate 4 of 72 faults showed only on a real server after release."
     sources:
       - ref: decision-65-supply
         backs: rule
   - id: supply.release.7
-    statement: "The program is compiled and vetted at push, on the one machine the gate runs on."
+    statement: "Compile and vet the program on the one machine the gate runs on, at push over the changed packages and every package that imports them, directly or through another, where that fits the push budget, and else the whole program once per landing in the hosted land job."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "One gate step runs go vet ./... at push for each system of the project's list (arch.ports.4), by GOOS on the one machine the gate runs on, as one step. It catches a compile fault only. What differs by system is the platform libraries' own proof, which is run on each system by loan and is not a leg of a product's gate."
+      definition: "One gate step runs go vet for each system of the project's list (arch.ports.4), by GOOS on the one machine the gate runs on, as one step. It runs at push, over the changed packages and every package that imports them, directly or through another, where that fits the budget of gates.hooks.4, and else over go vet ./... once per landing in the hosted land job. It catches a compile fault only. What differs by system is the platform libraries' own proof, which is run on each system by loan and is not a leg of a product's gate."
       pros:
-        - "A compile fault is invisible until a later tier if the push does not vet at all. (An earlier version of this rule asked for a vet per shipped GOOS, because one program built only on Linux failed in six packages on Linux-only calls; a product now holds no such calls.)"
+        - "A compile fault that no tier before main vets is invisible until the release. (An earlier version of this rule asked for a vet per shipped GOOS, because one program built only on Linux failed in six packages on Linux-only calls; a product now holds no such calls.)"
     sources:
       - ref: supply-reasons-stated
         backs: rule

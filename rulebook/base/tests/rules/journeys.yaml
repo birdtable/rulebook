@@ -88,12 +88,12 @@ rules:
       relates:
         - tests.selection.7
   - id: tests.journeys.7
-    statement: "A program that writes users' files is killed at many points of a write and recovered in a crash-injection run at release, with a short run at push."
+    statement: "Kill a program that writes users' files at many points of a write and recover it, in a full crash-injection run at release, and in a short run, at push over what the push changed where that fits the push budget, and else over every write path once per landing in the hosted land job."
     strength: may
     status: active
     origin: migrated
     reasoning:
-      definition: "The release run kills the program at a stated number of points across each write path and checks that every recovery leaves the old file or the new one and never a half. The push run kills at a smaller number of points chosen to cover every path once, and takes seconds. A program that writes no user file has no crash-injection member. The number of points is data on the member, and a path added to the write code adds its points in the same change."
+      definition: "The release run kills the program at a stated number of points across each write path and checks that every recovery leaves the old file or the new one and never a half. The short run kills at a smaller number of points chosen to cover every path once, and takes seconds. It runs at push, over what the push changed, where it fits the budget of gates.hooks.4, and else over every write path once per landing in the hosted land job. A program that writes no user file has no crash-injection member. The number of points is data on the member, and a path added to the write code adds its points in the same change."
       pros:
         - "A torn write is found only by the kill that lands in it, and a run long enough to find them all does not belong in a push; the release already runs everything a release alone proves."
     relations:
@@ -123,7 +123,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "tests.journeys.7 holds that a program which writes users' files is killed and recovered at release with a short run at push. This rule holds the long run's size and shape. The points are split across children so the run uses the pool (gates.command.27) and each child writes under its own root, so a kill in one cannot touch another's files. A program whose files are its own records (a cache, a journal) proves atomic writes (cli.commands.23) and lists no crash member."
+      definition: "tests.journeys.7 holds that a program which writes users' files is killed and recovered at release, with a short run at push or at landing. This rule holds the long run's size and shape. The points are split across children so the run uses the pool (gates.command.27) and each child writes under its own root, so a kill in one cannot touch another's files. A program whose files are its own records (a cache, a journal) proves atomic writes (cli.commands.23) and lists no crash member."
       pros:
         - "The crash run of one project is 400 and 100 by ruling; run in one child it is a serial member that sets the release time."
     relations:
