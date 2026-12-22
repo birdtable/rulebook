@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The prepare script ci.yml names: the shared content workflow runs it in its validate job, before
 # the validate command, on the checkout of the commit under test (birdtable/ci docs/content.md).
-# It builds the gragas of main tools.yaml pins and readies it to check the book:
+# It installs the gragas release tools.yaml pins and readies it to check the book:
 #
-# - No release of gragas reads the book's tables yet, so gragas-build.sh builds the one commit the
-#   gragas-main line names, and its folder goes on PATH for the validate step after this one. With
-#   gragas's next release this goes back to the pinned archive the gragas line names.
+# - gragas-release.sh downloads the release the gragas line names and refuses an archive whose sha256
+#   is not the pinned one, and the script a gragas that does not name the pinned version
+#   (supply.provenance.7). Its folder goes on PATH for the validate step after this one.
 # - gragas starts git only as a settings file names it, and a runner holds none, so the script
 #   writes one in its account's home that neither a group nor another account can write.
 # - An empty book is red here, never green on no input.
@@ -24,7 +24,9 @@ fail() {
 }
 
 dir="$RUNNER_TEMP/gragas"
-bash .github/ci/gragas-build.sh "$dir"
+want=$(bash .github/ci/gragas-release.sh "$dir")
+read -r _ said _ < <("$dir/gragas" version)
+[ "$said" = "v$want" ] || fail tools.yaml "the gragas in the pinned archive says it is $said, not v$want"
 echo "$dir" >>"$GITHUB_PATH"
 
 umask 022

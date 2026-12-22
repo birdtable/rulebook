@@ -1,7 +1,7 @@
 # .github/workflows/ci.yml: the content preset, written by birdtable/ci tools/callers from this file's
 # earlier jobs. What each job does and every setting: birdtable/ci docs/content.md
 #
-# validate runs the book's checks (.github/ci/prepare.sh builds the gragas of main tools.yaml pins), links and
+# validate runs the book's checks (.github/ci/prepare.sh installs the gragas release tools.yaml pins), links and
 # secrets run over the tree and the commits the run brings, and the extra-checks are the rulebook's own
 # scripts: the two checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of
 # its paths changes and on every push to main, and the library registers' strict parse (registers.sh),
