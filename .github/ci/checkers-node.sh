@@ -16,6 +16,8 @@ node --test rulebook/checkers/tsconfig-overlay/test/check.test.mjs
 cd rulebook/checkers/eslint-plugin
 export npm_config_registry=https://registry.npmjs.org/
 npm ci --ignore-scripts --no-audit --no-fund
+# The tsconfig checker's reading against the compiler's, with the typescript installed above.
+node --test ../tsconfig-overlay/against-compiler/compiler.test.mjs
 npm run typecheck
 npm run build
 npm test
