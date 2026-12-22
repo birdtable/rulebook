@@ -696,6 +696,11 @@ linters:
       - path: _test\.go$
         linters: [gosec]
         text: "G(101|104|115|122|301|302|304|306|703):"
+      # supply.intake.6: a test sets the umask to check the mode its program gives a
+      # file, and only go test runs it.
+      - path: _test\.go$
+        linters: [forbidigo]
+        text: "row mode-on-made:"
       # go.errors.3, go.errors.4: main and tests may panic and exit.
       - path: (^|/)cmd/|_test\.go$
         linters: [forbidigo]
