@@ -326,6 +326,116 @@ rules:
         target: source
       - number: 46
         target: source
+      - number: 47
+        target: source
+      - number: 48
+        target: source
+      - number: 49
+        target: source
+      - number: 50
+        target: source
+      - number: 51
+        target: source
+      - number: 52
+        target: source
+      - number: 53
+        target: source
+      - number: 54
+        target: source
+      - number: 55
+        target: source
+      - number: 56
+        target: source
+      - number: 57
+        target: source
+      - number: 58
+        target: source
+      - number: 59
+        target: source
+      - number: 60
+        target: source
+      - number: 61
+        target: source
+      - number: 62
+        target: source
+      - number: 63
+        target: source
+      - number: 64
+        target: source
+      - number: 65
+        target: source
+      - number: 66
+        target: source
+      - number: 67
+        target: source
+      - number: 68
+        target: source
+      - number: 69
+        target: source
+      - number: 70
+        target: source
+      - number: 71
+        target: source
+      - number: 72
+        target: source
+      - number: 73
+        target: source
+      - number: 74
+        target: source
+      - number: 75
+        target: source
+      - number: 76
+        target: source
+      - number: 77
+        target: source
+      - number: 78
+        target: source
+      - number: 79
+        target: source
+      - number: 80
+        target: source
+      - number: 81
+        target: source
+      - number: 82
+        target: source
+      - number: 83
+        target: source
+      - number: 84
+        target: source
+      - number: 85
+        target: source
+      - number: 86
+        target: source
+      - number: 87
+        target: source
+      - number: 88
+        target: source
+      - number: 89
+        target: source
+      - number: 90
+        target: source
+      - number: 91
+        target: source
+      - number: 92
+        target: source
+      - number: 93
+        target: source
+      - number: 94
+        target: source
+      - number: 95
+        target: source
+      - number: 96
+        target: source
+      - number: 97
+        target: source
+      - number: 98
+        target: source
+      - number: 99
+        target: source
+      - number: 100
+        target: source
+      - number: 101
+        target: source
     bindings:
       - tool: eslint
         target: source
@@ -694,4 +804,449 @@ rules:
         rung: 1
         run_point: commit
         pair: 46
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/await-thenable"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 47
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-array-constructor"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 48
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-array-delete"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 49
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-base-to-string"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 50
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-confusing-void-expression"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 51
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-deprecated"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 52
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-duplicate-enum-values"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 53
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-duplicate-type-constituents"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 54
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-dynamic-delete"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 55
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-empty-object-type"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 56
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-extra-non-null-assertion"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 57
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-extraneous-class"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 58
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-for-in-array"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 59
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-implied-eval"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 60
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-invalid-void-type"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 61
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-meaningless-void-operator"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 62
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-misused-new"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 63
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-misused-spread"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 64
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-mixed-enums"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 65
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-non-null-asserted-nullish-coalescing"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 66
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-non-null-asserted-optional-chain"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 67
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-redundant-type-constituents"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 68
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-require-imports"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 69
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-this-alias"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 70
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unnecessary-boolean-literal-compare"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 71
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unnecessary-template-expression"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 72
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unnecessary-type-arguments"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 73
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unnecessary-type-assertion"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 74
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unnecessary-type-constraint"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 75
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unnecessary-type-conversion"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 76
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unnecessary-type-parameters"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 77
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unsafe-declaration-merging"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 78
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unsafe-enum-comparison"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 79
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unsafe-function-type"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 80
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unsafe-unary-minus"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 81
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unused-expressions"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 82
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-unused-vars"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 83
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-useless-constructor"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 84
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-useless-default-assignment"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 85
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/no-wrapper-object-types"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 86
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/prefer-as-const"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 87
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/prefer-literal-enum-member"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 88
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/prefer-namespace-keyword"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 89
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/prefer-promise-reject-errors"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 90
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/prefer-reduce-type-parameter"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 91
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/prefer-return-this-type"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 92
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/related-getter-setter-pairs"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 93
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/require-await"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 94
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/restrict-plus-operands"
+        options:
+          allowAny: false
+          allowBoolean: false
+          allowNullish: false
+          allowNumberAndString: false
+          allowRegExp: false
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 95
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/restrict-template-expressions"
+        options:
+          allowAny: false
+          allowBoolean: false
+          allowNever: false
+          allowNullish: false
+          allowNumber: false
+          allowRegExp: false
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 96
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/triple-slash-reference"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 98
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/unbound-method"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 99
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/unified-signatures"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 100
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: "@typescript-eslint/use-unknown-in-catch-callback-variable"
+        severity: error
+        rung: 1
+        run_point: land
+        pair: 101
         pair_path: src/index.ts
