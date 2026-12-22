@@ -36,6 +36,9 @@ rules:
     strength: should
     status: trial
     origin: authored
+    reasoning:
+      pros:
+        - "A direct invoke grant is a door to another unit that a reader of the one grant helper does not see."
     sources:
       - ref: own-book-rows-cloud
         backs: rule
@@ -53,6 +56,9 @@ rules:
     strength: should
     status: trial
     origin: authored
+    reasoning:
+      pros:
+        - "A runtime that connects as an owner or another role can read and change data its service does not own."
     sources:
       - ref: own-book-rows-cloud
         backs: rule

@@ -120,6 +120,8 @@ rules:
     origin: authored
     reasoning:
       definition: "The check reads SQL in string and template literals; it does not see statements built by a query builder."
+      pros:
+        - "A rewritten created time destroys the record of when a row came to exist."
     sources:
       - ref: own-book-rows-cloud
         backs: rule
