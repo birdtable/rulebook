@@ -1,7 +1,7 @@
 # .github/workflows/ci.yml: the content preset, written by birdtable/ci tools/callers from this file's
 # earlier jobs. What each job does and every setting: birdtable/ci docs/content.md
 #
-# validate runs the book's checks (.github/ci/prepare.sh builds the gragas of main tools.yaml pins), links and
+# validate runs the book's checks (.github/ci/prepare.sh installs the gragas release tools.yaml pins), links and
 # secrets run over the tree and the commits the run brings, and the extra-checks are the rulebook's own
 # scripts: the two checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of
 # its paths changes and on every push to main, and the library registers' strict parse (registers.sh),
@@ -43,7 +43,7 @@ jobs:
       # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers-held/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers-held/eslint-plugin/**", "checkers-held/licence-exceptions/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers-held/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers-held/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "presets/licences/**", "presets/gitleaks/**", "presets/vitest/**"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/pairs-tools.sh", "paths":["rulebook/pairs/**", "presets/eslint/**", "presets/golangci-lint/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/prove-ast-grep.sh", "paths":["rulebook/**", "plugins/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/prove-eslint.sh", "paths":["rulebook/**", "plugins/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/preset-diff.sh", "paths":["rulebook/**", "plugins/**", "presets/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/gragas-user.sh"}]'
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers-held/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers-held/eslint-plugin/**", "checkers-held/licence-exceptions/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers-held/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers-held/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "presets/licences/**", "presets/gitleaks/**", "presets/vitest/**", "presets/astro/**"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/pairs-tools.sh", "paths":["rulebook/pairs/**", "presets/eslint/**", "presets/golangci-lint/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/prove-ast-grep.sh", "paths":["rulebook/**", "plugins/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/prove-eslint.sh", "paths":["rulebook/**", "plugins/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/preset-diff.sh", "paths":["rulebook/**", "plugins/**", "presets/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/gragas-user.sh"}]'
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
     needs: [ci]
