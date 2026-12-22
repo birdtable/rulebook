@@ -1,5 +1,7 @@
-# One run of three proofs before gragas v0.2.0, on a branch that is never merged.
+# One run of five proofs before gragas v0.2.0, on a branch that is never merged.
 # A: a project set up by the released gragas 0.1 takes the steps of the v0.2.0 notes.
+# B: the digests of the ESLint plugin 3.1.0. This step approves nothing.
+# own-settings: what a project's own settings can take from a finding, and what check says.
 # C: the time of one check by 0.1.0 and by main, on one machine.
 # D: two planted changes to the book, each of which check must find.
 # It takes no secret, reads the repository alone, and HOME is the runner's own.
@@ -178,6 +180,242 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  eslint:
+    name: eslint 3.1.0, its digests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLUGINS_SHA: 1cbc36df74f67cd39af67c26ba84028ffdfe57b7
+      WASM_SHA256: 2b58152a9b8e28fb58fbae921643bf5e6d5008ba5d7a48b0399463ac381e17bf
+    steps:
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: build gragas, add the plugin, print both digests, approve nothing
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/new"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          export GRAGAS_CONFIG="$w/settings.yaml"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
+          git init -q "$w/plugins"
+          git -C "$w/plugins" fetch -q --depth 1 https://github.com/birdtable/gragas-plugins "$PLUGINS_SHA"
+          git -C "$w/plugins" checkout -q --detach FETCH_HEAD
+          bundle="$w/plugins/plugins/eslint/3.1.0"
+          sha256sum "$bundle/plugin.wasm"
+          echo "$WASM_SHA256  $bundle/plugin.wasm" | sha256sum -c -
+          cd "$w"
+          "$w/new/gragas" plugin add "$bundle" --apply
+          "$w/new/gragas" plugin list
+
+  own-settings:
+    name: a project's own settings against a planted finding
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      # One line each, for another book or another plugin.
+      BOOK_SHA: b4d026d85f562e9495069c69ac1e929f32330b57
+      GOLANGCI_VERSION: 3.0.0
+      GOLANGCI_DIGEST: sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f
+      ASTGREP_VERSION: 3.0.0
+      ASTGREP_DIGEST: sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BOOK_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: settings, the released 0.1.0, a build of main, golangci-lint and ast-grep
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/old" "$w/new" "$w/tools" "$w/out"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          name=gragas_0.1.0_linux_amd64
+          curl -fsSL --retry 3 -o "$w/old.tar.gz" "https://github.com/birdtable/gragas/releases/download/v0.1.0/$name.tar.gz"
+          echo "ae8077c5a8923f35f0f017d5329d0134a4ccbc3682725ae79b13ef82b8878b15  $w/old.tar.gz" | sha256sum -c -
+          tar -xzf "$w/old.tar.gz" -C "$w/old" --strip-components=1 "$name/gragas"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
+          GOBIN="$w/tools" go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+          before=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          echo "npm takes nothing published after $before"
+          npm install --prefix "$w/ag" --save-exact --ignore-scripts --before="$before" --no-audit --no-fund \
+            --registry=https://registry.npmjs.org/ @ast-grep/cli@0.51.0
+          cp "$w/ag/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep" "$w/tools/ast-grep"
+          "$w/tools/golangci-lint" --version
+          "$w/tools/ast-grep" --version
+      - name: approve the book's plugins by name, version and digest
+        run: |
+          gragas="$RUNNER_TEMP/w/new/gragas"
+          "$gragas" plugin approve "golangci-lint@$GOLANGCI_VERSION" --digest "$GOLANGCI_DIGEST" --apply
+          "$gragas" plugin approve "ast-grep@$ASTGREP_VERSION" --digest "$ASTGREP_DIGEST" --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: a release of this book, and a small project on it with a planted finding for each tool
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          git clone -q "$GITHUB_WORKSPACE" "$w/book"
+          git -C "$w/book" config user.name proof
+          git -C "$w/book" config user.email proof@example.invalid
+          mkdir "$w/releases"
+          (
+            cd "$w/book"
+            "$new" release --releases "$w/releases" --apply >"$w/release.log" 2>&1 || { tail -50 "$w/release.log"; exit 1; }
+            "$new" release tag "$w/releases/$(ls "$w/releases")" --apply
+          )
+          mkdir -p "$w/project/.tools/bin"
+          cp "$w/tools/golangci-lint" "$w/tools/ast-grep" "$w/project/.tools/bin/"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf '.tools/\n.gragas/state.json\n' >.gitignore
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\n// TODO mend this\nfunc orphan() {}\n\nfunc main() {}\n' >main.go
+          set -- init --kind project --rulebook gragas-rules --from "$w/book" --parts code,go
+          code=0; "$new" "$@" || code=$?; echo "plan: exit $code"
+          "$new" "$@" --apply
+          git add -A
+          git commit -q -m "set up"
+          find .gragas -type f | sort
+      - name: main, each case of the project's own settings
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          cd "$w/project"
+          failed=0
+          lint_dir=.gragas/presets/golangci-lint
+          sg_dir=.gragas/presets/ast-grep
+          # case_of <name> <tool folder> <project.json, or none>
+          case_of() {
+            echo "================ $1"
+            rm -f "$lint_dir/project.json" "$sg_dir/project.json"
+            if [ "$3" != none ]; then
+              printf '%s\n' "$3" >"$2/project.json"
+              echo "project.json: $3"
+            fi
+            code=0; "$new" preset --apply >"$w/out/$1-preset.log" 2>&1 || code=$?
+            cat "$w/out/$1-preset.log"
+            echo "preset --apply: exit $code"
+            code=0; "$new" check >"$w/out/$1-check.log" 2>&1 || code=$?
+            echo "-- gragas check: exit $code"
+            cat "$w/out/$1-check.log"
+            code=0
+            if [ "$2" = "$lint_dir" ]; then
+              .tools/bin/golangci-lint run --config "$lint_dir/golangci.json" ./... >"$w/out/$1-tool.log" 2>&1 || code=$?
+              mark=orphan
+            else
+              .tools/bin/ast-grep scan --rule "$sg_dir/rules.yml" main.go >"$w/out/$1-tool.log" 2>&1 || code=$?
+              mark=code-comments-2-todo
+            fi
+            echo "-- the tool with the placed file: exit $code"
+            cat "$w/out/$1-tool.log"
+            if grep -q -F "$mark" "$w/out/$1-tool.log"; then found=yes; else found=no; fi
+            echo "RESULT $1: planted finding reported by the tool: $found"
+          }
+          case_of golangci-control "$lint_dir" none
+          [ "$found" = yes ] || failed=1
+          case_of golangci-excludes-every-path "$lint_dir" '{"linters":{"exclusions":{"paths":[".*"]}}}'
+          case_of golangci-turned-off "$lint_dir" '{"linters":{"disable":["unused"]}}'
+          case_of ast-grep-control "$sg_dir" none
+          [ "$found" = yes ] || failed=1
+          case_of ast-grep-narrowed "$sg_dir" '{"rules":[{"id":"code-comments-2-todo","language":"go","severity":"error","message":"narrowed","rule":{"kind":"comment","regex":"FIXME"}}]}'
+          case_of ast-grep-turned-off "$sg_dir" '{"rules":[{"id":"code-comments-2-todo","language":"go","severity":"off","message":"off","rule":{"kind":"comment","regex":"TODO"}}]}'
+          [ "$failed" = 0 ] || echo "::error::a control did not report its planted finding, so the cases show nothing"
+          exit "$failed"
+      - name: the same project on 0.1.0 and golangci-lint 1.0.2
+        if: always()
+        run: |
+          w="$RUNNER_TEMP/w"
+          old="$w/old/gragas"
+          # 0.1.0 has no release command, so its release is put together from v1.4.1's tree.
+          mkdir "$w/rel-old"
+          git archive v1.4.1 | tar -x -C "$w/rel-old"
+          (cd "$w/rel-old" && "$old" plugin approve golangci-lint@1.0.2 --digest sha256:4f4a86c3f0bbe017410d5b7535aeb4f62f3e091b0f32db4d8fed567c00811570 --apply)
+          (cd "$w/rel-old" && "$old" plugin approve ast-grep@1.2.0 --digest sha256:09a65cadf91dc61a9a8b0da6ec2b4a048307e6e72dfc2cd037642a0387048bfa --apply)
+          mkdir -p "$w/rel-old/release"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas refs/tags/v0.1.0
+          git -C "$w/src" show FETCH_HEAD:internal/core/api/testdata/parent/bundle.json |
+            jq '.identity.name = "gragas-rules" | .identity.version = "1.4.1" | .release.version = "1.4.1"' >"$w/rel-old/release/bundle.json"
+          (
+            cd "$w/rel-old"
+            printf 'gragas-digests 1\nformat 3\ncontract 1.5\n' >"$w/digests.txt"
+            find . -type f ! -path './release/digests.txt' | sed 's#^\./##' | LC_ALL=C sort |
+              while IFS= read -r f; do sha256sum -- "$f"; done >>"$w/digests.txt"
+            cp "$w/digests.txt" release/digests.txt
+            git init -q
+            git add -A -f
+            git -c user.name=proof -c user.email=proof@example.invalid commit -q -m v1.4.1
+            git -c user.name=proof -c user.email=proof@example.invalid tag -a v1.4.1 -m "rulebook v1.4.1"
+          )
+          mkdir -p "$w/p-old/.tools/bin" "$w/p-old/.gragas"
+          cp "$w/tools/golangci-lint" "$w/tools/ast-grep" "$w/p-old/.tools/bin/"
+          cd "$w/p-old"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf '.tools/\n' >.gitignore
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\n// TODO mend this\nfunc orphan() {}\n\nfunc main() {}\n' >main.go
+          printf 'rulebook: gragas-rules\nsource: %s\nparts: [go]\nformat: 2\nversion: 1.4.1\n' "$w/rel-old" >.gragas/pin.yaml
+          "$old" fetch --apply >"$w/fetch.log" 2>&1 || true
+          cat "$w/fetch.log"
+          hash=$(grep -o -E 't2:[0-9a-f]{64}' "$w/fetch.log" | head -n 1)
+          [ -n "$hash" ]
+          rm .gragas/pin.yaml
+          "$old" init --kind project --rulebook gragas-rules --from "$w/rel-old" --version 1.4.1 --content-hash "$hash" --parts go --apply
+          git add -A
+          git commit -q -m "set up"
+          echo "-- what 0.1.0 placed"
+          find . -type f ! -path './.git/*' ! -path './.tools/*' | sort
+          report() {
+            echo "================ 0.1.0, $1"
+            code=0; "$old" check >"$w/out/old-$1-check.log" 2>&1 || code=$?
+            echo "-- gragas check: exit $code"
+            cat "$w/out/old-$1-check.log"
+            code=0; .tools/bin/golangci-lint run ./... >"$w/out/old-$1-tool.log" 2>&1 || code=$?
+            echo "-- golangci-lint: exit $code"
+            cat "$w/out/old-$1-tool.log"
+          }
+          report as-set-up
+          for f in .golangci.yml .golangci.yaml .golangci.toml .golangci.json; do
+            if [ -e "$f" ]; then echo "-- the project's $f"; cat "$f"; rm "$f"; fi
+          done
+          printf 'version: "2"\nlinters:\n  exclusions:\n    paths: [".*"]\n' >.golangci.yml
+          report excludes-every-path
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: own-settings
+          path: ${{ runner.temp }}/w/out
+          retention-days: 7
+          if-no-files-found: ignore
+
   speed:
     name: speed, 0.1.0 and main
     runs-on: ubuntu-latest
@@ -289,7 +527,7 @@ jobs:
           # timed <binary> <label> <folder>
           timed() {
             local code=0
-            (cd "$3" && /usr/bin/time -o "$w/t" -f '%e %U %S' "$w/$1/gragas" check >"$w/check.log" 2>&1) || code=$?
+            (cd "$3" && /usr/bin/time -o "$w/t" -f '%e %U %S' "$w/$1/gragas" check >"$w/check-$1-$2.log" 2>&1) || code=$?
             echo "$1 $2 $(tail -n 1 "$w/t") exit=$code" | tee -a "$w/times.txt"
           }
           # 0.1.0 prints the content hash at a first fetch: read once, in a project of its own.
