@@ -101,14 +101,19 @@ rules:
     pairs:
       - number: 1
         target: source
+      - number: 2
+        target: source
     bindings:
       - tool: eslint
         target: source
         key: "@typescript-eslint/ban-ts-comment"
+        options:
+          minimumDescriptionLength: 10
+          ts-ignore: true
         severity: error
         rung: 1
         run_point: commit
-        pair: 1
+        pair: 2
         pair_path: src/index.ts
   - id: ts.type-safety.4
     statement: "A value from outside is never cast to a type; it is parsed against a schema, or typed by the generated client."

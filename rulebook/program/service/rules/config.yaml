@@ -14,6 +14,18 @@ rules:
       definition: "In Go, os.Getenv is banned outside the config package, which reads with os.LookupEnv; the terminal variables sit in the shared UI package."
       pros:
         - "Environment reads scattered through code mean no one can list what a service needs to run, and a missing variable fails at first use."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: n/no-process-env
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts
   - id: service.config.2
     statement: "The environment is parsed once, by a schema in the config module, and the rest of the code reads the typed result."
     strength: must

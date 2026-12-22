@@ -20,7 +20,11 @@ export default {
       "error"
     ],
     "@typescript-eslint/ban-ts-comment": [
-      "error"
+      "error",
+      {
+        "minimumDescriptionLength": 10,
+        "ts-ignore": true
+      }
     ],
     "@typescript-eslint/consistent-type-assertions": [
       "error",
