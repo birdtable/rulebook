@@ -1,4 +1,3 @@
-{"entry":"no-restricted-imports:deep-relative","n":1,"options":{"patterns":[{"group":["../../**"],"message":"reach another module through its public entry, not by a relative path"}]},"pair":1,"pair_path":"src/index.ts","rule_id":"arch.layers.5","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"forbidigo","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"arch.ports.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"iface","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"arch.ports.10","run_point":"land","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"depguard","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"arch.ports.11","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}

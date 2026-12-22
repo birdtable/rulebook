@@ -77,8 +77,10 @@ examples; put the project's own.
   { files: ["src/config/**"], rules: { "no-restricted-properties": "off" } },
 ```
 
-Exempt the package that owns each job (the shared client, the identity owner) with a `files` block of its own,
-repeating the list without that line.
+The book binds its import bans one named entry at a time (`no-restricted-imports:<name>`), and the ESLint
+plugin merges them into that one setting. The module that owns a job (the shared client, the identity owner) takes
+a waiver on the import line, `// eslint-disable-next-line no-restricted-imports -- <waiver id>: <reason>`, never on
+a folder or in the config. It switches off every named ban on that line, but only for that one import.
 
 Old findings go in ESLint's bulk-suppression file (`eslint --suppress-all`), which keeps a count per file and
 rule and fails the run on an entry that was not pruned (`ts.lint-config.1`).
