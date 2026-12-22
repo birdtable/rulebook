@@ -95,12 +95,12 @@ rules:
         says: TestMain runs in the main goroutine and can do whatever setup and teardown is necessary around a call to m.Run.
         backs: rule
   - id: tests.runners.6
-    statement: "Run the race detector over the light packages the push changed, at push where that fits the push budget and else once per landing in the hosted land job, never turn it off, and keep the heavy race run on demand."
+    statement: "Run the race detector over the light packages, at push over the changed packages and every package that imports them, directly or through another, where that fits the push budget, and else over all of them once per landing in the hosted land job; never turn it off, and keep the heavy race run on demand."
     strength: may
     status: active
     origin: migrated
     reasoning:
-      definition: "The light packages run with the race detector on. It runs in the push tier, over what the push changed, where that fits the budget of gates.hooks.4, because a race is then found at the earliest moment. Where it does not fit, it runs once per landing in the hosted land job. The heavy race run (the packages whose race build takes minutes) leaves every tier and runs when the owner asks for it, or when the hub asks the owner first. A change that adds shared state across goroutines to a heavy package asks for that run in its pull request. Turning the race detector off is not taken. A light race run of about 17 seconds of wall time does not fit a push budget of about 6 s, so such a run moves to the landing and is not dropped."
+      definition: "The light packages run with the race detector on. It runs in the push tier, over the changed packages and every package that imports them, directly or through another, where that fits the budget of gates.hooks.4, because a race is then found at the earliest moment. Where it does not fit, the run over all the light packages goes to the hosted land job, once per landing. The heavy race run (the packages whose race build takes minutes) leaves every tier and runs when the owner asks for it, or when the hub asks the owner first. A change that adds shared state across goroutines to a heavy package asks for that run in its pull request. Turning the race detector off is not taken. A light race run of about 17 seconds of wall time does not fit a push budget of about 6 s, so such a run moves to the landing and is not dropped."
       pros:
         - "The heavy race tests took 6 minutes 38 seconds of a release and found no race; the light race run costs 17 seconds of wall time and keeps every race visible before main."
     relations:

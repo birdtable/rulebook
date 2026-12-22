@@ -88,12 +88,12 @@ rules:
       relates:
         - tests.selection.7
   - id: tests.journeys.7
-    statement: "Kill a program that writes users' files at many points of a write and recover it, in a full crash-injection run at release, and in a short run over what the push changed, at push where that fits the push budget and else once per landing in the hosted land job."
+    statement: "Kill a program that writes users' files at many points of a write and recover it, in a full crash-injection run at release, and in a short run, at push over what the push changed where that fits the push budget, and else over every write path once per landing in the hosted land job."
     strength: may
     status: active
     origin: migrated
     reasoning:
-      definition: "The release run kills the program at a stated number of points across each write path and checks that every recovery leaves the old file or the new one and never a half. The short run kills at a smaller number of points chosen to cover every path once, and takes seconds. It runs at push where it fits the budget of gates.hooks.4, and else once per landing in the hosted land job. A program that writes no user file has no crash-injection member. The number of points is data on the member, and a path added to the write code adds its points in the same change."
+      definition: "The release run kills the program at a stated number of points across each write path and checks that every recovery leaves the old file or the new one and never a half. The short run kills at a smaller number of points chosen to cover every path once, and takes seconds. It runs at push, over what the push changed, where it fits the budget of gates.hooks.4, and else over every write path once per landing in the hosted land job. A program that writes no user file has no crash-injection member. The number of points is data on the member, and a path added to the write code adds its points in the same change."
       pros:
         - "A torn write is found only by the kill that lands in it, and a run long enough to find them all does not belong in a push; the release already runs everything a release alone proves."
     relations:
