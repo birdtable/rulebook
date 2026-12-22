@@ -47,7 +47,7 @@ const standing = (top) => {
 // repository links to its folder in the base's tree, and its own packages are
 // made the same way, so what the configuration imports from it is the base's.
 // One the base lacks is left out.
-function mirror(from, to, top, tree) {
+function mirror(from, to, top, tree, links) {
   mkdirSync(to, { recursive: true });
   for (const name of readdirSync(from)) {
     const source = join(from, name);
@@ -55,7 +55,7 @@ function mirror(from, to, top, tree) {
       continue;
     }
     if (name.startsWith("@")) {
-      mirror(source, join(to, name), top, tree);
+      mirror(source, join(to, name), top, tree, links);
       continue;
     }
     const real = realpathSync(source);
@@ -67,9 +67,10 @@ function mirror(from, to, top, tree) {
     }
     // A junction needs no right to make links on Windows; elsewhere the type is not read.
     symlinkSync(target, join(to, name), "junction");
+    links.push(join(to, name));
     const [installed, anew] = [join(real, "node_modules"), join(target, "node_modules")];
     if (own && existsSync(installed) && !existsSync(anew)) {
-      mirror(installed, anew, top, tree);
+      mirror(installed, anew, top, tree, links);
     }
   }
 }
@@ -84,16 +85,17 @@ function checkout(base) {
   }
   const top = git(["rev-parse", "--show-toplevel"]).trim();
   const prefix = git(["rev-parse", "--show-prefix"]).trim();
-  const holder = mkdtempSync(join(tmpdir(), "ratchet-base-"));
+  // The real path: git records it, and finds the worktree again by no other.
+  const holder = realpathSync(mkdtempSync(join(tmpdir(), "ratchet-base-")));
   const tree = join(holder, "tree");
-  made = { holder, tree, folder: join(tree, prefix), eslint: resolve("node_modules/eslint/bin/eslint.js") };
+  made = { holder, tree, folder: join(tree, prefix), eslint: resolve("node_modules/eslint/bin/eslint.js"), links: [] };
   git(["worktree", "add", "--quiet", "--detach", tree, base]);
   mkdirSync(made.folder, { recursive: true });
   const parts = prefix.split("/").filter(Boolean);
   for (let depth = 0; depth <= parts.length; depth++) {
     const inside = join(...parts.slice(0, depth), "node_modules");
     if (existsSync(join(top, inside)) && !existsSync(join(tree, inside))) {
-      mirror(join(top, inside), join(tree, inside), realpathSync(top), tree);
+      mirror(join(top, inside), join(tree, inside), realpathSync(top), tree, made.links);
     }
   }
   return made;
@@ -106,11 +108,16 @@ const named = (base, match) =>
 // namesESLint says whether a manifest of the base depends on ESLint or runs it.
 const namesESLint = (base) =>
   named(base, (name) => name === "package.json").some((path) => {
-    const manifest = JSON.parse(git(["show", `${base}:${path}`]));
+    let manifest;
+    try {
+      manifest = JSON.parse(git(["show", `${base}:${path}`]));
+    } catch (error) {
+      throw new Error(`${path} at the merge base does not parse: ${error.message}`);
+    }
     const sections = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
     return (
-      sections.some((section) => manifest[section]?.eslint !== undefined) ||
-      Object.values(manifest.scripts ?? {}).some((script) => /\beslint\b/.test(script))
+      sections.some((section) => manifest?.[section]?.eslint !== undefined) ||
+      Object.values(manifest?.scripts ?? {}).some((script) => /\beslint\b/.test(script))
     );
   });
 
@@ -131,6 +138,10 @@ function onAtBase(base, path, rule, config) {
     const held = named(base, (name) => /^eslint\.config\.[cm]?[jt]s$/.test(name));
     if (held.length > 0) {
       throw new Error(`ESLint finds no configuration for ${path} at the merge base, which holds ${held.join(", ")}`);
+    }
+    const old = named(base, (name) => /^\.eslintrc(\.|$)/.test(name));
+    if (old.length > 0) {
+      throw new Error(`the merge base holds ${old.join(", ")} and this ratchet reads flat configurations only`);
     }
     if (namesESLint(base)) {
       throw new Error(`no configuration for ${path} at the merge base, which names eslint: name it with --config`);
@@ -205,11 +216,21 @@ try {
   process.exitCode = 2;
 } finally {
   if (made !== undefined) {
-    // The folder goes first, by Node, which does not follow a link; git then forgets the worktree.
-    const added = existsSync(made.tree);
-    rmSync(made.holder, { recursive: true, force: true });
-    if (added) {
-      git(["worktree", "remove", "--force", made.tree]);
+    try {
+      // The links go first, by Node, which does not follow one; git never meets them.
+      for (const link of made.links) {
+        rmSync(link, { force: true, recursive: true });
+      }
+      if (existsSync(made.tree)) {
+        git(["worktree", "remove", "--force", made.tree]);
+      }
+      rmSync(made.holder, { recursive: true, force: true });
+    } catch (error) {
+      // Never exit 1, which says there are findings.
+      console.error(`ratchet: cleaning up ${made.holder}: ${error.message}`);
+      if (process.exitCode !== 0) {
+        process.exitCode = 2;
+      }
     }
   }
 }

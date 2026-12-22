@@ -18,4 +18,5 @@ A package of the same repository that the base's configuration imports is read a
 lacks, or one whose built files are not committed, is exit 2.
 
 What it does not hold: pnpm's hoisted or injected copy of a package of the same repository under `node_modules/.pnpm`,
-which is read as the change has it; the owner, ticket and stage of each baseline, and that the count reaches zero.
+which is read as the change has it; a base with a configuration ESLint finds by itself and another given by
+`--config`, where `--config` is not given to the ratchet; a configuration that is not flat; the owner, ticket and stage of each baseline, and that the count reaches zero.

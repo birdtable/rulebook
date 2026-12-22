@@ -238,9 +238,48 @@ test("a package of the repository that the configuration imports is the base's",
 
 test("a file the base's configuration does not lint had every rule off", () => {
   const ratchet = planted(
-    { "eslint.config.js": 'export default [{ ignores: ["old.js"] }];\n', "old.js": "export default 1;\n", "eslint-suppressions.json": "{}" },
+    { "eslint.config.js": 'export default [{ ignores: ["old.js"] }];\n', "old.js": "const a = 1;\nexport default a;\n", "eslint-suppressions.json": "{}" },
     { "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
   );
   const out = ratchet(".", "--new", "no-var");
   assert.equal(out.status, 0, out.said);
+});
+
+test("a temporary folder reached through a link leaves no worktree behind", () => {
+  const ratchet = planted(
+    { "eslint.config.js": "export default [];\n", "old.js": "const a = 1;\nexport default a;\n", "eslint-suppressions.json": "{}" },
+    { "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
+  );
+  const holder = mkdtempSync(join(tmpdir(), "linked-temp-"));
+  const link = join(holder, "link");
+  mkdirSync(join(holder, "real"));
+  symlinkSync(join(holder, "real"), link, "junction");
+  const before = process.env.TMPDIR;
+  process.env.TMPDIR = link;
+  try {
+    const out = ratchet(".", "--new", "no-var");
+    assert.equal(out.status, 0, out.said);
+  } finally {
+    if (before === undefined) {
+      delete process.env.TMPDIR;
+    } else {
+      process.env.TMPDIR = before;
+    }
+  }
+});
+
+test("an eslintrc alone at the base is exit 2 and says flat configurations only", () => {
+  const ratchet = planted(
+    { "package.json": '{"devDependencies":{"eslint":"9"}}', ".eslintrc.json": "{}", "old.js": "export default 1;\n" },
+    { "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
+  );
+  refused(ratchet(".", "--new", "no-var"), 2, /flat configurations only/);
+});
+
+test("a package.json of the base that does not parse is named", () => {
+  const ratchet = planted(
+    { "fixtures/package.json": "not json", "old.js": "export default 1;\n" },
+    { "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
+  );
+  refused(ratchet(".", "--new", "no-var"), 2, /fixtures\/package\.json/);
 });

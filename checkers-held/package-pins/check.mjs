@@ -118,15 +118,19 @@ function settings(manifests, config, find) {
 }
 
 // includes refuses the key that takes settings from a config dependency, which
-// is not read here.
+// is not read here. YAML has many ways to spell a key, so no YAML is read:
+// every top line of the file is a plain `name:` or a `- ` item, or the file is
+// refused.
 function includes(config, workspace, find) {
-  const lines = workspace.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => !/^\s*(#|$|---\s*$|%)/.test(line));
+  const lines = workspace.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/).filter((line) => !/^\s*(#|$)|^(---\s*$|%)/.test(line));
   const indent = /^ */.exec(lines[0] ?? "")[0];
-  const top = lines.filter((line) => line.startsWith(indent) && line[indent.length] !== " ").map((line) => line.slice(indent.length));
-  if (top.some((line) => /^(---\s+)?\{/.test(line))) {
-    find("settings: pnpm-workspace.yaml is a flow mapping, whose keys are not read here: write it as a block");
+  // A line at the first line's indent or left of it is a top line.
+  const top = lines.filter((line) => /^ */.exec(line)[0].length <= indent.length);
+  const plain = (line) => line.startsWith(indent) && /^([A-Za-z][A-Za-z0-9_-]*:|-)(\s|$)/.test(line.slice(indent.length));
+  if (!top.every(plain)) {
+    find("settings: pnpm-workspace.yaml has a top line that is not a plain name: or - item, whose key is not read here");
   }
-  if (config.includes !== undefined || top.some((line) => /^(---\s+)?(\?\s+)?(["']?)includes\3\s*(:|$)/.test(line))) {
+  if (config.includes !== undefined || top.some((line) => line.slice(indent.length).startsWith("includes:"))) {
     find("settings: the includes key takes settings from a config dependency, which is not read here");
   }
 }
