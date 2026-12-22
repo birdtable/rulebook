@@ -76,7 +76,7 @@ rules:
         where: "ch. 4 (liberating data using outbox tables; isolating internal data models; ensuring schema compatibility)"
         backs: rule
   - id: service.outbox.7
-    statement: "The event bus name is derived from the stage, never declared by hand."
+    statement: "Derive the event bus name from the stage, and never declare it by hand."
     strength: must
     status: proposed
     origin: migrated
@@ -84,7 +84,7 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "In Go, every path and identifier of persistent state is made by one function from the program name."
+      definition: "One function makes the name from the stage, and a string literal as a bus name fails."
       pros:
         - A hand-declared bus name drifts between stages and lets a stage publish onto another stage bus.
   - id: service.outbox.8
