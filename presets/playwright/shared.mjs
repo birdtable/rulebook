@@ -1,5 +1,5 @@
 // The journey settings: two engines, at 1440 and 390 px, in light and dark. A
-// focused test fails the run, a skipped one does too, and nothing is retried.
+// focused, skipped, expected-to-fail or retried test fails the run (no-skip.mjs).
 //
 //   // playwright.config.mjs
 //   import { journeys } from "./presets/playwright/shared.mjs";

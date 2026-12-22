@@ -12,14 +12,15 @@ import { check } from "../shrinks.mjs";
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const preset = JSON.parse(readFileSync(here("../.size-limit.json"), "utf8"));
 
-function measured(budget) {
+function measured(budget, manifest = {}, args = ["--config", ".size-limit.json"]) {
   const at = mkdtempSync(join(tmpdir(), "size-limit-preset-"));
   mkdirSync(join(at, "dist"));
   writeFileSync(join(at, "dist/app.js"), "export const a = 1;\n".repeat(50));
-  writeFileSync(join(at, "package.json"), '{"devDependencies": {"size-limit": "14.3.0", "@size-limit/file": "14.3.0"}}');
+  const devDependencies = { "size-limit": "14.3.0", "@size-limit/file": "14.3.0" };
+  writeFileSync(join(at, "package.json"), JSON.stringify({ devDependencies, ...manifest }));
   writeFileSync(join(at, ".size-limit.json"), JSON.stringify(budget));
   symlinkSync(here("../node_modules"), join(at, "node_modules"));
-  const out = spawnSync(process.execPath, [here("../node_modules/size-limit/bin.js")], { cwd: at, encoding: "utf8" });
+  const out = spawnSync(process.execPath, [here("../node_modules/size-limit/bin.js"), ...args], { cwd: at, encoding: "utf8" });
   return { status: out.status, said: out.stdout + out.stderr };
 }
 
@@ -38,6 +39,43 @@ test("a file over its budget fails", () => {
 test("a budget that matches no file fails", () => {
   const out = measured([script, { name: "font", path: "dist/**/*.woff2", limit: "1 kB" }]);
   assert.equal(out.status, 1, out.said);
+});
+
+test("a budget in package.json does not take the file's place", () => {
+  const manifest = { "size-limit": [{ ...script, limit: "1 MB" }] };
+  const out = measured([{ ...script, limit: "10 B" }], manifest);
+  assert.equal(out.status, 1, out.said);
+});
+
+test("the ratchet reads the old budget itself, and fails with no base", () => {
+  const at = mkdtempSync(join(tmpdir(), "size-limit-ratchet-"));
+  const run = (command, args) => spawnSync(command, args, { cwd: at, encoding: "utf8" });
+  const git = (...args) => {
+    const out = run("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", ...args]);
+    assert.equal(out.status, 0, out.stderr);
+    return out.stdout.trim();
+  };
+  const budget = (limit) => writeFileSync(join(at, ".size-limit.json"), JSON.stringify([{ ...script, limit }]));
+  const ratchet = (...args) => run(process.execPath, [here("../shrinks.mjs"), ...args]);
+  git("init", "-q");
+  git("commit", "-q", "--allow-empty", "-m", "before the budget");
+  const empty = git("rev-parse", "HEAD");
+  const manifest = (keys) => writeFileSync(join(at, "package.json"), JSON.stringify(keys));
+  manifest({});
+  budget("1 kB");
+  git("add", ".size-limit.json");
+  git("commit", "-q", "-m", "base");
+  const base = git("rev-parse", "HEAD");
+  assert.equal(ratchet(base).status, 0);
+  manifest({ "size-limit": [] });
+  assert.match(ratchet(base).stdout, /package.json holds a size-limit key/);
+  manifest({});
+  budget("2 kB");
+  git("commit", "-q", "-a", "-m", "raised");
+  assert.equal(ratchet(base).status, 1);
+  assert.equal(ratchet(empty).status, 0);
+  assert.equal(ratchet("").status, 2);
+  assert.equal(ratchet("0123456789012345678901234567890123456789").status, 2);
 });
 
 test("the preset's budget may shrink", () => {

@@ -1,7 +1,7 @@
 // Plants a repository, suppresses its errors with the pinned ESLint, then grows it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -32,7 +32,8 @@ function repository() {
   git("commit", "-q", "-m", "base");
   const base = git("rev-parse", "HEAD");
   const ratchet = (...args) => run(process.execPath, [here("../ratchet.mjs"), ...args]);
-  return { write, eslint, ratchet: (...args) => ratchet(base, ...args), bare: ratchet };
+  const move = (from, to) => renameSync(join(at, from), join(at, to));
+  return { write, move, eslint, ratchet: (...args) => ratchet(base, ...args), bare: ratchet };
 }
 
 test("an unchanged repository passes", () => {
@@ -59,14 +60,27 @@ test("suppressions written again with one more error fail", () => {
   assert.match(out.said, /old\.js: no-var: 2 suppressed, 1 at the merge base/);
 });
 
-test("--new admits a rule the base holds no entry of, and no other", () => {
+test("--new admits a rule the base has off, and no rule it has on", () => {
   const r = repository();
-  r.write("old.js", "var a = 1;\nexport default a == 1;\n");
+  r.write("eslint.config.js", 'export default [{ rules: { "no-var": "error", eqeqeq: "error", "no-eval": "error" } }];\n');
+  r.write("old.js", "var a = 1;\nexport default eval(a);\n");
   assert.equal(r.eslint("--suppress-all").status, 0);
   assert.equal(r.ratchet().status, 1);
-  assert.equal(r.ratchet("--new", "eqeqeq").status, 0);
-  r.write("eslint-suppressions.json", '{ "old.js": { "no-var": { "count": 2 } } }\n');
-  assert.equal(r.ratchet("--new", "no-var").status, 1);
+  const off = r.ratchet("--new", "no-eval");
+  assert.equal(off.status, 0, off.said);
+  r.write("old.js", "var a = 1;\nexport default a == 1;\n");
+  assert.equal(r.eslint("--suppress-all", "--pass-on-unpruned-suppressions").status, 0);
+  const on = r.ratchet("--new", "eqeqeq");
+  assert.equal(on.status, 1, on.said);
+  assert.match(on.said, /eqeqeq: 1 suppressed, 0 at the merge base/);
+});
+
+test("a suppressions file that moved is a finding", () => {
+  const r = repository();
+  r.move("eslint-suppressions.json", "elsewhere.json");
+  const out = r.ratchet();
+  assert.equal(out.status, 1, out.said);
+  assert.match(out.said, /gone, and the merge base has it/);
 });
 
 test("a base that cannot be read is exit 2", () => {

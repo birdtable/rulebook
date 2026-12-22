@@ -1,17 +1,29 @@
-// A skipped test is not a passed one: a run that skips any fails.
+// A journey passes only as written: a skipped, expected-to-fail or retried test
+// fails the run, and so does one that ran without journey.mjs's console guard.
 export default class NoSkip {
-  skipped = [];
+  faults = [];
   onTestEnd(test, result) {
+    const title = test.titlePath().filter(Boolean).join(" > ");
     if (result.status === "skipped") {
-      this.skipped.push(test.titlePath().filter(Boolean).join(" > "));
+      this.faults.push(`skipped: ${title}`);
+      return;
+    }
+    if (test.expectedStatus !== "passed") {
+      this.faults.push(`expected to fail: ${title}`);
+    }
+    if (test.retries > 0) {
+      this.faults.push(`may be retried: ${title}`);
+    }
+    if (!result.annotations.some((note) => note.type === "guarded")) {
+      this.faults.push(`no console guard: ${title}`);
     }
   }
   onEnd() {
-    if (this.skipped.length === 0) {
+    if (this.faults.length === 0) {
       return undefined;
     }
-    for (const title of this.skipped) {
-      console.log(`skipped: ${title}`);
+    for (const fault of this.faults) {
+      console.log(fault);
     }
     return { status: "failed" };
   }

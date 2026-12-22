@@ -7,15 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { added } from "../shrinks.mjs";
+import { added, entries } from "../shrinks.mjs";
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const root = mkdtempSync(join(tmpdir(), "playwright-preset-"));
 symlinkSync(here("../node_modules"), join(root, "node_modules"));
 
-function run(body, args = ["--project=chromium-1440-light"]) {
+function run(body, args = ["--project=chromium-1440-light"], lists = {}) {
   const at = mkdtempSync(join(root, "repository-"));
   mkdirSync(join(at, "journeys"));
+  for (const [file, list] of [["allowed-console.json", lists.console], ["known-accessibility.json", lists.known]]) {
+    writeFileSync(join(at, file), JSON.stringify(list ?? []));
+  }
   writeFileSync(
     join(at, "playwright.config.mjs"),
     `import { journeys } from ${JSON.stringify(here("../shared.mjs"))};\nexport default journeys();\n`,
@@ -59,6 +62,16 @@ const plants = {
   ],
   "a focused test": [journey('page_("")').replace("test(", "test.only("), /test\.only/],
   "a skipped test": [`${journey('page_("")')}test.skip("later", () => {});\n`, /skipped: .*later/],
+  "a test expected to fail": [`test.fail("broken", () => expect(1).toBe(2));\n`, /expected to fail: .*broken/],
+  "retries set in a file": [`test.describe.configure({ retries: 2 });\n${journey('page_("")')}`, /may be retried: /],
+  "a journey without the guard": [
+    `import { test as plain } from "@playwright/test";\nplain("unguarded", () => {});\n`,
+    /no console guard: .*unguarded/,
+  ],
+  "a list given in the journey": [
+    `test.use({ allowedConsole: ["planted"] });\n${script('console.error("planted")')}`,
+    /console error: planted/,
+  ],
 };
 
 for (const [name, [body, finding]] of Object.entries(plants)) {
@@ -79,10 +92,10 @@ test("a secret-shaped value on the console fails and is not written out again", 
 });
 
 test("an allowed text and a known finding pass, and neither list grows", () => {
-  const body = 'test.use({ allowedConsole: ["planted"] });\n' +
-    journey('page_(\'<img src="data:,"><script>console.error("planted")</script>\')', 'await expectAccessible(page, ["image-alt img"]);');
-  const out = run(body);
+  const body = journey('page_(\'<img src="data:,"><script>console.error("planted")</script>\')', "await expectAccessible(page);");
+  const out = run(body, undefined, { console: ["planted"], known: ["image-alt img"] });
   assert.equal(out.status, 0, out.said);
   assert.deepEqual(added(["a", "b"], ["b"]), []);
   assert.deepEqual(added(["a"], ["a", "c"]), ["c"]);
+  assert.throws(() => entries('[""]', "a list"), /none empty/);
 });

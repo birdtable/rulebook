@@ -1,14 +1,19 @@
 // Holds a byte budget to the one at the merge base: no limit rises, no entry
 // goes, and how an entry is measured does not change.
 //
-//   git show "$base":.size-limit.json > "$old"
-//   node shrinks.mjs "$old" .size-limit.json
+//   node shrinks.mjs "$(git merge-base HEAD origin/main)"
 //
-// Exit 0 with no finding, 1 with findings, 2 when a budget cannot be read.
+// Run in the folder of .size-limit.json. A base that has no budget yet holds
+// nothing. Exit 0 with no finding, 1 with findings, 2 when the base or a
+// budget cannot be read.
+import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
+const file = ".size-limit.json";
+const git = (args) =>
+  execFileSync("git", args, { encoding: "utf8", maxBuffer: 2 ** 28, stdio: ["ignore", "pipe", "pipe"] });
 const units = { b: 1, kb: 1e3, mb: 1e6, kib: 1024, mib: 1024 ** 2 };
 
 function bytes(entry) {
@@ -44,13 +49,27 @@ export function check(before, after) {
   return findings;
 }
 
+const list = (text) => {
+  const budget = JSON.parse(text);
+  if (!Array.isArray(budget)) {
+    throw new Error(`${file} is not a list`);
+  }
+  return budget;
+};
+
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try {
-    const [before, after] = process.argv.slice(2).map((path) => JSON.parse(readFileSync(path, "utf8")));
-    if (!Array.isArray(before) || !Array.isArray(after)) {
-      throw new Error("name the old budget and the new one, each a list");
+    const [base] = process.argv.slice(2);
+    if (!base) {
+      throw new Error("name the merge base");
     }
-    const findings = check(before, after);
+    git(["rev-parse", "--verify", `${base}^{commit}`]);
+    const held = git(["ls-tree", "--name-only", base, "--", file]) !== "";
+    const before = held ? list(git(["show", `${base}:./${file}`])) : [];
+    const findings = check(before, list(readFileSync(file, "utf8")));
+    if ("size-limit" in JSON.parse(readFileSync("package.json", "utf8"))) {
+      findings.push(`package.json holds a size-limit key: the budget lies in ${file} alone`);
+    }
     for (const line of findings) {
       console.log(line);
     }
