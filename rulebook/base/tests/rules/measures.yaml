@@ -167,7 +167,7 @@ rules:
   - id: tests.measures.13
     statement: "Keep each changed file's coverage at or above its committed floor, and only raise a floor."
     strength: should
-    status: trial
+    status: active
     origin: authored
     reasoning:
       definition: "Applies where a project turns it on. The floor is each file's line coverage, committed in one file and raised from the coverage report. It is checked where a change lands, never in the inner loop, by rulebook/checkers/coverage-floor, which also refuses a floor lowered or removed while its file is there."
