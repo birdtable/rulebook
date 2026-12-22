@@ -18,6 +18,9 @@ node: 24.23.0
 #   and the sha256 of its linux_amd64 archive.
 golangci-lint: {version: 2.15.0, linux_amd64: "sha256:9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea"}
 gragas: {version: 0.1.0, linux_amd64: "sha256:ae8077c5a8923f35f0f017d5329d0134a4ccbc3682725ae79b13ef82b8878b15"}
+# gragas-user: the released gragas .github/ci/gragas-user.sh runs as a user of the newest release tag would,
+#   read and checked as the gragas line is.
+gragas-user: {version: 0.1.1, linux_amd64: "sha256:26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839"}
 
 # The plugins plugins/lock.yaml holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
