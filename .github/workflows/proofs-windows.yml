@@ -12,8 +12,10 @@ concurrency:
   cancel-in-progress: true
 env:
   GO_VERSION: 1.27.5
-  # The version the pre-release tag carries, without its v.
-  RELEASE_VERSION: 1.5.0
+  # rulebook main, the source of the 1.5.0 build (run 51098616318, commit
+  # 3fb4e9da3c33d07e178ac9052910996edde2c44f); the release made of it here has to carry its fingerprint.
+  BOOK_SHA: 8a19aba4ef84e97ee1b3e14007f8bebdae462b85
+  FINGERPRINT: t2:ee81864c4a0dcbd41d86e5618eb4db102d258f3f60c92ed3462a833ebf7c58b1
   GRAGAS_SHA: 10be39561bfb9e11be1008849118817c9eb56d65
   STAMP: v0.2.0
 
@@ -60,15 +62,28 @@ jobs:
           # The plugins are read by digest, so this one checkout converts no line end:
           # the option holds for these two commands alone.
           git clone -q --no-checkout https://github.com/birdtable/rulebook "$w/book"
-          # The release holds no plugin lock: the commit it was built from, its one parent, does.
-          git -C "$w/book" -c core.autocrlf=false checkout -q --detach "v$RELEASE_VERSION^"
+          git -C "$w/book" -c core.autocrlf=false checkout -q --detach "$BOOK_SHA"
           cd "$w/book"
           test -f plugins/lock.json
           "$gragas" plugin approve eslint@3.1.0 --digest sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897 --apply
           "$gragas" plugin approve ast-grep@3.1.0 --digest sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255 --apply
           "$gragas" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
           "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
-      - name: fetch and init a small project on the release, from its url
+      - name: a release of this book, kept on the runner
+        run: |
+          w="$(cygpath -u "$USERPROFILE")/w"
+          new="$w/new/gragas.exe"
+          git -C "$w/book" config user.name proof
+          git -C "$w/book" config user.email proof@example.invalid
+          mkdir "$w/releases"
+          cd "$w/book"
+          "$new" release --releases "$(cygpath -m "$w/releases")" --apply >"$w/release.log" 2>&1 || { tail -50 "$w/release.log"; exit 1; }
+          tail -20 "$w/release.log"
+          version=$(ls "$w/releases")
+          echo "release $version"
+          grep -q -F "$FINGERPRINT" "$w/release.log"
+          "$new" release tag "$(cygpath -m "$w/releases/$version")" --apply
+      - name: fetch and init a small project on the trial release
         run: |
           w="$(cygpath -u "$USERPROFILE")/w"
           new="$w/new/gragas.exe"
@@ -83,7 +98,7 @@ jobs:
           git add -A
           git commit -q -m "a small project"
           git update-ref refs/remotes/origin/main HEAD
-          set -- init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version "$RELEASE_VERSION" --parts code,tests,go,ts,cli,gates,supply --kinds cli
+          set -- init --kind project --rulebook gragas-rules --from "$(cygpath -m "$w/book")" --version "$(ls "$w/releases")" --parts code,tests,go,ts,cli,gates,supply --kinds cli
           code=0; "$new" "$@" >"$w/plan.log" 2>&1 || code=$?
           cat "$w/plan.log"; echo "plan: exit $code"
           [ "$code" = 6 ]
