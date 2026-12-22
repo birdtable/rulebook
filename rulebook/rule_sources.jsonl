@@ -1047,6 +1047,7 @@
 {"backs":"statement","n":1,"rule_id":"react.components.5","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"agents.instructions.9","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"web.testing.16","source_id":"owasp-logging"}
+{"backs":"statement","n":1,"rule_id":"web.testing.17","source_id":"storybook-no-renderer-packages"}
 {"backs":"statement","n":2,"rule_id":"gates.command.32","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"supply.release.12","source_id":"npm-provenance"}
 {"backs":"statement","n":1,"rule_id":"supply.workflows.6","source_id":"github-actions-workflow-syntax"}

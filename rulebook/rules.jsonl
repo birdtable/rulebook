@@ -1198,3 +1198,4 @@
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"react.components.5","statement":"Keep a component to 150 lines at most, and let the list of files already over it only shrink.","status":"proposed","strength":"should"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"agents.instructions.9","statement":"Give an instruction file the headings the project lists for it, and keep that list in the project.","status":"proposed","strength":"should"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"web.testing.16","statement":"Keep tokens, session identifiers, passwords and keys out of the browser console.","status":"proposed","strength":"should"}
+{"origin":"authored","replaced_by_rule_id":null,"rule_id":"web.testing.17","statement":"Import the story tool in stories from its framework package, never from a renderer package.","status":"trial","strength":"should"}

@@ -340,3 +340,4 @@
 {"rule_id":"react.lint.4","scope_id":"s-10"}
 {"rule_id":"web.structure.13","scope_id":"s-10"}
 {"rule_id":"react.components.5","scope_id":"s-10"}
+{"rule_id":"web.testing.17","scope_id":"s-10"}

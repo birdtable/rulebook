@@ -295,6 +295,7 @@
 {"kind":"guide","locator":"url:https://docs.npmjs.com/generating-provenance-statements","source_id":"npm-provenance","title":"npm: Generating provenance statements","verified":"2026-12-23"}
 {"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-unit-disallowed-list/","source_id":"stylelint-disallowed-units","title":"Stylelint: declaration-property-unit-disallowed-list"}
 {"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-property-value-allowed-list/","source_id":"stylelint-allowed-values","title":"Stylelint: declaration-property-value-allowed-list"}
+{"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/no-renderer-packages.md","source_id":"storybook-no-renderer-packages","title":"eslint-plugin-storybook: no-renderer-packages"}
 {"kind":"vendor-document","locator":"url:https://github.com/stylelint/stylelint-config-recommended","source_id":"stylelint-config-recommended","title":"stylelint-config-recommended"}
 {"kind":"standard","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html","source_id":"owasp-logging","title":"OWASP Logging Cheat Sheet","verified":"2026-12-22"}
 {"kind":"vendor-document","locator":"url:https://pkg.go.dev/time#Location","source_id":"go-time-location","title":"Go package time: Location"}

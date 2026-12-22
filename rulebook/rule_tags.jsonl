@@ -3590,3 +3590,6 @@
 {"rule_id":"web.testing.16","tag_id":"web"}
 {"rule_id":"web.testing.16","tag_id":"web.testing"}
 {"rule_id":"web.testing.16","tag_id":"program"}
+{"rule_id":"web.testing.17","tag_id":"web"}
+{"rule_id":"web.testing.17","tag_id":"web.testing"}
+{"rule_id":"web.testing.17","tag_id":"program"}
