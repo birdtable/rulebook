@@ -981,3 +981,19 @@ sources:
     kind: own-decision
     title: "A quick check at push, the slow checks once per landing"
     locator: quick-check-at-push
+  - slug: own-book-rows-services
+    kind: own-decision
+    title: Own decision on service rules with no public source
+    locator: decide-book-rows-services
+  - slug: eslint-plugin-n-no-process-env
+    kind: vendor-document
+    title: "eslint-plugin-n: no-process-env"
+    locator: "url:https://github.com/eslint-community/eslint-plugin-n/blob/HEAD/docs/rules/no-process-env.md"
+  - slug: eslint-no-empty
+    kind: vendor-document
+    title: "ESLint: no-empty"
+    locator: "url:https://eslint.org/docs/latest/rules/no-empty"
+  - slug: ietf-idempotency-key-header
+    kind: standard
+    title: "IETF draft: The Idempotency-Key HTTP Header Field"
+    locator: "url:https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"

@@ -306,3 +306,24 @@ rules:
     sources:
       - ref: decision-65-service
         backs: rule
+  - id: service.contract.21
+    statement: "Make every writing operation carry an idempotency key."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "The key lets a retry be told from a new request, so that a retry has no second effect (service.contract.8)."
+    sources:
+      - ref: ietf-idempotency-key-header
+        backs: rule
+      - ref: own-book-rows-services
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - service.contract.7
+    pairs:
+      - number: 1
+        target: source
