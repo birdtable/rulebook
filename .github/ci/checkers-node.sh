@@ -10,14 +10,14 @@ if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
 # The licence-exception checker has no dependency, so it runs with nothing installed.
-node --test rulebook/checkers/licence-exceptions/test/check.test.mjs
-cd rulebook/checkers/eslint-plugin
+node --test checkers-held/licence-exceptions/test/check.test.mjs
+cd checkers-held/eslint-plugin
 export npm_config_registry=https://registry.npmjs.org/
 npm ci --ignore-scripts --no-audit --no-fund
 npm run typecheck
 npm run build
 npm test
 # The Astro preset's test: it builds a site with the preset and lints the planted faults.
-cd ../../../presets/astro
+cd ../../presets/astro
 npm ci --ignore-scripts --no-audit --no-fund
 npm test
