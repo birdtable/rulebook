@@ -68,7 +68,7 @@ object a line, and a few files beside them:
 | `example_pairs.jsonl`, `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
 | `exemptions.jsonl` | Where a rule is set aside. |
 | `decisions.jsonl` | The decisions about the book, each with what it rejected. |
-| `documents.jsonl`, `document_sections.jsonl`, `<layer>/<part>/guide.md` | A part's guide: what the rules cannot carry. |
+| `documents.jsonl`, `document_sections.jsonl`, `document_tags.jsonl`, `<layer>/<part>/guide.md` | A part's guide: it sums up the part's rules and says what they can't carry. |
 | `<layer>/<part>/tools.yaml` | A part's choice of tools. |
 | `parts.yaml` | The parts, the layers they sit in, and which products take each part. |
 | `rulebook.jsonl`, `rulebook_owners.jsonl` | The rulebook's name, version, licences, governance and owners. |

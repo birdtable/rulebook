@@ -42,7 +42,7 @@ order. `gragas validate` names what is not in canonical form, and `gragas valida
 | Its examples | `pairs/<rule id>/<number>/` with a bad and a good file, and a row in `example_pairs.jsonl` |
 | Its exemptions | `exemptions.jsonl` |
 | A decision about the book | `decisions.jsonl` |
-| A part's guide | `<layer>/<part>/guide.md`, and the same text in `document_sections.jsonl` (`documents.jsonl` lists the guides) |
+| A part's guide | `<layer>/<part>/guide.md`, and the same text in `document_sections.jsonl` (`documents.jsonl` lists the guides, and `document_tags.jsonl` tags each with its part) |
 | A part's choice of tools | `<layer>/<part>/tools.yaml` |
 | Parts | `parts.yaml` |
 | The book's version and governance | `rulebook.jsonl`, `rulebook_owners.jsonl` |
