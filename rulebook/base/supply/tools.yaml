@@ -74,14 +74,26 @@ tools:
   - key: security-supply-chain-settings-preset
     name: security supply-chain settings preset
     role: >-
-      The shipped reference lines for the package manager - a registry token read from the environment, a
-      minimum release age and install scripts off.
+      The shipped settings of the package manager - install scripts off unless named, the pinned package
+      manager and engines enforced, and exact versions on add.
     binding: ts
-    ships: the package manager settings and workspace file, rendered from the template
+    ships: the pnpm settings in presets/pnpm/pnpm-workspace.yaml
+    state: chosen
+    preset: presets/pnpm/pnpm-workspace.yaml
+    why: >-
+      Go has no install scripts and no settings file, so for Go the read-only module checks carry the same
+      intent.
+  - key: package-pins
+    name: "manifest pins: the package-pins checker"
+    role: >-
+      Reads the manifests, the settings as pnpm lists them, the Node version file and the deploy files, and
+      fails on a range, a local-path link, two versions of one dependency, an unpinned package manager, an
+      install script allowed with no owner and reason, and a second Node major.
+    binding: ts
     state: chosen
     why: >-
-      Go has no install scripts and no settings file, so for Go the age window and the read-only module checks
-      carry the same intent.
+      pnpm holds install scripts, engines and the lockfile itself and none of these; the checker has no
+      dependency, and its tests plant each fault.
   - key: install-script-rebuild-command
     name: install-script rebuild command
     role: >-
@@ -89,9 +101,11 @@ tools:
       never fails. Reference command name: rebuild-commands.
     binding: ts
     ships: a companion command
-    state: chosen
+    state: replaced
     why: >-
       Scripts are off by default, so the few named packages need an explicit step to build.
+    note: >-
+      Replaced: the package manager's own allowlist builds the named packages in the install.
   - key: repo-security-scoring-openssf-scorecard
     name: repo security scoring (OpenSSF Scorecard)
     role: >-
@@ -162,8 +176,8 @@ tools:
       supply chain scanning (secret scan, vulnerability scan, install-time package policy)
     role: >-
       A category, secret scanning, vulnerability scanning and install-time package policy; the pick is
-      gitleaks, govulncheck for Go and the package manager's audit for web, and the settings preset with a 14 day age window,
-      install scripts off and read-only module checks.
+      gitleaks, govulncheck for Go and the package manager's audit for web, and the settings preset, with no install
+      script run unreviewed and read-only module checks.
     binding: any
     state: chosen
     why: Together they cover the commit, the lockfile and the install step.

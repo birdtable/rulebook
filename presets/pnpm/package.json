@@ -1,0 +1,10 @@
+{
+  "name": "pnpm-preset",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/preset.test.mjs"
+  },
+  "devDependencies": {
+    "@pnpm/exe.linux-x64": "12.15.0"
+  }
+}

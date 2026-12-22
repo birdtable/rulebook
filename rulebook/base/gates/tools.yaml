@@ -39,14 +39,14 @@ tools:
   - key: eslint-bulk-suppressions
     name: "suppression baseline: ESLint bulk suppressions"
     role: >-
-      ESLint's built-in suppressions file: existing violations are recorded once, new ones fail, and the file
-      can only shrink.
+      ESLint's built-in suppressions file: existing violations are recorded once and new ones fail; the preset's
+      ratchet holds the file to the merge base.
     binding: ts
     ships: ESLint config and the suppressions file
     state: chosen
     preset: presets/eslint-suppressions/ratchet.mjs
     why: >-
-      A shrink-only list that the linter itself enforces; an unused suppression fails by default.
+      The linter fails a new error and an unused suppression by default; that the list only shrinks is the ratchet's to hold.
     lost:
       - name: a hand-rolled baseline script
         why: >-
