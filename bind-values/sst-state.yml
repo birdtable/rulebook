@@ -1,0 +1,26 @@
+kind: object
+all:
+  - has:
+      kind: pair
+      all:
+        - has:
+            field: key
+            regex: "^import$"
+        - not:
+            has:
+              field: value
+              kind: object
+        - not:
+            has:
+              field: value
+              regex: "^[\"'`]\\./"
+  - not:
+      has:
+        kind: pair
+        all:
+          - has:
+              field: key
+              regex: "^retainOnDelete$"
+          - has:
+              field: value
+              kind: "true"

@@ -3,7 +3,7 @@ part: lambda
 concern: identity
 rules:
   - id: lambda.identity.1
-    statement: "Function permissions are granted only through managed policy ARNs on the role, never through a standalone policy attachment."
+    statement: "Hold the managed policies on a function's role in one place and exclusively, and remove or refuse a policy that anything else attaches."
     strength: must
     status: proposed
     origin: migrated
@@ -11,9 +11,32 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "In Go, a unit runs with its own identity and sandbox from one template, and CI tokens are scoped."
+      definition: "The shared construct owns the list, and any way that removes or fails an outside attachment keeps it exclusive."
       pros:
         - "A standalone attachment lies outside the role definition, so the role cannot be read as the full list of what a function may do."
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: lambda-identity-1-attachment-ts
+        value:
+          has:
+            field: constructor
+            regex: "^aws\\.iam\\.(RolePolicyAttachment|RolePolicy|PolicyAttachment)$"
+          kind: new_expression
+        options:
+          language: typescript
+          message: "lambda.identity.1: a standalone policy attachment; grant through managed policy ARNs on the role (rulebook cloud/lambda, identity)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/role.ts
   - id: lambda.identity.2
     statement: Every function has a pinned role name from one table and receives the shared baseline grants.
     strength: must

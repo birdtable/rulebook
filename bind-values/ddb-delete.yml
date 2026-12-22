@@ -1,0 +1,13 @@
+any:
+  - kind: new_expression
+    has:
+      field: constructor
+      regex: "(^|\\.)Delete(Item)?Command$"
+  - kind: import_specifier
+    all:
+      - has:
+          field: name
+          regex: "^Delete(Item)?Command$"
+      - has:
+          field: alias
+          regex: "."

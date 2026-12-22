@@ -59,14 +59,14 @@ rules:
         pair: 2
         pair_path: src/total.test.ts
   - id: tests.admission.3
-    statement: "A test can fail: its author shows it red against a deliberate break, and mutation efficacy on the diff in core logic and shared parts does not fall."
+    statement: "Show a new test red against a deliberate break before you admit it."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "Mutation testing runs on shared code and core logic, on the diff only, with the threshold set in the tool's config file (a flag on the command line alone does not gate). The subjects of property-test laws are mutation tested. A program can repeat the break (a drive runner). Property tests also get an anti-vacuity check (tests.generated.3)."
+      definition: "The author breaks the code on purpose and sees the test fail. A program can repeat the break (a drive runner)."
       pros:
-        - "Own bugs: 4 of 15 test drives in one organisation pass could not go red. One run on the Go side: 86.1 percent on the selector package (not re-run)."
+        - "A test that cannot go red proves nothing: in one measured set, 4 of 15 test drives could not."
     relations:
       relates:
         - tests.generated.3
@@ -211,6 +211,24 @@ rules:
     sources:
       - ref: seemann-waiting-to-happen
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+  - id: tests.admission.13
+    statement: "Keep the mutation score on the changed lines of core logic and shared parts from falling."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Mutation testing runs on shared code and core logic, on the changed lines only, with the threshold set in the config file of the tool (a flag on the command line alone does not gate). The subjects of property-test laws are mutation tested."
+      pros:
+        - "A test that cannot go red proves nothing: in one measured set, 4 of 15 test drives could not."
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    relations:
+      relates:
+        - tests.admission.3
     pairs:
       - number: 1
         target: source

@@ -61,12 +61,15 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "The record keeps the coverage figure with no floor; packages without tests count as zero percent. No land tier adds a coverage threshold, and a gate scan bans a fail-under line in the Makefile or workflows. Packages without tests count as 0% in the record."
+      definition: "The record keeps the coverage figure, and packages without tests count as 0% in it. No fixed coverage threshold is typed into a Makefile, a workflow or a test config, and no coverage gate runs in the inner loop. A committed floor per file, checked at landing, that only rises is not a fixed threshold, and this rule does not forbid it (tests.measures.13)."
       pros:
-        - "Practice; one repo reports without a threshold. Low value, kept so the cheap scan closes the row."
+        - "Practice; one repo reports without a threshold. A fixed number is met by tests that assert nothing, or blocks a change that touched none of the old code."
     sources:
       - ref: tests-reasons-stated
         backs: rule
+    relations:
+      relates:
+        - tests.measures.13
   - id: tests.measures.6
     statement: "A time limit stated as a percentage or as a small number of seconds is judged on the median of at least three runs per side, with the base and the head run on the same machine in one window."
     strength: must
@@ -161,3 +164,18 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+  - id: tests.measures.13
+    statement: "Keep each changed file's coverage at or above its committed floor, and only raise a floor."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Applies where a project turns it on. The floor is each file's line coverage, committed in one file and raised from the coverage report. It is checked where a change lands, never in the inner loop, by rulebook/checkers/coverage-floor, which also refuses a floor lowered or removed while its file is there."
+    sources:
+      - ref: simplecov-per-file-ratchet
+        backs: rule
+      - ref: vitest-coverage-config
+        backs: rule
+    pairs:
+      - number: 1
+        target: config

@@ -9,11 +9,28 @@ want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
-# The licence-exception checker has no dependency, so it runs with nothing installed.
+# The licence-exception, coverage-floor and tsconfig-overlay checkers have no dependency, so they run with nothing installed.
 node --test rulebook/checkers/licence-exceptions/test/check.test.mjs
+node --test rulebook/checkers/coverage-floor/test/check.test.mjs
+node --test rulebook/checkers/tsconfig-overlay/test/check.test.mjs
+# The gitleaks preset is tested by gitleaks itself: the release archive content.yml scans with, refused
+# unless its sha256 is the pin.
+gitleaks_version=8.30.1
+gitleaks_sha256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+tools=$(mktemp -d)
+curl -fsSL --retry 3 -o "$tools/gitleaks.tar.gz" \
+  "https://github.com/gitleaks/gitleaks/releases/download/v$gitleaks_version/gitleaks_${gitleaks_version}_linux_x64.tar.gz"
+got=$(sha256sum "$tools/gitleaks.tar.gz" | awk '{print $1}')
+if [ "$got" != "$gitleaks_sha256" ]; then
+  echo "::error title=gitleaks::the archive is sha256 $got, not the pinned $gitleaks_sha256"; exit 1
+fi
+tar -xzf "$tools/gitleaks.tar.gz" -C "$tools" gitleaks
+PATH="$tools:$PATH" node --test presets/gitleaks/test/scan.test.mjs
 cd rulebook/checkers/eslint-plugin
 export npm_config_registry=https://registry.npmjs.org/
 npm ci --ignore-scripts --no-audit --no-fund
+# The tsconfig checker's reading against the compiler's, with the typescript installed above.
+node --test ../tsconfig-overlay/against-compiler/compiler.test.mjs
 npm run typecheck
 npm run build
 npm test

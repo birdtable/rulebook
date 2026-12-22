@@ -25,6 +25,20 @@ rules:
     pairs:
       - number: 1
         target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
+      - number: 6
+        target: source
+      - number: 7
+        target: source
+      - number: 8
+        target: source
     bindings:
       - tool: tsc
         target: source
@@ -34,6 +48,69 @@ rules:
         rung: 1
         run_point: push
         pair: 1
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: allowUnusedLabels
+        value: false
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 2
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: allowUnreachableCode
+        value: false
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 3
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noImplicitOverride
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 4
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noImplicitReturns
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 5
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noPropertyAccessFromIndexSignature
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 6
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noUnusedLocals
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 7
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noUnusedParameters
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 8
         pair_path: src/index.ts
   - id: ts.compiler.2
     statement: "The compiler flags reach the strictest base one flag per change, the list of flags on can only grow, and strictness never goes down."
@@ -57,7 +134,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "The strict core is the same in both modes: strict on, exact optional property types, unchecked indexed access, verbatim module syntax, erasable syntax only, isolated modules, no switch fall-through and consistent file-name casing. The mode is chosen by the package's kind (published library or bundled app), never per file, and a package declares which kind it is. The base is a published package with one entry per mode; a project's own compiler file extends the base for its kind and sets only lib, types and jsx (ts.compiler.5). Copies in projects are byte-equal to the template. A third mode is added to the base, never to a project."
+      definition: "The strict core is the same in both modes: strict on, exact optional property types, unchecked indexed access, verbatim module syntax, erasable syntax only, isolated modules, no switch fall-through and consistent file-name casing. The mode is chosen by the package's kind (published library or bundled app), never per file, and a package declares which kind it is. The base is a published package with one entry per mode; a project's own compiler file extends the base for its kind and sets only lib, types, jsx, paths and outDir (ts.compiler.5). Copies in projects are byte-equal to the template. A third mode is added to the base, never to a project."
       pros:
         - "One base changes once and reaches every project by a version bump, where per-project files drift. A library and an app are different compile targets and no single module mode serves both, while the strict flags are what the rule exists to share."
     relations:
@@ -171,20 +248,23 @@ rules:
         where: reviewer verdict A1
         backs: rule
   - id: ts.compiler.5
-    statement: "A project's compiler file extends the shared base and sets only lib, types and jsx, and a base option set in a project file fails."
+    statement: "Extend the shared base in each project compiler file, set only lib, types, jsx, paths and outDir there, and fail a base option set in a project file."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "The check reads each project compiler file and fails on any compiler option other than lib, types and jsx, so no overlay can loosen strictness or change the module mode in a corner. Where a file still lists more than one extended file, the shared base is listed last so it wins, and a test sets a flag in the overlay that the base sets the other way and asserts the base's value is the resolved one."
+      definition: "The check reads each project compiler file and fails on any compiler option other than lib, types, jsx, paths and outDir, and on any other key but compilerOptions, extends, include, exclude, files and references and a string $schema, so no overlay can loosen strictness or change the module mode in a corner. Where a file still lists more than one extended file, the shared base is listed last so it wins, and a test sets a flag in the overlay that the base sets the other way and asserts the base's value is the resolved one."
       pros:
-        - "A shared rule that a local file can silently override is not shared. Capping the overlay to three keys is the maintenance win: nobody loosens strict in a corner."
+        - "A shared rule that a local file can silently override is not shared. Capping the overlay to five compiler options is the maintenance win: nobody loosens strict in a corner."
     sources:
       - ref: typescript-handbook
         where: extends in tsconfig
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: config
   - id: ts.compiler.6
     statement: "The native TypeScript compiler becomes the type gate once its release is stable, with the previous compiler pinned beside it, and any disagreement between the two diagnostic lists is a finding."
     strength: must

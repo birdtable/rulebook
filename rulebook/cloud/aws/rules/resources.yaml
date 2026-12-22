@@ -14,6 +14,34 @@ rules:
       definition: "A resource that holds data that cannot be rebuilt (a database, a bucket with content, a queue holding work) carries a retain-on-delete policy so removing the stack does not remove the data. In Go, a store says whether it can be rebuilt, and state that cannot be rebuilt is append-only and kept; removal keeps user state."
       pros:
         - "Deleting a stack that owns data deletes the data; one command removes it with no recovery."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: aws-resources-1-retain-ts
+        value:
+          has:
+            field: constructor
+            regex: "^aws\\.(dynamodb\\.Table|s3\\.Bucket|s3\\.BucketV2|sqs\\.Queue|rds\\.Instance|rds\\.Cluster)$"
+          kind: new_expression
+          not:
+            has:
+              field: arguments
+              has:
+                has:
+                  kind: pair
+                  regex: "^retainOnDelete\\s*:\\s*true$"
+                kind: object
+        options:
+          language: typescript
+          message: "aws.resources.1: a state-bearing resource without retainOnDelete: true (rulebook cloud/aws, resources)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/store.ts
   - id: aws.resources.2
     statement: "Every storage bucket blocks public access (all four flags) and is encrypted at rest, set by the shared component, with no component option that can turn either off."
     strength: must

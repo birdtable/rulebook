@@ -29,12 +29,70 @@ rules:
   - id: code.deadcode.2
     statement: "No stub is left in shipped source: no not-implemented bodies and no placeholder returns."
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     reasoning:
-      definition: "A command that is not built refuses and says so; documents say what is built and what is only designed. A scan for stub bodies and placeholder returns in shipped source is the check; stub patterns include not-implemented errors and a typed empty value cast to the return type."
+      definition: "A command that is not built refuses and says so; documents say what is built and what is only designed. A scan for stub bodies and placeholder returns in shipped source is the check; stub patterns include not-implemented errors and a typed empty value cast to the return type. The bindings find stub bodies and not-implemented errors, and a reviewer finds a placeholder return."
       pros:
         - A stub that compiles looks like a feature and fails at the first caller.
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+    sources:
+      - ref: clippy-panic-unimplemented
+        backs: rule
+      - ref: own-book-rows-base
+        backs: rule
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: code-deadcode-2-stub
+        value:
+          any:
+            - kind: call_expression
+              regex: "^panic\\((fmt\\.Sprintf\\()?\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+            - kind: return_statement
+              regex: "(errors\\.New|fmt\\.Errorf)\\(\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+        options:
+          language: go
+          message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: internal/ledger/ledger.go
+      - tool: ast-grep
+        target: source
+        key: code-deadcode-2-stub-ts
+        value:
+          kind: throw_statement
+          regex: "new \\w*Error\\(\\s*[\"'`](TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+        options:
+          language: typescript
+          message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 2
+        pair_path: src/index.ts
+      - tool: ast-grep
+        target: source
+        key: code-deadcode-2-stub-tsx
+        value:
+          kind: throw_statement
+          regex: "new \\w*Error\\(\\s*[\"'`](TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+        options:
+          language: tsx
+          message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 3
+        pair_path: src/index.tsx
   - id: code.deadcode.3
     statement: "A project's own Go code has no //go:linkname directive, unless the project lists the file in an exemption with an expiry date."
     strength: may
