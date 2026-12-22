@@ -3,7 +3,7 @@
 name: pairs-lock
 on:
   push:
-    branches: [red/73-pairs-lock-2]
+    branches: [red/pairs-lock-2]
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,7 @@ jobs:
       - name: write the lock and print it
         working-directory: .github/ci/pairs-tools
         run: |
-          npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+          npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund --before=2026-12-15T12:00:00Z --registry=https://registry.npmjs.org/
           sha256sum package.json package-lock.json
           echo '--- lock, base64'
           base64 -w 120 package-lock.json
