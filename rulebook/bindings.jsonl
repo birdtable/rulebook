@@ -63,9 +63,9 @@
 {"entry":"nolintlint","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"gates.exemptions.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"@eslint-community/eslint-comments/require-description","n":2,"pair":2,"pair_path":"src/index.ts","rule_id":"gates.exemptions.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@eslint-community/eslint-comments/no-unlimited-disable","n":3,"pair":3,"pair_path":"src/index.ts","rule_id":"gates.exemptions.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
-{"entry":"directive","n":1,"rule_id":"gates.exemptions.2","run_point":"land","rung":0,"severity":"error","target":"source","tool_id":"gragas"}
 {"entry":"nolintlint","n":2,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"gates.exemptions.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"@eslint-community/eslint-comments/disable-enable-pair","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"gates.exemptions.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"directive","n":1,"rule_id":"gates.exemptions.5","run_point":"land","rung":0,"severity":"error","target":"source","tool_id":"gragas"}
 {"entry":"passWithNoTests","entry_value":false,"n":1,"pair":1,"pair_path":"vitest.config.mjs","rule_id":"gates.measures.6","run_point":"push","rung":1,"severity":"error","target":"config","tool_id":"vitest"}
 {"entry":"link","n":1,"rule_id":"gates.tracked.1","run_point":"land","rung":0,"severity":"error","target":"source","tool_id":"gragas"}
 {"entry":"fold","n":1,"rule_id":"gates.tracked.2","run_point":"land","rung":0,"severity":"error","target":"source","tool_id":"gragas"}

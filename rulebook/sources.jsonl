@@ -186,6 +186,7 @@
 {"kind":"vendor-document","locator":"url:https://www.typescriptlang.org/tsconfig/","source_id":"tsconfig-reference","title":"TypeScript: the tsconfig reference, noEmit","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://typescript-eslint.io/getting-started/typed-linting/","source_id":"typescript-eslint-typed-linting","title":"typescript-eslint: typed linting, what it costs and gives","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/use/command-line-interface","source_id":"eslint-cli","title":"ESLint: the command line interface, the --cache option","verified":"2026-11-09"}
+{"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/use/suppressions","source_id":"eslint-bulk-suppressions","title":"ESLint: bulk suppressions","verified":"2026-12-22"}
 {"kind":"vendor-document","locator":"url:https://vitest.dev/guide/coverage","source_id":"vitest-coverage-guide","title":"Vitest: the coverage guide, how the providers instrument","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://vite.dev/guide/build","source_id":"vite-guide-build","title":"Vite: building for production","verified":"2026-11-09"}
 {"kind":"vendor-document","locator":"url:https://vite.dev/guide/dep-pre-bundling","source_id":"vite-dep-pre-bundling","title":"Vite: dependency pre-bundling and its file system cache","verified":"2026-11-09"}

@@ -279,6 +279,7 @@
 {"backs":"statement","n":1,"rule_id":"gates.exemptions.2","source_id":"gates-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"gates.exemptions.3","source_id":"eslint-comments-disable-enable-pair"}
 {"backs":"statement","location":"chapter 4","n":1,"rule_id":"gates.exemptions.4","source_id":"ford-bea"}
+{"backs":"statement","n":1,"rule_id":"gates.exemptions.5","source_id":"eslint-bulk-suppressions"}
 {"backs":"statement","n":1,"rule_id":"gates.protection.1","source_id":"decision-31"}
 {"backs":"statement","n":1,"rule_id":"gates.protection.2","source_id":"decision-31"}
 {"backs":"statement","n":1,"rule_id":"gates.protection.3","source_id":"decision-31"}
