@@ -89,5 +89,21 @@ go_pair go.style.4 3 internal/ledger/ledger.go contextcheck 'context'
 go_pair go.concurrency.1 2 internal/ledger/ledger.go contextcheck 'context'
 eslint_pair react.components.4 1 src/Notice.tsx react/forbid-dom-props 'Prop "style" is forbidden on DOM Nodes'
 eslint_pair web.content.1 1 src/Empty.tsx i18next/no-literal-string "disallow literal string"
+eslint_pair react.lint.2 4 src/index.tsx react/display-name "Component definition is missing display name"
+eslint_pair react.lint.2 5 src/index.tsx react/jsx-no-comment-textnodes "should be placed inside braces"
+eslint_pair react.lint.2 6 src/index.tsx react/jsx-no-duplicate-props "No duplicate props allowed"
+eslint_pair react.lint.2 7 src/index.tsx react/jsx-no-undef "is not defined"
+eslint_pair react.lint.2 8 src/index.tsx react/no-children-prop "Do not pass children as props"
+eslint_pair react.lint.2 9 src/index.tsx react/no-danger-with-children "Only set one of"
+eslint_pair react.lint.2 10 src/index.tsx react/no-deprecated "is deprecated since React"
+eslint_pair react.lint.2 11 src/index.tsx react/no-direct-mutation-state "Do not mutate state directly"
+eslint_pair react.lint.2 12 src/index.tsx react/no-find-dom-node "Do not use findDOMNode"
+eslint_pair react.lint.2 13 src/index.tsx react/no-is-mounted "Do not use isMounted"
+eslint_pair react.lint.2 14 src/index.tsx react/no-render-return-value "Do not depend on the return value"
+eslint_pair react.lint.2 15 src/index.tsx react/no-string-refs "Using string literals in ref attributes is deprecated"
+eslint_pair react.lint.2 16 src/index.tsx react/no-unescaped-entities "can be escaped with"
+eslint_pair react.lint.2 17 src/index.tsx react/no-unknown-property "Unknown property"
+eslint_pair react.lint.2 18 src/index.tsx react/prop-types "is missing in props validation"
+eslint_pair react.lint.2 19 src/index.tsx react/require-render-return "should have a return statement"
 
 exit "$failed"
