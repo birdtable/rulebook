@@ -4,7 +4,9 @@ The check of a pnpm repository's pins. It is **not in a release yet**, as no che
 rule is enforced by it.
 
 It reads the manifests, the settings as `pnpm config list --json` prints them, the Node version file, the
-allowlist's reasons and the deploy files. `presets/pnpm/README.md` shows the command.
+allowlist's reasons and the deploy files. `presets/pnpm/README.md` shows the command. Of the
+`pnpm-workspace.yaml` beside the root's manifest it reads the top keys' names only: `includes` takes settings from a
+config dependency, which it does not read, so it is a finding, as is a file written as a flow mapping.
 
 A finding is a version that is not exact (in a manifest, in `overrides` or added by `packageExtensions`), a
 local-path link, a pnpm floor that is not one minimum of the pin's major, two versions of one dependency across the
