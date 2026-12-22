@@ -56,6 +56,8 @@ rules:
     origin: authored
     reasoning:
       definition: "Pages and help texts carry the link, and the same thing carries the same name everywhere. No check runs it: a reviewer judges it."
+      pros:
+        - "Names that drift between pages make a reader and an agent guess which thing is meant."
     sources:
       - ref: own-book-rows-base
         backs: rule
