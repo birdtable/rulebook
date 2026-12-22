@@ -105,10 +105,10 @@ rules:
             - all:
                 - any:
                     - pattern:
-                        context: "func f() { $SET.String($$$) }"
+                        context: "func f() { $SET.String($NAME, $VALUE, $USAGE) }"
                         selector: call_expression
                     - pattern:
-                        context: "func f() { $SET.StringP($$$) }"
+                        context: "func f() { $SET.StringP($NAME, $SHORT, $VALUE, $USAGE) }"
                         selector: call_expression
                 - has:
                     field: arguments
@@ -120,7 +120,7 @@ rules:
                       regex: "(?i)token|secret|passw(or)?d|apikey|api-key"
             - all:
                 - pattern:
-                    context: "func f() { $SET.StringVar($$$) }"
+                    context: "func f() { $SET.StringVar($PTR, $NAME, $VALUE, $USAGE) }"
                     selector: call_expression
                 - has:
                     field: arguments

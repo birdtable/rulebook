@@ -200,8 +200,19 @@ rules:
             - not:
                 has:
                   has:
-                    kind: expression_statement
+                    not:
+                      any:
+                        - kind: return_statement
+                        - kind: comment
                   kind: statement_list
+            - not:
+                has:
+                  kind: call_expression
+                  not:
+                    has:
+                      field: function
+                      regex: "^(errors\\.New|fmt\\.Errorf)$"
+                  stopBy: end
           any:
             - has:
                 kind: comment
