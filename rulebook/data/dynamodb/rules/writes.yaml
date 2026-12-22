@@ -19,12 +19,12 @@ rules:
       pros:
         - One command per action keeps each storage effect testable on its own and stops actions composing each other into hidden transactions.
   - id: dynamodb.writes.3
-    statement: "Aggregate writes go only through the shared write toolkit's versioned write functions; deletes are allowed only in allow-listed short-lived actions; audit tables are append-only."
+    statement: "Write aggregates only through the versioned write functions of the shared write toolkit."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "Every service that uses DynamoDB writes aggregates through the toolkit, which owns the version check and the conditional write. A delete outside the allow list fails. An audit table, such as a record of sign-in events, accepts inserts only. The toolkit has a conformance suite that every release runs."
+      definition: "Every service that uses DynamoDB writes aggregates through the toolkit, which owns the version check and the conditional write. The toolkit has a conformance suite that every release runs. The owning package is the declared exemption of the check."
       pros:
         - "One write path is the only place where conditions, versions and retries can be proved once and trusted everywhere."
   - id: dynamodb.writes.4

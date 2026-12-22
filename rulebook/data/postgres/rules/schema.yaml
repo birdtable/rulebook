@@ -15,14 +15,14 @@ rules:
       - ref: decision-65-postgres
         backs: rule
   - id: postgres.schema.2
-    statement: "After replay, the application role reads and writes every table, tables with an update time have the update trigger, actor columns are not null, and no update sets a created field."
+    statement: "Replay the migrations on an empty database, and check that the application role can read and write every table, that every table with an update time has the update trigger and that every actor column refuses null."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "The application role is named per service (<svc>_app); update-time tables have an updated_at trigger, and no update sets a created_* field."
+      definition: "The application role is named per service (<svc>_app), and update-time tables have an updated_at trigger."
       pros:
-        - "A table the app role cannot reach, a missing trigger or a rewritten created field is invisible until production."
+        - "A table the application role cannot reach, or a missing trigger, is invisible until production."
   - id: postgres.schema.3
     statement: "Every if-it-does-not-exist-insert is backed by a unique index or exclusion constraint on the same key, read back from the live catalogue by a test, and a status column has a check."
     strength: must
