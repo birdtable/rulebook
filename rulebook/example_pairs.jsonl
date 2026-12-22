@@ -330,3 +330,14 @@
 {"number":1,"rule_id":"docs.glossary.2","target":"source"}
 {"number":1,"rule_id":"tests.admission.3","target":"source"}
 {"number":1,"rule_id":"agents.guards.3","target":"source"}
+{"number":1,"rule_id":"service.bootstrap.2","target":"source"}
+{"number":1,"rule_id":"service.bootstrap.4","target":"source"}
+{"number":1,"rule_id":"service.bootstrap.6","target":"source"}
+{"number":1,"rule_id":"service.contract.3","target":"source"}
+{"number":1,"rule_id":"service.contract.4","target":"source"}
+{"number":1,"rule_id":"service.contract.7","target":"source"}
+{"number":1,"rule_id":"service.contract.8","target":"source"}
+{"number":1,"rule_id":"service.contract.11","target":"source"}
+{"number":1,"rule_id":"service.contract.12","target":"source"}
+{"number":1,"rule_id":"service.contract.13","target":"source"}
+{"number":1,"rule_id":"service.outbound.5","target":"source"}

@@ -973,3 +973,14 @@
 {"backs":"statement","n":1,"rule_id":"docs.glossary.2","source_id":"own-book-rows-base-should"}
 {"backs":"statement","n":1,"rule_id":"tests.admission.3","source_id":"own-book-rows-base-should"}
 {"backs":"statement","n":1,"rule_id":"agents.guards.3","source_id":"own-book-rows-base-should"}
+{"backs":"statement","n":1,"rule_id":"service.bootstrap.2","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.bootstrap.4","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.bootstrap.6","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.contract.3","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.contract.4","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.contract.7","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.contract.8","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.contract.11","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.contract.12","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.contract.13","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":1,"rule_id":"service.outbound.5","source_id":"own-book-rows-services-should"}

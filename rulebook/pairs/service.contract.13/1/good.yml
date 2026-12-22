@@ -1,0 +1,3 @@
+paths:
+  /allowlist:
+    get: {operationId: getAllowlist}

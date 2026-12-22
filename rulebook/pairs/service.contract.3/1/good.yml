@@ -1,0 +1,11 @@
+paths:
+  /order-items:
+    get:
+      operationId: listOrderItems
+      security: [{session: []}]
+      parameters: [{name: cursor, in: query, schema: {type: string}}]
+      responses:
+        "200": {description: The items.}
+        "400":
+          description: The request is not valid.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}

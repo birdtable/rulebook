@@ -1,0 +1,9 @@
+paths:
+  /orders/{id}:
+    patch:
+      operationId: updateOrder
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: If-Match, in: header, required: true, schema: {type: string}}
+      responses:
+        "412": {description: The order changed since it was read.}

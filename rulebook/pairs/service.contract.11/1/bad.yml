@@ -1,0 +1,4 @@
+# api.yaml holds both tiers
+paths:
+  /orders: {get: {x-access: public}}
+  /admin/orders: {get: {x-access: internal}}
