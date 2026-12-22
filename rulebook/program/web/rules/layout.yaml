@@ -66,7 +66,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "Stylelint bans `100vh` in height, min-height and max-height; the utility-class lint bans the screen-height class and arbitrary `vh` heights (the dynamic form stays). A grep of fixed-position rules without `env(safe-area-inset-*)` is review. Regexes: `/100vh/` on height properties; classes `^(min-|max-)?h-screen$` and `h-\\[.*vh\\]` via `no-restricted-classes`."
+      definition: "A structural check refuses `100vh` in `height`, `min-height` and `max-height` of a stylesheet, and the screen-height class or an arbitrary `vh` height in a `class` or `className` attribute of a component (the dynamic form stays). No check reads the safe-area insets: a reviewer looks at each fixed element without `env(safe-area-inset-*)`. Nor does a check see a class name built at run time or held outside the attribute, the logical properties such as `block-size`, or a template that is not a component file."
       pros:
         - One site has 0 uses of either unit and another 11.
     sources:
