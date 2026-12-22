@@ -977,3 +977,7 @@ sources:
     kind: own-decision
     title: Own decision on arch.ports.25
     locator: decide-arch-ports-25
+  - slug: import-x-no-dynamic-require
+    kind: vendor-document
+    title: "eslint-plugin-import-x: no-dynamic-require"
+    locator: "url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-dynamic-require.md"

@@ -82,6 +82,12 @@ export default {
     "import-x/no-default-export": [
       "error"
     ],
+    "import-x/no-dynamic-require": [
+      "warn",
+      {
+        "esmodule": true
+      }
+    ],
     "jsx-a11y-x/alt-text": [
       "error"
     ],
