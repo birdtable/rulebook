@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -144,6 +144,72 @@ test("an untracked key fails the history scan, which reads the working tree", ()
   const { write, run } = project();
   write("local.env", key());
   assert.equal(run(["history"]).status, 1);
+});
+
+// A lock file that holds a token in a resolved address, one of the paths
+// gitleaks's default rules never read.
+const lock = () => `{ "resolved": "https://registry.example.org/a.tgz?t=${["gh", "p_"].join("")}${letters(36)}" }`;
+
+test("a token in a lock file fails each scan, which names the file", () => {
+  const staged = project();
+  staged.write("app/package-lock.json", lock());
+  staged.git("add", "app/package-lock.json");
+  const found = staged.run(["staged"]);
+  assert.equal(found.status, 1);
+  assert.match(found.stdout, /lock file "app\/package-lock\.json" as staged:/);
+  assert.match(found.stdout, /github-pat/);
+
+  const { commit, run, first } = project();
+  const added = commit("pnpm-lock.yaml", lock());
+  commit("pnpm-lock.yaml", "clean");
+  for (const mode of [["history"], ["range", first, "HEAD"]]) {
+    const done = run(mode);
+    assert.equal(done.status, 1, mode[0]);
+    assert.ok(done.stdout.includes(`lock file "pnpm-lock.yaml" at ${added}:`), mode[0]);
+  }
+  assert.equal(run(["range", added, "HEAD"]).status, 0);
+
+  const untracked = project();
+  untracked.write(".gitignore", "yarn.lock");
+  untracked.write("yarn.lock", lock());
+  const left = untracked.run(["history"]);
+  assert.equal(left.status, 1);
+  assert.match(left.stdout, /lock file "yarn\.lock" in the working tree:/);
+});
+
+test("a lock file under a vendor folder gitleaks does not name is read", () => {
+  const { commit, run } = project();
+  commit("web/vendor/bundle/yarn.lock", lock());
+  assert.equal(run(["history"]).status, 0);
+  commit("web/vendor/acme/yarn.lock", lock());
+  const found = run(["history"]);
+  assert.equal(found.status, 1);
+  assert.match(found.stdout, /lock file "web\/vendor\/acme\/yarn\.lock"/);
+});
+
+test("a project accepts a finding in a lock file by a config regex", () => {
+  const { commit, write, run } = project();
+  const text = lock();
+  commit("package-lock.json", text);
+  const token = text.slice(text.indexOf("?t=") + 3, text.lastIndexOf('"'));
+  write("own.toml", `[extend]\npath = ${JSON.stringify(preset)}\n\n[[allowlists]]\nregexes = ['''^${token}$''']`);
+  assert.equal(run(["history"]).status, 1);
+  assert.equal(run(["history"], "own.toml").status, 0);
+});
+
+test("real lock files pass whole", () => {
+  const { commit, run } = project();
+  for (const [name, from] of [
+    ["a", "../../astro/package-lock.json"],
+    ["b", "../../../checkers-held/eslint-plugin/package-lock.json"],
+    ["c", "../../../.github/ci/pairs-tools/package-lock.json"],
+    ["d", "../../../.github/ci/prove-tools/package-lock.json"],
+  ]) {
+    commit(`${name}/package-lock.json`, readFileSync(new URL(from, import.meta.url), "utf8"));
+  }
+  commit("pnpm-lock.yaml", readFileSync(new URL("testdata/pnpm-lock.yaml", import.meta.url), "utf8"));
+  const found = run(["history"]);
+  assert.equal(found.status, 0, found.stdout);
 });
 
 test("a range that cannot be resolved fails closed", () => {
