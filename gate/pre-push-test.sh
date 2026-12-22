@@ -167,6 +167,12 @@ reset_tree
 entry presets/a.json "$(printf 'token = "%s%s"' ghp_ 9fQ2rT7vXb4LmN8pKs3WdH6yJc1ZaE5uGtR0)"
 tag v1.0.7 "$(built release main)"
 rel release-key 'secrets refused' v1.0.7
+# A replacement is not what git sends: the bad tag is read, not the one at HEAD that stands for it.
+tag v9.0.0 main
+replaced="$(g rev-parse refs/tags/v1.0.1)"
+g replace "$replaced" "$(g rev-parse refs/tags/v9.0.0)"
+rel release-replaced 'public-text refused' v1.0.1
+g replace -d "$replaced" >/dev/null
 
 # What is no built release.
 reset_tree
@@ -176,6 +182,9 @@ commit side
 g switch -q main
 tag v2.0.0 "$(built release main side)"
 rel two-parents 'exactly one parent' v2.0.0
+# A commit with no hooks must not be checked out, and the refusal says so; one that has them may be.
+rel no-hooks-there 'do not check out refs/tags/v2.0.0' v2.0.0
+try hooks-there 'check out refs/heads/side and push it from there' refs/heads/side side
 tag v2.0.1 "$(built release side)"
 rel parent-not-in-head 'not HEAD or an ancestor of HEAD' v2.0.1
 g switch -q side

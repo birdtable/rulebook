@@ -89,13 +89,18 @@ while read -r ref sha remote old; do
 		continue
 		;;
 	esac
-	commit=$(git rev-parse --verify "$sha^{commit}")
+	commit=$(real rev-parse --verify "$sha^{commit}")
 	if [ "$commit" = "$head" ]; then
 		refs="$refs${refs:+,}$sha:$old:$(hex "$remote")"
 		continue
 	fi
 	why=$(why_not_release "$remote" "$sha" "$old" "$commit")
-	[ -z "$why" ] || refuse "check out $ref and push it from there ($why)"
+	if [ -n "$why" ]; then
+		# Checked out, a commit with no hook would be pushed with no check at all.
+		real cat-file -e "$commit:hooks/pre-push" 2>/dev/null ||
+			refuse "do not check out $ref: its commit has no hooks/pre-push, so git would push with no check; push it from a checkout that holds its parent ($why)"
+		refuse "check out $ref and push it from there ($why)"
+	fi
 	releases="$releases $remote:$sha:$commit"
 done
 
