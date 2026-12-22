@@ -10,33 +10,55 @@ Thanks for helping. Issues and pull requests are both welcome.
   version.
 - **A security problem:** please don't open an issue. See [SECURITY.md](SECURITY.md).
 
-## Rules change through gragas, never by hand
+## How the book changes
 
-Every change to a rule, a source or a binding goes through the
-[gragas](https://github.com/birdtable/gragas) command line. Each command shows its plan, writes only
-with `--apply`, and records one line in `rulebook/history.jsonl`. A hand edit of a lifecycle field
-(status, strength, ids, sources, bindings) leaves the history wrong, and the checks refuse it.
+The book is a set of tables under `rulebook/`: files ending `.jsonl`, one JSON object a line. Three
+changes to a rule have a [gragas](https://github.com/birdtable/gragas) command. Each shows its plan,
+writes only with `--apply`, and records one line in `rulebook/history.jsonl`.
 
 ```sh
-gragas rule new                          # add a draft rule to a concern
-gragas rule edit <id> ... --apply        # change a rule's owner, dates, scope, links or sources
-gragas rule promote <id> --apply         # proposed, then trial, then active
-gragas rule retire <id> --apply          # retire a rule and keep its id
-gragas source new                        # record a source
-gragas bind <id> --key <entry> --apply   # bind a rule to the tool setting that holds it
-gragas undo --apply                      # take back the last change, with a new entry
+gragas rule new                  # add a draft rule to a concern
+gragas rule edit <id> ...        # its statement, strength, owner or dates
+gragas rule retire <id> ...      # retire a rule and keep its id
 ```
 
 `gragas <command> --help` says what each takes. A rule's id is never reused or changed.
+
+Everything else is edited by hand. Write a row like its neighbours, with the same keys in the same
+order.
+
+| To change | Edit, under `rulebook/` |
+|---|---|
+| A rule's definition, pros and cons | `rule_reasoning.jsonl` |
+| Its sources | `rule_sources.jsonl`, and `sources.jsonl` for a new source |
+| Its tags | `rule_tags.jsonl`, and `tags.jsonl`, `tag_relations.jsonl`, `tag_matchers.jsonl`, `dimensions.jsonl` |
+| Where it applies | `rule_scopes.jsonl`, `scopes.jsonl`, `scope_tags.jsonl` |
+| How it relates to other rules | `rule_relations.jsonl` |
+| The tool settings that hold it | `bindings.jsonl`, with each option also declared in `binding_options.jsonl` |
+| A tool a binding names | `tools.jsonl` |
+| Its examples | `pairs/<rule id>/<number>/` with a bad and a good file, and a row in `example_pairs.jsonl` |
+| Its exemptions | `exemptions.jsonl` |
+| A decision about the book | `decisions.jsonl` |
+| A part's guide | `<layer>/<part>/guide.md`, and the same text in `document_sections.jsonl` (`documents.jsonl` lists the guides) |
+| A part's choice of tools | `<layer>/<part>/tools.yaml` |
+| Parts and products | `parts.yaml`, `products.yaml` |
+| The book's version and governance | `rulebook.jsonl`, `rulebook_owners.jsonl` |
+
+`gragas rule new` writes the rule and nothing else: add its tags, reasoning and sources by hand.
+
+Never edit `history.jsonl` by hand, or a preset file that says gragas generated it. After a change to
+a binding, `gragas preset --apply` writes those again; it needs the plugins in `plugins/`, each added
+with `gragas plugin add <folder>`.
 
 ## Before you push
 
 ```sh
 gragas validate
-gragas check
+GRAGAS_BASE_REF=origin/main gragas check
 ```
 
-Both must end `done`. A count in `rulebook/baseline.json` may fall but never rise.
+Both must end `done`. `gragas check` also needs to know which git to run: `programs.git` in gragas's
+settings file, or `GRAGAS_GIT`.
 
 ## Pull requests
 
