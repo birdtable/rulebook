@@ -6,6 +6,8 @@
   </picture>
 </p>
 
+Release 1.5.0 of this rulebook is for gragas 0.2.0.
+
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -50,14 +52,14 @@ The book itself is under `rulebook/`:
 | `<layer>/<part>/tools.yaml` | The tools that hold the part's rules, where a tool holds any. |
 | `<layer>/<part>/guide.md` | A part's guide, where it has one: what the rules cannot carry. |
 | `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
-| `checkers/` | The book's own checkers: Go analyzers and an ESLint plugin. |
 | `ids.lock` | Every rule id ever given out, so an id is never reused. |
 | `history.jsonl` | One line for every change made through gragas. |
 | `identity-answers.yaml` | The answers the rulebook was set up with. |
 
 Beside it, at the repository's root, `presets/` holds the tool configs made from the book,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
-every tool the repository's own CI steps run, pinned. The shared checks its CI calls from
+every tool the repository's own CI steps run, pinned. `checkers-held/` holds the book's own
+checkers, which are not part of a release yet. The shared checks its CI calls from
 birdtable/ci (links and the secret scan) pin their own tools there.
 
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
