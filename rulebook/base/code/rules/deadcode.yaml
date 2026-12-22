@@ -32,7 +32,7 @@ rules:
     status: proposed
     origin: migrated
     reasoning:
-      definition: "A command that is not built refuses and says so; documents say what is built and what is only designed. A scan for stub bodies and placeholder returns in shipped source is the check; stub patterns include not-implemented errors and a typed empty value cast to the return type."
+      definition: "A command that is not built refuses and says so; documents say what is built and what is only designed. A scan for stub bodies and placeholder returns in shipped source is the check; stub patterns include not-implemented errors and a typed empty value cast to the return type. The bindings find stub bodies and not-implemented errors, and a reviewer finds a placeholder return."
       pros:
         - A stub that compiles looks like a feature and fails at the first caller.
   - id: code.deadcode.3
