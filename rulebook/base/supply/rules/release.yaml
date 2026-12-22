@@ -98,6 +98,9 @@ rules:
     sources:
       - ref: decision-65-supply
         backs: rule
+    pairs:
+      - number: 1
+        target: config
   - id: supply.release.7
     statement: "Compile and vet the program on the one machine the gate runs on, at push over the changed packages and every package that imports them, directly or through another, where that fits the push budget, and else the whole program once per landing in the hosted land job."
     strength: must
