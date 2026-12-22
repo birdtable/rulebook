@@ -977,3 +977,11 @@ sources:
     kind: own-decision
     title: Own decision on arch.ports.25
     locator: decide-arch-ports-25
+  - slug: simplecov-per-file-ratchet
+    kind: vendor-document
+    title: "SimpleCov: per-file ratchets and coverage history"
+    locator: "url:https://github.com/simplecov-ruby/simplecov"
+  - slug: vitest-coverage-config
+    kind: vendor-document
+    title: "Vitest: the coverage options, thresholds and their auto-update"
+    locator: "url:https://vitest.dev/config/coverage"
