@@ -1,0 +1,13 @@
+any:
+  - kind: new_expression
+    has:
+      field: constructor
+      regex: "^(pg\\.)?Pool$"
+  - kind: import_specifier
+    all:
+      - has:
+          field: name
+          regex: "^Pool$"
+      - has:
+          field: alias
+          regex: "."
