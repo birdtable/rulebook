@@ -67,6 +67,9 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+    relations:
+      relates:
+        - tests.measures.13
   - id: tests.measures.6
     statement: "A time limit stated as a percentage or as a small number of seconds is judged on the median of at least three runs per side, with the base and the head run on the same machine in one window."
     strength: must
@@ -161,3 +164,18 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+  - id: tests.measures.13
+    statement: "Keep each changed file's coverage at or above its committed floor, and only raise a floor."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Applies where a project turns it on. The floor is each file's line coverage, committed in one file and raised from the coverage report. It is checked where a change lands, never in the inner loop, by rulebook/checkers/coverage-floor, which also refuses a floor lowered or removed while its file is there."
+    sources:
+      - ref: simplecov-per-file-ratchet
+        backs: rule
+      - ref: vitest-coverage-config
+        backs: rule
+    pairs:
+      - number: 1
+        target: config

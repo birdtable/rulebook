@@ -23,6 +23,9 @@ rules:
       definition: "The application role is named per service (<svc>_app), and update-time tables have an updated_at trigger."
       pros:
         - "A table the application role cannot reach, or a missing trigger, is invisible until production."
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
   - id: postgres.schema.3
     statement: "Every if-it-does-not-exist-insert is backed by a unique index or exclusion constraint on the same key, read back from the live catalogue by a test, and a status column has a check."
     strength: must
@@ -114,3 +117,39 @@ rules:
     sources:
       - ref: decision-65-postgres
         backs: rule
+  - id: postgres.schema.7
+    statement: "Set a created field in no update statement."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "The check reads SQL in string and template literals; it does not see statements built by a query builder."
+    sources:
+      - ref: own-book-rows-cloud
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - postgres.schema.2
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: postgres-schema-7-created
+        value:
+          any:
+            - kind: string
+            - kind: template_string
+          regex: "(?is)\\bupdate\\s+\\S+\\s+set\\s+([^,;]*,\\s*)*created_\\w+\\s*="
+        options:
+          language: typescript
+          message: "postgres.schema.7: an update statement sets a created field (postgres.schema.7)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts

@@ -177,6 +177,132 @@ language: tsx
 message: "code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)"
 severity: error
 ---
+id: code-deadcode-2-stub
+rule:
+  any:
+    -
+      kind: call_expression
+      regex: "^panic\\((fmt\\.Sprintf\\()?\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+    -
+      kind: return_statement
+      regex: "(errors\\.New|fmt\\.Errorf)\\(\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+language: go
+message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
+id: code-deadcode-2-stub-ts
+rule:
+  kind: throw_statement
+  regex: "new \\w*Error\\(\\s*[\"'`](TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+language: typescript
+message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
+id: code-deadcode-2-stub-tsx
+rule:
+  kind: throw_statement
+  regex: "new \\w*Error\\(\\s*[\"'`](TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+language: tsx
+message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
+id: dynamodb-writes-3-write
+rule:
+  any:
+    -
+      has:
+        field: constructor
+        regex: "^(((Put|Update)(Item)?|TransactWrite(Items)?|BatchWrite(Item)?|(Batch)?ExecuteStatement|ExecuteTransaction)Command|DynamoDB)$"
+      kind: new_expression
+    -
+      kind: member_expression
+      regex: "^DynamoDBDocument\\.from$"
+    -
+      all:
+        -
+          has:
+            field: name
+            regex: "^(Put|Update|TransactWrite|BatchWrite)(Item|Items)?Command$"
+        -
+          has:
+            field: alias
+            regex: .
+      kind: import_specifier
+language: typescript
+message: "dynamodb.writes.3: write through the shared write toolkit (rulebook data/dynamodb, writes)"
+severity: warning
+---
+id: dynamodb-writes-6-delete
+rule:
+  any:
+    -
+      has:
+        field: constructor
+        regex: "(^|\\.)Delete(Item)?Command$"
+      kind: new_expression
+    -
+      all:
+        -
+          has:
+            field: name
+            regex: "^Delete(Item)?Command$"
+        -
+          has:
+            field: alias
+            regex: .
+      kind: import_specifier
+language: typescript
+message: "dynamodb.writes.6: delete only in an action on the allow-list (dynamodb.writes.6)"
+severity: warning
+---
+id: gates-hooks-3-fixing-command
+rule:
+  has:
+    field: key
+    regex: "^run$"
+  inside:
+    has:
+      field: key
+      regex: "^pre-commit$"
+    kind: block_mapping_pair
+    stopBy: end
+  kind: block_mapping_pair
+  regex: "(--fix|--write)([^-\\w]|$)|gofmt( -\\S+)* -w\\b|git add\\b"
+language: yaml
+message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
+severity: warning
+---
+id: gates-hooks-3-stage-fixed
+rule:
+  kind: block_mapping_pair
+  regex: "^stage_fixed:\\s*true"
+language: yaml
+message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
+severity: warning
+---
+id: postgres-client-2-pool
+rule:
+  any:
+    -
+      has:
+        field: constructor
+        regex: "^(pg\\.)?Pool$"
+      kind: new_expression
+    -
+      all:
+        -
+          has:
+            field: name
+            regex: "^Pool$"
+        -
+          has:
+            field: alias
+            regex: .
+      kind: import_specifier
+language: typescript
+message: "postgres.client.2: open the connection pool in the shared package (rulebook data/postgres, client)"
+severity: warning
+---
 id: postgres-schema-3-select-insert
 rule:
   all:
@@ -206,6 +332,18 @@ rule:
 language: go
 message: "postgres.schema.3: a select then an insert in one function; list the natural key in the registry and back it with a unique index (rulebook data/postgres, schema)"
 severity: hint
+---
+id: postgres-schema-7-created
+rule:
+  any:
+    -
+      kind: string
+    -
+      kind: template_string
+  regex: "(?is)\\bupdate\\s+\\S+\\s+set\\s+([^,;]*,\\s*)*created_\\w+\\s*="
+language: typescript
+message: "postgres.schema.7: an update statement sets a created field (postgres.schema.7)"
+severity: warning
 ---
 id: service-bootstrap-7-origin-env
 rule:
@@ -257,6 +395,75 @@ rule:
   kind: pair
 language: typescript
 message: "service.outbox.7: derive the bus name from the stage (rulebook program/service, outbox)"
+severity: warning
+---
+id: sst-constructs-1-raw
+rule:
+  has:
+    field: constructor
+    regex: "^(sst\\.aws\\.Function|aws\\.lambda\\.Function|aws\\.dynamodb\\.Table|aws\\.apigateway\\.\\w+)$"
+  kind: new_expression
+language: typescript
+message: "sst.constructs.1: declare this resource through the shared construct (rulebook cloud/sst, constructs)"
+severity: warning
+---
+id: sst-constructs-3-logs
+rule:
+  any:
+    -
+      has:
+        field: key
+        regex: "^logFormat$"
+      kind: pair
+    -
+      has:
+        field: constructor
+        regex: "LogGroup$"
+      kind: new_expression
+    -
+      kind: member_expression
+      regex: "^\\$app\\.stage$"
+language: typescript
+message: "sst.constructs.3: set log formats, log groups and the stage name in the one shared place (rulebook cloud/sst, constructs)"
+severity: warning
+---
+id: sst-state-1-imported
+rule:
+  all:
+    -
+      has:
+        all:
+          -
+            has:
+              field: key
+              regex: "^import$"
+          -
+            not:
+              has:
+                field: value
+                kind: object
+          -
+            not:
+              has:
+                field: value
+                regex: "^[\"'`]\\./"
+        kind: pair
+    -
+      not:
+        has:
+          all:
+            -
+              has:
+                field: key
+                regex: "^retainOnDelete$"
+            -
+              has:
+                field: value
+                kind: "true"
+          kind: pair
+  kind: object
+language: typescript
+message: "sst.state.1: an imported resource has no retain-on-delete (rulebook cloud/sst, state)"
 severity: warning
 ---
 id: store-state-files-2-write

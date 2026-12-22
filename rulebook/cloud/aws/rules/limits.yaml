@@ -14,3 +14,47 @@ rules:
       definition: "The shared defaults set no cap in development and none by default in the shared components."
       pros:
         - A reserved-concurrency cap used to throttle a queue starves the function other triggers need and hides the real limit.
+    sources:
+      - ref: aws-lambda-sqs-maximum-concurrency
+        backs: rule
+      - ref: own-book-rows-cloud
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: aws-limits-1-reserved-ts
+        value:
+          any:
+            - all:
+                - has:
+                    field: key
+                    regex: "^(reservedConcurrentExecutions|reservedConcurrency)$"
+                - has:
+                    field: value
+                    kind: number
+            - all:
+                - has:
+                    field: key
+                    regex: ^reserved$
+                - has:
+                    field: value
+                    kind: number
+              inside:
+                inside:
+                  has:
+                    field: key
+                    regex: ^concurrency$
+                  kind: pair
+                kind: object
+          kind: pair
+        options:
+          language: typescript
+          message: "aws.limits.1: a concurrency cap set here; caps come from the shared defaults, and a queue takes its own maximum concurrency (rulebook cloud/aws, limits)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/workers.ts

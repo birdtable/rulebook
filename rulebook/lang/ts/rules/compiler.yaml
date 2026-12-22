@@ -25,6 +25,20 @@ rules:
     pairs:
       - number: 1
         target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
+      - number: 6
+        target: source
+      - number: 7
+        target: source
+      - number: 8
+        target: source
     bindings:
       - tool: tsc
         target: source
@@ -34,6 +48,69 @@ rules:
         rung: 1
         run_point: push
         pair: 1
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: allowUnusedLabels
+        value: false
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 2
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: allowUnreachableCode
+        value: false
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 3
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noImplicitOverride
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 4
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noImplicitReturns
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 5
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noPropertyAccessFromIndexSignature
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 6
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noUnusedLocals
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 7
+        pair_path: src/index.ts
+      - tool: tsc
+        target: source
+        key: noUnusedParameters
+        value: true
+        severity: error
+        rung: 1
+        run_point: push
+        pair: 8
         pair_path: src/index.ts
   - id: ts.compiler.2
     statement: "The compiler flags reach the strictest base one flag per change, the list of flags on can only grow, and strictness never goes down."
@@ -185,6 +262,9 @@ rules:
         backs: rule
       - ref: decision-65-ts
         backs: rule
+    pairs:
+      - number: 1
+        target: config
   - id: ts.compiler.6
     statement: "The native TypeScript compiler becomes the type gate once its release is stable, with the previous compiler pinned beside it, and any disagreement between the two diagnostic lists is a finding."
     strength: must

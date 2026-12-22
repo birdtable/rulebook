@@ -223,3 +223,54 @@ decisions:
       - "Take the statuses of the IETF idempotency-key draft as the rule: it is not an RFC."
     who: gragas decision new
     date: "2026-12-22"
+  - slug: decide-book-rows-cloud
+    title: "Cloud and data rules with no public source for the whole rule stand on the book's own reason"
+    text: "These cloud and data rules are the book's own choice where no public page states the whole rule. Each can be reversed by a later decision. lambda.identity.1: a role reads as the full list of what a function may do. aws.iam.1: a wildcard grant turns one compromised function into access to the whole account. aws.iam.2 and the two rules split from it: each grant to publish, to invoke or to connect to the database comes from one declared place, so a reader can list every door a unit has. aws.limits.1: a reserved cap used as a queue throttle starves the other triggers of the function. sst.state.1: removing a stack must not remove a resource the stack only imported. sst.constructs.1: a raw resource skips the grants, logging, retention and naming that the shared construct sets. sst.constructs.3: a log format set per function drifts, and metric filters and alarms then miss some functions. dynamodb.writes.3 and the two rules split from it: one write path is where conditions, versions and retries are proved once; a delete outside a listed action loses data with no review; an audit record that can change proves nothing. postgres.client.2 and the rule split from it: one pool keeps the connection budget, and one parser reads a 64-bit column one way. postgres.client.6: a silent stale write loses an update. postgres.schema.2 and the rule split from it: a table the application role cannot reach, a missing trigger or a rewritten created time shows only in production. postgres.queries.2: a parser tried only against a mock reads the wrong width in production. postgres.queries.4: a raw storage error in a response leaks the schema."
+    rejected:
+      - "Keep the rules proposed until a public page states each one: checks that projects run would stay unbacked."
+      - "Keep one rule for each old row: one check cannot hold two or three separate duties."
+    who: gragas decision new
+    date: "2026-12-22"
+  - slug: decide-book-rows-base
+    title: "Base rules with no public source stand on the book's own reason"
+    text: "Where no public page states a base rule, the book states it on its own judgement. A rule goes to trial only with an example pair, and a must only where a binding runs a check for it. The rules that rest on this decision, each with its reason, and each reversible on its own: code.size.4, because a long parameter list hides which argument is which; code.deadcode.2, because a stub that ships looks built and fails when it is used; gates.hooks.3, because a hook that rewrites a file commits text nobody read; docs.glossary.5, because names that drift between pages make a reader and an agent guess which thing is meant; tests.admission.13, because a test that cannot go red proves nothing; arch.layers.15, because copies of one layer check drift apart; arch.layers.16, because hand-typed lists drift from the tree."
+    rejected:
+      - "Keep the rules proposed until a public page states each one: checks that projects run would stay unbacked."
+    who: gragas decision new
+    date: "2026-12-22"
+  - slug: ban-ts-comment-options
+    title: What a type-check suppression must say
+    text: "ban-ts-comment carries its options: a description of at least ten characters, with ts-ignore and ts-nocheck refused. The ticket the description opens with is a line the project adds until the preset can write it."
+    rejected:
+      - "the entry with no options: a three-character description with no ticket passes"
+    cites:
+      rules:
+        - ts.type-safety.3
+    who: gragas decision new
+    date: "2026-12-22"
+  - slug: decide-promote-tests-measures-13
+    title: A committed coverage floor enters trial
+    text: "The coverage-floor checker holds the rule over a coverage report, and the rule has an example pair and its sources, so it moves to trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: coverage-floor-is-no-threshold
+    title: A floor that only rises is not a coverage threshold
+    text: "tests.measures.5 forbids a fixed coverage threshold and a gate in the inner loop; a committed per-file floor, checked at landing, that only rises is allowed, since it is public practice."
+    rejected:
+      - "no floor at all: it forbids a check that stops coverage falling and asks no number of anyone"
+    cites:
+      rules:
+        - tests.measures.5
+        - tests.measures.13
+    who: gragas decision new
+    date: "2026-12-22"
+  - slug: project-compiler-file-keys
+    title: What a project compiler file may set
+    text: "A project compiler file sets lib, types, jsx, paths and outDir and no other compiler option: paths and outDir say where its files are and loosen no check."
+    rejected:
+      - "lib, types and jsx only: a project with path aliases or an output folder could not pass"
+    cites:
+      rules:
+        - ts.compiler.5
+    who: gragas decision new
+    date: "2026-12-22"
