@@ -7,3 +7,4 @@ export function load(text: string): unknown {
   }
 }
 try { a(); } catch (e) { logger.error(e); throw e; }
+try { a(); } catch (e) { logger.error(e); return; }
