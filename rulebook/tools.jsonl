@@ -172,3 +172,5 @@
 {"description":"Lints sh and bash scripts for faults such as unquoted expansions, pinned to one release.","hand_written_presets":false,"tool_id":"shellcheck"}
 {"description":"Lints workflow files for syntax and expression faults, pinned to one release.","hand_written_presets":false,"tool_id":"actionlint"}
 {"description":"Audits workflow files for unpinned actions, wide permissions and other security faults, offline.","hand_written_presets":false,"tool_id":"zizmor"}
+{"description":"Validates HTML, built or hand written, offline and with no browser: content model, duplicate ids and unlabelled controls. It needs no rendered page, so it runs at commit; the accessibility engine on a rendered page covers what markup alone does not show.","hand_written_presets":false,"tool_id":"html-validate"}
+{"description":"Lints stylesheets and the style blocks of templates, with disallowed lists a project fills from its own rules and a suppression baseline that only shrinks. A code linter does not read CSS, and a text search does not know a property from a value.","hand_written_presets":false,"tool_id":"stylelint"}

@@ -1,0 +1,11 @@
+{
+  "name": "pair",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "zod": "4.1.0"
+  },
+  "devDependencies": {
+    "zod": "4.0.0"
+  }
+}
