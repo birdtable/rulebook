@@ -24,6 +24,14 @@
     "./module-boundary": {
       "types": "./dist/module-boundary/index.d.ts",
       "import": "./dist/module-boundary/index.js"
+    },
+    "./one-network-module": {
+      "types": "./dist/one-network-module/index.d.ts",
+      "import": "./dist/one-network-module/index.js"
+    },
+    "./cache-policy": {
+      "types": "./dist/cache-policy/index.d.ts",
+      "import": "./dist/cache-policy/index.js"
     }
   },
   "scripts": {
