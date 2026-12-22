@@ -175,3 +175,38 @@ decisions:
       - "a hosted run on every push as well as at landing: two full checks for one landing"
     who: gragas decision new
     date: "2026-12-22"
+  - slug: decide-promote-service-consumers-1
+    title: service.consumers.1 enters trial on a public source
+    text: "The idempotent consumer pattern states both halves: a consumer tolerates redelivery, and it records the message's ID in the transaction that does the work. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: decide-promote-gates-exemptions-3
+    title: gates.exemptions.3 enters trial on a public source
+    text: "The ESLint comments plugin's disable-enable-pair rule requires an eslint-enable for every eslint-disable, and a directive reaches no further than its file. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: decide-promote-tests-admission-11
+    title: tests.admission.11 enters trial on a public source
+    text: "eslint-plugin-jest's no-conditional-expect says a test with an assertion in conditional code can pass without testing anything. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: decide-promote-tests-runners-13
+    title: tests.runners.13 enters trial on a public source
+    text: "eslint-plugin-vitest's prefer-importing-vitest-globals requires the runner's functions to be imported. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: decide-promote-store-seams-7
+    title: store.seams.7 enters trial on a public source
+    text: "The database-per-service pattern keeps each service's data private and reachable only through its API. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: decide-promote-tests-admission-12
+    title: tests.admission.12 enters trial on a public source
+    text: "A literal date compared with the system clock turns a passing test red on a day nobody chose; dates relative to now do not. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: decide-promote-ts-modules-6
+    title: ts.modules.6 enters trial on a public source
+    text: "eslint-plugin-import-x's no-dynamic-require reports a require() or, with its esmodule option, an import() whose module name is an expression, because tools cannot analyse it. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"

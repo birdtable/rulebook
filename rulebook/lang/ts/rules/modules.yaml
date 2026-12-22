@@ -118,3 +118,27 @@ rules:
     sources:
       - ref: decision-65-ts
         backs: rule
+  - id: ts.modules.6
+    statement: "Give import() and require() a literal module path."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "A path built at run time hides which module is loaded from tools and from a reader. Where the set of modules is known, list the literal imports."
+    sources:
+      - ref: import-x-no-dynamic-require
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: import-x/no-dynamic-require
+        options:
+          esmodule: true
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/load.ts

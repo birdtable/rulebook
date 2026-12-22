@@ -981,3 +981,32 @@ sources:
     kind: own-decision
     title: "A quick check at push, the slow checks once per landing"
     locator: quick-check-at-push
+  - slug: microservices-idempotent-consumer
+    kind: guide
+    title: "Pattern: Idempotent Consumer (microservices.io)"
+    locator: "url:https://microservices.io/patterns/communication-style/idempotent-consumer.html"
+    attribution: Chris Richardson
+  - slug: eslint-comments-disable-enable-pair
+    kind: vendor-document
+    title: "eslint-plugin-eslint-comments: disable-enable-pair"
+    locator: "url:https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/disable-enable-pair.html"
+  - slug: jest-no-conditional-expect
+    kind: vendor-document
+    title: "eslint-plugin-jest: no-conditional-expect"
+    locator: "url:https://github.com/jest-community/eslint-plugin-jest/blob/HEAD/docs/rules/no-conditional-expect.md"
+  - slug: vitest-prefer-importing-globals
+    kind: vendor-document
+    title: "eslint-plugin-vitest: prefer-importing-vitest-globals"
+    locator: "url:https://github.com/vitest-dev/eslint-plugin-vitest/blob/HEAD/docs/rules/prefer-importing-vitest-globals.md"
+  - slug: microservices-database-per-service
+    kind: vendor-document
+    title: "microservices.io: Database per service"
+    locator: "url:https://microservices.io/patterns/data/database-per-service"
+  - slug: seemann-waiting-to-happen
+    kind: vendor-document
+    title: "Mark Seemann: Waiting to happen"
+    locator: "url:https://blog.ploeh.dk/2021/01/11/waiting-to-happen/"
+  - slug: import-x-no-dynamic-require
+    kind: vendor-document
+    title: "eslint-plugin-import-x: no-dynamic-require"
+    locator: "url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-dynamic-require.md"
