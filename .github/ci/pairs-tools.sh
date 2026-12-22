@@ -34,30 +34,26 @@ echo "node $(node --version), eslint $(node -p "require('$work/node/node_modules
   "eslint-plugin-react $(node -p "require('$work/node/node_modules/eslint-plugin-react/package.json').version")," \
   "eslint-plugin-i18next $(node -p "require('$work/node/node_modules/eslint-plugin-i18next/package.json').version")"
 
-# go_pair <rule> <pair> <pair_path> <expected message>: the preset as generated, forbidigo alone, over a
-# module that holds one side of the pair at its pair_path. A test file of the ledger pair calls Post, which
-# the pair does not define, so the module gets a stub for it; forbidigo reads types.
+# go_pair <rule> <pair> <pair_path> <linter> <expected message>: the preset as generated, that linter alone, over a
+# module that holds one side of the pair at its pair_path.
 go_pair() {
-  local rule=$1 pair=$2 path=$3 expected=$4 side dir code found
-  echo "$rule pair $pair, golangci-lint forbidigo"
+  local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir code found
+  echo "$rule pair $pair, golangci-lint $linter"
   for side in bad good; do
-    dir=$work/go/$rule/$side
+    dir=$work/go/$rule/$pair/$side
     mkdir -p "$dir/$(dirname "$path")"
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
     cp presets/golangci-lint/.golangci.yml "$dir/.golangci.yml"
     cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
-    if [[ $path == internal/ledger/* ]]; then
-      printf 'package ledger\n\n// Post records an amount.\nfunc Post(int) error { return nil }\n' >"$dir/internal/ledger/post.go"
-    fi
     code=0
     (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
-      "$lint" run --config .golangci.yml --enable-only forbidigo --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+      "$lint" run --config .golangci.yml --enable-only "$linter" --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
     if [ ! -s "$dir/out.json" ]; then
       echo "  $side: NO REPORT, exit $code"; cat "$dir/out.txt"; failed=1; continue
     fi
     found=$(jq -r '.Issues // [] | map("\(.FromLinter) at \(.Pos.Filename):\(.Pos.Line): \(.Text)") | join(" | ")' "$dir/out.json")
     if [ "$side" = bad ]; then
-      if [ "$code" = 1 ] && jq -e --arg want "$expected" '.Issues // [] | length > 0 and all(.FromLinter == "forbidigo" and (.Text | contains($want)))' "$dir/out.json" >/dev/null; then
+      if [ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" '.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null; then
         echo "  bad:  red $found"
       else
         echo "  bad:  NOT AS EXPECTED, exit $code: ${found:-no issue}"; cat "$dir/out.txt"; failed=1
@@ -81,8 +77,12 @@ eslint_pair() {
   node "$work/node/eslint.mjs" "$root/presets/eslint/eslint.config.js" "$work/eslint/$rule" "$key" "$path" "$expected" || failed=1
 }
 
-go_pair go.concurrency.4 1 internal/host/stop/stop.go "go.concurrency.4: no syscall name"
-go_pair tests.admission.5 1 internal/ledger/ledger_test.go "tests.admission.5: a skip needs"
+go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
+go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
+go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"
+go_pair tests.isolation.6 1 internal/ledger/ledger_test.go forbidigo "tests.isolation.6: no sleep in a test"
+go_pair tests.runners.4 1 internal/ledger/ledger_test.go paralleltest "missing the call to method parallel"
+go_pair tests.runners.4 2 internal/ledger/ledger_test.go tparallel "subtests should call t.Parallel"
 eslint_pair react.components.4 1 src/Notice.tsx react/forbid-dom-props 'Prop "style" is forbidden on DOM Nodes'
 eslint_pair web.content.1 1 src/Empty.tsx i18next/no-literal-string "disallow literal string"
 
