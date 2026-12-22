@@ -12,17 +12,20 @@ Thanks for helping. Issues and pull requests are both welcome.
 
 ## How the book changes
 
-The book is a set of tables under `rulebook/`: files ending `.jsonl`, one JSON object a line. Three
-changes to a rule have a [gragas](https://github.com/birdtable/gragas) command. Each shows its plan,
+The book is a set of tables under `rulebook/`: files ending `.jsonl`, one JSON object a line. A
+rule's own line in `rules.jsonl` changes through a [gragas](https://github.com/birdtable/gragas) command. Each shows its plan,
 writes only with `--apply`, and records one line in `rulebook/history.jsonl`.
 
 ```sh
 gragas rule new                  # add a draft rule to a concern
 gragas rule edit <id> ...        # its statement, strength, owner or dates
+gragas rule promote <id> ...     # one step up: proposed, trial, active, on a decision
+gragas rule demote <id> ...      # take a trial or active rule back to proposed
 gragas rule retire <id> ...      # retire a rule and keep its id
 ```
 
-`gragas <command> --help` says what each takes. A rule's id is never reused or changed.
+`gragas <command> --help` says what each takes. A rule's id is never reused or changed,
+and its status is never set by hand.
 
 Everything else is edited by hand. Write a row like its neighbours, with the same keys in the same
 order.

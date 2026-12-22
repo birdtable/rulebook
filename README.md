@@ -94,7 +94,7 @@ not a branch.
 
 ## Contributing
 
-Rules change through gragas, never by hand. See [CONTRIBUTING.md](CONTRIBUTING.md).
+A rule is added, changed, promoted, demoted and retired through gragas, never by hand. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
