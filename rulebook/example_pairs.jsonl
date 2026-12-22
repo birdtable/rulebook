@@ -42,6 +42,9 @@
 {"number":3,"rule_id":"code.idioms.2","target":"source"}
 {"number":1,"rule_id":"code.idioms.3","target":"source"}
 {"number":1,"rule_id":"code.idioms.4","target":"source"}
+{"number":1,"rule_id":"supply.install.3","target":"source"}
+{"number":1,"rule_id":"supply.install.4","target":"source"}
+{"number":2,"rule_id":"supply.install.4","target":"source"}
 {"number":1,"rule_id":"tests.isolation.6","target":"source"}
 {"number":1,"rule_id":"tests.admission.2","target":"source"}
 {"number":2,"rule_id":"tests.admission.2","target":"source"}
