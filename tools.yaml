@@ -3,7 +3,7 @@
 # .github/ci/prepare.sh read each line by its exact shape, and a line they
 # cannot read ends the job. The shared content workflow ci.yml calls fetches
 # its own tools (lychee for the links, hatch and gitleaks for the secret scan),
-# each pinned in birdtable/ci at the commit ci.yml names.
+# each pinned in birdtable/ci.
 #
 # go: the toolchain the Go checker and the register check build and test on.
 # gragas: the release's version and the sha256 of its linux_amd64 archive, from
