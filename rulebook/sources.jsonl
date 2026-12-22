@@ -263,3 +263,5 @@
 {"kind":"vendor-document","locator":"url:https://biomejs.dev/linter/rules/no-namespace-import/","source_id":"biome-no-namespace-import","title":"Biome: noNamespaceImport"}
 {"kind":"vendor-document","locator":"url:https://lucide.dev/guide/packages/lucide-react","source_id":"lucide-react-guide","title":"Lucide for React"}
 {"kind":"standard","locator":"url:https://www.rfc-editor.org/rfc/rfc8693.html","source_id":"rfc-8693","title":"RFC 8693: OAuth 2.0 Token Exchange"}
+{"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-duplicates.md","source_id":"import-x-no-duplicates","title":"eslint-plugin-import-x: no-duplicates"}
+{"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/consistent-type-specifier-style.md","source_id":"import-x-consistent-type-specifier-style","title":"eslint-plugin-import-x: consistent-type-specifier-style"}

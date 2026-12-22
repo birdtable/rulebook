@@ -410,3 +410,7 @@
 {"number":10,"rule_id":"react.lint.4","target":"source"}
 {"number":11,"rule_id":"react.lint.4","target":"source"}
 {"number":12,"rule_id":"react.lint.4","target":"source"}
+{"number":1,"rule_id":"code.format.1","target":"source"}
+{"number":1,"rule_id":"supply.install.8","target":"source"}
+{"number":1,"rule_id":"ts.lint.6","target":"source"}
+{"number":2,"rule_id":"ts.lint.6","target":"source"}

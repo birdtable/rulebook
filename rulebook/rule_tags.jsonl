@@ -3538,3 +3538,6 @@
 {"rule_id":"react.lint.4","tag_id":"react"}
 {"rule_id":"react.lint.4","tag_id":"react.lint"}
 {"rule_id":"react.lint.4","tag_id":"framework"}
+{"rule_id":"ts.lint.6","tag_id":"ts"}
+{"rule_id":"ts.lint.6","tag_id":"ts.lint"}
+{"rule_id":"ts.lint.6","tag_id":"lang"}

@@ -359,3 +359,7 @@
 {"entry":"@tanstack/query/infinite-query-property-order","n":10,"pair":10,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@tanstack/query/mutation-property-order","n":11,"pair":11,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@tanstack/query/no-void-query-fn","n":12,"pair":12,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"import-x/order","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"code.format.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"import-x/no-extraneous-dependencies","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"supply.install.8","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"import-x/no-duplicates","n":1,"pair":1,"pair_path":"src/index.ts","rule_id":"ts.lint.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"import-x/consistent-type-specifier-style","entry_value":"prefer-top-level","n":2,"pair":2,"pair_path":"src/index.ts","rule_id":"ts.lint.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
