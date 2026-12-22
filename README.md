@@ -13,18 +13,18 @@ The rules a project's code, tests and delivery are held to, written once and che
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 To set up a project on release 1.5.0, run this in it with gragas 0.2.0, naming the parts you follow.
-Without `--apply` it only shows the plan. Put the release's content hash in place of `t2:HASH`. Tell
-gragas which git to run first: `programs.git` in its settings file, or `GRAGAS_GIT`.
+Without `--apply` it only shows the plan. Tell gragas which git to run first: `programs.git` in its
+settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --from https://github.com/birdtable/rulebook \
-  --rulebook gragas-rules --version 1.5.0 --content-hash t2:HASH --parts arch --apply
+  --rulebook gragas-rules --version 1.5.0 --parts arch --apply
 ```
 
-It writes the pin, `.gragas/pin.json`, one line:
+It writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
 
 ```json
-{"content_hash":"t2:HASH","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:arch"],"version":"1.5.0"}
+{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:arch"],"version":"1.5.0"}
 ```
 
 If you pinned an earlier tag by hand or copied presets, first take out `.gragas/pin.yaml` with the
