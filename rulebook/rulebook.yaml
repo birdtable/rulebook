@@ -1,6 +1,6 @@
 format: 3
 name: gragas-rules
-version: 1.4.0
+version: 1.4.1
 kind: base
 licences:
   rules: "Apache-2.0"

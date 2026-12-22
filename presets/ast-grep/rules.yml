@@ -16,14 +16,40 @@ rule:
   all:
     -
       has:
-        kind: return_statement
+        has:
+          kind: return_statement
+        kind: statement_list
     -
       not:
         has:
-          kind: expression_statement
-  has:
-    kind: comment
-    regex: "\\bTODO\\b"
+          has:
+            not:
+              any:
+                -
+                  kind: return_statement
+                -
+                  kind: comment
+          kind: statement_list
+    -
+      not:
+        has:
+          kind: call_expression
+          not:
+            has:
+              field: function
+              regex: "^(errors\\.New|fmt\\.Errorf)$"
+          stopBy: end
+  any:
+    -
+      has:
+        kind: comment
+        regex: "\\bTODO\\b"
+    -
+      has:
+        has:
+          kind: comment
+          regex: "\\bTODO\\b"
+        kind: statement_list
   inside:
     any:
       -
@@ -43,9 +69,13 @@ rule:
         -
           any:
             -
-              pattern: "$SET.String($$$)"
+              pattern:
+                context: "func f() { $SET.String($NAME, $VALUE, $USAGE) }"
+                selector: call_expression
             -
-              pattern: "$SET.StringP($$$)"
+              pattern:
+                context: "func f() { $SET.StringP($NAME, $SHORT, $VALUE, $USAGE) }"
+                selector: call_expression
         -
           has:
             field: arguments
@@ -58,7 +88,9 @@ rule:
     -
       all:
         -
-          pattern: "$SET.StringVar($$$)"
+          pattern:
+            context: "func f() { $SET.StringVar($PTR, $NAME, $VALUE, $USAGE) }"
+            selector: call_expression
         -
           has:
             field: arguments
@@ -86,7 +118,9 @@ rule:
     field: arguments
     has:
       kind: int_literal
-  pattern: "os.Exit($CODE)"
+  pattern:
+    context: "func f() { os.Exit($CODE) }"
+    selector: call_expression
 language: go
 message: "cli.exit.2: an exit call with an integer literal; pass a code from the exit leaf (rulebook program/cli, exit)"
 severity: warning
@@ -154,11 +188,15 @@ rule:
           kind: method_declaration
     -
       has:
-        pattern: "$DB.QueryRow($$$)"
+        pattern:
+          context: "func f() { $DB.QueryRow($$$) }"
+          selector: call_expression
         stopBy: end
     -
       has:
-        pattern: "$DB.Exec($$$)"
+        pattern:
+          context: "func f() { $DB.Exec($$$) }"
+          selector: call_expression
         stopBy: end
     -
       has:
@@ -225,19 +263,33 @@ id: store-state-files-2-write
 rule:
   any:
     -
-      pattern: "os.WriteFile($$$)"
+      pattern:
+        context: "func f() { os.WriteFile($$$) }"
+        selector: call_expression
     -
-      pattern: "os.Rename($$$)"
+      pattern:
+        context: "func f() { os.Rename($$$) }"
+        selector: call_expression
     -
-      pattern: "os.Create($$$)"
+      pattern:
+        context: "func f() { os.Create($$$) }"
+        selector: call_expression
     -
-      pattern: "os.CreateTemp($$$)"
+      pattern:
+        context: "func f() { os.CreateTemp($$$) }"
+        selector: call_expression
     -
-      pattern: "os.Link($$$)"
+      pattern:
+        context: "func f() { os.Link($$$) }"
+        selector: call_expression
     -
-      pattern: "$ROOT.Rename($$$)"
+      pattern:
+        context: "func f() { $ROOT.Rename($$$) }"
+        selector: call_expression
     -
-      pattern: "unix.Renameat($$$)"
+      pattern:
+        context: "func f() { unix.Renameat($$$) }"
+        selector: call_expression
     -
       pattern: "$F := os.Rename"
 language: go
@@ -255,11 +307,15 @@ rule:
           kind: method_declaration
     -
       has:
-        pattern: "$F.Seek(0, io.SeekEnd)"
+        pattern:
+          context: "func f() { $F.Seek(0, io.SeekEnd) }"
+          selector: call_expression
         stopBy: end
     -
       has:
-        pattern: "$F.Write($$$)"
+        pattern:
+          context: "func f() { $F.Write($$$) }"
+          selector: call_expression
         stopBy: end
 language: go
 message: "store.state-files.5: a seek to end then a write; append a journal line through the journal package (rulebook data/store, state-files)"
