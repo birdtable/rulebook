@@ -327,3 +327,13 @@
 {"rule_id":"sst.constructs.4","scope_id":"s-6"}
 {"rule_id":"sst.state.1","scope_id":"s-6"}
 {"rule_id":"sst.alarms.1","scope_id":"s-6"}
+{"rule_id":"service.contract.22","scope_id":"s-6"}
+{"rule_id":"service.contract.23","scope_id":"s-6"}
+{"rule_id":"service.contract.24","scope_id":"s-6"}
+{"rule_id":"service.contract.25","scope_id":"s-6"}
+{"rule_id":"service.events.8","scope_id":"s-6"}
+{"rule_id":"service.events.9","scope_id":"s-6"}
+{"rule_id":"service.authz.17","scope_id":"s-6"}
+{"rule_id":"aws.iam.5","scope_id":"s-6"}
+{"rule_id":"aws.iam.6","scope_id":"s-6"}
+{"rule_id":"aws.resources.3","scope_id":"s-6"}
