@@ -1,0 +1,21 @@
+#!/bin/sh
+# git runs this at the top of the tree, with the pushed refs on stdin. It runs the leak check of the
+# hatch pinned below (the names list is the file GRAGAS_NAMES_FILE names), then gate/home-paths.sh,
+# which reads every commit of the push for a home path with an account name.
+# Armed once per clone: git config core.hooksPath hooks
+set -eu
+hatch=132d3d34501cc08bd4a9f495285819d1b6fda784 # v0.19.7
+
+# Both checks read what is checked out, so a push of any other commit is refused.
+head=$(git rev-parse HEAD)
+pushed=0
+while read -r ref sha _; do
+	case "$sha" in *[!0]*) ;; *) continue ;; esac # a deletion pushes nothing
+	commit=$(git rev-parse --verify "$sha^{commit}")
+	[ "$commit" = "$head" ] || { echo "pre-push: refused: check out $ref and push it from there" >&2; exit 1; }
+	pushed=1
+done
+[ "$pushed" = 1 ] || exit 0
+
+GOWORK=off go run "github.com/birdtable/hatch/cmd/hatch@$hatch" leak --names-list-env GRAGAS_NAMES_FILE
+sh gate/home-paths.sh . gate/home-paths.allow
