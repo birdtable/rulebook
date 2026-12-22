@@ -44,3 +44,19 @@ expect 0 "one parent, the source" one_parent "$repo" good "$source"
 expect 1 "a parent that is a later commit" one_parent "$repo" late "$source"
 expect 1 "a merge" one_parent "$repo" merge "$source"
 expect 1 "no parent" one_parent "$repo" root "$source"
+
+again() { no_change "$1" 1.5.0; }
+expect 0 "a second plan of nothing" again 'done: nothing to release: nothing changed since 1.5.0'
+expect 1 "a second plan with a change" again 'declined: nothing was changed: would make 1.6.0'
+expect 1 "a second plan against another release" again 'done: nothing to release: nothing changed since 1.4.0'
+expect 1 "a second plan that said nothing" again ''
+
+# tip <commit> <want>: what on_main says of it, with $source as main.
+tip() { [ "$(on_main "$repo" "$1" "$source")" = "$2" ]; }
+expect 0 "the source is on main" tip "$source" yes
+expect 0 "a later commit is not" tip "$later" no
+expect 0 "an unknown commit is not" tip 0000000000000000000000000000000000000001 no
+expect 0 "on main, refusing" main_ok refuse it yes
+expect 1 "off main, refusing" main_ok refuse it no
+expect 1 "off main, no word" main_ok '' it no
+expect 0 "off main, a trial" main_ok report it no

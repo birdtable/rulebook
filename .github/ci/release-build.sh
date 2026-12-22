@@ -6,6 +6,9 @@
 # - gragas release, then gragas release tag, in a clone of the commit; then both again in a second clone,
 #   and the two releases are compared file by file, their tags' trees and messages too.
 # - The release names the engine release-checks.sh names, and the tag's commit has one parent, this commit.
+# - A second plan, against the release just built, has to find nothing to release.
+# - This commit and gragas's are each to be on their main. OFF_MAIN=report, a trial, only says so in the
+#   job's summary; anything else refuses.
 # - No --previous: it is the first built release. No --package, --checker or --go-analyzers: it ships no
 #   checker code.
 #
@@ -30,6 +33,18 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/release.XXXXXX")
 bash .github/ci/gragas-build.sh "$work/build"
 git=$(command -v git)
 
+summary() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:?}"; }
+
+gsha=$(git -C "$work/build/source" rev-parse HEAD)
+git init -q --bare "$work/gragas-main"
+git -C "$work/gragas-main" fetch -q --filter=tree:0 https://github.com/birdtable/gragas main
+source_on=$(on_main "$src" "$sha" refs/remotes/origin/main)
+gragas_on=$(on_main "$work/gragas-main" "$gsha" FETCH_HEAD)
+summary "- the rulebook's source $sha is on main: $source_on"
+summary "- gragas $gsha is on main: $gragas_on"
+main_ok "${OFF_MAIN:-refuse}" "the rulebook's source $sha" "$source_on"
+main_ok "${OFF_MAIN:-refuse}" "gragas $gsha" "$gragas_on"
+
 # gragas <clone number> <arguments>: in that clone, with no settings but the git it is given.
 gragas() {
 	local n=$1
@@ -49,13 +64,18 @@ build() {
 	# Without --apply the run ends "declined"; what it prints names what stops a release.
 	gragas "$n" release --releases "$work/releases$n" || true
 	echo "--- the release"
-	gragas "$n" release --releases "$work/releases$n" --apply
+	gragas "$n" release --releases "$work/releases$n" --apply 2>&1 | tee "$work/made$n"
 	local made=("$work/releases$n"/*)
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/bundle.json" ] || fail "release wrote no one folder with a bundle.json"
 	version=${made[0]##*/}
 	engine_ok "${made[0]}/bundle.json"
 	gragas "$n" release tag "${made[0]}" --apply
 	one_parent "$work/clone$n" "v$version" "$sha"
+	echo "--- the plan again"
+	local again
+	again=$(gragas "$n" release --previous "$work/releases$n/$version" --releases "$work/releases$n" 2>&1) || true
+	echo "$again"
+	no_change "$again" "$version"
 }
 
 build 1
@@ -70,6 +90,9 @@ for n in 1 2; do
 done
 cmp "$work/tag1" "$work/tag2" || fail "the two runs' tags differ"
 
+t2=$(sed -n -E 's/.*wrote .* at (t2:[0-9a-f]{64}).*/\1/p' "$work/made1")
+[ -n "$t2" ] || fail "release printed no t2 fingerprint of the folder it wrote"
+
 git -C "$work/clone1" bundle create "$out/v$version.bundle" "refs/tags/v$version" "^$sha"
 git -C "$work/clone1" bundle verify "$out/v$version.bundle"
 {
@@ -80,3 +103,7 @@ git -C "$work/clone1" bundle verify "$out/v$version.bundle"
 } >"$out/release.txt"
 (cd "$out" && sha256sum "v$version.bundle" release.txt >SHA256SUMS)
 cat "$out/release.txt" "$out/SHA256SUMS"
+summary "- v$version, $t2"
+while read -r sum file; do
+	summary "- sha256 $sum $file"
+done <"$out/SHA256SUMS"

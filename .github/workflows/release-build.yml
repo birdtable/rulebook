@@ -2,12 +2,21 @@
 # release tag as a git bundle with its sha256 (.github/ci/release-build.sh). Push the commit to a branch
 # release-build/<name>, or dispatch it. Its token reads the repository and nothing else, it holds no
 # secret, and it pushes nothing: a person reads the result and pushes that tag.
+#
+# A commit that is not on its main is refused. A trial says it instead: a branch release-build/trial/<name>,
+# or a dispatch with off-main: report. A trial's tag is not one to push.
 name: release-build
 
 on:
   push:
     branches: ['release-build/**']
   workflow_dispatch:
+    inputs:
+      off-main:
+        description: a source or gragas commit that is not on its main
+        type: choice
+        options: [refuse, report]
+        default: refuse
 
 concurrency:
   group: release-build-${{ github.ref }}
@@ -30,6 +39,7 @@ jobs:
       - name: build the release twice and compare
         env:
           OUT: ${{ runner.temp }}/release
+          OFF_MAIN: ${{ inputs.off-main || (startsWith(github.ref, 'refs/heads/release-build/trial/') && 'report') || 'refuse' }}
         run: bash .github/ci/release-build.sh "$OUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
