@@ -99,12 +99,12 @@ rules:
         where: session vulnerabilities
         backs: rule
   - id: supply.scans.7
-    statement: "A known-vulnerability scan of dependencies runs in the full gate, which the land job runs on the merged tree before main, over the source for Go and over the lockfile for web; its result is read as text, and it fails on high severity."
+    statement: "Run a known-vulnerability scan of dependencies in the full gate, which the land job runs on the merged tree before main, over the source for Go and over the lockfile for web; read its result as text, and fail on any known advisory that has no dated ignore with a reason."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "The scan is a member of the one gate command's full tier. The land job calls the push tier and then the full tier, so the scan runs on every change before it reaches main, and the release runs it again. The pre-push hook may leave it out: its list is a declared subset of the land job's (gates.command.1). For Go the scan is reachability-aware and runs in source mode with the tool pinned in the tools module. For web it is the package manager audit with --audit-level high (severity-filtered) over the lockfile, pnpm-lock.yaml, with a planted vulnerable version and a clean control; its ignore entries carry an expiry date and a reason."
+      definition: "The scan is a member of the one gate command's full tier. The land job calls the push tier and then the full tier, so the scan runs on every change before it reaches main, and the release runs it again. The pre-push hook may leave it out: its list is a declared subset of the land job's (gates.command.1). For Go the scan is reachability-aware and runs in source mode with the tool pinned in the tools module. For web it is the package manager audit with no severity filter over the lockfile, pnpm-lock.yaml, with a planted vulnerable version and a clean control; its ignore entries carry an expiry date and a reason. An advisory with no fix is such an entry."
       pros:
         - "A dependency with a known vulnerability is the cheapest way in for an attacker. The scan waits on the network, which the push budget cannot carry on every push, so its home is the full tier. Before main it still runs on every change: the land job runs the full tier on the merged tree, so nothing the scan would refuse reaches main."
     relations:
