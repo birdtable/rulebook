@@ -41,10 +41,11 @@ order.
 | A decision about the book | `decisions.jsonl` |
 | A part's guide | `<layer>/<part>/guide.md`, and the same text in `document_sections.jsonl` (`documents.jsonl` lists the guides) |
 | A part's choice of tools | `<layer>/<part>/tools.yaml` |
-| Parts and products | `parts.yaml`, `products.yaml` |
+| Parts | `parts.yaml` |
 | The book's version and governance | `rulebook.jsonl`, `rulebook_owners.jsonl` |
 
-`gragas rule new` writes the rule and nothing else: add its tags, reasoning and sources by hand.
+`gragas rule new` writes the rule and its id in `ids.lock`, and nothing else: add its tags,
+reasoning and sources by hand.
 
 Never edit `history.jsonl` by hand, or a preset file that says gragas generated it. After a change to
 a binding, `gragas preset --apply` writes those again; it needs the plugins in `plugins/`, each added
