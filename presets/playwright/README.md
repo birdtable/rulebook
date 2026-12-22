@@ -15,7 +15,7 @@ node shrinks.mjs "$(git merge-base HEAD origin/main)"
 
 It fails an entry that the merge base did not have, and exits 2 with no merge base. A base that has no list in this
 folder and one in a folder that is gone is exit 2 too: after a move, give the old paths, from the repository's top, as further
-arguments.
+arguments. A file still committed at the old path counts as another package's own.
 
 `guarded` is an annotation a test can also write for itself; the journey shows it, so read it there in review. The
 no-skip reporter holds only as a configured one: don't pass `--reporter` to `playwright test`, which replaces the

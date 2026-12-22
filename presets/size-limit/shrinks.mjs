@@ -8,14 +8,23 @@
 // given, from the repository's top. Exit 0 with no finding, 1 with findings, 2 when the base or a
 // budget cannot be read.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
 
 const file = ".size-limit.json";
+
 const git = (args) =>
   execFileSync("git", args, { encoding: "utf8", maxBuffer: 2 ** 28, stdio: ["ignore", "pipe", "pipe"] });
+
+// standing lists the files git holds and the tree still has, from the top, by
+// their exact names: a file system that folds case answers for other names too.
+const paths = (args) => git(args).split("\0").filter(Boolean);
+const standing = (top) => {
+  const deleted = new Set(paths(["-C", top, "ls-files", "-z", "--deleted"]));
+  return new Set(paths(["-C", top, "ls-files", "-z"]).filter((path) => !deleted.has(path)));
+};
+
 const units = { b: 1, kb: 1e3, mb: 1e6, kib: 1024, mib: 1024 ** 2 };
 
 function bytes(entry) {
@@ -73,10 +82,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     } else if (held) {
       before = list(git(["show", `${base}:./${file}`]));
     } else {
-      const all = git(["ls-tree", "-r", "--name-only", "--full-tree", base]).split("\n");
-      const top = git(["rev-parse", "--show-toplevel"]).trim();
+      const all = paths(["ls-tree", "-r", "-z", "--name-only", "--full-tree", base]);
+      const stands = standing(git(["rev-parse", "--show-toplevel"]).trim());
       // A sibling that still stands is another package's own.
-      const gone = all.filter((path) => path.split("/").at(-1) === file && !existsSync(join(top, path)));
+      const gone = all.filter((path) => path.split("/").at(-1) === file && !stands.has(path));
       if (gone.length > 0) {
         throw new Error(`no ${file} here at the merge base, and ${gone.join(", ")} there is gone: give the old path`);
       }

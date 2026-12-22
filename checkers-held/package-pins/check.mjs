@@ -6,9 +6,11 @@
 //     [--installs install-scripts.json] [--deploy sst.config.ts]... package.json [more manifests]
 //
 // The first manifest is the root's. The settings are read as pnpm reads them,
-// from its own listing, so no YAML is read here. It reads files only and starts
+// from its own listing. Of the pnpm-workspace.yaml beside the root's manifest
+// only the top keys' names are read, for includes. It reads files only and starts
 // nothing. Exit 0 with no finding, 1 with findings, 2 when a file cannot be read.
 import { readFileSync, realpathSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
@@ -112,6 +114,20 @@ function settings(manifests, config, find) {
         held(`settings: packageExtensions.${selector}.${section}.${name}`, name, declared, section === "peerDependencies");
       }
     }
+  }
+}
+
+// includes refuses the key that takes settings from a config dependency, which
+// is not read here.
+function includes(config, workspace, find) {
+  const lines = workspace.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => !/^\s*(#|$|---\s*$|%)/.test(line));
+  const indent = /^ */.exec(lines[0] ?? "")[0];
+  const top = lines.filter((line) => line.startsWith(indent) && line[indent.length] !== " ").map((line) => line.slice(indent.length));
+  if (top.some((line) => /^(---\s+)?\{/.test(line))) {
+    find("settings: pnpm-workspace.yaml is a flow mapping, whose keys are not read here: write it as a block");
+  }
+  if (config.includes !== undefined || top.some((line) => /^(---\s+)?(\?\s+)?(["']?)includes\3\s*(:|$)/.test(line))) {
+    find("settings: the includes key takes settings from a config dependency, which is not read here");
   }
 }
 
@@ -224,11 +240,12 @@ function node({ manifests, config, versionFile, deploys }, find) {
 }
 
 // check answers each finding as one line; none means the rules hold.
-export function check({ manifests, config, installs = [], versionFile, deploys = [] }) {
+export function check({ manifests, config, workspace = "", installs = [], versionFile, deploys = [] }) {
   const findings = [];
   const find = (line) => findings.push(line);
   dependencies(manifests, config, find);
   settings(manifests, config, find);
+  includes(config, workspace, find);
   packageManager(manifests[0], config, find);
   installScripts(config, installs, find);
   node({ manifests, config, versionFile, deploys }, find);
@@ -265,7 +282,16 @@ function main(args) {
       throw new Error(`${values.installs} is not a list`);
     }
   }
+  let workspace = "";
+  try {
+    workspace = readFileSync(join(dirname(positionals[0]), "pnpm-workspace.yaml"), "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+  }
   return check({
+    workspace,
     manifests: positionals.map((path) => ({ path, manifest: object(path) })),
     config: object(values.config),
     installs,

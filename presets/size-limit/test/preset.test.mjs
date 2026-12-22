@@ -2,7 +2,7 @@
 // size-limit and the ratchet on it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, renameSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync,readFileSync, symlinkSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -103,6 +103,35 @@ for (const [name, [plant, finding]] of Object.entries(plants)) {
 test("a limit that is no size is not read as one", () => {
   assert.throws(() => check(preset, [{ name: "script", limit: "1 s" }]), /no byte limit/);
 });
+
+// What stands is what git holds, by exact name: each of these is a folder that is gone.
+for (const [name, folder, move] of [
+  ["a folder renamed by case alone", "Web", (git) => (git("mv", "Web", "aside"), git("mv", "aside", "web"))],
+  ["a folder whose name is not ASCII", "w\u00e9b", (git) => git("mv", "w\u00e9b", "web")],
+  ["a budget left on disk and taken out of git", "old", (git, at) => (cpSync(join(at, "old"), join(at, "web"), { recursive: true }), git("rm", "-r", "-q", "--cached", "old"))],
+]) {
+  test(`${name} is a path that is gone`, () => {
+    const at = mkdtempSync(join(tmpdir(), "size-limit-gone-"));
+    const git = (...args) => {
+      const identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"];
+      const out = spawnSync("git", [...identity, ...args], { cwd: at, encoding: "utf8" });
+      assert.equal(out.status, 0, out.stderr);
+      return out.stdout.trim();
+    };
+    git("init", "-q");
+    mkdirSync(join(at, folder));
+    writeFileSync(join(at, folder, ".size-limit.json"), JSON.stringify([{ ...script, limit: "1 kB" }]));
+    git("add", folder);
+    git("commit", "-q", "-m", "base");
+    const base = git("rev-parse", "HEAD");
+    move(git, at);
+    writeFileSync(join(at, "web", ".size-limit.json"), JSON.stringify([{ ...script, limit: "5 MB" }]));
+    writeFileSync(join(at, "web", "package.json"), "{}");
+    const out = spawnSync(process.execPath, [here("../shrinks.mjs"), base], { cwd: join(at, "web"), encoding: "utf8" });
+    assert.equal(out.status, 2, out.stdout);
+    assert.match(out.stderr, /there is gone/);
+  });
+}
 
 test("a budget that moved folders is still held", () => {
   const at = mkdtempSync(join(tmpdir(), "size-limit-moved-"));

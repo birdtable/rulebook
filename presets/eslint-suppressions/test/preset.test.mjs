@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -90,7 +90,7 @@ test("a base that cannot be read is exit 2", () => {
 });
 
 // planted commits the base's files, then writes the change's over them.
-function planted(base, change) {
+function planted(base, change, linked) {
   const at = mkdtempSync(join(tmpdir(), "eslint-suppressions-"));
   const run = (command, args, cwd = at) => {
     const out = spawnSync(command, args, { cwd, encoding: "utf8" });
@@ -111,7 +111,15 @@ function planted(base, change) {
       writeFileSync(join(at, path), text);
     }
   };
-  symlinkSync(here("../node_modules"), join(at, "node_modules"));
+  if (linked === undefined) {
+    symlinkSync(here("../node_modules"), join(at, "node_modules"));
+  } else {
+    for (const [name, to] of Object.entries({ eslint: here("../node_modules/eslint"), ...linked })) {
+      const from = join(at, "node_modules", name);
+      mkdirSync(dirname(from), { recursive: true });
+      symlinkSync(resolve(at, to), from, "junction");
+    }
+  }
   git("init", "-q");
   write(base);
   git("add", ...Object.keys(base));
@@ -189,9 +197,50 @@ test("a new package beside a sibling that stands takes its first baseline", () =
   assert.equal(out.status, 0, out.said);
 });
 
+test("a configuration given by --config is the base's, under any name", () => {
+  const ratchet = planted(
+    {
+      "package.json": '{"type":"module","scripts":{"lint":"eslint --config lint.config.js ."}}',
+      "lint.config.js": on,
+      "old.js": "export default 1;\n",
+      "eslint-suppressions.json": "{}",
+    },
+    { "old.js": one, "eslint-suppressions.json": held(1) },
+  );
+  refused(ratchet(".", "--new", "no-var"), 2, /name it with --config/);
+  refused(ratchet(".", "--config", "lint.config.js", "--new", "no-var"), 1, /no-var: 1 suppressed, 0 at the merge base/);
+  refused(ratchet(".", "--config", "other.config.js", "--new", "no-var"), 2, /no other\.config\.js at the merge base/);
+});
+
 test("a base with no configuration at all is ESLint's first day, and one elsewhere is exit 2", () => {
-  const change = { "eslint.config.js": on, "eslint-suppressions.json": held(1) };
+  const change = { "eslint.config.js": on, "old.js": two, "eslint-suppressions.json": held(2) };
   const first = planted({ "old.js": one }, change)(".", "--new", "no-var");
   assert.equal(first.status, 0, first.said);
   refused(planted({ "old.js": one, "tools/eslint.config.js": on }, change)(".", "--new", "no-var"), 2, /configuration/);
+});
+
+test("a package of the repository that the configuration imports is the base's", () => {
+  const shared = "packages/eslint-config";
+  const ratchet = planted(
+    {
+      "package.json": '{"type":"module"}',
+      [`${shared}/package.json`]: '{"name":"@acme/eslint-config","type":"module","main":"index.js"}',
+      [`${shared}/index.js`]: on,
+      "eslint.config.js": 'import shared from "@acme/eslint-config";\nexport default [...shared];\n',
+      "old.js": "export default 1;\n",
+      "eslint-suppressions.json": "{}",
+    },
+    { [`${shared}/index.js`]: "export default [];\n", "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
+    { "@acme/eslint-config": shared },
+  );
+  refused(ratchet(".", "--new", "no-var"), 1, /no-var: 1 suppressed, 0 at the merge base/);
+});
+
+test("a file the base's configuration does not lint had every rule off", () => {
+  const ratchet = planted(
+    { "eslint.config.js": 'export default [{ ignores: ["old.js"] }];\n', "old.js": "export default 1;\n", "eslint-suppressions.json": "{}" },
+    { "eslint.config.js": on, "old.js": one, "eslint-suppressions.json": held(1) },
+  );
+  const out = ratchet(".", "--new", "no-var");
+  assert.equal(out.status, 0, out.said);
 });
