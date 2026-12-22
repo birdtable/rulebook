@@ -19,6 +19,7 @@ rules:
     status: proposed
     origin: migrated
     reasoning:
+      definition: "The project exempts its own pool package from the check by path. The check reads the pool constructor of node-postgres; a pool that another driver opens is not seen."
       pros:
         - "A second pool constructor adds connections that the budget does not count."
   - id: postgres.client.3
