@@ -149,3 +149,5 @@
 {"config_key":"include_fragments","is_required":false,"n":1,"name":"include_fragments","rule_id":"pages.cycle.1","stricter":"none","value_type":"string"}
 {"config_key":"minLines","is_required":false,"n":2,"name":"minLines","rule_id":"code.duplication.1","stricter":"none","value_type":"number"}
 {"config_key":"minTokens","is_required":false,"n":2,"name":"minTokens","rule_id":"code.duplication.1","stricter":"none","value_type":"number"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}
