@@ -20,7 +20,7 @@ import { pathToFileURL } from "node:url";
 function gitBytes(args) {
   const run = spawnSync("git", args, { maxBuffer: 256 * 1024 * 1024 });
   if (run.status !== 0) {
-    throw new Error(`git ${args.join(" ")}: ${String(run.stderr || run.error).trim()}`);
+    throw new Error(`git ${args.join(" ")}: ${(run.error?.message ?? String(run.stderr)).trim()}`);
   }
   return run.stdout;
 }
@@ -63,10 +63,11 @@ function scans(mode, ends) {
 }
 
 // lockFile says whether gitleaks's default path list would pass the file over as
-// a lock file. Installed and vendored trees stay unread, lock files and all.
+// a lock file. node_modules and the vendor trees gitleaks names stay unread, lock
+// files and all; every other vendor folder is read.
 const lockFile = (path) =>
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|deno\.lock|Pipfile\.lock|poetry\.lock|gradle\.lockfile)$/.test(path) &&
-  !/(^|\/)(node_modules|vendor)\//.test(path);
+  !/(^|\/)(node_modules|vendor\/(github\.com|golang\.org\/x|google\.golang\.org|gopkg\.in|istio\.io|k8s\.io|sigs\.k8s\.io|bundle|ruby))\//.test(path);
 
 // changed reads a NUL-separated raw diff and answers the lock files it writes,
 // each as the blob it becomes and the commit that made it, when one is printed.
@@ -106,16 +107,18 @@ function* lockContents(mode, ends) {
   for (const { path, blob, commit: at } of entries) {
     if (!seen.has(`${blob} ${path}`)) {
       seen.add(`${blob} ${path}`);
-      yield [`${path} ${at === undefined ? "as staged" : `at ${at}`}`, gitBytes(["cat-file", "blob", blob])];
+      yield [`${JSON.stringify(path)} ${at === undefined ? "as staged" : `at ${at}`}`, gitBytes(["cat-file", "blob", blob])];
     }
   }
   if (mode !== "history") {
     return;
   }
-  // Every file of the working tree, ignored ones too, as the dir scan reads it.
+  // Every file of this repository's working tree, ignored ones too. git names a
+  // repository inside it, a submodule or not, as one entry, so unlike the dir
+  // scan this reads no lock file there.
   for (const path of new Set(gitBytes(["ls-files", "-z", "--cached", "--others"]).toString("utf8").split("\0"))) {
     if (lockFile(path) && lstatSync(path, { throwIfNoEntry: false })?.isFile()) {
-      yield [`${path} in the working tree`, readFileSync(path)];
+      yield [`${JSON.stringify(path)} in the working tree`, readFileSync(path)];
     }
   }
 }

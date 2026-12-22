@@ -42,7 +42,10 @@ regexes = ['''^<the value>$''']
 
 No scan reads these, and no line says so when it runs:
 
-- `node_modules/`, `bower_components/`, Python environments, and `vendor/` trees of Go modules and Ruby gems
+- `node_modules/`, and under any `vendor/` the folders `github.com`, `golang.org/x`, `google.golang.org`,
+  `gopkg.in`, `istio.io`, `k8s.io`, `sigs.k8s.io`, `bundle` and `ruby`
+- `bower_components/` and Python environments, except their lock files
+- a lock file in a repository inside the project, a submodule or an untracked clone, in the working tree
 - images, fonts, office documents, PDFs and compiled files such as `.exe`, `.dll` and `.bin`
 - `go.mod`, `go.sum`, `go.work`, `vendor/modules.txt`, the Gradle and Maven wrappers and
   `verification-metadata.xml`
@@ -50,6 +53,8 @@ No scan reads these, and no line says so when it runs:
   `Database.refactorlog`
 - what is inside an archive
 - in the working tree alone: symbolic links, and files gitleaks takes for binary
+
+`history` starts gitleaks once for each version of each lock file, so a long history makes the push gate slow.
 
 Every scan redacts the value and ignores `gitleaks:allow` comments. A single accepted finding goes in a baseline
 file (`--baseline <file>`, a gitleaks JSON report made with `--redact`). An entry matches its commit, so one still
@@ -68,4 +73,5 @@ older git the push gate is what catches such a file.
 
 The project's config must keep `[extend]`: without it, it holds only its own rules, or none, and passes.
 
-`history` reads the working tree as it is, ignored files too; a local secret file there is a finding.
+`history` reads the working tree as it is, ignored files too; a local secret file there is a finding, unless
+it is one of those above.

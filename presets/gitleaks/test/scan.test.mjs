@@ -156,7 +156,7 @@ test("a token in a lock file fails each scan, which names the file", () => {
   staged.git("add", "app/package-lock.json");
   const found = staged.run(["staged"]);
   assert.equal(found.status, 1);
-  assert.match(found.stdout, /lock file app\/package-lock\.json as staged:/);
+  assert.match(found.stdout, /lock file "app\/package-lock\.json" as staged:/);
   assert.match(found.stdout, /github-pat/);
 
   const { commit, run, first } = project();
@@ -165,7 +165,7 @@ test("a token in a lock file fails each scan, which names the file", () => {
   for (const mode of [["history"], ["range", first, "HEAD"]]) {
     const done = run(mode);
     assert.equal(done.status, 1, mode[0]);
-    assert.ok(done.stdout.includes(`lock file pnpm-lock.yaml at ${added}:`), mode[0]);
+    assert.ok(done.stdout.includes(`lock file "pnpm-lock.yaml" at ${added}:`), mode[0]);
   }
   assert.equal(run(["range", added, "HEAD"]).status, 0);
 
@@ -174,7 +174,17 @@ test("a token in a lock file fails each scan, which names the file", () => {
   untracked.write("yarn.lock", lock());
   const left = untracked.run(["history"]);
   assert.equal(left.status, 1);
-  assert.match(left.stdout, /lock file yarn\.lock in the working tree:/);
+  assert.match(left.stdout, /lock file "yarn\.lock" in the working tree:/);
+});
+
+test("a lock file under a vendor folder gitleaks does not name is read", () => {
+  const { commit, run } = project();
+  commit("web/vendor/bundle/yarn.lock", lock());
+  assert.equal(run(["history"]).status, 0);
+  commit("web/vendor/acme/yarn.lock", lock());
+  const found = run(["history"]);
+  assert.equal(found.status, 1);
+  assert.match(found.stdout, /lock file "web\/vendor\/acme\/yarn\.lock"/);
 });
 
 test("a project accepts a finding in a lock file by a config regex", () => {
@@ -187,7 +197,7 @@ test("a project accepts a finding in a lock file by a config regex", () => {
   assert.equal(run(["history"], "own.toml").status, 0);
 });
 
-test("this repository's own lock files pass whole", () => {
+test("real lock files pass whole", () => {
   const { commit, run } = project();
   for (const [name, from] of [
     ["a", "../../astro/package-lock.json"],
@@ -197,6 +207,7 @@ test("this repository's own lock files pass whole", () => {
   ]) {
     commit(`${name}/package-lock.json`, readFileSync(new URL(from, import.meta.url), "utf8"));
   }
+  commit("pnpm-lock.yaml", readFileSync(new URL("testdata/pnpm-lock.yaml", import.meta.url), "utf8"));
   const found = run(["history"]);
   assert.equal(found.status, 0, found.stdout);
 });
