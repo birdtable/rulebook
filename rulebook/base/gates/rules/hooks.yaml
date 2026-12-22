@@ -34,12 +34,58 @@ rules:
   - id: gates.hooks.3
     statement: "Keep the pre-commit hook to checks that never rewrite a file: the quick configuration checks, the supply-chain one among them, and the staged-file lint, inside the project's time budget."
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     reasoning:
       definition: "The commit-time hook runs only quick config checks and the staged-file lint, in parallel. It writes nothing; fixing is done on write, not at commit. The setup step installs the hook, and the land job runs the install check."
       pros:
         - A commit hook that formats or runs a long list slows every commit and gets bypassed.
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: gates-hooks-3-stage-fixed
+        value:
+          kind: block_mapping_pair
+          regex: "^stage_fixed:\\s*true"
+        options:
+          language: yaml
+          message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: lefthook.yml
+      - tool: ast-grep
+        target: source
+        key: gates-hooks-3-fixing-command
+        value:
+          has:
+            field: key
+            regex: ^run$
+          inside:
+            has:
+              field: key
+              regex: ^pre-commit$
+            kind: block_mapping_pair
+            stopBy: end
+          kind: block_mapping_pair
+          regex: "(--fix|--write)(\\s|$)|git add\\b"
+        options:
+          language: yaml
+          message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
+        severity: error
+        rung: 2
+        run_point: commit
+        pair: 2
+        pair_path: lefthook.yml
   - id: gates.hooks.4
     statement: "Run a quick check of the changed files only in the pre-push hook, measure and report its wall time against a budget of about 6 s, and run a check too slow for it once per landing, on the head being landed, in a hosted land job, never twice for one landing."
     strength: must
