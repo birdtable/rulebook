@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # golangci_lint <dir>: golangci-lint from its release, checked against the sha256 tools.yaml pins, unpacked
-# into <dir>. Sets lint_version. Sourced by pairs-tools.sh and prove-golangci-lint.sh.
+# into <dir>. Sets lint_version. Sourced by pairs-tools.sh.
 golangci_lint() {
   local dir=$1 line sha name
   line=$(sed -n -E 's#^golangci-lint: \{version: ([0-9]+\.[0-9]+\.[0-9]+), linux_amd64: "sha256:([0-9a-f]{64})"\}$#\1 \2#p' tools.yaml)

@@ -36,9 +36,9 @@ prove_tool() {
   cat "$grid"
   echo "--- cells of those rules: binding, tool version, result, reason"
   for rule in "$@"; do
-    jq -r --arg p "$rule/" '.cells[] | select(.binding | startswith($p))
+    jq -r --arg p "$rule#" --arg t "$tool" '.cells[] | select(.tool == $t and (.binding | startswith($p)))
       | "\(.binding) \(.tool_version) \(.result) \(.reason // "")"' "$grid"
-    if ! jq -e --arg p "$rule/$tool/" '[.cells[] | select(.binding | startswith($p))]
+    if ! jq -e --arg p "$rule#" --arg t "$tool" '[.cells[] | select(.tool == $t and (.binding | startswith($p)))]
       | length > 0 and all(.result == "pass")' "$grid" >/dev/null; then
       echo "NOT PROVEN: $rule under $tool"; failed=1
     fi
