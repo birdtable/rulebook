@@ -17,6 +17,59 @@ rules:
     sources:
       - ref: own-book-rows-cloud
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: aws-iam-1-wildcard-ts
+        value:
+          any:
+            - all:
+                - any:
+                    - kind: string
+                    - kind: template_string
+                - regex: "\\*"
+                - any:
+                    - inside:
+                        has:
+                          field: key
+                          regex: "(?i)^[\"']?actions?[\"']?$"
+                        kind: pair
+                    - inside:
+                        inside:
+                          has:
+                            field: key
+                            regex: "(?i)^[\"']?actions?[\"']?$"
+                          kind: pair
+                        kind: array
+            - all:
+                - any:
+                    - kind: string
+                    - kind: template_string
+                - regex: "^[\"'`]\\*[\"'`]$"
+                - any:
+                    - inside:
+                        has:
+                          field: key
+                          regex: "(?i)^[\"']?resources?[\"']?$"
+                        kind: pair
+                    - inside:
+                        inside:
+                          has:
+                            field: key
+                            regex: "(?i)^[\"']?resources?[\"']?$"
+                          kind: pair
+                        kind: array
+        options:
+          language: typescript
+          message: "aws.iam.1: a wildcard action or resource in a grant; name each one (rulebook cloud/aws, iam)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/grants.ts
   - id: aws.iam.2
     statement: "Name the shared bus and nothing else in a grant to publish events."
     strength: must
