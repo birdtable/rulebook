@@ -46,6 +46,15 @@
         ],
         "severity": "warning"
       }
-    ]
+    ],
+    "default": "error"
+  },
+  "issues": {
+    "max-issues-per-linter": 0,
+    "max-same-issues": 0,
+    "uniq-by-line": false
+  },
+  "run": {
+    "relative-path-mode": "gomod"
   }
 }
