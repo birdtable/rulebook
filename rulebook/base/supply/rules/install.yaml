@@ -65,11 +65,12 @@ rules:
       - ref: supply-reasons-stated
         backs: rule
   - id: supply.install.7
-    statement: "Every install-script allowlist entry names the package, an owner and a reason of at least ten characters; the file must parse, and an absent file is fine."
+    statement: "Give every entry on the install-script allowlist the package, an owner and a reason."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
+      definition: "The reason is at least ten characters. The allowlist file must parse, and an absent file is fine."
       pros:
         - An allowlist without owner and reason becomes a list nobody can review or expire.
   - id: supply.install.8

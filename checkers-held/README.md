@@ -9,5 +9,7 @@ come back under `rulebook/checkers/` once it can.
 | `eslint-plugin` | the rulebook's own ESLint rules |
 | `go-analyzers` | the Go analyzers, built as one vet tool |
 | `licence-exceptions` | the check of dated licence exceptions |
+| `coverage-floor` | the check of each file's committed coverage floor |
+| `tsconfig-overlay` | the check of what a project compiler file sets |
 
 The Go module path of `go-analyzers` still names `checkers/go-analyzers`, the place it is released from.

@@ -50,6 +50,53 @@ export default [
 `allowDefaultProject` takes the root config files the compiler's `include` leaves out. Add the project's own
 build, coverage, infrastructure and generated paths to `ignores`.
 
+## Lists and exemptions a project writes
+
+These depend on the project's own module names and paths, or on a setting the generator cannot write yet, so a
+project adds them after `preset`. A flat config keeps one options list per rule, so every restricted import
+goes in the one `no-restricted-imports` entry, each with its reason in the message. The names below are
+examples; put the project's own.
+
+```js
+  {
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: [
+          { name: "jsonwebtoken", message: "service.authz.7: tokens are verified by the shared package." },
+          { name: "@aws-sdk/client-cognito-identity-provider", message: "service.authz.9: only the identity owner." },
+          { name: "p-retry", message: "service.outbound.7: retry lives in the shared client." },
+          { name: "@aws-sdk/client-secrets-manager", message: "supply.secrets.2: secrets come from configuration." },
+          { name: "@smithy/signature-v4", message: "service.outbound.3: signing lives in the client package." },
+        ],
+        patterns: [{ group: ["../../*"], message: "arch.layers.5: import a module through its public entry." }],
+      }],
+    },
+  },
+  // the one folder that may read the environment (service.config.1)
+  { files: ["src/config/**"], rules: { "no-restricted-properties": "off" } },
+```
+
+Exempt the package that owns each job (the shared client, the identity owner) with a `files` block of its own,
+repeating the list without that line.
+
+Old findings go in ESLint's bulk-suppression file (`eslint --suppress-all`), which keeps a count per file and
+rule and fails the run on an entry that was not pruned (`ts.lint-config.1`).
+
+A `@ts-expect-error` opens its description with a ticket, `: #123 the reason`. The generator cannot write that
+pattern yet, so a project adds this after `preset`, with its own ticket form:
+
+```js
+  { rules: { "@typescript-eslint/ban-ts-comment": ["error", {
+    minimumDescriptionLength: 10,
+    "ts-ignore": true,
+    "ts-expect-error": { descriptionFormat: "^: #[0-9]+ .+" },
+  }] } },
+```
+
+Commented-out code (`code.comments.3`) is found by `eslint-plugin-sonarjs`, under the same licence terms as the
+cognitive limit below: `"sonarjs/no-commented-code": "error"`.
+
 ## Lower limits a project declares
 
 The preset holds the book's own defaults. A project that declares a lower limit sets it in its own config,

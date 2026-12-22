@@ -1,0 +1,6 @@
+pre-commit:
+  commands:
+    lint:
+      glob: "*.ts"
+      run: eslint {staged_files}
+      stage_fixed: true

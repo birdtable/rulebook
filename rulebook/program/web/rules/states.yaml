@@ -84,6 +84,8 @@ rules:
         severity: error
         rung: 1
         run_point: commit
+        pair: 4
+        pair_path: src/index.ts
       - tool: eslint
         target: source
         key: "@typescript-eslint/no-unsafe-assignment"
@@ -114,6 +116,8 @@ rules:
       - number: 2
         target: source
       - number: 3
+        target: source
+      - number: 4
         target: source
   - id: web.states.7
     statement: "The page's API types and client are generated from the server's published contract (or a test proves them equal), shapes never come from local code, and no hand-written client remains."

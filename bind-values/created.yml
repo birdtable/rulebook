@@ -1,0 +1,4 @@
+any:
+  - kind: string
+  - kind: template_string
+regex: "(?is)\\bupdate\\s+\\S+\\s+set\\s+([^,;]*,\\s*)*created_\\w+\\s*="

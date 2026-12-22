@@ -5,10 +5,14 @@
 # its own tools (lychee for the links, hatch and gitleaks for the secret scan),
 # each pinned in birdtable/ci.
 #
-# go: the toolchain the Go checker and the register check build and test on.
+# go: the toolchain the Go checker and the register check build and test on, and gragas-main is built with.
 # gragas: the release's version and the sha256 of its linux_amd64 archive, from
 #   the release's checksums.txt. prepare.sh refuses an archive whose sha256 is
 #   another, and a gragas that does not name the pinned version.
+# gragas-main: the commit of gragas's main that .github/ci/gragas-build.sh builds, a full sha, for the
+#   jobs that need what no release reads yet. It goes back to a pinned release (version and the sha256
+#   of its archive) with gragas's next release tag. Until the book's move to tables has landed, nobody
+#   moves this commit on its own: a later gragas refuses the book as YAML.
 # node: the Node.js release the TypeScript checkers build and test on, with
 #   the npm it ships. It is past the 7-day window (24.23.0 was released
 #   2026-11-30), and its major is the one each checker's engines field names.
@@ -21,6 +25,7 @@ gragas: {version: 0.1.0, linux_amd64: "sha256:ae8077c5a8923f35f0f017d5329d0134a4
 # gragas-user: the released gragas .github/ci/gragas-user.sh runs as a user of the newest release tag would,
 #   read and checked as the gragas line is.
 gragas-user: {version: 0.1.1, linux_amd64: "sha256:26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839"}
+gragas-main: {commit: c3210188221cc0d1659346a7579166499e28eb59}
 
 # The plugins plugins/lock.yaml holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the

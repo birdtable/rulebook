@@ -1,0 +1,19 @@
+{
+  "kind": "new_expression",
+  "has": {
+    "field": "constructor",
+    "regex": "^aws\\.(dynamodb\\.Table|s3\\.Bucket|s3\\.BucketV2|sqs\\.Queue|rds\\.Instance|rds\\.Cluster)$"
+  },
+  "not": {
+    "has": {
+      "field": "arguments",
+      "has": {
+        "kind": "object",
+        "has": {
+          "kind": "pair",
+          "regex": "^retainOnDelete\\s*:\\s*true$"
+        }
+      }
+    }
+  }
+}

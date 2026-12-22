@@ -1022,3 +1022,43 @@ sources:
     kind: standard
     title: "IETF draft: The Idempotency-Key HTTP Header Field"
     locator: "url:https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/"
+  - slug: own-book-rows-cloud
+    kind: own-decision
+    title: Own decision on cloud and data rules
+    locator: decide-book-rows-cloud
+  - slug: aws-lambda-sqs-maximum-concurrency
+    kind: vendor-document
+    title: "AWS Lambda: configuring scaling behavior for SQS event source mappings"
+    locator: "url:https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-scaling.html"
+  - slug: node-postgres-pooling
+    kind: vendor-document
+    title: "node-postgres: pooling"
+    locator: "url:https://node-postgres.com/features/pooling"
+  - slug: kubernetes-api-conventions
+    kind: vendor-document
+    title: Kubernetes API conventions
+    locator: "url:https://github.com/kubernetes/community/blob/main/contributors/devel/sig-architecture/api-conventions.md"
+  - slug: owasp-error-handling
+    kind: standard
+    title: OWASP Error Handling Cheat Sheet
+    locator: "url:https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"
+  - slug: own-book-rows-base
+    kind: own-decision
+    title: Own decision on base rules with no public source
+    locator: decide-book-rows-base
+  - slug: eslint-max-params
+    kind: vendor-document
+    title: "ESLint: max-params"
+    locator: "url:https://eslint.org/docs/latest/rules/max-params"
+  - slug: clippy-panic-unimplemented
+    kind: vendor-document
+    title: "Clippy: unimplemented and todo lints"
+    locator: "url:https://github.com/rust-lang/rust-clippy/blob/master/clippy_lints/src/panic_unimplemented.rs"
+  - slug: simplecov-per-file-ratchet
+    kind: vendor-document
+    title: "SimpleCov: per-file ratchets and coverage history"
+    locator: "url:https://github.com/simplecov-ruby/simplecov"
+  - slug: vitest-coverage-config
+    kind: vendor-document
+    title: "Vitest: the coverage options, thresholds and their auto-update"
+    locator: "url:https://vitest.dev/config/coverage"

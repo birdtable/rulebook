@@ -46,7 +46,7 @@ rules:
     reasoning:
       definition: "Cycles are refused between modules, between parts of one module and inside one part. A cycle found at adoption goes on a baseline that only shrinks. The Go compiler already refuses package cycles, so the Go side is held by the compiler and by the shared-library rule (arch.layers.7); the web stack needs a tool. Cycles that pass through .astro files are invisible to the stock tools, so a graph step extracts imports from .astro frontmatter and <script> blocks with the Astro compiler (@astrojs/compiler), joins them with the TypeScript module graph, finds strongly connected components and holds the count of cyclic groups from rising (shrink-only). The same graph serves the declared-edge check and the merge-candidate report."
       pros:
-        - "A cycle makes two modules one module that cannot be moved, tested or replaced separately. One web repo has 11 cycle groups (68 files) and another 3 (40 files), all legal under their gates; at an earlier project a reviewer found a test and storybook cycle that no script did."
+        - "A cycle makes two modules one module that cannot be moved, tested or replaced separately. Cycle groups measured: 11 (68 files) and 3 (40 files) in two web repositories, all legal under their gates."
     relations:
       relates:
         - arch.layers.7
@@ -101,14 +101,14 @@ rules:
       pros:
         - "Undeclared edges grow until every module can reach every other; declaring them makes each new coupling a visible decision."
   - id: arch.layers.9
-    statement: "The module graph is declared in one file, the layer check is one program every site imports, and boundary rules, test projects and structure checks are generated from that file, never hand-written or typed by hand."
+    statement: "Declare the module graph in one file."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "The graph file is protected gate config. Each site passes its own parameter file to the shared check, and the lists the check uses are derived from the tree or from the graph file. A rule that names files by hand is a finding: a rule object holding more than 3 literal source paths fails (3 is a guess, ratcheted down from 19). A second copy of the shared check in a site's scripts folder is found by scanning for the shared file name and by a clone detector that ignores identifiers and literals against the shared source. A drift check regenerates and diffs the output."
+      definition: "The graph file is protected gate config. The check reads the lists it uses from the graph file or derives them from the tree. A rule that names files by hand is a finding: a rule object holding more than 3 literal source paths fails (3 is a guess, ratcheted down from 19)."
       pros:
-        - "Two sites' layer-check scripts differ by 1314 lines; hand-typed lists drift from the tree and a copied check drifts from its origin."
+        - "Hand-typed lists drift from the tree."
   - id: arch.layers.10
     statement: "Tests and stories obey the same import rules as code, production code never imports a test file or fixture, no stand-in kind is in non-test source, and no release recipe or config carries a test build tag."
     strength: must
@@ -181,3 +181,39 @@ rules:
       - ref: golangci-lint-config-file
         says: "The linter reads one configuration file and has no include or extends, so the import rows it needs are generated from the layer table rather than split by the tool."
         backs: rule
+  - id: arch.layers.15
+    statement: "Run the layer check as one shared program, and keep no copy of it in a site."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Each site passes its own parameter file to the shared check. A scan for the shared file name, and a clone detector that ignores identifiers and literals against the shared source, find a second copy."
+      pros:
+        - "Copies drift: two copies of one layer check differed by 1,314 lines."
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    relations:
+      relates:
+        - arch.layers.9
+    pairs:
+      - number: 1
+        target: source
+  - id: arch.layers.16
+    statement: "Generate the boundary rules, test projects and structure checks from the module graph file."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: No one writes or types them by hand. A drift check generates them again and compares the output.
+      pros:
+        - "Hand-typed lists drift from the tree."
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    relations:
+      relates:
+        - arch.layers.9
+    pairs:
+      - number: 1
+        target: source
