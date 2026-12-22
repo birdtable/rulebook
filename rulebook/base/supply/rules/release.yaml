@@ -98,6 +98,9 @@ rules:
     sources:
       - ref: decision-65-supply
         backs: rule
+    pairs:
+      - number: 1
+        target: config
   - id: supply.release.7
     statement: "The program is compiled and vetted at push, on the one machine the gate runs on."
     strength: must
