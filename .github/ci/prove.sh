@@ -31,8 +31,8 @@ prove_tool() {
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"
   gragas version
-  gragas prove "$@" --apply --json >"$report" || code=$?
-  echo "gragas prove $* --apply --json: exit $code"
+  gragas prove "$@" --level isolated --apply --json >"$report" || code=$?
+  echo "gragas prove $* --level isolated --apply --json: exit $code"
   cat "$report"
   echo
   if [ ! -s "$grid" ]; then
