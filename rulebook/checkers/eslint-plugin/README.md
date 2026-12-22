@@ -9,6 +9,7 @@ rule and what to write instead.
 | `rulebook/module-boundary` | arch.layers.5 | an import that reaches into another module past its public entry |
 | `rulebook/one-network-module` | web.structure.1 | a browser network API used outside the one module allowed |
 | `rulebook/cache-policy` | react.server-state.2 | a freshness time or a query key namespace written outside its file |
+| `rulebook/server-text` | web.content.11 | a server's own text rendered in JSX outside the marker part |
 
 Use it in a flat config:
 
@@ -38,6 +39,11 @@ or a name in a template bracket, and does not look at code that writes a URL.
 write a query key's first segment. It sees a key only as a `queryKey` property, not as an argument of a call such as
 `setQueryData`, and a time only when the value is a number or arithmetic. It does not see two key files claiming one
 namespace.
+
+`server-text` reads `marker`, the element that may show server text (`ServerText` when unset), and `raw`, the
+two-part names that hold it (`error.detail` and `res.message` when unset). It does not see a field passed through a
+call or held under another name, a template file that is not JSX, or what a screen imports, and it does not count the
+marked uses.
 
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath

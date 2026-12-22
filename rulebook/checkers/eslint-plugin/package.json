@@ -32,6 +32,10 @@
     "./cache-policy": {
       "types": "./dist/cache-policy/index.d.ts",
       "import": "./dist/cache-policy/index.js"
+    },
+    "./server-text": {
+      "types": "./dist/server-text/index.d.ts",
+      "import": "./dist/server-text/index.js"
     }
   },
   "scripts": {
