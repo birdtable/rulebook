@@ -169,6 +169,58 @@ language: go
 message: "postgres.schema.3: a select then an insert in one function; list the natural key in the registry and back it with a unique index (rulebook data/postgres, schema)"
 severity: hint
 ---
+id: service-bootstrap-7-origin-env
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "(?i)^origin_?(check|mode)"
+    -
+      has:
+        field: value
+        regex: "process\\.env"
+  kind: pair
+language: typescript
+message: "service.bootstrap.7: the mode of the origin check is a literal in code (rulebook program/service, bootstrap)"
+severity: warning
+---
+id: service-errors-1-comment-only
+rule:
+  inside:
+    kind: catch_clause
+  kind: statement_block
+  regex: "^\\{\\s*((//[^\\n]*|/\\*([^*]|\\*+[^*/])*\\*+/)\\s*)+\\}$"
+language: typescript
+message: "service.errors.1: a catch that holds only a comment swallows the error (rulebook program/service, errors)"
+severity: warning
+---
+id: service-errors-1-default
+rule:
+  inside:
+    kind: catch_clause
+  kind: statement_block
+  regex: "^\\{\\s*return(\\s+(null|undefined|false|true|0|''|\"\"|\\[\\]|\\{\\}))?;?\\s*\\}$"
+language: typescript
+message: "service.errors.1: a catch that only returns a default swallows the error (rulebook program/service, errors)"
+severity: warning
+---
+id: service-outbox-7-bus-name
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^[Ee]ventBusName$"
+    -
+      has:
+        field: value
+        kind: string
+  kind: pair
+language: typescript
+message: "service.outbox.7: derive the bus name from the stage (rulebook program/service, outbox)"
+severity: warning
+---
 id: store-state-files-2-write
 rule:
   any:

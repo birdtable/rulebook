@@ -53,7 +53,7 @@ rules:
       pros:
         - "A literal host pins a stage and cannot be moved; it also hides which services a program depends on."
   - id: service.outbound.5
-    statement: The shared client forwards the trace id and the caller token on every call.
+    statement: "Forward the trace context on every outbound call of the shared client."
     strength: must
     status: proposed
     origin: migrated
@@ -61,9 +61,9 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "In Go, a run id joins a command-line call to the daemon it spoke to."
+      definition: "A test of the shared client against a double asserts the header on every call."
       pros:
-        - "Without the trace id a request cannot be followed across services; without the caller token the callee cannot authorise the original user."
+        - "Without the trace id a request cannot be followed across services."
   - id: service.outbound.6
     statement: "The shared client throws on an unresolvable callee, a signing failure and a non-2xx response; it never returns a default."
     strength: must
@@ -131,3 +131,42 @@ rules:
       - ref: bellemare-bedm
         where: ch. 13 (third-party API replay surge) and ch. 7
         backs: rule
+  - id: service.outbound.10
+    statement: "Never send a user's token to a party outside the system."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: A call to an outside party carries a credential issued for that party.
+      pros:
+        - "A user token sent outside the system can be replayed against it."
+    sources:
+      - ref: own-book-rows-services
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - service.outbound.5
+    pairs:
+      - number: 1
+        target: source
+  - id: service.outbound.11
+    statement: "Forward the caller's identity on a call to another service of the same system."
+    strength: should
+    status: proposed
+    origin: authored
+    reasoning:
+      definition: Without it the called service cannot authorise the original user. Whether the token itself is forwarded or exchanged for a narrower one is not settled here.
+      pros:
+        - "Without the identity of the caller, the called service cannot authorise the user."
+    sources:
+      - ref: own-book-rows-services
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - service.outbound.5

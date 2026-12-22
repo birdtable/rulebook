@@ -31,15 +31,15 @@ tools:
       One tool covers Go and the web lock; run on a planted lock it found seven findings and exit 1, and on a
       clean lock exit 0.
     lost:
-      - name: package manager audit at high severity
+      - name: package manager audit
         why: >-
-          It has the severity filter that this tool lacks and gave the same split on the plant; kept as the
-          filtered alternative.
+          It gave the same split on the plant; kept as the
+          alternative.
     open:
       - >-
-        It has no severity threshold flag, so it fails on any finding, which is stricter than the rule.
+        It has no severity threshold flag, so it fails on any finding, which is what the rule asks.
     note: >-
-      Replaced: govulncheck is the Go dependency scan, and a web lock is audited by the package manager's own audit at high severity.
+      Replaced: govulncheck is the Go dependency scan, and a web lock is audited by the package manager's own audit with no severity filter.
   - key: license-checker
     name: license-checker
     role: >-

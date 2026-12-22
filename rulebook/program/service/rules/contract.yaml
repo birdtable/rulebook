@@ -41,7 +41,7 @@ rules:
       - ref: decision-65-service
         backs: rule
   - id: service.contract.3
-    statement: "The contract is linted for path casing, operation identifiers, security on every operation, declared error responses and paging."
+    statement: "Hold the contract to one shared lint set: one casing for path segments, an operation identifier, declared security and a declared error response on every operation, and paging on every list operation."
     strength: must
     status: proposed
     origin: migrated
@@ -49,11 +49,11 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "The shared lint ruleset also holds two house rules: each operation identifier is camelCase so generated client names stay stable, and every 4xx and 5xx response declares a body schema. Operation names in the contract follow one table. The ruleset applies to a daemon that publishes an HTTP description; a command-line program contract is its command tree."
+      definition: "The casing and the identifier form are values of the shared set. The set also holds that every 4xx and 5xx response declares a body schema. The ruleset applies to a daemon that publishes an HTTP description; a command-line program contract is its command tree."
       pros:
         - Names and error shapes that vary across operations make generated clients unstable and error handling per call.
   - id: service.contract.4
-    statement: "The contract lint set extends the recommended rules, every recommended rule that defaults below error is promoted to error, and a test regenerates that list so a tool upgrade that adds a warning turns the suite red."
+    statement: "Extend the strict recommended set of the contract lint tool, and lower none of its rules to a warning."
     strength: must
     status: proposed
     origin: migrated
@@ -61,6 +61,7 @@ rules:
       kinds:
         - service
     reasoning:
+      definition: "In the strict set every recommended rule is an error. Where the tool ships no strict set, a test generates the list of promoted rules."
       pros:
         - "A rule left at warn is read by nobody; a new warning arriving with an upgrade must not slip in unseen."
   - id: service.contract.5
@@ -90,7 +91,7 @@ rules:
       - ref: service-reasons-stated
         backs: rule
   - id: service.contract.7
-    statement: Every mutating request carries a version precondition (the revision it was based on) and an idempotency key.
+    statement: "Make every operation that changes existing shared state carry the revision its caller read, in the one way the project declares."
     strength: must
     status: proposed
     origin: migrated
@@ -98,11 +99,11 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "A write based on stale state is refused as a conflict. The key lets a retry be told from a new request. In Go, a write command is safe to run twice, but there is no stale-write precondition on shared state yet."
+      definition: "A body field or the If-Match header (RFC 9110), used on every such operation. A write based on a stale revision is refused with the status the project declares. A project that asks for a revision on creates too says so in that declaration."
       pros:
-        - "Without a precondition a late retry overwrites newer state; without a key a retry doubles the effect."
+        - "Without a precondition a late retry overwrites newer state."
   - id: service.contract.8
-    statement: "A repeated idempotency key replays the stored outcome; the same key with a different request conflicts (409). One shared helper proves it by calling every writing operation and every event consumer twice."
+    statement: "Replay the stored outcome for a repeated idempotency key with no second effect, and refuse the same key with a different request with the status the contract declares for it."
     strength: must
     status: proposed
     origin: migrated
@@ -110,9 +111,9 @@ rules:
       kinds:
         - service
     reasoning:
-      definition: "The helper walks the operationId of every operation with a write method, taking the route list from the contract and the consumer list from the subscription definitions, never from the author. It runs each operation and consumer twice against the real store with the same input and asserts the state equals one run, counting calls to test doubles at unmanaged edges (mail, a marketplace, a publish). The same key with a changed body must return the conflict. The cost decides the tier: tier 2 if the container fixture is fast enough, otherwise tier 4; it has not been timed."
+      definition: "One shared helper proves it: it walks every operation with a write method and every event consumer, taking the lists from the contract and the subscription definitions, never from the author. It runs each twice against the real store with the same input and asserts the state equals one run, counting calls to test doubles at unmanaged edges. The IETF idempotency-key draft, which is not an RFC, is a source to read for the statuses."
       pros:
-        - "The middleware that implements idempotency can be satisfied by a package nobody applied. In the reference estate both toolkits had the middleware and one service did not use it. Exactly-once delivery does not exist, only at-least-once with idempotent handling."
+        - "Middleware that implements idempotency can exist and be left unapplied. Delivery is at least once, so only a handler run twice shows that it is idempotent."
   - id: service.contract.9
     statement: No GET request changes state.
     strength: must
@@ -164,7 +165,7 @@ rules:
       pros:
         - One document for both tiers makes the access mode a per-route guess.
   - id: service.contract.12
-    statement: Every operation has a one-sentence summary.
+    statement: "Give every operation a summary."
     strength: must
     status: proposed
     origin: migrated
@@ -175,7 +176,7 @@ rules:
       pros:
         - "The summary is what generated documentation and client method comments show; none means the operation is described by its path alone."
   - id: service.contract.13
-    statement: "Public names (routes, operation identifiers, property keys) avoid the words the product has retired."
+    statement: "Keep the words on the project's retired-words list out of every route, operation identifier and property key."
     strength: must
     status: proposed
     origin: migrated
@@ -305,3 +306,26 @@ rules:
     sources:
       - ref: decision-65-service
         backs: rule
+  - id: service.contract.21
+    statement: "Make every writing operation carry an idempotency key."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "The key lets a retry be told from a new request, so that a retry has no second effect (service.contract.8)."
+      pros:
+        - "Without a key a retry doubles the effect."
+    sources:
+      - ref: ietf-idempotency-key-header
+        backs: rule
+      - ref: own-book-rows-services
+        backs: rule
+    scope:
+      kinds:
+        - service
+    relations:
+      relates:
+        - service.contract.7
+    pairs:
+      - number: 1
+        target: source

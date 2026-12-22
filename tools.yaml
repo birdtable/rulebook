@@ -12,7 +12,7 @@
 # node: the Node.js release the TypeScript checkers build and test on, with
 #   the npm it ships. It is past the 7-day window (24.23.0 was released
 #   2026-11-30), and its major is the one each checker's engines field names.
-go: 1.27.4
+go: 1.27.5
 node: 24.23.0
 gragas: {version: 0.1.0, linux_amd64: "sha256:ae8077c5a8923f35f0f017d5329d0134a4ccbc3682725ae79b13ef82b8878b15"}
 

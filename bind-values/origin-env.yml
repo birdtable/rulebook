@@ -1,0 +1,8 @@
+kind: pair
+all:
+  - has:
+      field: key
+      regex: "(?i)^origin_?(check|mode)"
+  - has:
+      field: value
+      regex: "process\\.env"

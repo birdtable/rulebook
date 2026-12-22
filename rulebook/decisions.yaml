@@ -210,3 +210,16 @@ decisions:
     text: "eslint-plugin-import-x's no-dynamic-require reports a require() or, with its esmodule option, an import() whose module name is an expression, because tools cannot analyse it. With that source and an example pair the rule enters trial."
     who: gragas rule promote
     date: "2026-12-22"
+  - slug: decide-promote-supply-licences-3
+    title: supply.licences.3 moves to trial
+    text: "The licence-exceptions checker holds the rule over the package manager's own licence list, and the rule has an example pair and its source, so it moves to trial."
+    who: gragas rule promote
+    date: "2026-12-22"
+  - slug: decide-book-rows-services
+    title: "Service rules with no public source stand on the book's own reason"
+    text: "Where no public page states a service rule, the book states it on its own judgement. A rule goes to trial only with an example pair, and a must only where a binding runs a check for it. A status or a way of carrying a revision is the choice of the project, not a default of the book. The rules that rest on this decision, each with its reason, and each reversible on its own: service.config.1, because scattered environment reads leave no list of what a service needs; service.bootstrap.7, because a mode read from the environment lets a configuration slip open a public entry; service.outbox.7, because a hand-declared bus name lets one stage publish on the bus of another; service.errors.1, because a swallowed error turns a failure into missing data; service.contract.21, because without a key a retry doubles the effect; service.outbound.10, because a user token sent outside can be replayed against the system; service.outbound.11, because without the caller identity the called service cannot authorise the user."
+    rejected:
+      - "Keep the rules proposed until a public page states each one: checks that projects run would stay unbacked."
+      - "Take the statuses of the IETF idempotency-key draft as the rule: it is not an RFC."
+    who: gragas decision new
+    date: "2026-12-22"

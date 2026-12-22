@@ -3,17 +3,47 @@ part: service
 concern: config
 rules:
   - id: service.config.1
-    statement: "The environment is read only in the config module, with a short exempt path list that only a reviewed rule change may extend."
+    statement: "Read the environment only in the config module and in the paths on a named exempt list."
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     scope:
       kinds:
         - service
     reasoning:
-      definition: "In Go, os.Getenv is banned outside the config package, which reads with os.LookupEnv; the terminal variables sit in the shared UI package."
+      definition: "Go code bans os.Getenv outside the config package, which reads with os.LookupEnv. The config module is the exempt path, and each project declares it to the check."
       pros:
         - "Environment reads scattered through code mean no one can list what a service needs to run, and a missing variable fails at first use."
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+    sources:
+      - ref: eslint-plugin-n-no-process-env
+        backs: rule
+      - ref: own-book-rows-services
+        backs: rule
+    bindings:
+      - tool: eslint
+        target: source
+        key: no-restricted-properties
+        options:
+          object: process
+          property: env
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts
+      - tool: golangci-lint
+        target: source
+        key: forbidigo
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: internal/ledger/ledger.go
   - id: service.config.2
     statement: "The environment is parsed once, by a schema in the config module, and the rest of the code reads the typed result."
     strength: must

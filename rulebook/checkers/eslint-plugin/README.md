@@ -7,6 +7,8 @@ rule and what to write instead.
 |---|---|---|
 | `rulebook/no-warn-severity` | ts.lint.3 | a rule or linter option set to warn in a flat config |
 | `rulebook/module-boundary` | arch.layers.5 | an import that reaches into another module past its public entry |
+| `rulebook/one-network-module` | web.structure.1 | a browser network API used outside the one module allowed |
+| `rulebook/cache-policy` | react.server-state.2 | a freshness time or a query key namespace written outside its file |
 
 Use it in a flat config:
 
@@ -27,6 +29,15 @@ export default [
 `module-boundary` reads three options: `root`, the folder with one folder per module (`src/modules` when unset);
 `aliases`, the import prefixes that name `root`; and `entries`, the file names besides `index` that a module
 exposes.
+
+`one-network-module` reads `allow`, the files and folders that may reach the network; with none, every use is
+reported. It does not follow a connector object's `get` or `post`, a host held under another name (`const w = window`)
+or a name in a template bracket, and does not look at code that writes a URL.
+
+`cache-policy` reads `policy`, the files that may write `staleTime` or `gcTime`, and `keys`, the files that may
+write a query key's first segment. It sees a key only as a `queryKey` property, not as an argument of a call such as
+`setQueryData`, and a time only when the value is a number or arithmetic. It does not see two key files claiming one
+namespace.
 
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath

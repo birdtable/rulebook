@@ -21,7 +21,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "The tracked form is TODO(#123). The first tier is a comment-node pattern check (it catches line and block-comment forms); the second tier checks that the named issue exists and is open. The Go lint runner's godox cannot test the named-issue form and was rejected; in the web stack the core no-warning-comments rule does not read an issue id, so every TODO fails, and the tracked form needs an expiring-todo rule or a small local rule."
+      definition: "The tracked form is TODO(#123). The first tier is a comment-node pattern check (it catches line and block-comment forms); the second tier checks that the named issue exists and is open. The Go lint runner's godox cannot test the named-issue form and was rejected; in the web stack the core no-warning-comments rule does not read an issue id, so every TODO fails, and the tracked form needs an expiring-todo rule or a small local rule. The reference pattern inside the brackets is a project parameter; the default is an issue number, #[0-9]+. A project whose tracker is elsewhere declares its own pattern, and the preset takes it."
       pros:
         - "A TODO with no issue is a promise with no owner. Not measured: nothing checks that a TODO names an issue today (one bare TODO in one of six Go repos)."
     sources:

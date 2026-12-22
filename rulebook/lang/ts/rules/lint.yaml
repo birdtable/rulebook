@@ -219,3 +219,479 @@ rules:
         target: source
       - number: 5
         target: source
+  - id: ts.lint.5
+    statement: "Extend the engine's recommended set and the type checker's strict type-checked set, and report every rule of both as an error."
+    strength: must
+    status: proposed
+    origin: authored
+    reasoning:
+      definition: "The shared ESLint config holds every rule that @eslint/js recommended and typescript-eslint strictTypeChecked turn on, each at error with the options those sets give. A core rule the type-checker's set turns off for TypeScript files, because the compiler or its own rule holds it, stays off there. Biome form: the recommended rules at error; the type-checked half is ESLint-only, since Biome has no equal set."
+    sources:
+      - ref: eslint-docs
+        backs: rule
+      - ref: typescript-eslint-docs
+        backs: rule
+      - ref: decision-65-ts
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
+      - number: 5
+        target: source
+      - number: 6
+        target: source
+      - number: 7
+        target: source
+      - number: 8
+        target: source
+      - number: 9
+        target: source
+      - number: 10
+        target: source
+      - number: 11
+        target: source
+      - number: 12
+        target: source
+      - number: 13
+        target: source
+      - number: 14
+        target: source
+      - number: 15
+        target: source
+      - number: 16
+        target: source
+      - number: 17
+        target: source
+      - number: 18
+        target: source
+      - number: 19
+        target: source
+      - number: 20
+        target: source
+      - number: 21
+        target: source
+      - number: 22
+        target: source
+      - number: 23
+        target: source
+      - number: 24
+        target: source
+      - number: 25
+        target: source
+      - number: 26
+        target: source
+      - number: 27
+        target: source
+      - number: 28
+        target: source
+      - number: 29
+        target: source
+      - number: 30
+        target: source
+      - number: 31
+        target: source
+      - number: 32
+        target: source
+      - number: 33
+        target: source
+      - number: 34
+        target: source
+      - number: 35
+        target: source
+      - number: 36
+        target: source
+      - number: 37
+        target: source
+      - number: 38
+        target: source
+      - number: 39
+        target: source
+      - number: 40
+        target: source
+      - number: 41
+        target: source
+      - number: 42
+        target: source
+      - number: 43
+        target: source
+      - number: 44
+        target: source
+      - number: 45
+        target: source
+      - number: 46
+        target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: for-direction
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-async-promise-executor
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-case-declarations
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 3
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-compare-neg-zero
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 4
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-cond-assign
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 5
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-constant-binary-expression
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 6
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-constant-condition
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 7
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-control-regex
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 8
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-debugger
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 9
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-delete-var
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 10
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-dupe-else-if
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 11
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-duplicate-case
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 12
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-empty-character-class
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 13
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-empty-pattern
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 14
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-empty-static-block
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 15
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-ex-assign
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 16
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-extra-boolean-cast
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 17
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-fallthrough
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 18
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-global-assign
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 19
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-invalid-regexp
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 20
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-irregular-whitespace
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 21
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-loss-of-precision
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 22
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-misleading-character-class
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 23
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-nonoctal-decimal-escape
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 24
+        pair_path: src/index.cjs
+      - tool: eslint
+        target: source
+        key: no-octal
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 25
+        pair_path: src/index.cjs
+      - tool: eslint
+        target: source
+        key: no-prototype-builtins
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 26
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-regex-spaces
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 27
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-self-assign
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 28
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-shadow-restricted-names
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 29
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-sparse-arrays
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 30
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-unassigned-vars
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 31
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-unexpected-multiline
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 32
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-unsafe-finally
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 33
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-unsafe-optional-chaining
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 34
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-unused-labels
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 35
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-unused-private-class-members
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 36
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-useless-assignment
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 37
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-useless-backreference
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 38
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-useless-escape
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 39
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: require-yield
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 40
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: use-isnan
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 41
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: valid-typeof
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 42
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: no-var
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 43
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: prefer-const
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 44
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: prefer-rest-params
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 45
+        pair_path: src/index.ts
+      - tool: eslint
+        target: source
+        key: prefer-spread
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 46
+        pair_path: src/index.ts

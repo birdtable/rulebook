@@ -89,7 +89,7 @@ rules:
           - library
         reason: It has no main to stop.
     reasoning:
-      definition: "The program ends on os.Interrupt, and on syscall.SIGTERM where the system sends one, through signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM); Go maps Windows' Ctrl+C, Ctrl+Break, close and logoff onto those two. A matrix test starts the built binary or daemon (testenv.Binary.Start), interrupts it (Running.Interrupt) and asserts exit within 5 seconds with the done or interrupted code and that a temp file or socket it owns is removed. The old signal notify call is banned in favour of NotifyContext outside the one serve helper."
+      definition: "The program ends on os.Interrupt, and on syscall.SIGTERM where the system sends one, through signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM); Go maps Windows' Ctrl+C, Ctrl+Break, close and logoff onto those two. A matrix test starts the built binary or daemon (testenv.Binary.Start), interrupts it (Running.Interrupt) and asserts exit within 5 seconds with the done or interrupted code and that a temp file or socket it owns is removed. The check refuses syscall names and spares syscall.SIGTERM as a value of signal.Notify, signal.NotifyContext or signal.Ignore. It does not see a program that never calls signal.NotifyContext, or one that calls signal.Notify with os.Interrupt. It refuses some correct calls with syscall.SIGTERM, such as one whose context is cmd.Context(): put the context in a variable first."
       pros:
         - "Own measure: used in 5 of 6 repos. A daemon that ignores the interrupt is killed by the service manager and loses its state."
     sources:
