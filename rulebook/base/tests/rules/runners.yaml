@@ -95,14 +95,14 @@ rules:
         says: TestMain runs in the main goroutine and can do whatever setup and teardown is necessary around a call to m.Run.
         backs: rule
   - id: tests.runners.6
-    statement: "The race detector runs at push over the light packages, and the heavy race run is on demand; the race detector is not turned off at push."
+    statement: "Run the race detector over the light packages, at push over the changed packages and every package that imports them, directly or through another, where that fits the push budget, and else over all of them once per landing in the hosted land job; never turn it off, and keep the heavy race run on demand."
     strength: may
     status: active
     origin: migrated
     reasoning:
-      definition: "The light packages run with the race detector on in the push tier, because a race there costs a few seconds of wall time and is found at the earliest moment. The heavy race run (the packages whose race build takes minutes) leaves every tier and runs when the owner asks for it, or when the hub asks the owner first. A change that adds shared state across goroutines to a heavy package asks for that run in its pull request. Turning the race detector off at push is not taken: it saves about 17 seconds of wall time today and about none once members run together."
+      definition: "The light packages run with the race detector on. It runs in the push tier, over the changed packages and every package that imports them, directly or through another, where that fits the budget of gates.hooks.4, because a race is then found at the earliest moment. Where it does not fit, the run over all the light packages goes to the hosted land job, once per landing. The heavy race run (the packages whose race build takes minutes) leaves every tier and runs when the owner asks for it, or when the hub asks the owner first. A change that adds shared state across goroutines to a heavy package asks for that run in its pull request. Turning the race detector off is not taken. A light race run of about 17 seconds of wall time does not fit a push budget of about 6 s, so such a run moves to the landing and is not dropped."
       pros:
-        - "The heavy race tests took 6 minutes 38 seconds of a release and found no race; the light race run costs 17 seconds of wall time and keeps every race visible at push."
+        - "The heavy race tests took 6 minutes 38 seconds of a release and found no race; the light race run costs 17 seconds of wall time and keeps every race visible before main."
     relations:
       relates:
         - tests.runners.3
@@ -118,7 +118,7 @@ rules:
     status: proposed
     origin: migrated
     reasoning:
-      definition: "The name is a person, a scheduled job or an agent, written in the project's test guide, and the run is daily on the default branch. A red opens an issue with the failing package and no one waits for the next day to read it. This project keeps the detector on at push (tests.runners.6), so the rule binds a project that takes the other road; a daily run that the guide asks for and nobody runs is the failure it prevents."
+      definition: "The name is a person, a scheduled job or an agent, written in the project's test guide, and the run is daily on the default branch. A red opens an issue with the failing package and no one waits for the next day to read it. This project never turns the detector off (tests.runners.6): it runs at push where it fits the budget and else at each landing. The rule binds a project that takes the other road; a daily run that the guide asks for and nobody runs is the failure it prevents."
       pros:
         - "In one project the daily race run its docs asked for was not happening, and its main branch failed the race detector on a data race in test code."
     relations:
@@ -161,7 +161,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "Every project has one package of tests that read every file: names scans, repository rules, layout checks. It runs on every change whatever changed, so it sets a floor for every push and makes selection pointless for itself. Its tests share one read of the tree taken in the package's setup (tests.runners.5) and scan that snapshot in parallel (tests.runners.4). It checks text, not concurrency, so under the race detector it is 7 to 40 times slower for nothing; tests.runners.6 keeps the detector on at push for the light packages, and this package is the one exception, covered by the on-demand race run."
+      definition: "Every project has one package of tests that read every file: names scans, repository rules, layout checks. It runs on every change whatever changed, so it sets a floor for every push and makes selection pointless for itself. Its tests share one read of the tree taken in the package's setup (tests.runners.5) and scan that snapshot in parallel (tests.runners.4). It checks text, not concurrency, so under the race detector it is 7 to 40 times slower for nothing; tests.runners.6 keeps the detector on for the light packages, and this package is the one exception, covered by the on-demand race run."
       pros:
         - "It was the slowest package in every project of one organisation, 7 to 40 times slower under the race detector: 47 seconds to 334 seconds in one, and one test from 4.5 seconds to 72.8 seconds in another."
     relations:
@@ -205,3 +205,16 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+  - id: tests.runners.13
+    statement: "Import what a test uses from the runner, and rely on no runner globals."
+    strength: must
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Test functions, assertions and mocks come from an import, and the runner setting that injects them as globals stays off."
+    sources:
+      - ref: vitest-prefer-importing-globals
+        backs: rule
+    pairs:
+      - number: 1
+        target: source

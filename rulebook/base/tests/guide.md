@@ -9,17 +9,17 @@ A gate is run at six moments, and each moment has one question to answer. A chec
 | Moment | The question | What runs | How long |
 |---|---|---|---|
 | Commit | Is what I staged well formed? | The check-only members: format, generated files, supply-chain config. They read and never rewrite. | Seconds |
-| Push | Does the pushed tree pass everything a push must? | Every member a pushed tree must pass: build, light tests with the race detector, heavy tests, lint, the compile for each platform, the narrow-width properties. | Within the push budget, about a minute |
+| Push | Do the changed files pass the quick check? | A quick check of the changed files only. The slow checks wait for the landing. | About 6 s |
 | Review | Would an independent reader accept it? | A reviewer who did not write it reads the diff and breaks each new guard by hand; a fix round reads only the delta. | One round, two at most |
-| Landing | Does the merged candidate pass, once? | The same tier, on the merged tree of a train, not again for a tree that already has a pass. | One proof for the whole train |
-| Release | Does it prove a release? | The push tier plus what only a release proves: crash injection and the reproducible-build dry run. | Push plus about half a minute each |
+| Landing | Does the merged candidate pass, once? | The slow checks, among them the tests, lint and the vulnerability scan, on the merged tree of a train, not again for a tree that already has a pass. | One proof for the whole train |
+| Release | Does it prove a release? | Push and landing plus what only a release proves: crash injection and the reproducible-build dry run. | Push and landing plus about half a minute each |
 | On demand | What do the deep runs say? | The long fuzz run and the heavy race run. | Minutes, and they block nothing |
 
 (gates.command.17.) Two things keep this honest. A check that cannot meet the budget of its moment moves to a later one, and it never moves to a timer or out of the gate (gates.command.3). And the deep runs are on demand and nothing waits for them: the owner asks, or the hub asks the owner first.
 
 ### Why fuzz and the heavy race run are on demand
 
-In the measured history of this project's gate, the release tier took 27 minutes 47 seconds, run member after member. The long fuzz run was 14 minutes 38 seconds of it, and it found two bugs in 260 commits, both while a parser was new. The heavy race run took 6 minutes 38 seconds and has found none. A run that long, at a moment that cannot wait, found the least. The seeds checked in for each fuzz target still run in every tier as ordinary tests, and a pull request that adds a parser asks for one long run (tests.generated.6). The light packages keep the race detector at push: it costs 17 seconds of wall time and keeps every race visible at the earliest moment, and turning it off at push saves about nothing once members run together, so that is not done (tests.runners.6).
+In the measured history of this project's gate, the release tier took 27 minutes 47 seconds, run member after member. The long fuzz run was 14 minutes 38 seconds of it, and it found two bugs in 260 commits, both while a parser was new. The heavy race run took 6 minutes 38 seconds and has found none. A run that long, at a moment that cannot wait, found the least. The seeds checked in for each fuzz target still run in every tier as ordinary tests, and a pull request that adds a parser asks for one long run (tests.generated.6). The light packages keep the race detector on: at push where it fits the budget of gates.hooks.4, and else once per landing in the hosted land job. It costs 17 seconds of wall time, so a push budget of about 6 s sends it to the landing, and it is not turned off (tests.runners.6).
 
 ## 2. For every project
 
@@ -40,11 +40,11 @@ These nine hold whatever the project is. Each has a number behind it, from a mea
 | Practice | Apply it when | Where it runs |
 |---|---|---|
 | Fuzz | The program reads input it did not write. The seeds always run; the long run is for a new parser. | Seeds in every tier, the long run on demand (tests.generated.1, .6) |
-| Race detector | The program has goroutines or threads. | Light packages at push, the heavy run on demand (tests.runners.6) |
-| Crash injection | The program writes a user's files. | A short run at push, the long run at release (tests.journeys.7) |
+| Race detector | The program has goroutines or threads. | Light packages at push where they fit its budget, else once per landing; the heavy run on demand (tests.runners.6) |
+| Crash injection | The program writes a user's files. | A short run at push where it fits its budget, else once per landing; the long run at release (tests.journeys.7) |
 | Narrow widths | The program draws a screen. | One golden width read by a person, properties at the narrow widths (tests.journeys.8) |
 
-Test selection, a split by language and a lighter builder hook are proposed rules, not active (tests.selection.16 and .17, gates.hooks.8): every push runs the whole tier.
+Test selection, a split by language and a lighter builder hook are proposed rules, not active (tests.selection.16 and .17, gates.hooks.8): every landing runs the whole tier.
 
 ## 4. The numbers that ruled it
 
@@ -55,7 +55,7 @@ Test selection, a split by language and a lighter builder hook are proposed rule
 | Release, as it was | 27 minutes 47 seconds | Fuzz and the heavy race run were most of it |
 | Fuzz history | 2 bugs in 260 commits, both in a new parser | Why it is on demand |
 | Heavy race history | None found | Why it is on demand |
-| Race detector at push, light packages | 17 seconds of wall time | Why it stays at push |
+| Race detector, light packages | 17 seconds of wall time | Why it is never off, and runs at landing where the push budget is too small |
 | Setup repeated in one test | 38 to 47 seconds of every push | Why setup runs once per package |
 | Tool install and second check | 5 to 13 seconds | Why a pin change is the trigger |
 
@@ -91,10 +91,10 @@ This section and the four after it are the handbook of the development cycle, as
 | Moment | The question | What it holds | The budget rule |
 |---|---|---|---|
 | Commit | Is what I staged well formed? | A format check that reads and never rewrites, the generated files against their source, a secrets scan of the staged diff against a reviewed allowlist, the supply config (pins, lockfile), and the protected-path check where the project has protected paths. | Seconds. The measured commit of one project is 3.0 to 3.3 seconds. |
-| Push | Does this tree pass everything a push must? | Every member at once in a pool capped at cores divided by slots: the build, every test in parallel with the report counting what ran, lint with its workers and cache, the vulnerability and licence scan, the gate registry and protected paths. Every member says where it can run, and one that cannot run here prints SKIPPED and why. | From the project's measured floor times 1.5 (tests.measures.10). About one minute is a target, never a budget. |
+| Push | Do the changed files pass the quick check? | The quick members only, over the changed files, at once in a pool capped at cores divided by slots. The build, the tests, lint, the vulnerability and licence scan and the other slow members run at landing. Every member says where it can run, and one that cannot run here prints SKIPPED and why. | About 6 s (gates.hooks.4). |
 | Review | Would an independent reader accept it? | A reviewer who did not write it. Fix rounds review only the delta. Each new guard is broken by hand. A second round of the same kind asks for the fix to the kind. A verdict on every protected path, recorded where the project says. A change to the runner's pool, isolation or workers is proved on the whole suite first. | One round, two at most. Rounds are counted (gates.measures.5). |
-| Land | Does the merged candidate pass, once? | Approved, disjoint changes go as a train, and a train of one is a train. The push tier on the merged tree, keyed to the candidate tree. The base's code judges the head. One push per landing, and the next train is built on this train's squash. A red names the last green main. A hosted job here is dispatch-only or run by the hub. | One proof per train. |
-| Release | Does it prove a release? | The push tier plus the release members, all at once, on a fresh clone of the tag. A secrets scan of all history. The clock runs from the last fix merged to published, and for a library to its consumers' main. A tag push from a hosted workflow never runs the local hook. | Push plus about 30 seconds, from the measured floor. |
+| Land | Does the merged candidate pass, once? | Approved, disjoint changes go as a train, and a train of one is a train. The push tier and then the full tier on the merged tree, keyed to the candidate tree, so every slow member runs here (gates.command.1). The base's code judges the head. One push per landing, and the next train is built on this train's squash. A red names the last green main. A hosted job here is dispatch-only or run by the hub. | One proof per train. |
+| Release | Does it prove a release? | The push and landing members plus the release members, all at once, on a fresh clone of the tag. A secrets scan of all history. The clock runs from the last fix merged to published, and for a library to its consumers' main. A tag push from a hosted workflow never runs the local hook. | Push and landing plus about 30 seconds, from the measured floor. |
 | On demand | What do the deep runs find? | Runs asked for by the owner or asked of the owner, named in the members file, logged, with a red opening an issue the same day. The heavy race run, daily on the main branch, run by the hub. Timing and budget specs on a shared host, after a landing on the main branch's tip. | Minutes. Blocks nothing. |
 
 The budgets of the moments are targets until the floors are measured on a quiet host. A budget is a measured floor times 1.5, and a run that passes only because the host was busy is unjudged, never green, and says so in its first lines (tests.measures.9).

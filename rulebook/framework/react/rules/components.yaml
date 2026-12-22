@@ -95,3 +95,17 @@ rules:
     sources:
       - ref: decision-65-react
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: react/forbid-dom-props
+        options:
+          forbid: [style]
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/Notice.tsx

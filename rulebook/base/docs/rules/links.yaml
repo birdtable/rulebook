@@ -43,7 +43,7 @@ rules:
       - ref: decision-65-docs
         backs: rule
   - id: docs.links.4
-    statement: "No comment restates a fact that has a home elsewhere, and no code is commented out."
+    statement: "Keep a comment from restating a fact that has a home elsewhere."
     strength: may
     status: active
     origin: migrated

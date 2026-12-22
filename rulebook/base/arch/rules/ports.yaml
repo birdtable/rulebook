@@ -303,12 +303,12 @@ rules:
       - ref: decision-65-arch
         backs: rule
   - id: arch.ports.17
-    statement: "The port package declares which ports every platform must fill and which may be absent, and ships one in-memory fake that fills every port so the core's tests run on every operating system; a platform word in the fake is a port finding."
+    statement: "Declare in the port package which ports every platform must fill and which may be absent, and ship one in-memory fake that fills every port so the core's tests run with no platform adapter on each system the project names as supported; a platform word in the fake is a port finding."
     strength: must
     status: active
     origin: migrated
     reasoning:
-      definition: "The required set is data on the port package; a platform adapter that leaves a required port absent fails at start and in its test. The fake fills every port, required and optional, and holds no word from any one platform (no tool name, path or OS name); such a word means the port carries the platform's shape. A port is extracted from the existing platform's callers first, and the next platform's adapter is written against the extracted port, not the other way round."
+      definition: "The required set is data on the port package; a platform adapter that leaves a required port absent fails at start and in its test. A project names the systems it supports and tests those, and this rule asks for no run on any other. The fake fills every port, required and optional, and holds no word from any one platform (no tool name, path or OS name); such a word means the port carries the platform's shape. A port is extracted from the existing platform's callers first, and the next platform's adapter is written against the extracted port, not the other way round."
       pros:
         - "Without a fake the core's tests run only on the platform the developer has, and without a declared required set a new platform learns what it must fill from crashes."
     sources:
