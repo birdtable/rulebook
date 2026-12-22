@@ -3575,3 +3575,15 @@
 {"rule_id":"web.structure.13","tag_id":"web"}
 {"rule_id":"web.structure.13","tag_id":"web.structure"}
 {"rule_id":"web.structure.13","tag_id":"program"}
+{"rule_id":"go.style.7","tag_id":"go"}
+{"rule_id":"go.style.7","tag_id":"go.style"}
+{"rule_id":"go.style.7","tag_id":"lang"}
+{"rule_id":"gates.shared.11","tag_id":"gates"}
+{"rule_id":"gates.shared.11","tag_id":"gates.shared"}
+{"rule_id":"gates.shared.11","tag_id":"base"}
+{"rule_id":"react.components.5","tag_id":"react"}
+{"rule_id":"react.components.5","tag_id":"react.components"}
+{"rule_id":"react.components.5","tag_id":"framework"}
+{"rule_id":"agents.instructions.9","tag_id":"agents"}
+{"rule_id":"agents.instructions.9","tag_id":"agents.instructions"}
+{"rule_id":"agents.instructions.9","tag_id":"base"}

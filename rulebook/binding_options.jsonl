@@ -194,10 +194,12 @@
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"aws.iam.6","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"gates.command.32","stricter":"none","value_type":"string"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"go.style.7","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"postgres.client.4","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"gates.command.32","stricter":"none","value_type":"string"}
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"supply.workflows.9","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"supply.workflows.9","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"go.style.7","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"supply.workflows.9","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"gates.command.33","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"gates.command.33","stricter":"none","value_type":"string"}

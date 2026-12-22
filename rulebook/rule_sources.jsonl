@@ -1041,6 +1041,11 @@
 {"backs":"statement","n":1,"rule_id":"web.tokens.4","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"web.tokens.5","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"web.structure.13","source_id":"stylelint-config-recommended"}
+{"backs":"statement","n":1,"rule_id":"go.style.7","source_id":"own-book-rows-second"}
+{"backs":"check","n":2,"rule_id":"go.style.7","source_id":"go-time-location"}
+{"backs":"statement","n":1,"rule_id":"gates.shared.11","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"react.components.5","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"agents.instructions.9","source_id":"own-book-rows-second"}
 {"backs":"statement","n":2,"rule_id":"gates.command.32","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"supply.release.12","source_id":"npm-provenance"}
 {"backs":"statement","n":1,"rule_id":"supply.workflows.6","source_id":"github-actions-workflow-syntax"}

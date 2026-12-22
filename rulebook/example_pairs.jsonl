@@ -592,3 +592,4 @@
 {"number":37,"rule_id":"web.structure.13","target":"source"}
 {"number":38,"rule_id":"web.structure.13","target":"source"}
 {"number":39,"rule_id":"web.structure.13","target":"source"}
+{"number":1,"rule_id":"go.style.7","target":"source"}

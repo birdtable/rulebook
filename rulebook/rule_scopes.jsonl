@@ -339,3 +339,4 @@
 {"rule_id":"aws.resources.3","scope_id":"s-6"}
 {"rule_id":"react.lint.4","scope_id":"s-10"}
 {"rule_id":"web.structure.13","scope_id":"s-10"}
+{"rule_id":"react.components.5","scope_id":"s-10"}
