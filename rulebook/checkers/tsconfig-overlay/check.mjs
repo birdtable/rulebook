@@ -45,7 +45,7 @@ function repeated(json) {
 // answers what it holds and the keys it gives twice.
 export function parsed(text) {
   // A string is matched first and kept, so nothing inside one is taken out.
-  const string = /"(?:\\.|[^"\\])*"/.source;
+  const string = /"(?:\\[\s\S]|[^"\\])*"/.source;
   const bare = text
     .replace(/^\uFEFF/, "")
     .replace(new RegExp(`(${string})|//[^\\n\\r\\u2028\\u2029]*|/\\*[\\s\\S]*?\\*/|[\\u2028\\u2029]`, "g"), (_, kept) => kept ?? " ")
@@ -105,6 +105,11 @@ export function check({ base, files, read }) {
   };
 
   const follow = (from, entry) => {
+    // The compiler reads a backslash as a slash and drops a slash at the end.
+    if (typeof entry === "string" && entry !== base && /\\|\/$/.test(entry)) {
+      found.push(`${from}: it extends ${entry}; write a path with forward slashes and no slash at its end`);
+      return false;
+    }
     if (typeof entry !== "string" || !isPath(entry)) {
       if (entry === base) {
         return true;

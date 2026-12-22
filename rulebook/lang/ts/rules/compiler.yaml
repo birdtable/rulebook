@@ -176,7 +176,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "The check reads each project compiler file and fails on any compiler option other than lib, types, jsx, paths and outDir, and on any other key but compilerOptions, extends, include, exclude, files and references, so no overlay can loosen strictness or change the module mode in a corner. Where a file still lists more than one extended file, the shared base is listed last so it wins, and a test sets a flag in the overlay that the base sets the other way and asserts the base's value is the resolved one."
+      definition: "The check reads each project compiler file and fails on any compiler option other than lib, types, jsx, paths and outDir, and on any other key but compilerOptions, extends, include, exclude, files and references and a string $schema, so no overlay can loosen strictness or change the module mode in a corner. Where a file still lists more than one extended file, the shared base is listed last so it wins, and a test sets a flag in the overlay that the base sets the other way and asserts the base's value is the resolved one."
       pros:
         - "A shared rule that a local file can silently override is not shared. Capping the overlay to five compiler options is the maintenance win: nobody loosens strict in a corner."
     sources:

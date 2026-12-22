@@ -95,6 +95,22 @@ test("a line comment ends where the compiler ends a line", () => {
   }
 });
 
+test("a backslash before a line break does not hide the rest of the file", () => {
+  for (const end of ["\n", "\r", "\r\n", "\u2028", "\u2029"]) {
+    const text = `{"extends": "${base}", "include": ["src", "/*\\${end}"], "compilerOptions": {"strict": false}, "exclude": ["*/"]}`;
+    assert.throws(() => found({ "tsconfig.json": text }), JSON.stringify(end));
+  }
+});
+
+test("a path with a backslash or a slash at its end is a finding", () => {
+  for (const entry of ["./loose/", "./a\\b.json"]) {
+    const held = { "loose/.json": {}, "a\\b.json": {}, "tsconfig.json": { extends: [entry, base] } };
+    assert.deepEqual(found(held, ["tsconfig.json"]), [
+      `tsconfig.json: it extends ${entry}; write a path with forward slashes and no slash at its end`,
+    ]);
+  }
+});
+
 test("the path as written is read before it takes .json", () => {
   const held = {
     loose: { compilerOptions: { strict: false } },
