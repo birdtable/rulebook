@@ -101,9 +101,21 @@ tools:
       The preset that uses type information: no floating promises, no unsafe any flowing through, no needless
       conditions.
     binding: ts
+    version: 8.66.0
+    licence: MIT
     state: chosen
     why: >-
       Held at error level in the shared config; typed cost is why it runs at the land tier in ESLint.
+  - key: recommended-rules
+    name: "recommended rules: @eslint/js"
+    role: >-
+      The engine's own recommended rules, for the mistakes that need no type information.
+    binding: ts
+    version: 10.0.1
+    licence: MIT
+    state: chosen
+    why: >-
+      The set the engine's authors keep; a list of our own would drift from it.
   - key: shared-lint-config
     name: shared lint config
     role: >-

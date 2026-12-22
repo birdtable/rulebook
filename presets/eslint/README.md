@@ -4,6 +4,52 @@
 registers the plugins the keys name, among them `check-file` (eslint-plugin-check-file) and `vitest`
 (@vitest/eslint-plugin), and a parser for TypeScript.
 
+## The recommended sets
+
+`ts.lint.5` has the config extend `@eslint/js` 10.0.1 recommended and typescript-eslint 8.66.0
+`strictTypeChecked`, every rule an error. The rule is new, so it is proposed, and `gragas` puts no entry of a
+proposed rule in the preset: until a release promotes it, `eslint.config.js` holds only the entries it took
+from other rules. A project that wants the two sets before then adds `js.configs.recommended` and
+`tseslint.configs.strictTypeChecked` to its own config, ahead of `preset`.
+
+## The lines around the entries
+
+The preset holds rule entries only, so a project adds these to its own flat config. They hold
+`ts.lint-config.5` to `.8`: tests are linted without type information and without the function-length and
+non-null rules, plain scripts get the runtime's globals, root config files parse, and generated folders are not
+linted. They also need the `globals` package.
+
+```js
+import js from "@eslint/js";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+import preset from "./presets/eslint.config.js"; // your copy of the preset
+
+const tests = ["**/*.test.{ts,tsx}"];
+const scripts = ["**/*.{js,mjs,cjs}"];
+
+export default [
+  { ignores: ["**/dist/**", "**/coverage/**", "**/.cache/**", "**/.sst/**", "**/cdk.out/**", "**/*.gen.ts"] },
+  { plugins: { "@typescript-eslint": tseslint.plugin } },
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    languageOptions: {
+      parser: tseslint.parser,
+      parserOptions: { projectService: { allowDefaultProject: ["*.config.ts"] }, tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  preset,
+  { files: tests, ...tseslint.configs.disableTypeChecked },
+  { files: tests, rules: { "max-lines-per-function": "off", "@typescript-eslint/no-non-null-assertion": "off" } },
+  { files: scripts, ...tseslint.configs.disableTypeChecked },
+  { files: scripts, languageOptions: { globals: globals.node }, rules: js.configs.recommended.rules },
+];
+```
+
+`allowDefaultProject` takes the root config files the compiler's `include` leaves out. Add the project's own
+build, coverage, infrastructure and generated paths to `ignores`.
+
 ## Lower limits a project declares
 
 The preset holds the book's own defaults. A project that declares a lower limit sets it in its own config,
