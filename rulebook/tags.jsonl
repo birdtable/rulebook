@@ -1,0 +1,243 @@
+{"description":"Base","dimension_id":"layer","position":1,"tag_id":"base"}
+{"description":"Architecture and boundaries","dimension_id":"part","position":1,"tag_id":"arch"}
+{"description":"Decision records","dimension_id":"concern","position":1,"tag_id":"arch.decisions"}
+{"description":"Layers, boundaries and import rules","dimension_id":"concern","position":2,"tag_id":"arch.layers"}
+{"description":"Ports, adapters and providers","dimension_id":"concern","position":3,"tag_id":"arch.ports"}
+{"description":"Shared code and reuse","dimension_id":"concern","position":4,"tag_id":"arch.shared"}
+{"description":"Structure and change shape","dimension_id":"concern","position":5,"tag_id":"arch.structure"}
+{"description":"Templates and scaffolds","dimension_id":"concern","position":6,"tag_id":"arch.templates"}
+{"description":"Architecture measures","dimension_id":"concern","position":7,"tag_id":"arch.measures"}
+{"description":"Code health","dimension_id":"part","position":2,"tag_id":"code"}
+{"description":"Formatting and static analysis","dimension_id":"concern","position":1,"tag_id":"code.format"}
+{"description":"Size and complexity","dimension_id":"concern","position":2,"tag_id":"code.size"}
+{"description":"Duplicated code","dimension_id":"concern","position":3,"tag_id":"code.duplication"}
+{"description":"Dead code","dimension_id":"concern","position":4,"tag_id":"code.deadcode"}
+{"description":"Naming","dimension_id":"concern","position":5,"tag_id":"code.naming"}
+{"description":"Comments and annotations","dimension_id":"concern","position":6,"tag_id":"code.comments"}
+{"description":"Idioms and function shape","dimension_id":"concern","position":7,"tag_id":"code.idioms"}
+{"description":"Configuration reading","dimension_id":"concern","position":8,"tag_id":"code.config"}
+{"description":"Tests","dimension_id":"part","position":3,"tag_id":"tests"}
+{"description":"Hermetic, deterministic tests","dimension_id":"concern","position":1,"tag_id":"tests.isolation"}
+{"description":"Whole runs, and selecting tests by what changed","dimension_id":"concern","position":2,"tag_id":"tests.selection"}
+{"description":"End-to-end and browser journeys","dimension_id":"concern","position":3,"tag_id":"tests.journeys"}
+{"description":"Admitting a test and keeping tests honest","dimension_id":"concern","position":4,"tag_id":"tests.admission"}
+{"description":"Real engines, doubles and fixtures","dimension_id":"concern","position":5,"tag_id":"tests.doubles"}
+{"description":"Reds, flakes and quarantine","dimension_id":"concern","position":6,"tag_id":"tests.flakes"}
+{"description":"Fuzz, property and golden tests","dimension_id":"concern","position":7,"tag_id":"tests.generated"}
+{"description":"Budgets and measures of the suite","dimension_id":"concern","position":8,"tag_id":"tests.measures"}
+{"description":"Test runners and their configuration","dimension_id":"concern","position":9,"tag_id":"tests.runners"}
+{"description":"Gates and enforcement","dimension_id":"part","position":4,"tag_id":"gates"}
+{"description":"One gate command and its tiers","dimension_id":"concern","position":1,"tag_id":"gates.command"}
+{"description":"Git hooks","dimension_id":"concern","position":2,"tag_id":"gates.hooks"}
+{"description":"Every check proves it can fail","dimension_id":"concern","position":3,"tag_id":"gates.plants"}
+{"description":"Quality of checks","dimension_id":"concern","position":4,"tag_id":"gates.quality"}
+{"description":"The land check and verdicts","dimension_id":"concern","position":5,"tag_id":"gates.land"}
+{"description":"Ratchets, baselines and debt","dimension_id":"concern","position":6,"tag_id":"gates.ratchets"}
+{"description":"Suppressions and exemptions","dimension_id":"concern","position":7,"tag_id":"gates.exemptions"}
+{"description":"Protecting the gate","dimension_id":"concern","position":8,"tag_id":"gates.protection"}
+{"description":"Shared gates and toolchain","dimension_id":"concern","position":9,"tag_id":"gates.shared"}
+{"description":"Rules for the repo's own code","dimension_id":"concern","position":10,"tag_id":"gates.own-rules"}
+{"description":"The rule registry","dimension_id":"concern","position":11,"tag_id":"gates.registry"}
+{"description":"Measures","dimension_id":"concern","position":12,"tag_id":"gates.measures"}
+{"description":"Readers of the gate's files","dimension_id":"concern","position":13,"tag_id":"gates.readers"}
+{"description":"What the repository tracks","dimension_id":"concern","position":14,"tag_id":"gates.tracked"}
+{"description":"Supply chain and release","dimension_id":"part","position":5,"tag_id":"supply"}
+{"description":"Dependency intake","dimension_id":"concern","position":1,"tag_id":"supply.intake"}
+{"description":"Install and build inputs","dimension_id":"concern","position":2,"tag_id":"supply.install"}
+{"description":"Release age and provenance","dimension_id":"concern","position":3,"tag_id":"supply.age"}
+{"description":"Dependency health","dimension_id":"concern","position":4,"tag_id":"supply.health"}
+{"description":"Vulnerability scans and security analysis","dimension_id":"concern","position":5,"tag_id":"supply.scans"}
+{"description":"Licences","dimension_id":"concern","position":6,"tag_id":"supply.licences"}
+{"description":"Secrets and credentials","dimension_id":"concern","position":7,"tag_id":"supply.secrets"}
+{"description":"Version bumps and shared releases","dimension_id":"concern","position":8,"tag_id":"supply.bumps"}
+{"description":"Releases","dimension_id":"concern","position":9,"tag_id":"supply.release"}
+{"description":"CI workflow hygiene","dimension_id":"concern","position":10,"tag_id":"supply.workflows"}
+{"description":"Provenance of copies and generated files","dimension_id":"concern","position":11,"tag_id":"supply.provenance"}
+{"description":"Docs and vocabulary","dimension_id":"part","position":6,"tag_id":"docs"}
+{"description":"Glossary and retired words","dimension_id":"concern","position":1,"tag_id":"docs.glossary"}
+{"description":"Spelling and word lists","dimension_id":"concern","position":2,"tag_id":"docs.spelling"}
+{"description":"Voice","dimension_id":"concern","position":3,"tag_id":"docs.voice"}
+{"description":"Markdown structure","dimension_id":"concern","position":4,"tag_id":"docs.markdown"}
+{"description":"Typed, owned and dated docs","dimension_id":"concern","position":5,"tag_id":"docs.freshness"}
+{"description":"Links, citations and paths","dimension_id":"concern","position":6,"tag_id":"docs.links"}
+{"description":"Code in docs and the worked example","dimension_id":"concern","position":7,"tag_id":"docs.samples"}
+{"description":"Agents and review","dimension_id":"part","position":7,"tag_id":"agents"}
+{"description":"Agent instruction files","dimension_id":"concern","position":1,"tag_id":"agents.instructions"}
+{"description":"Finding what exists before writing","dimension_id":"concern","position":2,"tag_id":"agents.discovery"}
+{"description":"Hooks and deny rules that bind agents","dimension_id":"concern","position":3,"tag_id":"agents.guards"}
+{"description":"Reviewer lenses and verdicts","dimension_id":"concern","position":4,"tag_id":"agents.review"}
+{"description":"Tickets and changes","dimension_id":"concern","position":5,"tag_id":"agents.tickets"}
+{"description":"Delivery records and measuring guidance","dimension_id":"concern","position":6,"tag_id":"agents.delivery"}
+{"description":"Language","dimension_id":"layer","position":2,"tag_id":"lang"}
+{"description":"Go","dimension_id":"part","position":1,"tag_id":"go"}
+{"description":"Module layout, build and dependencies","dimension_id":"concern","position":1,"tag_id":"go.layout"}
+{"description":"Errors, panics and exits","dimension_id":"concern","position":2,"tag_id":"go.errors"}
+{"description":"Logging in Go programs","dimension_id":"concern","position":3,"tag_id":"go.logging"}
+{"description":"Goroutines, locks, context and signals","dimension_id":"concern","position":4,"tag_id":"go.concurrency"}
+{"description":"Go style, types and resource linters","dimension_id":"concern","position":5,"tag_id":"go.style"}
+{"description":"Go in the development cycle","dimension_id":"concern","position":6,"tag_id":"go.cycle"}
+{"description":"TypeScript","dimension_id":"part","position":2,"tag_id":"ts"}
+{"description":"The strict compiler","dimension_id":"concern","position":1,"tag_id":"ts.compiler"}
+{"description":"Type escapes and type coverage","dimension_id":"concern","position":2,"tag_id":"ts.type-safety"}
+{"description":"The lint engine and its rules","dimension_id":"concern","position":3,"tag_id":"ts.lint"}
+{"description":"Error handling and logging in source","dimension_id":"concern","position":4,"tag_id":"ts.errors"}
+{"description":"Lint configuration and suppression ratchet","dimension_id":"concern","position":5,"tag_id":"ts.lint-config"}
+{"description":"Node runtime and test runner","dimension_id":"concern","position":6,"tag_id":"ts.runtime"}
+{"description":"Module hygiene","dimension_id":"concern","position":7,"tag_id":"ts.modules"}
+{"description":"Package surface","dimension_id":"concern","position":8,"tag_id":"ts.packages"}
+{"description":"The schema model as the one source","dimension_id":"concern","position":9,"tag_id":"ts.schema"}
+{"description":"Gates written in TypeScript","dimension_id":"concern","position":10,"tag_id":"ts.gates"}
+{"description":"TypeScript in the development cycle","dimension_id":"concern","position":11,"tag_id":"ts.cycle"}
+{"description":"Python","dimension_id":"part","position":3,"tag_id":"py"}
+{"description":"Python in the development cycle","dimension_id":"concern","position":1,"tag_id":"py.cycle"}
+{"description":"Program","dimension_id":"layer","position":3,"tag_id":"program"}
+{"description":"CLI","dimension_id":"part","position":1,"tag_id":"cli"}
+{"description":"Exit codes and version","dimension_id":"concern","position":1,"tag_id":"cli.exit"}
+{"description":"Machine output and the command contract","dimension_id":"concern","position":2,"tag_id":"cli.output"}
+{"description":"What a command does","dimension_id":"concern","position":3,"tag_id":"cli.commands"}
+{"description":"Settings, environment and paths","dimension_id":"concern","position":4,"tag_id":"cli.config"}
+{"description":"Errors and words that reach a person","dimension_id":"concern","position":5,"tag_id":"cli.errors"}
+{"description":"Behaviour in every terminal condition","dimension_id":"concern","position":6,"tag_id":"cli.environment"}
+{"description":"The shared terminal look","dimension_id":"concern","position":7,"tag_id":"cli.look"}
+{"description":"Running other programs","dimension_id":"concern","position":8,"tag_id":"cli.process"}
+{"description":"A screen in the development cycle","dimension_id":"concern","position":9,"tag_id":"cli.cycle"}
+{"description":"Daemon","dimension_id":"part","position":2,"tag_id":"daemon"}
+{"description":"Service-manager units","dimension_id":"concern","position":1,"tag_id":"daemon.units"}
+{"description":"Upgrade, revert and version pairing","dimension_id":"concern","position":2,"tag_id":"daemon.lifecycle"}
+{"description":"Health and readiness","dimension_id":"concern","position":3,"tag_id":"daemon.health"}
+{"description":"Daemon logs","dimension_id":"concern","position":4,"tag_id":"daemon.logging"}
+{"description":"The local server surface","dimension_id":"concern","position":5,"tag_id":"daemon.access"}
+{"description":"Bounds, retries and parked work","dimension_id":"concern","position":6,"tag_id":"daemon.resilience"}
+{"description":"Outbound calls","dimension_id":"concern","position":7,"tag_id":"daemon.outbound"}
+{"description":"Notifications","dimension_id":"concern","position":8,"tag_id":"daemon.notify"}
+{"description":"Stacks the program writes","dimension_id":"concern","position":9,"tag_id":"daemon.deploy"}
+{"description":"Backups of managed data","dimension_id":"concern","position":10,"tag_id":"daemon.backups"}
+{"description":"Backend service","dimension_id":"part","position":3,"tag_id":"service"}
+{"description":"Job runs","dimension_id":"concern","position":1,"tag_id":"service.jobs"}
+{"description":"Bootstrap and pipeline","dimension_id":"concern","position":2,"tag_id":"service.bootstrap"}
+{"description":"API contract","dimension_id":"concern","position":3,"tag_id":"service.contract"}
+{"description":"Outbox and publishing","dimension_id":"concern","position":4,"tag_id":"service.outbox"}
+{"description":"Event definitions","dimension_id":"concern","position":5,"tag_id":"service.events"}
+{"description":"Event consumers","dimension_id":"concern","position":6,"tag_id":"service.consumers"}
+{"description":"Event evolution","dimension_id":"concern","position":7,"tag_id":"service.evolution"}
+{"description":"Authorisation","dimension_id":"concern","position":8,"tag_id":"service.authz"}
+{"description":"Outbound calls","dimension_id":"concern","position":9,"tag_id":"service.outbound"}
+{"description":"Errors","dimension_id":"concern","position":10,"tag_id":"service.errors"}
+{"description":"Structured logs","dimension_id":"concern","position":11,"tag_id":"service.logs"}
+{"description":"Configuration","dimension_id":"concern","position":12,"tag_id":"service.config"}
+{"description":"Health and alarms","dimension_id":"concern","position":13,"tag_id":"service.health"}
+{"description":"Services with containers in the development cycle","dimension_id":"concern","position":14,"tag_id":"service.cycle"}
+{"description":"Web front end","dimension_id":"part","position":4,"tag_id":"web"}
+{"description":"Structure and boundaries","dimension_id":"concern","position":1,"tag_id":"web.structure"}
+{"description":"Tokens and styling","dimension_id":"concern","position":2,"tag_id":"web.tokens"}
+{"description":"Design parts and components","dimension_id":"concern","position":3,"tag_id":"web.parts"}
+{"description":"States and data on screen","dimension_id":"concern","position":4,"tag_id":"web.states"}
+{"description":"Layout, widths, engines and pictures","dimension_id":"concern","position":5,"tag_id":"web.layout"}
+{"description":"Accessibility","dimension_id":"concern","position":6,"tag_id":"web.accessibility"}
+{"description":"Forms and actions","dimension_id":"concern","position":7,"tag_id":"web.forms"}
+{"description":"Bytes and speed","dimension_id":"concern","position":8,"tag_id":"web.speed"}
+{"description":"Words and content","dimension_id":"concern","position":9,"tag_id":"web.content"}
+{"description":"Permissions in the UI","dimension_id":"concern","position":10,"tag_id":"web.permissions"}
+{"description":"Testing the screen","dimension_id":"concern","position":11,"tag_id":"web.testing"}
+{"description":"Delivery, review and supply","dimension_id":"concern","position":12,"tag_id":"web.delivery"}
+{"description":"Stories, tokens and browser journeys in the development cycle","dimension_id":"concern","position":13,"tag_id":"web.cycle"}
+{"description":"Static pages and docs-only repositories","dimension_id":"part","position":5,"tag_id":"pages"}
+{"description":"Static pages and docs-only repositories in the development cycle","dimension_id":"concern","position":1,"tag_id":"pages.cycle"}
+{"description":"Framework","dimension_id":"layer","position":4,"tag_id":"framework"}
+{"description":"React","dimension_id":"part","position":1,"tag_id":"react"}
+{"description":"Routing and navigation","dimension_id":"concern","position":1,"tag_id":"react.routing"}
+{"description":"Server state and data fetching","dimension_id":"concern","position":2,"tag_id":"react.server-state"}
+{"description":"Client state and forms","dimension_id":"concern","position":3,"tag_id":"react.client-state"}
+{"description":"Components and the design system","dimension_id":"concern","position":4,"tag_id":"react.components"}
+{"description":"React lint set","dimension_id":"concern","position":5,"tag_id":"react.lint"}
+{"description":"React testing","dimension_id":"concern","position":6,"tag_id":"react.testing"}
+{"description":"Render cost and splitting","dimension_id":"concern","position":7,"tag_id":"react.performance"}
+{"description":"Configuration and environment","dimension_id":"concern","position":8,"tag_id":"react.config"}
+{"description":"React with Vite in the development cycle","dimension_id":"concern","position":9,"tag_id":"react.cycle"}
+{"description":"Astro","dimension_id":"part","position":2,"tag_id":"astro"}
+{"description":"Static build and script policy","dimension_id":"concern","position":1,"tag_id":"astro.build"}
+{"description":"Content collections","dimension_id":"concern","position":2,"tag_id":"astro.content"}
+{"description":"Template lint","dimension_id":"concern","position":3,"tag_id":"astro.lint"}
+{"description":"Liquid themes","dimension_id":"part","position":3,"tag_id":"liquid"}
+{"description":"A Liquid theme in the development cycle","dimension_id":"concern","position":1,"tag_id":"liquid.cycle"}
+{"description":"Data","dimension_id":"layer","position":5,"tag_id":"data"}
+{"description":"Data, any store","dimension_id":"part","position":1,"tag_id":"store"}
+{"description":"Store seams and ownership","dimension_id":"concern","position":1,"tag_id":"store.seams"}
+{"description":"State files","dimension_id":"concern","position":2,"tag_id":"store.state-files"}
+{"description":"Schemas, versions and data files","dimension_id":"concern","position":3,"tag_id":"store.schemas"}
+{"description":"Locks, versions and effects","dimension_id":"concern","position":4,"tag_id":"store.consistency"}
+{"description":"Backup and crash recovery","dimension_id":"concern","position":5,"tag_id":"store.recovery"}
+{"description":"Postgres","dimension_id":"part","position":2,"tag_id":"postgres"}
+{"description":"Client, connections and transactions","dimension_id":"concern","position":1,"tag_id":"postgres.client"}
+{"description":"Typed queries and error mapping","dimension_id":"concern","position":2,"tag_id":"postgres.queries"}
+{"description":"Migrations","dimension_id":"concern","position":3,"tag_id":"postgres.migrations"}
+{"description":"The live schema","dimension_id":"concern","position":4,"tag_id":"postgres.schema"}
+{"description":"Indexes","dimension_id":"concern","position":5,"tag_id":"postgres.indexes"}
+{"description":"Engine version and contract","dimension_id":"concern","position":6,"tag_id":"postgres.engine"}
+{"description":"DynamoDB","dimension_id":"part","position":3,"tag_id":"dynamodb"}
+{"description":"Keys and access patterns","dimension_id":"concern","position":1,"tag_id":"dynamodb.keys"}
+{"description":"Changing what a table holds","dimension_id":"concern","position":2,"tag_id":"dynamodb.migrations"}
+{"description":"Queries","dimension_id":"concern","position":3,"tag_id":"dynamodb.queries"}
+{"description":"Writes, conditions and expiry","dimension_id":"concern","position":4,"tag_id":"dynamodb.writes"}
+{"description":"Cloud","dimension_id":"layer","position":6,"tag_id":"cloud"}
+{"description":"AWS","dimension_id":"part","position":1,"tag_id":"aws"}
+{"description":"Identity and IAM grants","dimension_id":"concern","position":1,"tag_id":"aws.iam"}
+{"description":"Stored data and buckets","dimension_id":"concern","position":2,"tag_id":"aws.resources"}
+{"description":"Concurrency limits","dimension_id":"concern","position":3,"tag_id":"aws.limits"}
+{"description":"AWS Lambda","dimension_id":"part","position":2,"tag_id":"lambda"}
+{"description":"Handlers and middleware","dimension_id":"concern","position":1,"tag_id":"lambda.runtime"}
+{"description":"Function identity and grants","dimension_id":"concern","position":2,"tag_id":"lambda.identity"}
+{"description":"Bundle size","dimension_id":"concern","position":3,"tag_id":"lambda.bundle"}
+{"description":"SST","dimension_id":"part","position":3,"tag_id":"sst"}
+{"description":"Tool pin and deploy guard","dimension_id":"concern","position":1,"tag_id":"sst.deploy"}
+{"description":"Shared constructs and names","dimension_id":"concern","position":2,"tag_id":"sst.constructs"}
+{"description":"Retaining state","dimension_id":"concern","position":3,"tag_id":"sst.state"}
+{"description":"Shared alarms","dimension_id":"concern","position":4,"tag_id":"sst.alarms"}
+{"description":"A program a person or an agent runs from a terminal, one command at a time.","dimension_id":"kind","name":"Command-line program","position":1,"tag_id":"kind.cli"}
+{"description":"A program that runs in the background under a service manager and is reached through a socket or a port.","dimension_id":"kind","name":"Long-running program","position":2,"tag_id":"kind.daemon"}
+{"description":"A program that answers requests over HTTP for other programs or for a page.","dimension_id":"kind","name":"Network service","position":3,"tag_id":"kind.service"}
+{"description":"Pages a person uses in a browser, built from components and served by a program of the product.","dimension_id":"kind","name":"Web application","position":4,"tag_id":"kind.web-app"}
+{"description":"Code other code imports: a package or a module with no program of its own.","dimension_id":"kind","name":"Library","position":5,"tag_id":"kind.library"}
+{"description":"A library whose product is what differs between operating systems, behind one exported API that names none.","dimension_id":"kind","name":"Platform library","position":6,"tag_id":"kind.platform-library"}
+{"description":"Pages built ahead of time and served as files, with little or no code in the browser.","dimension_id":"kind","name":"Static site","position":7,"tag_id":"kind.site"}
+{"description":"A service run on a cloud provider's managed functions, tables and queues.","dimension_id":"kind","name":"Cloud service","position":8,"tag_id":"kind.cloud-service"}
+{"description":"A repository that holds Markdown, pages or nothing, with no program to build: its checks are the commit members and a members file that says so.","dimension_id":"kind","name":"Docs-only repository","position":9,"tag_id":"kind.docs"}
+{"description":"A program with no visitor, no grant and no sign-in: every view is public data, so the rules that assume a signed-in person do not bind it.","dimension_id":"kind","name":"No identity","position":10,"tag_id":"kind.no-identity"}
+{"description":"A page that reads one published document and writes nothing to a server: it has no live connection, no reconnect and no write, so the rules about a live server do not bind it.","dimension_id":"kind","name":"Static data","position":11,"tag_id":"kind.static-data"}
+{"description":"a facet of the part arch before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"capability-role","position":12,"tag_id":"kind.capability-role"}
+{"description":"a facet of the part arch before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-readers","position":13,"tag_id":"kind.no-readers"}
+{"description":"a facet of the part tests before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"test-selection","position":14,"tag_id":"kind.test-selection"}
+{"description":"a facet of the part go before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"go","position":15,"tag_id":"kind.go"}
+{"description":"a facet of the part go before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-database","position":16,"tag_id":"kind.no-database"}
+{"description":"a facet of the part ts before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"ts","position":17,"tag_id":"kind.ts"}
+{"description":"a facet of the part py before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"py","position":18,"tag_id":"kind.py"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-json","position":19,"tag_id":"kind.no-json"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-terminal","position":20,"tag_id":"kind.no-terminal"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"single-client","position":21,"tag_id":"kind.single-client"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"single-config-file","position":22,"tag_id":"kind.single-config-file"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-http","position":23,"tag_id":"kind.no-http"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-notify","position":24,"tag_id":"kind.no-notify"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-page","position":25,"tag_id":"kind.no-page"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-retry","position":26,"tag_id":"kind.no-retry"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-stack","position":27,"tag_id":"kind.no-stack"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"rebuildable-stores","position":28,"tag_id":"kind.rebuildable-stores"}
+{"description":"a facet of the part service before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"anonymous-visitors","position":29,"tag_id":"kind.anonymous-visitors"}
+{"description":"a facet of the part service before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-jobs","position":30,"tag_id":"kind.no-jobs"}
+{"description":"a facet of the part web before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"canvas","position":31,"tag_id":"kind.canvas"}
+{"description":"a facet of the part web before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"field-traffic","position":32,"tag_id":"kind.field-traffic"}
+{"description":"a facet of the part web before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"story-without-text-surface","position":33,"tag_id":"kind.story-without-text-surface"}
+{"description":"a facet of the part react before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"react","position":34,"tag_id":"kind.react"}
+{"description":"a facet of the part liquid before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"liquid","position":35,"tag_id":"kind.liquid"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-embedded-store","position":36,"tag_id":"kind.no-embedded-store"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-log-or-lock-file","position":37,"tag_id":"kind.no-log-or-lock-file"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-persistent-files","position":38,"tag_id":"kind.no-persistent-files"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-secrets","position":39,"tag_id":"kind.no-secrets"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-store","position":40,"tag_id":"kind.no-store"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-store-engine","position":41,"tag_id":"kind.no-store-engine"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-user-data","position":42,"tag_id":"kind.no-user-data"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"not-lock-owner","position":43,"tag_id":"kind.not-lock-owner"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"not-state-file-owner","position":44,"tag_id":"kind.not-state-file-owner"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"read-only","position":45,"tag_id":"kind.read-only"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"stateless","position":46,"tag_id":"kind.stateless"}
+{"description":"a facet of the part postgres before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"postgres","position":47,"tag_id":"kind.postgres"}
+{"description":"**/*_test.go **/*.test.* **/*.spec.*","dimension_id":"path","tag_id":"path.s-14"}
