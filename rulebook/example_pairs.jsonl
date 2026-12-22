@@ -1,3 +1,4 @@
+{"number":1,"rule_id":"arch.layers.5","target":"source"}
 {"number":1,"rule_id":"arch.layers.15","target":"source"}
 {"number":1,"rule_id":"arch.layers.16","target":"source"}
 {"number":1,"rule_id":"arch.ports.1","target":"source"}
@@ -64,6 +65,7 @@
 {"number":1,"rule_id":"supply.intake.1","target":"source"}
 {"number":1,"rule_id":"supply.scans.3","target":"source"}
 {"number":1,"rule_id":"supply.licences.3","target":"config"}
+{"number":1,"rule_id":"supply.secrets.2","target":"source"}
 {"number":1,"rule_id":"supply.release.6","target":"config"}
 {"number":1,"rule_id":"docs.glossary.5","target":"source"}
 {"number":1,"rule_id":"go.layout.2","target":"source"}
@@ -254,11 +256,17 @@
 {"number":1,"rule_id":"service.contract.21","target":"source"}
 {"number":1,"rule_id":"service.outbox.7","target":"source"}
 {"number":1,"rule_id":"service.consumers.1","target":"source"}
+{"number":1,"rule_id":"service.authz.7","target":"source"}
+{"number":1,"rule_id":"service.authz.9","target":"source"}
+{"number":1,"rule_id":"service.outbound.3","target":"source"}
+{"number":1,"rule_id":"service.outbound.7","target":"source"}
 {"number":1,"rule_id":"service.outbound.10","target":"source"}
 {"number":1,"rule_id":"service.errors.1","target":"source"}
 {"number":2,"rule_id":"service.errors.1","target":"source"}
 {"number":1,"rule_id":"service.config.1","target":"source"}
 {"number":2,"rule_id":"service.config.1","target":"source"}
+{"number":1,"rule_id":"web.parts.10","target":"source"}
+{"number":1,"rule_id":"web.parts.16","target":"source"}
 {"number":1,"rule_id":"web.states.6","target":"source"}
 {"number":2,"rule_id":"web.states.6","target":"source"}
 {"number":3,"rule_id":"web.states.6","target":"source"}
@@ -271,6 +279,8 @@
 {"number":4,"rule_id":"react.server-state.1","target":"source"}
 {"number":5,"rule_id":"react.server-state.1","target":"source"}
 {"number":6,"rule_id":"react.server-state.1","target":"source"}
+{"number":7,"rule_id":"react.server-state.1","target":"source"}
+{"number":1,"rule_id":"react.client-state.2","target":"source"}
 {"number":1,"rule_id":"react.client-state.3","target":"source"}
 {"number":1,"rule_id":"react.components.3","target":"source"}
 {"number":1,"rule_id":"react.components.4","target":"source"}
@@ -293,6 +303,7 @@
 {"number":9,"rule_id":"react.lint.3","target":"source"}
 {"number":10,"rule_id":"react.lint.3","target":"source"}
 {"number":11,"rule_id":"react.lint.3","target":"source"}
+{"number":1,"rule_id":"react.testing.1","target":"source"}
 {"number":1,"rule_id":"store.seams.7","target":"source"}
 {"number":1,"rule_id":"store.state-files.2","target":"source"}
 {"number":1,"rule_id":"store.state-files.5","target":"source"}
