@@ -170,7 +170,7 @@ rules:
     status: trial
     origin: authored
     reasoning:
-      definition: "Applies where a project turns it on. The floor is each file's line coverage, committed in one file and raised from the coverage report. It is checked where a change lands, never in the inner loop, by rulebook/checkers/coverage-floor, which also refuses a floor lowered or removed while its file is there."
+      definition: "Applies where a project turns it on. The floor is each file's line coverage, committed in one file and raised from the coverage report. It is checked where a change lands, never in the inner loop. A changed file whose coverage is under its floor fails, and so does a floor lowered or removed while its file is there."
     sources:
       - ref: simplecov-per-file-ratchet
         backs: rule
