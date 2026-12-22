@@ -1,2 +1,2 @@
-// @ts-expect-error: the library types this value wrongly
+// @ts-expect-error: #12
 export const n: number = "1";

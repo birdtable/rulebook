@@ -1,1 +1,0 @@
-{"minimumDescriptionLength": 10, "ts-expect-error": {"descriptionFormat": "^: #[0-9]+ .+"}, "ts-ignore": true}
