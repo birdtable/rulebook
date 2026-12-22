@@ -29,7 +29,9 @@
       "nolintlint",
       "paralleltest",
       "revive",
+      "rowserrcheck",
       "sloglint",
+      "sqlclosecheck",
       "staticcheck",
       "thelper",
       "tparallel",
@@ -39,14 +41,6 @@
     ]
   },
   "severity": {
-    "rules": [
-      {
-        "linters": [
-          "gomodguard_v2"
-        ],
-        "severity": "warning"
-      }
-    ],
     "default": "error"
   },
   "issues": {

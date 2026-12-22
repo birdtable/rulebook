@@ -83,16 +83,8 @@ repeating the list without that line.
 Old findings go in ESLint's bulk-suppression file (`eslint --suppress-all`), which keeps a count per file and
 rule and fails the run on an entry that was not pruned (`ts.lint-config.1`).
 
-A `@ts-expect-error` opens its description with a ticket, `: #123 the reason`. The generator cannot write that
-pattern yet, so a project adds this after `preset`, with its own ticket form:
-
-```js
-  { rules: { "@typescript-eslint/ban-ts-comment": ["error", {
-    minimumDescriptionLength: 10,
-    "ts-ignore": true,
-    "ts-expect-error": { descriptionFormat: "^: #[0-9]+ .+" },
-  }] } },
-```
+A `@ts-expect-error` opens its description with a ticket, `: #123 the reason`. The preset holds that pattern; a
+project with another ticket form sets `@typescript-eslint/ban-ts-comment` again after `preset`, with its own pattern and the other options repeated.
 
 Commented-out code (`code.comments.3`) is found by `eslint-plugin-sonarjs`, under the same licence terms as the
 cognitive limit below: `"sonarjs/no-commented-code": "error"`.

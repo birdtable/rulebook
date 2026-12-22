@@ -1,0 +1,2 @@
+clone-report:
+  run: jscpd api web --baseline clones-baseline.json --reporters json --exit-code 0

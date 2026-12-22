@@ -30,7 +30,6 @@
 {"is_excluded":false,"scope_id":"s-17","tag_id":"kind.service"}
 {"is_excluded":false,"scope_id":"s-18","tag_id":"kind.react"}
 {"is_excluded":false,"scope_id":"s-19","tag_id":"kind.cli"}
-{"is_excluded":false,"scope_id":"s-20","tag_id":"kind.no-database"}
 {"is_excluded":false,"scope_id":"s-21","tag_id":"kind.ts"}
 {"is_excluded":false,"scope_id":"s-22","tag_id":"kind.daemon"}
 {"is_excluded":false,"scope_id":"s-22","tag_id":"kind.no-json"}

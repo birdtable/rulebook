@@ -1,0 +1,4 @@
+Change the rounding of totals
+
+-	if got != 1050 {
++	if got < 1000 {

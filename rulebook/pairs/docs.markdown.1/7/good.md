@@ -1,0 +1,7 @@
+# Guide
+
+Run:
+
+```sh
+make
+```

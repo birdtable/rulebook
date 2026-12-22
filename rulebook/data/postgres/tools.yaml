@@ -42,7 +42,7 @@ tools:
     role: >-
       Lints Postgres migrations for changes that lock tables or break running code, such as a not-null column
       without a default, a rename or a non-concurrent index.
-    version: 2.71.0
+    version: 2.75.0
     licence: Apache-2.0
     binding: sql
     ships: a Squawk config in the Postgres pack

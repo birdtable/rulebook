@@ -17,7 +17,6 @@
 {"reason":"The shared logger leaf that wraps the handler does not exist yet; go.logging.2 holds for both kinds once it is built.","rule_id":"go.logging.1","scope_id":"s-19"}
 {"reason":"It has no log output of its own.","rule_id":"go.logging.2","scope_id":"s-2"}
 {"reason":"It has no main to stop.","rule_id":"go.concurrency.4","scope_id":"s-2"}
-{"reason":"A program that does not import the SQL package needs neither of the two database linters; a rule-data field marks it.","rule_id":"go.style.4","scope_id":"s-20"}
 {"reason":"It has no exit codes.","rule_id":"cli.exit.1","scope_id":"s-2"}
 {"reason":"It has no binary.","rule_id":"cli.exit.3","scope_id":"s-2"}
 {"reason":"It has no commands.","rule_id":"cli.output.1","scope_id":"s-2"}

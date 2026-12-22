@@ -58,10 +58,17 @@ export default [
         "error"
       ],
       "no-restricted-properties": [
-        "warn",
+        "error",
         {
           "object": "process",
           "property": "env"
+        }
+      ],
+      "no-restricted-syntax": [
+        "warn",
+        {
+          "message": "web.parts.22: import each icon by name (rulebook program/web, parts)",
+          "selector": "ImportDeclaration[source.value=/^(lucide-react|@tabler\\u002Ficons-react)$/] > ImportNamespaceSpecifier"
         }
       ],
       "no-useless-catch": [
@@ -81,7 +88,7 @@ export default [
     },
     "rules": {
       "@eslint-community/eslint-comments/disable-enable-pair": [
-        "warn"
+        "error"
       ],
       "@eslint-community/eslint-comments/no-unlimited-disable": [
         "error"
@@ -102,11 +109,20 @@ export default [
       "@tanstack/query/exhaustive-deps": [
         "error"
       ],
+      "@tanstack/query/infinite-query-property-order": [
+        "warn"
+      ],
+      "@tanstack/query/mutation-property-order": [
+        "warn"
+      ],
       "@tanstack/query/no-rest-destructuring": [
         "error"
       ],
       "@tanstack/query/no-unstable-deps": [
         "error"
+      ],
+      "@tanstack/query/no-void-query-fn": [
+        "warn"
       ],
       "@tanstack/query/stable-query-client": [
         "error"
@@ -125,6 +141,9 @@ export default [
         "error",
         {
           "minimumDescriptionLength": 10,
+          "ts-expect-error": {
+            "descriptionFormat": "^: #[0-9]+ .+"
+          },
           "ts-ignore": true
         }
       ],
@@ -194,14 +213,27 @@ export default [
       "import-x": importX
     },
     "rules": {
+      "import-x/consistent-type-specifier-style": [
+        "warn",
+        "prefer-top-level"
+      ],
       "import-x/no-default-export": [
         "error"
       ],
+      "import-x/no-duplicates": [
+        "warn"
+      ],
       "import-x/no-dynamic-require": [
-        "warn",
+        "error",
         {
           "esmodule": true
         }
+      ],
+      "import-x/no-extraneous-dependencies": [
+        "error"
+      ],
+      "import-x/order": [
+        "error"
       ]
     }
   },
@@ -222,22 +254,115 @@ export default [
       "jsx-a11y-x/anchor-has-content": [
         "error"
       ],
+      "jsx-a11y-x/anchor-is-valid": [
+        "error"
+      ],
+      "jsx-a11y-x/aria-activedescendant-has-tabindex": [
+        "error"
+      ],
+      "jsx-a11y-x/aria-props": [
+        "error"
+      ],
+      "jsx-a11y-x/aria-proptypes": [
+        "error"
+      ],
       "jsx-a11y-x/aria-role": [
+        "error"
+      ],
+      "jsx-a11y-x/aria-unsupported-elements": [
+        "error"
+      ],
+      "jsx-a11y-x/autocomplete-valid": [
         "error"
       ],
       "jsx-a11y-x/click-events-have-key-events": [
         "error"
       ],
+      "jsx-a11y-x/heading-has-content": [
+        "error"
+      ],
+      "jsx-a11y-x/html-has-lang": [
+        "error"
+      ],
       "jsx-a11y-x/iframe-has-title": [
         "error"
       ],
+      "jsx-a11y-x/img-redundant-alt": [
+        "error"
+      ],
+      "jsx-a11y-x/interactive-supports-focus": [
+        "error",
+        {
+          "tabbable": [
+            "button",
+            "checkbox",
+            "link",
+            "progressbar",
+            "searchbox",
+            "slider",
+            "spinbutton",
+            "switch",
+            "textbox"
+          ]
+        }
+      ],
       "jsx-a11y-x/label-has-associated-control": [
+        "error"
+      ],
+      "jsx-a11y-x/media-has-caption": [
+        "error"
+      ],
+      "jsx-a11y-x/mouse-events-have-key-events": [
+        "error"
+      ],
+      "jsx-a11y-x/no-access-key": [
         "error"
       ],
       "jsx-a11y-x/no-autofocus": [
         "error"
       ],
+      "jsx-a11y-x/no-distracting-elements": [
+        "error"
+      ],
+      "jsx-a11y-x/no-interactive-element-to-noninteractive-role": [
+        "error"
+      ],
+      "jsx-a11y-x/no-noninteractive-element-interactions": [
+        "error",
+        {
+          "body": [
+            "onError",
+            "onLoad"
+          ],
+          "iframe": [
+            "onError",
+            "onLoad"
+          ],
+          "img": [
+            "onError",
+            "onLoad"
+          ]
+        }
+      ],
+      "jsx-a11y-x/no-noninteractive-element-to-interactive-role": [
+        "error"
+      ],
+      "jsx-a11y-x/no-noninteractive-tabindex": [
+        "error"
+      ],
+      "jsx-a11y-x/no-redundant-roles": [
+        "error"
+      ],
+      "jsx-a11y-x/no-static-element-interactions": [
+        "error"
+      ],
       "jsx-a11y-x/role-has-required-aria-props": [
+        "error"
+      ],
+      "jsx-a11y-x/role-supports-aria-props": [
+        "error"
+      ],
+      "jsx-a11y-x/scope": [
         "error"
       ],
       "jsx-a11y-x/tabindex-no-positive": [
@@ -283,14 +408,41 @@ export default [
       "react-hooks": reactHooks
     },
     "rules": {
+      "react-hooks/error-boundaries": [
+        "warn"
+      ],
       "react-hooks/exhaustive-deps": [
         "error"
+      ],
+      "react-hooks/globals": [
+        "warn"
+      ],
+      "react-hooks/immutability": [
+        "warn"
       ],
       "react-hooks/incompatible-library": [
         "error"
       ],
+      "react-hooks/purity": [
+        "warn"
+      ],
+      "react-hooks/refs": [
+        "warn"
+      ],
       "react-hooks/rules-of-hooks": [
         "error"
+      ],
+      "react-hooks/set-state-in-effect": [
+        "warn"
+      ],
+      "react-hooks/set-state-in-render": [
+        "warn"
+      ],
+      "react-hooks/static-components": [
+        "warn"
+      ],
+      "react-hooks/use-memo": [
+        "warn"
       ]
     }
   },

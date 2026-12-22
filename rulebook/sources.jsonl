@@ -220,7 +220,7 @@
 {"attribution":"Chris Richardson","kind":"guide","locator":"url:https://microservices.io/patterns/communication-style/idempotent-consumer.html","source_id":"microservices-idempotent-consumer","title":"Pattern: Idempotent Consumer (microservices.io)"}
 {"kind":"vendor-document","locator":"url:https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/disable-enable-pair.html","source_id":"eslint-comments-disable-enable-pair","title":"eslint-plugin-eslint-comments: disable-enable-pair"}
 {"kind":"vendor-document","locator":"url:https://github.com/jest-community/eslint-plugin-jest/blob/HEAD/docs/rules/no-conditional-expect.md","source_id":"jest-no-conditional-expect","title":"eslint-plugin-jest: no-conditional-expect"}
-{"kind":"vendor-document","locator":"url:https://github.com/vitest-dev/eslint-plugin-vitest/blob/HEAD/docs/rules/prefer-importing-vitest-globals.md","source_id":"vitest-prefer-importing-globals","title":"eslint-plugin-vitest: prefer-importing-vitest-globals"}
+{"kind":"vendor-document","locator":"url:https://github.com/vitest-dev/eslint-plugin-vitest/blob/v1.6.28/docs/rules/prefer-importing-vitest-globals.md","source_id":"vitest-prefer-importing-globals","title":"eslint-plugin-vitest: prefer-importing-vitest-globals"}
 {"kind":"vendor-document","locator":"url:https://microservices.io/patterns/data/database-per-service","source_id":"microservices-database-per-service","title":"microservices.io: Database per service"}
 {"kind":"vendor-document","locator":"url:https://blog.ploeh.dk/2021/01/11/waiting-to-happen/","source_id":"seemann-waiting-to-happen","title":"Mark Seemann: Waiting to happen"}
 {"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-dynamic-require.md","source_id":"import-x-no-dynamic-require","title":"eslint-plugin-import-x: no-dynamic-require"}
@@ -241,3 +241,28 @@
 {"kind":"guide","locator":"base/tests/guide.md","source_id":"guide-tests","title":"Tiers and tests: the handbook for a project starting out"}
 {"kind":"guide","locator":"base/gates/guide.md","source_id":"guide-gates","title":"The merge layer, the queue layer and the tiers"}
 {"kind":"guide","locator":"program/cli/guide.md","source_id":"guide-cli","title":"Laying out a command line program so parallel builders never collide"}
+{"kind":"own-decision","locator":"decide-book-rows-base-should","source_id":"own-book-rows-base-should","title":"Own decision on base rules with no check yet"}
+{"kind":"own-decision","locator":"decide-book-rows-services-should","source_id":"own-book-rows-services-should","title":"Own decision on service rules with no check yet"}
+{"kind":"own-decision","locator":"decide-book-rows-cloud-should","source_id":"own-book-rows-cloud-should","title":"Own decision on cloud and data rules with no check yet"}
+{"kind":"own-decision","locator":"decide-book-rows-second","source_id":"own-book-rows-second","title":"Own decision on the second batch of rules an adopter holds"}
+{"kind":"vendor-document","locator":"url:https://github.com/oasdiff/oasdiff/blob/main/docs/IGNORING-CHANGES.md","source_id":"oasdiff-ignoring-changes","title":"oasdiff: Ignoring Specific Breaking Changes"}
+{"kind":"vendor-document","locator":"url:https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html","source_id":"cognito-refresh-tokens","title":"Amazon Cognito: Refresh tokens"}
+{"kind":"standard","locator":"url:https://www.rfc-editor.org/rfc/rfc9700.html","source_id":"rfc-9700","title":"RFC 9700: Best Current Practice for OAuth 2.0 Security"}
+{"kind":"vendor-document","locator":"url:https://docs.aws.amazon.com/securityhub/latest/userguide/dynamodb-controls.html","source_id":"securityhub-dynamodb-controls","title":"AWS Security Hub controls for DynamoDB"}
+{"kind":"vendor-document","locator":"url:https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-control-access-using-iam-policies-to-invoke-api.html","source_id":"apigateway-invoke-access","title":"Amazon API Gateway: Control access for invoking an API"}
+{"kind":"vendor-document","locator":"url:https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-bulk.html","source_id":"elasticsearch-bulk-api","title":"Elasticsearch: Bulk index or delete documents"}
+{"kind":"guide","locator":"url:https://opensource.zalando.com/restful-api-guidelines/","source_id":"zalando-restful-guidelines","title":"Zalando RESTful API and Event Guidelines"}
+{"kind":"guide","locator":"url:https://verraes.net/2019/05/eventsourcing-patterns-forgettable-payloads/","source_id":"verraes-forgettable-payloads","title":"Eventsourcing Patterns: Forgettable Payloads"}
+{"kind":"guide","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html","source_id":"owasp-csrf-prevention","title":"OWASP Cross-Site Request Forgery Prevention Cheat Sheet"}
+{"kind":"vendor-document","locator":"url:https://github.com/kucherenko/jscpd","source_id":"jscpd-readme","title":"jscpd: copy and paste detector"}
+{"kind":"vendor-document","locator":"url:https://stryker-mutator.io/docs/stryker-js/configuration/","source_id":"stryker-js-configuration","title":"StrykerJS: Configuration"}
+{"kind":"vendor-document","locator":"url:https://www.docker.com/blog/testcontainers-best-practices/","source_id":"testcontainers-best-practices","title":"Docker: Testcontainers Best Practices"}
+{"kind":"vendor-document","locator":"url:https://java.testcontainers.org/features/reuse/","source_id":"testcontainers-reuse","title":"Testcontainers: Reusable Containers"}
+{"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-block-no-duplicate-properties/","source_id":"stylelint-duplicate-properties","title":"Stylelint: declaration-block-no-duplicate-properties"}
+{"kind":"vendor-document","locator":"url:https://stylelint.io/user-guide/rules/declaration-block-no-shorthand-property-overrides/","source_id":"stylelint-shorthand-overrides","title":"Stylelint: declaration-block-no-shorthand-property-overrides"}
+{"kind":"vendor-document","locator":"url:https://biomejs.dev/linter/rules/no-namespace-import/","source_id":"biome-no-namespace-import","title":"Biome: noNamespaceImport"}
+{"kind":"vendor-document","locator":"url:https://lucide.dev/guide/packages/lucide-react","source_id":"lucide-react-guide","title":"Lucide for React"}
+{"kind":"standard","locator":"url:https://www.rfc-editor.org/rfc/rfc8693.html","source_id":"rfc-8693","title":"RFC 8693: OAuth 2.0 Token Exchange"}
+{"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/no-duplicates.md","source_id":"import-x-no-duplicates","title":"eslint-plugin-import-x: no-duplicates"}
+{"kind":"vendor-document","locator":"url:https://github.com/un-ts/eslint-plugin-import-x/blob/HEAD/docs/rules/consistent-type-specifier-style.md","source_id":"import-x-consistent-type-specifier-style","title":"eslint-plugin-import-x: consistent-type-specifier-style"}
+{"kind":"vendor-document","locator":"url:https://docs.github.com/en/actions/reference/security/secure-use","source_id":"github-actions-secure-use","title":"GitHub Actions: secure use reference"}

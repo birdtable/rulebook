@@ -1,0 +1,4 @@
+# the scanner guessed this licence from the text of a file
+licences:
+  - package: example-codec
+    licence: BSD-3-Clause

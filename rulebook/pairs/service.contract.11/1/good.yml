@@ -1,0 +1,3 @@
+# internal.yaml: every operation is internal
+paths:
+  /admin/orders: {get: {x-access: internal}}

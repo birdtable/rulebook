@@ -215,7 +215,7 @@ tools:
   - key: commitlint
     name: commitlint
     role: Checks the change text for an empty body and for a Verdict trailer.
-    version: 21.2.4
+    version: 21.3.0
     binding: any
     state: chosen
     why: >-

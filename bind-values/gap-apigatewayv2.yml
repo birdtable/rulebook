@@ -1,0 +1,4 @@
+has:
+  field: constructor
+  regex: "^aws\\.apigatewayv2\\.\\w+$"
+kind: new_expression

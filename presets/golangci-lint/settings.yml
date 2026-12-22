@@ -27,7 +27,6 @@ linters:
   enable:
     # generated:linters:begin
     # generated:linters:end
-  # per-project: sqlclosecheck and rowserrcheck where database/sql is imported (go.style.4).
 
   settings:
     depguard:

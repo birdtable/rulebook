@@ -17,7 +17,6 @@
 {"description":"[] [] [\"daemon\" \"service\"]","scope_id":"s-17"}
 {"description":"[] [] [\"react\"]","scope_id":"s-18"}
 {"description":"[] [] [\"cli\"]","scope_id":"s-19"}
-{"description":"[] [] [\"no-database\"]","scope_id":"s-20"}
 {"description":"[] [] [\"ts\"]","scope_id":"s-21"}
 {"description":"[] [] [\"daemon\" \"no-json\"]","scope_id":"s-22"}
 {"description":"[] [] [\"library\" \"go\"]","scope_id":"s-23"}

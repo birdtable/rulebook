@@ -1,0 +1,5 @@
+# module graph: the check reads its lists from here
+modules:
+  http: {path: internal/http, may_import: [core]}
+  core: {path: internal/core, may_import: []}
+  storage: {path: internal/storage, may_import: [core]}

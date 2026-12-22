@@ -1,0 +1,2 @@
+install_scripts:
+  - package: example-native-image

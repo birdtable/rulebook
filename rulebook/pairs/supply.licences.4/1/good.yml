@@ -1,0 +1,5 @@
+licences:
+  - package: example-codec
+    file: LICENSE.txt
+    licence: BSD-3-Clause
+    decided_by: web-team

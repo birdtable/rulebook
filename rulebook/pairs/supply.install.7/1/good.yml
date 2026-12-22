@@ -1,0 +1,4 @@
+install_scripts:
+  - package: example-native-image
+    owner: web-team
+    reason: compiles its image codec during install

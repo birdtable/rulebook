@@ -1,0 +1,2 @@
+SET statement_timeout = '5s';
+ALTER TABLE parcels ADD COLUMN IF NOT EXISTS note text;
