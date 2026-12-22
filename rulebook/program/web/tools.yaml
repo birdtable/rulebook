@@ -94,3 +94,38 @@ tools:
         why: raw listeners bypass the shortcut registry
     open:
       - Moved from fw-react by the split because the choice is not React specific.
+  - key: size-limit
+    name: "bundle budget: size-limit"
+    role: >-
+      Weighs what the build wrote, one budget per kind of file in compressed bytes, and fails a file over its
+      budget. A budget only shrinks against the merge base.
+    binding: ts
+    version: 14.3.0
+    state: chosen
+    preset: presets/size-limit/.size-limit.json
+    why: >-
+      It reads the built files with a small plugin and no bundler of its own, so it holds whatever the
+      project's build produced.
+  - key: playwright
+    name: "browser journeys: Playwright"
+    role: >-
+      Runs the journeys in Chromium and WebKit at 1440 and 390 px in light and dark. A console error or
+      warning, an uncaught error, a blocked content security policy, a secret-shaped value on the console, a
+      focused test and a skipped one fail the run.
+    binding: ts
+    version: 1.66.0
+    state: chosen
+    preset: presets/playwright/shared.mjs
+    why: >-
+      One runner drives both engines with their pinned builds, and its own config refuses a focused test.
+  - key: axe
+    name: "accessibility scan: axe"
+    role: >-
+      Scans each page state a journey reaches. A violation or an incomplete result that is not on the known
+      list fails the journey, and the list only shrinks.
+    binding: ts
+    version: 4.14.1
+    state: chosen
+    preset: presets/playwright/journey.mjs
+    why: >-
+      It runs inside the journey's own page, so the state scanned is the state the journey made.

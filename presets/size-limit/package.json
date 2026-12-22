@@ -1,0 +1,12 @@
+{
+  "name": "size-limit-preset",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/preset.test.mjs"
+  },
+  "devDependencies": {
+    "@size-limit/file": "14.3.0",
+    "size-limit": "14.3.0"
+  }
+}
