@@ -52,10 +52,25 @@ tools:
     binding: ts
     ships: >-
       the shared licence policy (allowed SPDX ids, own-scope skip, dated exceptions, clarifications)
-    state: candidate
+    state: replaced
     why: It is the alternative to the package manager's own licence listing.
     open:
       - Not run; the web check script it would replace was read only.
+    note: >-
+      Replaced: the package manager's own licence list, read by the licence-exceptions checker, holds the rules.
+  - key: licence-list
+    name: "licence check: the package manager's list"
+    role: >-
+      The package manager lists every installed package's licence, and the rulebook's licence-exceptions checker
+      judges the list by exact SPDX ids, fails an empty one and takes dated exceptions.
+    binding: ts
+    ships: the allowed list and an empty exceptions file in presets/licences
+    state: chosen
+    why: >-
+      It needs no further package, and the checker's tests plant the refused licences and the empty list.
+    lost:
+      - name: license-checker-rseidelsohn
+        why: One more dependency to pin and read for what the package manager already lists.
   - key: security-supply-chain-settings-preset
     name: security supply-chain settings preset
     role: >-

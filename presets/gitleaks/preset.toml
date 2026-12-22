@@ -1,0 +1,23 @@
+# The gitleaks preset: the scanner's default rules, one rule on package-manager
+# auth tokens, and an allowance for the documentation example keys only. A
+# project's own file extends this one by path and adds its allowances.
+title = "secrets preset"
+
+[extend]
+useDefault = true
+
+# A package-manager config names an environment variable and never holds the
+# token. A value that starts with a $ is such a name.
+[[rules]]
+id = "package-manager-auth-token"
+description = "A literal auth token in a package-manager config"
+path = '''(^|/)\.(npmrc|yarnrc|yarnrc\.yml)$'''
+regex = '''(?:_authToken|_auth|_password|npmAuthToken|npmAuthIdent)["']?[ \t]*[=: \t][ \t]*["']?([^\s"'$=:][^\s"']*)'''
+secretGroup = 1
+keywords = ["_auth", "_password", "npmauth"]
+
+# The default rules already pass the documented access key id. This is its
+# documented secret key, and nothing wider.
+[[allowlists]]
+description = "The documentation example key"
+regexes = ['''^wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY$''']

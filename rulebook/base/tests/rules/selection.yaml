@@ -99,6 +99,14 @@ rules:
     sources:
       - ref: tests-reasons-stated
         backs: rule
+    bindings:
+      - tool: vitest
+        target: config
+        key: passWithNoTests
+        value: false
+        severity: error
+        rung: 1
+        run_point: push
   - id: tests.selection.9
     statement: "Every unit a run skipped (a package or a journey) is proved skipped by a verdict that names the unit, the inputs compared with the change and the tree, and a skip with no reason fails."
     strength: must
