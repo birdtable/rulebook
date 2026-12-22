@@ -1,0 +1,3 @@
+- effect: Allow
+  action: events:PutEvents
+  resource: arn:aws:events:${region}:${account}:event-bus/shared

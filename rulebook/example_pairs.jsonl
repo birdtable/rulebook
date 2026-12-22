@@ -341,3 +341,9 @@
 {"number":1,"rule_id":"service.contract.12","target":"source"}
 {"number":1,"rule_id":"service.contract.13","target":"source"}
 {"number":1,"rule_id":"service.outbound.5","target":"source"}
+{"number":1,"rule_id":"aws.iam.2","target":"source"}
+{"number":1,"rule_id":"dynamodb.writes.2","target":"source"}
+{"number":1,"rule_id":"postgres.client.6","target":"source"}
+{"number":1,"rule_id":"postgres.schema.2","target":"source"}
+{"number":1,"rule_id":"postgres.queries.2","target":"source"}
+{"number":1,"rule_id":"postgres.queries.4","target":"source"}

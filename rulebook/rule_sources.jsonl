@@ -984,3 +984,9 @@
 {"backs":"statement","n":1,"rule_id":"service.contract.12","source_id":"own-book-rows-services-should"}
 {"backs":"statement","n":1,"rule_id":"service.contract.13","source_id":"own-book-rows-services-should"}
 {"backs":"statement","n":1,"rule_id":"service.outbound.5","source_id":"own-book-rows-services-should"}
+{"backs":"statement","n":2,"rule_id":"aws.iam.2","source_id":"own-book-rows-cloud-should"}
+{"backs":"statement","n":1,"rule_id":"dynamodb.writes.2","source_id":"own-book-rows-cloud-should"}
+{"backs":"statement","n":3,"rule_id":"postgres.client.6","source_id":"own-book-rows-cloud-should"}
+{"backs":"statement","n":2,"rule_id":"postgres.schema.2","source_id":"own-book-rows-cloud-should"}
+{"backs":"statement","n":2,"rule_id":"postgres.queries.2","source_id":"own-book-rows-cloud-should"}
+{"backs":"statement","n":3,"rule_id":"postgres.queries.4","source_id":"own-book-rows-cloud-should"}

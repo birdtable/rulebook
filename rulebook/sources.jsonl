@@ -243,3 +243,4 @@
 {"kind":"guide","locator":"program/cli/guide.md","source_id":"guide-cli","title":"Laying out a command line program so parallel builders never collide"}
 {"kind":"own-decision","locator":"decide-book-rows-base-should","source_id":"own-book-rows-base-should","title":"Own decision on base rules with no check yet"}
 {"kind":"own-decision","locator":"decide-book-rows-services-should","source_id":"own-book-rows-services-should","title":"Own decision on service rules with no check yet"}
+{"kind":"own-decision","locator":"decide-book-rows-cloud-should","source_id":"own-book-rows-cloud-should","title":"Own decision on cloud and data rules with no check yet"}
