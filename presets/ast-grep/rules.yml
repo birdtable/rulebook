@@ -143,6 +143,60 @@ language: tsx
 message: "code.comments.2: a bare TODO, FIXME, HACK or XXX; name an issue as TODO(#123) (rulebook base/code, comments)"
 severity: error
 ---
+id: code-deadcode-2-stub
+rule:
+  any:
+    -
+      kind: call_expression
+      regex: "^panic\\((fmt\\.Sprintf\\()?\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+    -
+      kind: return_statement
+      regex: "(errors\\.New|fmt\\.Errorf)\\(\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+language: go
+message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
+id: code-deadcode-2-stub-ts
+rule:
+  kind: throw_statement
+  regex: "new \\w*Error\\(\\s*[\"'`](TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+language: typescript
+message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
+id: code-deadcode-2-stub-tsx
+rule:
+  kind: throw_statement
+  regex: "new \\w*Error\\(\\s*[\"'`](TODO\\b|(?i:not (yet )?implemented|unimplemented))"
+language: tsx
+message: "code.deadcode.2: a stub in shipped source; build it or refuse and say so (rulebook base/code, deadcode)"
+severity: warning
+---
+id: gates-hooks-3-fixing-command
+rule:
+  has:
+    field: key
+    regex: "^run$"
+  inside:
+    has:
+      field: key
+      regex: "^pre-commit$"
+    kind: block_mapping_pair
+    stopBy: end
+  kind: block_mapping_pair
+  regex: "(--fix|--write)([^-\\w]|$)|gofmt( -\\S+)* -w\\b|git add\\b"
+language: yaml
+message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
+severity: warning
+---
+id: gates-hooks-3-stage-fixed
+rule:
+  kind: block_mapping_pair
+  regex: "^stage_fixed:\\s*true"
+language: yaml
+message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
+severity: warning
+---
 id: postgres-schema-3-select-insert
 rule:
   all:

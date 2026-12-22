@@ -993,3 +993,15 @@ sources:
     kind: vendor-document
     title: "Mark Seemann: Waiting to happen"
     locator: "url:https://blog.ploeh.dk/2021/01/11/waiting-to-happen/"
+  - slug: own-book-rows-base
+    kind: own-decision
+    title: Own decision on base rules with no public source
+    locator: decide-book-rows-base
+  - slug: eslint-max-params
+    kind: vendor-document
+    title: "ESLint: max-params"
+    locator: "url:https://eslint.org/docs/latest/rules/max-params"
+  - slug: clippy-panic-unimplemented
+    kind: vendor-document
+    title: "Clippy: unimplemented and todo lints"
+    locator: "url:https://github.com/rust-lang/rust-clippy/blob/master/clippy_lints/src/panic_unimplemented.rs"

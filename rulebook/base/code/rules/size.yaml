@@ -76,7 +76,7 @@ rules:
   - id: code.size.4
     statement: "Pass a function no more parameters than the project's limit, make the rest a struct or an options object, and let the count of existing breaches only fall."
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     reasoning:
       definition: "The limit is a project parameter. It defaults to 6 for Go, the receiver not counted (a guess; no Go source gives one, and the revive default is 8), and to 4 for the web, with a shrink-only baseline for existing debt. A variadic any is the cheap way round, which the port rules catch at ports only."
@@ -84,6 +84,8 @@ rules:
         - A long parameter list hides a missing type and makes every caller depend on the order. In the web stack 67 functions in one repo exceeded the limit of 4.
     pairs:
       - number: 1
+        target: source
+      - number: 2
         target: source
     bindings:
       - tool: golangci-lint
@@ -94,6 +96,21 @@ rules:
         run_point: commit
         pair: 1
         pair_path: internal/ledger/ledger.go
+      - tool: eslint
+        target: source
+        key: max-params
+        options:
+          max: 4
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: src/index.ts
+    sources:
+      - ref: eslint-max-params
+        backs: rule
+      - ref: own-book-rows-base
+        backs: rule
   - id: code.size.5
     statement: "Size and complexity are watched as a trend and a hotspot list (churn times lines), reported and not gated, with a declared exclusion list and a window by release or ticket, never by days."
     strength: should

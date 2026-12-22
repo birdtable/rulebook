@@ -181,3 +181,35 @@ rules:
       - ref: golangci-lint-config-file
         says: "The linter reads one configuration file and has no include or extends, so the import rows it needs are generated from the layer table rather than split by the tool."
         backs: rule
+  - id: arch.layers.15
+    statement: "Run the layer check as one shared program, and keep no copy of it in a site."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Each site passes its own parameter file to the shared check. A scan for the shared file name, and a clone detector that ignores identifiers and literals against the shared source, find a second copy."
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    relations:
+      relates:
+        - arch.layers.9
+    pairs:
+      - number: 1
+        target: source
+  - id: arch.layers.16
+    statement: "Generate the boundary rules, test projects and structure checks from the module graph file."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: No one writes or types them by hand. A drift check generates them again and compares the output.
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    relations:
+      relates:
+        - arch.layers.9
+    pairs:
+      - number: 1
+        target: source

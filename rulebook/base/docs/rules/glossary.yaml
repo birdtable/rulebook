@@ -49,3 +49,19 @@ rules:
     sources:
       - ref: decision-65-docs
         backs: rule
+  - id: docs.glossary.5
+    statement: "Link the first use of a term on a page to its glossary entry."
+    strength: should
+    status: trial
+    origin: authored
+    reasoning:
+      definition: "Pages and help texts carry the link, and the same thing carries the same name everywhere. No check runs it: a reviewer judges it."
+    sources:
+      - ref: own-book-rows-base
+        backs: rule
+    relations:
+      relates:
+        - docs.glossary.1
+    pairs:
+      - number: 1
+        target: source
