@@ -1,1 +1,2 @@
-new aws.iam.Role("orders", { assumeRolePolicy, managedPolicyArns: [policyArn] });
+new aws.iam.RolePolicyAttachment("orders", { role: role.name, policyArn });
+new aws.iam.RolePolicyAttachmentsExclusive("orders", { roleName: role.name, policyArns: [policyArn] });
