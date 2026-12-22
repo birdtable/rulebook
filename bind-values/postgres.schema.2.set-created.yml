@@ -1,0 +1,21 @@
+{
+  "kind": "pair",
+  "has": {
+    "field": "key",
+    "regex": "^(createdAt|created_at|createdBy|created_by)$"
+  },
+  "inside": {
+    "kind": "object",
+    "nthChild": 1,
+    "inside": {
+      "kind": "arguments",
+      "inside": {
+        "kind": "call_expression",
+        "has": {
+          "field": "function",
+          "regex": "\\.set$"
+        }
+      }
+    }
+  }
+}

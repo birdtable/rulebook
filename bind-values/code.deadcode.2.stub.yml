@@ -1,0 +1,47 @@
+{
+  "any": [
+    {
+      "kind": "throw_statement",
+      "has": {
+        "kind": "new_expression",
+        "has": {
+          "field": "arguments",
+          "has": {
+            "any": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "template_string"
+              }
+            ],
+            "regex": "(?i)not[ -]?(yet )?implemented|unimplemented"
+          }
+        }
+      }
+    },
+    {
+      "kind": "return_statement",
+      "has": {
+        "kind": "as_expression",
+        "has": {
+          "any": [
+            {
+              "regex": "^(null|undefined)$"
+            },
+            {
+              "kind": "as_expression",
+              "has": {
+                "regex": "^(null|undefined|\\{\\})$"
+              }
+            },
+            {
+              "kind": "object",
+              "regex": "^\\{\\s*\\}$"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

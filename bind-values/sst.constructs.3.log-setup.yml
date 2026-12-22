@@ -1,0 +1,32 @@
+{
+  "any": [
+    {
+      "kind": "pair",
+      "all": [
+        {
+          "has": {
+            "field": "key",
+            "regex": "^[\"']?logFormat[\"']?$"
+          }
+        },
+        {
+          "has": {
+            "field": "value",
+            "regex": "(?i)json"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "new_expression",
+      "has": {
+        "field": "constructor",
+        "regex": "^aws\\.cloudwatch\\.LogGroup$"
+      }
+    },
+    {
+      "kind": "member_expression",
+      "regex": "^\\$app\\.stage$"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "string",
+  "regex": "^[\"'](\\*|[a-z0-9-]+:\\*)[\"']$",
+  "any": [
+    {
+      "inside": {
+        "kind": "pair",
+        "has": {
+          "field": "key",
+          "regex": "(?i)^[\"']?(actions?|resources?)[\"']?$"
+        }
+      }
+    },
+    {
+      "inside": {
+        "kind": "array",
+        "inside": {
+          "kind": "pair",
+          "has": {
+            "field": "key",
+            "regex": "(?i)^[\"']?(actions?|resources?)[\"']?$"
+          }
+        }
+      }
+    }
+  ]
+}

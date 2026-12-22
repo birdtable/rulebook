@@ -1,0 +1,17 @@
+{
+  "kind": "pair",
+  "all": [
+    {
+      "has": {
+        "field": "key",
+        "regex": "^[\"']?(EventBusName|eventBusName|busName)[\"']?$"
+      }
+    },
+    {
+      "has": {
+        "field": "value",
+        "kind": "string"
+      }
+    }
+  ]
+}

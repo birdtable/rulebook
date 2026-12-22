@@ -1,0 +1,39 @@
+{
+  "kind": "new_expression",
+  "all": [
+    {
+      "has": {
+        "field": "constructor",
+        "regex": "^aws\\.(iam|cognito|route53)\\.\\w+$"
+      }
+    },
+    {
+      "has": {
+        "field": "arguments",
+        "has": {
+          "kind": "object",
+          "all": [
+            {
+              "has": {
+                "kind": "pair",
+                "has": {
+                  "field": "key",
+                  "regex": "^import$"
+                }
+              }
+            },
+            {
+              "not": {
+                "kind": "object",
+                "has": {
+                  "kind": "pair",
+                  "regex": "^retainOnDelete\\s*:\\s*true$"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

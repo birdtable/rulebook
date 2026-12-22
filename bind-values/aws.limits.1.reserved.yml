@@ -1,0 +1,41 @@
+{
+  "kind": "pair",
+  "any": [
+    {
+      "all": [
+        {
+          "has": {
+            "field": "key",
+            "regex": "^(reservedConcurrentExecutions|reservedConcurrency)$"
+          }
+        },
+        {
+          "has": {
+            "field": "value",
+            "kind": "number"
+          }
+        }
+      ]
+    },
+    {
+      "all": [
+        {
+          "has": {
+            "field": "key",
+            "regex": "^reserved$"
+          }
+        }
+      ],
+      "inside": {
+        "kind": "object",
+        "inside": {
+          "kind": "pair",
+          "has": {
+            "field": "key",
+            "regex": "^concurrency$"
+          }
+        }
+      }
+    }
+  ]
+}

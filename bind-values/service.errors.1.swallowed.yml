@@ -1,0 +1,18 @@
+{
+  "kind": "catch_clause",
+  "has": {
+    "field": "body",
+    "kind": "statement_block",
+    "any": [
+      {
+        "regex": "^\\{\\s*(//[^\\n]*\\s*|/\\*[\\s\\S]*?\\*/\\s*)*\\}$"
+      },
+      {
+        "has": {
+          "kind": "return_statement",
+          "regex": "^return(\\s+(null|undefined|false|0|\"\"|''|\\[\\s*\\]|\\{\\s*\\}))?\\s*;?$"
+        }
+      }
+    ]
+  }
+}

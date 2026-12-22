@@ -1,0 +1,18 @@
+{
+  "any": [
+    {
+      "kind": "new_expression",
+      "has": {
+        "field": "constructor",
+        "regex": "^(sst\\.aws\\.Function|aws\\.dynamodb\\.Table|aws\\.apigateway(v2)?\\.\\w+)$"
+      }
+    },
+    {
+      "kind": "pair",
+      "has": {
+        "field": "key",
+        "regex": "^vpcConfig$"
+      }
+    }
+  ]
+}

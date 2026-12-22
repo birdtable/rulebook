@@ -1,0 +1,7 @@
+{
+  "kind": "new_expression",
+  "has": {
+    "field": "constructor",
+    "regex": "^(PutCommand|UpdateCommand|DeleteCommand|BatchWriteCommand|TransactWriteCommand|PutItemCommand|UpdateItemCommand|DeleteItemCommand|BatchWriteItemCommand|TransactWriteItemsCommand)$"
+  }
+}
