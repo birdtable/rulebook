@@ -167,3 +167,8 @@ decisions:
     text: "Hosted CI is owned by a shared reusable workflow that each repository calls and pins by commit, so a project no longer has only a release workflow and hand-started ones. Its own jobs join the shared verdict as caller jobs, and gate members still run the one gate command the hook runs."
     who: gragas rule replace
     date: "2026-12-09"
+  - slug: decide-promote-gates-exemptions-3
+    title: gates.exemptions.3 enters trial on a public source
+    text: "The ESLint comments plugin's disable-enable-pair rule requires an eslint-enable for every eslint-disable, and a directive reaches no further than its file. With that source and an example pair the rule enters trial."
+    who: gragas rule promote
+    date: "2026-12-22"

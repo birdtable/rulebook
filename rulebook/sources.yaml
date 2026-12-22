@@ -977,3 +977,7 @@ sources:
     kind: own-decision
     title: Own decision on arch.ports.25
     locator: decide-arch-ports-25
+  - slug: eslint-comments-disable-enable-pair
+    kind: vendor-document
+    title: "eslint-plugin-eslint-comments: disable-enable-pair"
+    locator: "url:https://eslint-community.github.io/eslint-plugin-eslint-comments/rules/disable-enable-pair.html"

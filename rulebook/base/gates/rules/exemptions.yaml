@@ -82,12 +82,18 @@ rules:
   - id: gates.exemptions.3
     statement: A block-level lint disable is re-enabled in the same file.
     strength: must
-    status: proposed
+    status: trial
     origin: migrated
     reasoning:
       definition: "Applies to TypeScript, where a block disable opens a range. A Go nolint scopes to one line or declaration, so there is no open block to close. Suppression comments are counted and only fall; an open block is the same debt."
       pros:
         - An open block silently disables the rule for the rest of the file.
+    sources:
+      - ref: eslint-comments-disable-enable-pair
+        backs: rule
+    pairs:
+      - number: 1
+        target: source
   - id: gates.exemptions.4
     statement: "Every exception has a recorded exit in one format, across `//nolint` disables, exemptions, allow-file entries and baselines: a reason that names an artifact, an owner and an expiry, and the gate fails on an expired entry."
     strength: must
