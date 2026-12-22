@@ -3535,3 +3535,6 @@
 {"rule_id":"aws.resources.3","tag_id":"aws"}
 {"rule_id":"aws.resources.3","tag_id":"aws.resources"}
 {"rule_id":"aws.resources.3","tag_id":"cloud"}
+{"rule_id":"react.lint.4","tag_id":"react"}
+{"rule_id":"react.lint.4","tag_id":"react.lint"}
+{"rule_id":"react.lint.4","tag_id":"framework"}

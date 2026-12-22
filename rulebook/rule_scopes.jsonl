@@ -337,3 +337,4 @@
 {"rule_id":"aws.iam.5","scope_id":"s-6"}
 {"rule_id":"aws.iam.6","scope_id":"s-6"}
 {"rule_id":"aws.resources.3","scope_id":"s-6"}
+{"rule_id":"react.lint.4","scope_id":"s-10"}

@@ -1177,3 +1177,4 @@
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"tests.isolation.17","statement":"Turn container reuse on in no test.","status":"trial","strength":"must"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"web.layout.8","statement":"Write no declaration that is dead where it stands: no property twice in one block, and no shorthand after a longhand it resets.","status":"trial","strength":"should"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"web.parts.22","statement":"Import each icon of an icon package by its own name or path, never the package whole.","status":"trial","strength":"must"}
+{"origin":"authored","replaced_by_rule_id":null,"rule_id":"react.lint.4","statement":"Run the React compiler's lint rules named here and the query plugin's remaining rules as errors.","status":"trial","strength":"must"}

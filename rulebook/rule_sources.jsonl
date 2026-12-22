@@ -1018,3 +1018,5 @@
 {"backs":"statement","n":1,"rule_id":"aws.iam.6","source_id":"apigateway-invoke-access"}
 {"backs":"statement","n":2,"rule_id":"aws.iam.6","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"aws.resources.3","source_id":"securityhub-dynamodb-controls"}
+{"backs":"statement","location":"React Compiler lint rules","n":1,"rule_id":"react.lint.4","source_id":"react-docs"}
+{"backs":"statement","location":"ESLint plugin","n":2,"rule_id":"react.lint.4","source_id":"tanstack-query-docs"}
