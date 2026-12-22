@@ -1,0 +1,436 @@
+# One run of three proofs before gragas v0.2.0, on a branch that is never merged.
+# A: a project set up by the released gragas 0.1 takes the steps of the v0.2.0 notes.
+# C: the time of one check by 0.1.0 and by main, on one machine.
+# D: two planted changes to the book, each of which check must find.
+# It takes no secret, reads the repository alone, and HOME is the runner's own.
+name: proofs
+on:
+  push:
+    branches: [proofs-v0.2.0]
+permissions:
+  contents: read
+concurrency:
+  group: proofs
+  cancel-in-progress: true
+env:
+  # The one line to change for another gragas.
+  GRAGAS_SHA: 2a48dd5c869949a793523c1fd0569e1d58ebfffe
+  GO_VERSION: 1.27.5
+  NODE_VERSION: 24.23.0
+  STAMP: v0.2.0
+
+jobs:
+  from-0-1:
+    name: from 0.1 (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: gragas_0.1.1_linux_amd64
+            sum: 26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839
+          - os: macos-latest
+            asset: gragas_0.1.1_darwin_arm64
+            sum: 187623602b650ff17a557e79bb11a7a25801293170f4d559db0ffc7e4df5c1cd
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: settings, the released 0.1 and a build of main
+        env:
+          ASSET: ${{ matrix.asset }}
+          SUM: ${{ matrix.sum }}
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/old" "$w/new"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          curl -fsSL --retry 3 -o "$w/old.tar.gz" "https://github.com/birdtable/gragas/releases/download/v0.1.1/$ASSET.tar.gz"
+          [ "$(shasum -a 256 "$w/old.tar.gz" | awk '{print $1}')" = "$SUM" ]
+          tar -xzf "$w/old.tar.gz" -C "$w/old" --strip-components=1 "$ASSET/gragas"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
+          go version -m "$w/new/gragas" | grep -F "vcs.revision=$GRAGAS_SHA"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          "$w/old/gragas" version
+          "$w/new/gragas" version
+      - name: approve the book's three plugins
+        run: |
+          gragas="$RUNNER_TEMP/w/new/gragas"
+          "$gragas" plugin approve ast-grep@3.0.0 --digest sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7 --apply
+          "$gragas" plugin approve golangci-lint@3.0.0 --digest sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: a release of this book, kept on the runner
+        run: |
+          w="$RUNNER_TEMP/w"
+          git clone -q "$GITHUB_WORKSPACE" "$w/book"
+          git -C "$w/book" config user.name proof
+          git -C "$w/book" config user.email proof@example.invalid
+          mkdir "$w/releases"
+          cd "$w/book"
+          "$w/new/gragas" release --releases "$w/releases" --apply >"$w/release.log" 2>&1 || { tail -50 "$w/release.log"; exit 1; }
+          tail -20 "$w/release.log"
+          version=$(ls "$w/releases")
+          echo "release $version"
+          "$w/new/gragas" release tag "$w/releases/$version" --apply
+      - name: a small project set up by 0.1 on rulebook v1.4.1
+        run: |
+          w="$RUNNER_TEMP/w"
+          old="$w/old/gragas"
+          mkdir -p "$w/project/src" "$w/project/.gragas"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          printf 'format: 3\nrulebook: gragas-rules\nsource: https://github.com/birdtable/rulebook\nversion: 1.4.1\nparts: [code, tests, go, ts, cli, gates, supply]\nkinds: [cli]\n' >.gragas/pin.yaml
+          "$old" fetch --apply >"$w/fetch.log" 2>&1 || true
+          cat "$w/fetch.log"
+          hash=$(grep -o -E 'content_hash: "t2:[0-9a-f]{64}"' "$w/fetch.log" | head -n 1)
+          [ -n "$hash" ]
+          printf '%s\n' "$hash" >>.gragas/pin.yaml
+          "$old" fetch --apply
+          code=0; "$old" check || code=$?; echo "0.1 check: exit $code"
+          git add -A
+          git commit -q -m "a small project set up by gragas 0.1"
+          ls .gragas
+      - name: what main says in the old project
+        run: |
+          w="$RUNNER_TEMP/w"
+          cd "$w/project"
+          for words in check status upgrade init "explain main.go"; do
+            echo "== gragas $words"
+            code=0; "$w/new/gragas" $words || code=$?
+            echo "exit $code"
+          done
+      - name: the notes, steps 1 to 6
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          cd "$w/project"
+          echo "== 1. finish or recover any interrupted run"
+          "$w/old/gragas" journal list
+          echo "== 2. what the pin names"
+          cat .gragas/pin.yaml
+          echo "== 3. take pin.yaml, lock.yaml and state.yaml out"
+          for f in pin lock state; do
+            if [ -e ".gragas/$f.yaml" ]; then git rm -q -f ".gragas/$f.yaml"; else echo "no .gragas/$f.yaml"; fi
+          done
+          echo "== 4. init on the newest release: the plan, then --apply"
+          set -- init --kind project --rulebook gragas-rules --from "$w/book" --parts code,tests,go,ts,cli,gates,supply --kinds cli
+          code=0; "$new" "$@" || code=$?; echo "plan: exit $code"
+          [ "$code" = 6 ]
+          "$new" "$@" --apply
+          echo "== 5 and 6. waivers, baselines, manifests, tools inside the project"
+          find . -name waivers.yaml -o -name baselines.yaml -o -name manifest.yaml
+          git add -A
+          git commit -q -m "onto the new release"
+      - name: check twice, a planted fault, preset --check, explain
+        run: |
+          w="$RUNNER_TEMP/w"
+          new="$w/new/gragas"
+          cd "$w/project"
+          failed=0
+          for n in first second; do
+            echo "== $n check"
+            code=0; time "$new" check || code=$?
+            echo "exit $code"
+          done
+          echo "== check with a planted fault: a test that skips, which it must find"
+          printf 'package main\n\nimport "testing"\n\nfunc TestLater(t *testing.T) { t.Skip("later") }\n' >main_test.go
+          git add main_test.go
+          code=0; "$new" check >"$w/planted.log" 2>&1 || code=$?
+          cat "$w/planted.log"
+          echo "exit $code"
+          [ "$code" != 0 ] && grep -q -F main_test.go "$w/planted.log" || { echo "::error::check did not find the planted fault"; failed=1; }
+          echo "the finding, and the rule it names:"
+          grep -F main_test.go "$w/planted.log" || true
+          grep -F main_test.go "$w/planted.log" | grep -o -E '[a-z]+\.[a-z-]+\.[0-9]+' | sort -u || echo "it names no rule"
+          git rm -q -f main_test.go
+          echo "== preset --check"
+          code=0; "$new" preset --check || code=$?
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          echo "== explain"
+          code=0; "$new" explain src/greet.ts >"$w/explain.log" 2>&1 || code=$?
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          head -n 40 "$w/explain.log" | cut -c1-200
+          exit "$failed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: from-0-1-${{ matrix.os }}
+          path: ${{ runner.temp }}/w/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  speed:
+    name: speed, 0.1.0 and main
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: settings and the two binaries
+        run: |
+          umask 022
+          test -x /usr/bin/time
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/old" "$w/new"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          name=gragas_0.1.0_linux_amd64
+          curl -fsSL --retry 3 -o "$w/old.tar.gz" "https://github.com/birdtable/gragas/releases/download/v0.1.0/$name.tar.gz"
+          echo "ae8077c5a8923f35f0f017d5329d0134a4ccbc3682725ae79b13ef82b8878b15  $w/old.tar.gz" | sha256sum -c -
+          tar -xzf "$w/old.tar.gz" -C "$w/old" --strip-components=1 "$name/gragas"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas" ./cmd/gragas
+          nproc
+          uname -sr
+      - name: the two large books
+        run: |
+          w="$RUNNER_TEMP/w"
+          git clone -q "$GITHUB_WORKSPACE" "$w/book-new"
+          git clone -q "$GITHUB_WORKSPACE" "$w/book-old"
+          git -C "$w/book-old" checkout -q --detach 31f9c8cc88594fabfa42e630c1e118a206dbec23
+          git -C "$w/book-new" branch -f base
+          git -C "$w/book-old" branch -f base
+      - name: approve each book's plugins by name, version and digest
+        run: |
+          w="$RUNNER_TEMP/w"
+          cd "$w/book-old"
+          old="$w/old/gragas"
+          "$old" plugin approve ast-grep@1.2.0 --digest sha256:09a65cadf91dc61a9a8b0da6ec2b4a048307e6e72dfc2cd037642a0387048bfa --apply
+          "$old" plugin approve eslint@1.0.1 --digest sha256:9849879a00e664feec2c3cd86e0997e35a8aab80b7f24acce5d080a601b8c9a2 --apply
+          "$old" plugin approve eslint@1.0.2 --digest sha256:da732c4511b9501df73fd091ad361c44b35b3e7015115c4ca0f0414269b7e959 --apply
+          "$old" plugin approve gitleaks@1.0.0 --digest sha256:14a14feb7c498a30d3b76b2d2c9f001aca97f5cbc1f3b879b3d26f6593f3b16b --apply
+          "$old" plugin approve golangci-lint@1.0.2 --digest sha256:4f4a86c3f0bbe017410d5b7535aeb4f62f3e091b0f32db4d8fed567c00811570 --apply
+          "$old" plugin approve tsc@1.0.1 --digest sha256:297616fee07aacbecee372d22c9b4cf241ac6cb4aa3c6ce1b5323fa142dac1a7 --apply
+          cd "$w/book-new"
+          new="$w/new/gragas"
+          "$new" plugin approve ast-grep@3.0.0 --digest sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7 --apply
+          "$new" plugin approve golangci-lint@3.0.0 --digest sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f --apply
+          "$new" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: a release for each binary
+        run: |
+          w="$RUNNER_TEMP/w"
+          # 0.1.0 has no release command, so its release is put together from v1.4.1's tree.
+          mkdir "$w/rel-old"
+          git archive v1.4.1 | tar -x -C "$w/rel-old"
+          mkdir -p "$w/rel-old/release"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas refs/tags/v0.1.0
+          git -C "$w/src" show FETCH_HEAD:internal/core/api/testdata/parent/bundle.json |
+            jq '.identity.name = "gragas-rules" | .identity.version = "1.4.1" | .release.version = "1.4.1"' >"$w/rel-old/release/bundle.json"
+          (
+            cd "$w/rel-old"
+            printf 'gragas-digests 1\nformat 3\ncontract 1.5\n' >"$w/digests.txt"
+            find . -type f ! -path './release/digests.txt' | sed 's#^\./##' | LC_ALL=C sort |
+              while IFS= read -r f; do sha256sum -- "$f"; done >>"$w/digests.txt"
+            cp "$w/digests.txt" release/digests.txt
+            git init -q
+            git add -A -f
+            git -c user.name=proof -c user.email=proof@example.invalid commit -q -m v1.4.1
+            git -c user.name=proof -c user.email=proof@example.invalid tag -a v1.4.1 -m "rulebook v1.4.1"
+          )
+          git clone -q "$GITHUB_WORKSPACE" "$w/rel-new"
+          git -C "$w/rel-new" config user.name proof
+          git -C "$w/rel-new" config user.email proof@example.invalid
+          git -C "$w/rel-new" tag -l 'v*' | while IFS= read -r t; do git -C "$w/rel-new" tag -q -d "$t"; done
+          mkdir "$w/releases"
+          cd "$w/rel-new"
+          "$w/new/gragas" release --releases "$w/releases" --apply >"$w/release.log" 2>&1 || { tail -50 "$w/release.log"; exit 1; }
+          version=$(ls "$w/releases")
+          echo "$version" >"$w/version"
+          "$w/new/gragas" release tag "$w/releases/$version" --apply
+      - name: a small project's check, first and second run, five times each
+        run: |
+          w="$RUNNER_TEMP/w"
+          project() {
+            mkdir "$1"
+            git -C "$1" init -q
+            git -C "$1" config user.name proof
+            git -C "$1" config user.email proof@example.invalid
+            printf 'module example.test/small\n\ngo 1.27\n' >"$1/go.mod"
+            printf 'package main\n\nfunc main() {}\n' >"$1/main.go"
+            git -C "$1" add -A
+            git -C "$1" commit -q -m project
+          }
+          seal() {
+            git -C "$1" add -A
+            git -C "$1" commit -q -m set-up
+            git -C "$1" branch -f base
+          }
+          # timed <binary> <label> <folder>
+          timed() {
+            local code=0
+            (cd "$3" && /usr/bin/time -o "$w/t" -f '%e %U %S' "$w/$1/gragas" check >"$w/check.log" 2>&1) || code=$?
+            echo "$1 $2 $(tail -n 1 "$w/t") exit=$code" | tee -a "$w/times.txt"
+          }
+          # 0.1.0 prints the content hash at a first fetch: read once, in a project of its own.
+          project "$w/p-hash"
+          mkdir "$w/p-hash/.gragas"
+          printf 'rulebook: gragas-rules\nsource: %s\nparts: [go]\nformat: 2\nversion: 1.4.1\n' "$w/rel-old" >"$w/p-hash/.gragas/pin.yaml"
+          (cd "$w/p-hash" && "$w/old/gragas" fetch --apply) >"$w/fetch.log" 2>&1 || true
+          cat "$w/fetch.log"
+          hash=$(grep -o -E 't2:[0-9a-f]{64}' "$w/fetch.log" | head -n 1)
+          [ -n "$hash" ]
+          for i in 1 2 3 4 5; do
+            p="$w/p-old-$i"
+            project "$p"
+            (cd "$p" && "$w/old/gragas" init --kind project --rulebook gragas-rules --from "$w/rel-old" --version 1.4.1 --content-hash "$hash" --parts go --apply)
+            seal "$p"
+            timed old first "$p"
+            timed old second "$p"
+            p="$w/p-new-$i"
+            project "$p"
+            (cd "$p" && "$w/new/gragas" init --kind project --rulebook gragas-rules --from "$w/rel-new" --version "$(cat "$w/version")" --parts go --apply)
+            seal "$p"
+            timed new first "$p"
+            timed new second "$p"
+          done
+      - name: validate and check on the large book, five times each
+        run: |
+          w="$RUNNER_TEMP/w"
+          for i in 1 2 3 4 5; do
+            for bin in old new; do
+              for words in validate check; do
+                code=0
+                (cd "$w/book-$bin" && GRAGAS_BASE_REF=base /usr/bin/time -o "$w/t" -f '%e %U %S' "$w/$bin/gragas" $words >"$w/book-$bin-$words.log" 2>&1) || code=$?
+                echo "$bin book-$words $(tail -n 1 "$w/t") exit=$code" | tee -a "$w/times.txt"
+              done
+            done
+          done
+      - name: every number and each median (seconds, wall)
+        run: |
+          w="$RUNNER_TEMP/w"
+          cat "$w/times.txt"
+          awk '{print $1, $2}' "$w/times.txt" | sort -u | while read -r bin what; do
+            median=$(awk -v b="$bin" -v k="$what" '$1 == b && $2 == k {print $3}' "$w/times.txt" | sort -n | sed -n 3p)
+            echo "median $bin $what $median"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: speed
+          path: |
+            ${{ runner.temp }}/w/times.txt
+            ${{ runner.temp }}/w/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  plants:
+    name: two planted changes the check must find
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      # The one line to change for another head of the book.
+      HEAD_SHA: b4d026d85f562e9495069c69ac1e929f32330b57
+      # The findings the untouched head has: the ESLint bindings with no adapter.
+      BASE_FINDINGS: 31
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: build the gragas tools.yaml pins and write the settings
+        run: |
+          umask 022
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w"
+          bash .github/ci/gragas-build.sh "$w/gragas"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          echo "GRAGAS_GIT=$(command -v git)" >>"$GITHUB_ENV"
+      - name: approve the book's three plugins
+        run: |
+          gragas="$RUNNER_TEMP/w/gragas/gragas"
+          "$gragas" plugin approve ast-grep@3.0.0 --digest sha256:32067edafec518ab83ad10ea40f65ef246ac5505cda1b062b2bb4d3315fce9a7 --apply
+          "$gragas" plugin approve golangci-lint@3.0.0 --digest sha256:15e77191ca3b5a6b1d462190eb4168ab418062bb177947ef6583ecebd4310b7f --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: check the untouched head, then each plant
+        run: |
+          w="$RUNNER_TEMP/w"
+          export GRAGAS_BASE_REF="$HEAD_SHA"
+          git config user.name proof
+          git config user.email proof@example.invalid
+          failed=0
+          # check <log>: the whole output, the exit code in $code, the findings of the last line in $found.
+          check() {
+            code=0
+            "$w/gragas/gragas" check >"$w/$1" 2>&1 || code=$?
+            cat "$w/$1"
+            echo "exit $code"
+            found=$(grep -o -E '[0-9]+ findings?' "$w/$1" | tail -n 1 | awk '{print $1}') || true
+          }
+          # planted <log> <text>: one finding more than the untouched head, exit 1, and the text.
+          planted() {
+            check "$1"
+            [ "$code" = 1 ] || { echo "::error::$1: exit $code, not 1"; failed=1; }
+            [ "${found:-0}" = $((BASE_FINDINGS + 1)) ] || { echo "::error::$1: ${found:-no} findings, not $((BASE_FINDINGS + 1))"; failed=1; }
+            tr '\n' ' ' <"$w/$1" | tr -s ' ' | grep -q -F -- "$2" || { echo "::error::$1: the output lacks: $2"; failed=1; }
+            git reset -q --hard "$HEAD_SHA"
+          }
+          echo "== untouched"
+          check untouched.log
+          [ "${found:-0}" = "$BASE_FINDINGS" ] || { echo "::error::untouched: ${found:-no} findings, not $BASE_FINDINGS"; failed=1; }
+          echo "findings by kind:"
+          awk '/^Findings/ {f = 1; getline; next} /^(Not checked|$)/ {f = 0} f {print $1}' "$w/untouched.log" | sort | uniq -c
+
+          echo "== plant 1: a status with no history entry"
+          [ "$(grep -F '"rule_id":"arch.layers.1"' rulebook/rules.jsonl | grep -c -F '"status":"active"')" = 1 ]
+          awk '/"rule_id":"arch\.layers\.1"/ {sub(/"status":"active"/, "\"status\":\"proposed\"")} {print}' rulebook/rules.jsonl >"$w/rules.jsonl"
+          cp "$w/rules.jsonl" rulebook/rules.jsonl
+          git commit -q -am 'plant: status'
+          planted status.log "status of arch.layers.1 is proposed, and no entry since the merge base leaves it so (the merge base has active)"
+
+          echo "== plant 2: an owner with no history entry"
+          position=$(jq -s 'map(.position) | max + 1' rulebook/tags.jsonl)
+          printf '{"description":"planted owner","dimension_id":"owner","position":%s,"tag_id":"owner.planted"}\n' "$position" >>rulebook/tags.jsonl
+          last=$(grep -n -F '"rule_id":"arch.layers.1"' rulebook/rule_tags.jsonl | tail -n 1 | cut -d: -f1)
+          [ -n "$last" ]
+          awk -v at="$last" '{print} NR == at {print "{\"rule_id\":\"arch.layers.1\",\"tag_id\":\"owner.planted\"}"}' rulebook/rule_tags.jsonl >"$w/rule_tags.jsonl"
+          cp "$w/rule_tags.jsonl" rulebook/rule_tags.jsonl
+          git commit -q -am 'plant: owner'
+          planted owner.log "owner of arch.layers.1 is planted, and no entry since the merge base leaves it so (the merge base has none)"
+          exit "$failed"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: plants
+          path: ${{ runner.temp }}/w/*.log
+          retention-days: 7
+          if-no-files-found: ignore
