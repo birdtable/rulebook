@@ -202,3 +202,38 @@ tag_object() {
 		return 1
 	fi
 }
+
+# lock_pins <clone>: each plugin the clone's plugins/lock.json holds, as "name@version digest", all of them or
+# none. tools.yaml holds each on one line, at the same digest, since the lock does not vouch for itself. A lock
+# that is empty, unreadable or of another shape is refused. The same check as prepare.sh's. What it refuses
+# goes to stderr, which the caller's $(...) leaves in the log.
+lock_pins() {
+	local lock=$1/plugins/lock.json entries name version digest ref n pin said=()
+	local re_name='^[a-z0-9]+(-[a-z0-9]+)*$'
+	local re_version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+	local re_digest='^sha256:[0-9a-f]{64}$'
+	entries=$(jq -er 'select(.contract == 3) | .plugins | select(type == "array" and length > 0)
+		| .[] | [.name, .version, .digest] | if all(type == "string" and test("^[^ \n]+$")) then join(" ") else error("an entry") end' "$lock") || {
+		echo "::error::$lock is not a plugin lock this job reads, so no plugin is approved" >&2
+		return 1
+	}
+	while read -r name version digest; do
+		if ! [[ $name =~ $re_name && $version =~ $re_version && $digest =~ $re_digest ]]; then
+			echo "::error::$lock: an entry whose name, version or digest has another form, so no plugin is approved" >&2
+			return 1
+		fi
+		ref=$name@$version
+		n=$(grep -c -E -- "^  ${ref//./\\.}:" "$1/tools.yaml") || true
+		if [ "$n" != 1 ]; then
+			echo "::error::$ref has '$n' pins in tools.yaml, not one, so no plugin is approved" >&2
+			return 1
+		fi
+		pin="^  ${ref//./\\.}: \{tag: [^,]+, object: [0-9a-f]{40}, commit: [0-9a-f]{40}, digest: \"$digest\"\}$"
+		if ! grep -q -E -- "$pin" "$1/tools.yaml"; then
+			echo "::error::$ref at $digest is not the digest tools.yaml pins, so no plugin is approved" >&2
+			return 1
+		fi
+		said+=("$ref $digest")
+	done <<<"$entries"
+	printf '%s\n' "${said[@]}"
+}
