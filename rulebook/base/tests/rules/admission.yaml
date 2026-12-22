@@ -36,6 +36,28 @@ rules:
         backs: rule
       - ref: decision-65-tests
         backs: rule
+    pairs:
+      - number: 1
+        target: source
+      - number: 2
+        target: source
+    bindings:
+      - tool: eslint
+        target: source
+        key: vitest/expect-expect
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 1
+        pair_path: src/total.test.ts
+      - tool: eslint
+        target: source
+        key: vitest/no-conditional-expect
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: src/total.test.ts
   - id: tests.admission.3
     statement: "A test can fail: its author shows it red against a deliberate break, and mutation efficacy on the diff in core logic and shared parts does not fall."
     strength: must
@@ -79,6 +101,12 @@ rules:
     pairs:
       - number: 1
         target: source
+      - number: 2
+        target: source
+      - number: 3
+        target: source
+      - number: 4
+        target: source
     bindings:
       - tool: golangci-lint
         target: source
@@ -88,6 +116,30 @@ rules:
         run_point: land
         pair: 1
         pair_path: internal/ledger/ledger_test.go
+      - tool: eslint
+        target: source
+        key: vitest/no-disabled-tests
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 2
+        pair_path: src/total.test.ts
+      - tool: eslint
+        target: source
+        key: vitest/no-focused-tests
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 3
+        pair_path: src/total.test.ts
+      - tool: eslint
+        target: source
+        key: vitest/no-commented-out-tests
+        severity: error
+        rung: 1
+        run_point: commit
+        pair: 4
+        pair_path: src/total.test.ts
   - id: tests.admission.6
     statement: "A test edited in the same change as the code it judges is flagged to the reader with a reason line, not refused; a removed assertion, an added skip, a focused test and a loosened literal are listed first."
     strength: must

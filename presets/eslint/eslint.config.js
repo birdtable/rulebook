@@ -73,6 +73,18 @@ export default {
     "@typescript-eslint/only-throw-error": [
       "error"
     ],
+    "check-file/filename-naming-convention": [
+      "error",
+      {
+        "**/*.{ts,tsx}": "+([a-z0-9])*([-.]+([a-z0-9]))"
+      }
+    ],
+    "check-file/folder-naming-convention": [
+      "error",
+      {
+        "src/**/": "KEBAB_CASE"
+      }
+    ],
     "import-x/no-default-export": [
       "error"
     ],
@@ -105,6 +117,12 @@ export default {
     ],
     "jsx-a11y-x/tabindex-no-positive": [
       "error"
+    ],
+    "max-lines": [
+      "error",
+      {
+        "max": 1000
+      }
     ],
     "no-console": [
       "error"
@@ -143,6 +161,21 @@ export default {
       "error"
     ],
     "react/no-unstable-nested-components": [
+      "error"
+    ],
+    "vitest/expect-expect": [
+      "error"
+    ],
+    "vitest/no-commented-out-tests": [
+      "error"
+    ],
+    "vitest/no-conditional-expect": [
+      "error"
+    ],
+    "vitest/no-disabled-tests": [
+      "error"
+    ],
+    "vitest/no-focused-tests": [
       "error"
     ],
     "zod/no-any-schema": [
