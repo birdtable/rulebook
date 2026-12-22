@@ -13,15 +13,20 @@ name_tool() {
 # of those cells pass. The grid is written into the job's checkout and never committed.
 prove_tool() {
   local tool=$1 grid=rulebook/proof/grid.json report code=0 failed=0 rule list
-  local -a files rules
-  mapfile -t files < <(git ls-files -- 'rulebook/*/rules/*.yaml')
+  local -a rules
+  # bound <jq test on a rule's status>: each rule that test holds for and that has a binding of $tool with a pair
+  bound() {
+    jq -rn --arg t "$tool" --slurpfile r rulebook/rules.jsonl --slurpfile b rulebook/bindings.jsonl \
+      '([$b[] | select(.tool_id == $t and .pair != null) | .rule_id] | unique) as $ids
+      | $r[] | select(.rule_id as $id | $ids | index($id)) | select('"$1"') | "\(.rule_id) \(.status)"'
+  }
   # gragas writes only an active or a trial rule into a tool's config, so prove cannot run another rule's
   # binding over its pair: those are named here and not proven.
-  list=$(TOOL=$tool yq -N '.rules[] | select(.status != "active" and .status != "trial") | select([.bindings[] | select(.tool == strenv(TOOL) and has("pair"))] | length > 0) | .id + " (" + .status + ")"' "${files[@]}")
+  list=$(bound '.status != "active" and .status != "trial"')
   if [ -n "$list" ]; then
     echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
   fi
-  list=$(TOOL=$tool yq -N '.rules[] | select(.status == "active" or .status == "trial") | select([.bindings[] | select(.tool == strenv(TOOL) and has("pair"))] | length > 0) | .id' "${files[@]}")
+  list=$(bound '.status == "active" or .status == "trial"' | cut -d' ' -f1)
   mapfile -t rules < <(printf '%s' "$list" | sort -u)
   if [ "${#rules[@]}" = 0 ]; then
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
@@ -31,8 +36,8 @@ prove_tool() {
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"
   gragas version
-  gragas prove "$@" --apply --json >"$report" || code=$?
-  echo "gragas prove $* --apply --json: exit $code"
+  gragas prove "$@" --level isolated --apply --json >"$report" || code=$?
+  echo "gragas prove $* --level isolated --apply --json: exit $code"
   cat "$report"
   echo
   if [ ! -s "$grid" ]; then
