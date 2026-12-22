@@ -1,0 +1,124 @@
+# fetch, init and check with the release, on Windows alone. On a branch that is never
+# merged. It takes no secret, reads the repository alone, and HOME is the
+# runner's own.
+name: proofs-windows
+on:
+  push:
+    branches: [proofs-windows-v0.2.0]
+permissions:
+  contents: read
+concurrency:
+  group: proofs-windows
+  cancel-in-progress: true
+env:
+  GO_VERSION: 1.27.5
+  # The version the pre-release tag carries, without its v.
+  RELEASE_VERSION: 1.5.0
+  GRAGAS_SHA: 10be39561bfb9e11be1008849118817c9eb56d65
+  STAMP: v0.2.0
+
+jobs:
+  windows:
+    name: init and check on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The runner's own Git and its settings, as they are: nothing here writes one.
+      - name: what the runner's Git does with line ends
+        run: |
+          git version
+          git config --show-origin --show-scope --get-all core.autocrlf || echo "core.autocrlf is not set"
+          git config --show-origin --show-scope --get-regexp '^(core\.(eol|autocrlf|safecrlf)|filter\.)' || echo "none"
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: git by name, and a build of main
+        run: |
+          w="$(cygpath -u "$USERPROFILE")/w"
+          mkdir -p "$w/new"
+          # The image's D: drive is another account's and gragas refuses what lies below it,
+          # so the work is in the profile. The runner's git is named by gragas's own variable.
+          g="$(command -v git)"
+          g="$(cygpath -m "${g%.exe}.exe")"
+          test -f "$g"
+          echo "GRAGAS_GIT=$g" | tee -a "$GITHUB_ENV"
+          git init -q "$w/src"
+          git -C "$w/src" fetch -q --depth 1 https://github.com/birdtable/gragas "$GRAGAS_SHA"
+          git -C "$w/src" checkout -q --detach FETCH_HEAD
+          GOFLAGS=-mod=readonly CGO_ENABLED=1 go -C "$w/src" build -trimpath -buildvcs=true \
+            -ldflags "-X main.version=$STAMP -X main.commit=$GRAGAS_SHA" -o "$w/new/gragas.exe" ./cmd/gragas
+          go version -m "$w/new/gragas.exe" | grep -F "vcs.revision=$GRAGAS_SHA"
+          "$w/new/gragas.exe" version
+      - name: approve the book's four plugins
+        run: |
+          w="$(cygpath -u "$USERPROFILE")/w"
+          gragas="$w/new/gragas.exe"
+          # The plugins are read by digest, so this one checkout converts no line end:
+          # the option holds for these two commands alone.
+          git clone -q --no-checkout https://github.com/birdtable/rulebook "$w/book"
+          # The release holds no plugin lock: the commit it was built from, its one parent, does.
+          git -C "$w/book" -c core.autocrlf=false checkout -q --detach "v$RELEASE_VERSION^"
+          cd "$w/book"
+          test -f plugins/lock.json
+          "$gragas" plugin approve eslint@3.1.0 --digest sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897 --apply
+          "$gragas" plugin approve ast-grep@3.1.0 --digest sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255 --apply
+          "$gragas" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
+          "$gragas" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: fetch and init a small project on the release, from its url
+        run: |
+          w="$(cygpath -u "$USERPROFILE")/w"
+          new="$w/new/gragas.exe"
+          mkdir -p "$w/project/src"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          git add -A
+          git commit -q -m "a small project"
+          git update-ref refs/remotes/origin/main HEAD
+          set -- init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version "$RELEASE_VERSION" --parts code,tests,go,ts,cli,gates,supply --kinds cli
+          code=0; "$new" "$@" >"$w/plan.log" 2>&1 || code=$?
+          cat "$w/plan.log"; echo "plan: exit $code"
+          [ "$code" = 6 ]
+          grep -E '^ +gragas init --kind project .* --apply( .*)?$' "$w/plan.log" >"$w/apply.sh"
+          [ "$(wc -l <"$w/apply.sh")" = 1 ]
+          cat "$w/apply.sh"
+          PATH="$w/new:$PATH" bash -e "$w/apply.sh"
+          git add -A
+          git commit -q -m "onto the release"
+      - name: fetch again in the project
+        run: |
+          w="$(cygpath -u "$USERPROFILE")/w"
+          cd "$w/project"
+          code=0; "$w/new/gragas.exe" fetch || code=$?
+          echo "exit $code"
+      - name: check twice, a planted fault, preset --check
+        run: |
+          w="$(cygpath -u "$USERPROFILE")/w"
+          new="$w/new/gragas.exe"
+          cd "$w/project"
+          failed=0
+          for n in first second; do
+            echo "== $n check"
+            code=0; time "$new" check || code=$?
+            echo "exit $code"; [ "$code" = 0 ] || failed=1
+          done
+          echo "== check with a planted fault: a test that skips, which it must find"
+          printf 'package main\n\nimport "testing"\n\nfunc TestLater(t *testing.T) { t.Skip("later") }\n' >main_test.go
+          git add main_test.go
+          code=0; "$new" check >"$w/planted.log" 2>&1 || code=$?
+          cat "$w/planted.log"
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          grep -q -F main_test.go "$w/planted.log" || { echo "::error::check did not find the planted fault"; failed=1; }
+          git rm -q -f main_test.go
+          echo "== preset --check"
+          code=0; "$new" preset --check || code=$?
+          echo "exit $code"; [ "$code" = 0 ] || failed=1
+          exit "$failed"
