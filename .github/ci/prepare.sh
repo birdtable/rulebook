@@ -12,7 +12,8 @@
 # - gragas check opens each plugin plugins/lock.json holds, and a fresh runner has approved none.
 #   The script approves exactly those plugins/lock.json holds, each by its digest, and only where
 #   tools.yaml pins that plugin once, at that digest: a lock it cannot read, a missing pin, a second
-#   one or another digest ends it before anything is approved. gragas plugin approve then refuses a bundle whose bytes are
+#   one or another digest ends it before anything is approved.
+#   gragas plugin approve then refuses a bundle whose bytes are
 #   not the lock's digest and a digest that is not the bundle's, and records the grants the manifest
 #   declares. The same step is in gragas's own landing job.
 set -euo pipefail
