@@ -221,6 +221,8 @@ rules:
     origin: authored
     reasoning:
       definition: "Mutation testing runs on shared code and core logic, on the changed lines only, with the threshold set in the config file of the tool (a flag on the command line alone does not gate). The subjects of property-test laws are mutation tested."
+      pros:
+        - "A test that cannot go red proves nothing: in one measured set, 4 of 15 test drives could not."
     sources:
       - ref: own-book-rows-base
         backs: rule

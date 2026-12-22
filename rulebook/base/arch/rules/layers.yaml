@@ -188,6 +188,8 @@ rules:
     origin: authored
     reasoning:
       definition: "Each site passes its own parameter file to the shared check. A scan for the shared file name, and a clone detector that ignores identifiers and literals against the shared source, find a second copy."
+      pros:
+        - "Copies drift: two copies of one layer check differed by 1,314 lines."
     sources:
       - ref: own-book-rows-base
         backs: rule
@@ -204,6 +206,8 @@ rules:
     origin: authored
     reasoning:
       definition: No one writes or types them by hand. A drift check generates them again and compares the output.
+      pros:
+        - "Hand-typed lists drift from the tree."
     sources:
       - ref: own-book-rows-base
         backs: rule
