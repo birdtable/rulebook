@@ -94,12 +94,12 @@ rules:
       pros:
         - "Without a manifest the host imports modules by name, and a module cannot be turned off without deleting code."
   - id: web.structure.9
-    statement: "A project uses exactly one UI framework; a second framework, or a client island directive in a single-framework project, fails with no exception route."
+    statement: "Use exactly one UI framework in a project; a second framework fails with no exception route, and in any project a client island directive (`client:*`) fails with no exception route."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
-      definition: "More than one of react, astro, preact, svelte, solid and vue in the dependencies fails. A static-site project with a React integration, or any `client:` directive, fails. The check is `companion frameworks`. The `client:` selector runs through `astro-eslint-parser` on attribute names `client:*`; the static-site plant is `<Foo client:load />` and the React integration is `@astrojs/react`."
+      definition: "More than one of react, astro, preact, svelte, solid and vue in the dependencies fails, except the pair astro and react in a static site whose React integration renders parts at build and which has no `client:` directive. Any `client:` directive fails. The check is `companion frameworks`. The `client:` selector runs through `astro-eslint-parser` on attribute names `client:*`; the static-site plant is `<Foo client:load />` and the React integration is `@astrojs/react`."
       pros:
         - "Two frameworks in one project double the toolchain and the rules that apply."
   - id: web.structure.10

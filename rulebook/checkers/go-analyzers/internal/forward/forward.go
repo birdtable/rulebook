@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/gotest"
-	"github.com/birdtable/rulebook/rulebook/checkers/go-analyzers/internal/marker"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/gotest"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/internal/marker"
 )
 
 const rule = "go.style.3"

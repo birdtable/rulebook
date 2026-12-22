@@ -1,0 +1,20 @@
+{
+  "name": "astro-preset-test",
+  "private": true,
+  "description": "The test of the Astro preset: it builds a site with it and lints planted faults.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
+  "scripts": {
+    "test": "node --test test/preset.test.mjs"
+  },
+  "devDependencies": {
+    "@typescript-eslint/parser": "8.74.0",
+    "astro": "7.5.1",
+    "astro-eslint-parser": "3.2.0",
+    "eslint": "10.16.0",
+    "typescript": "6.0.3"
+  }
+}

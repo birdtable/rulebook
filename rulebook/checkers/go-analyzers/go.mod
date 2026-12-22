@@ -1,4 +1,4 @@
-module github.com/birdtable/rulebook/rulebook/checkers/go-analyzers
+module github.com/birdtable/rulebook/checkers/go-analyzers
 
 go 1.27.4
 
