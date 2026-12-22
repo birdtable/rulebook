@@ -417,10 +417,10 @@
 {"entry":"MD048","n":10,"pair":11,"pair_path":"docs/guide.md","rule_id":"docs.markdown.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"markdownlint-cli2"}
 {"entry":"offline","entry_value":true,"n":1,"options":{"include_fragments":"anchor-only"},"pair":1,"pair_path":"docs/guide.md","rule_id":"docs.links.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"lychee"}
 {"entry":"offline","entry_value":true,"n":1,"options":{"include_fragments":"anchor-only"},"pair":1,"pair_path":"docs/guide.md","rule_id":"pages.cycle.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"lychee"}
-{"entry":"require-concurrent-index-creation","n":1,"pair":1,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
-{"entry":"constraint-missing-not-valid","n":2,"pair":2,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
-{"entry":"adding-foreign-key-constraint","n":3,"pair":3,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
-{"entry":"require-lock-timeout","n":4,"pair":4,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"squawk"}
+{"entry":"require-concurrent-index-creation","n":1,"pair":1,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"migration","tool_id":"squawk"}
+{"entry":"constraint-missing-not-valid","n":2,"pair":2,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"migration","tool_id":"squawk"}
+{"entry":"adding-foreign-key-constraint","n":3,"pair":3,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"migration","tool_id":"squawk"}
+{"entry":"require-lock-timeout","n":4,"pair":4,"pair_path":"migrations/0007_parcels.sql","rule_id":"postgres.migrations.6","run_point":"commit","rung":1,"severity":"error","target":"migration","tool_id":"squawk"}
 {"entry":"SC2068","n":1,"pair":2,"pair_path":"bin/publish","rule_id":"supply.workflows.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"shellcheck"}
 {"entry":"syntax-check","n":1,"pair":1,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"actionlint"}
 {"entry":"unpinned-uses","n":2,"pair":2,"pair_path":".github/workflows/check.yml","rule_id":"supply.workflows.2","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"zizmor"}
@@ -433,7 +433,7 @@
 {"entry":"dependencies","n":2,"pair":2,"pair_path":"package.json","rule_id":"code.deadcode.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"knip"}
 {"entry":"devDependencies","n":3,"pair":3,"pair_path":"package.json","rule_id":"code.deadcode.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"knip"}
 {"entry":"DiffersToHighestOrLowestSemver","n":1,"pair":1,"pair_path":"package.json","rule_id":"supply.install.9","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"syncpack"}
-{"entry":"operation-operationId","n":1,"pair":1,"pair_path":"openapi.yaml","rule_id":"service.contract.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"spectral"}
+{"entry":"operation-operationId","n":1,"pair":2,"pair_path":"openapi.yaml","rule_id":"service.contract.3","run_point":"commit","rung":1,"severity":"error","target":"api-spec","tool_id":"spectral"}
 {"entry":"color-no-hex","n":1,"pair":1,"pair_path":"src/styles.css","rule_id":"web.tokens.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"stylelint"}
 {"entry":"color-named","entry_value":"never","n":2,"pair":2,"pair_path":"src/styles.css","rule_id":"web.tokens.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"stylelint"}
 {"entry":"function-disallowed-list","entry_value":["rgb","rgba","hsl","hsla","hwb","lab","lch","oklab","oklch","color","color-mix"],"n":3,"pair":3,"pair_path":"src/styles.css","rule_id":"web.tokens.3","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"stylelint"}
