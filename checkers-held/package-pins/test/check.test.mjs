@@ -1,0 +1,112 @@
+// Plants one fault at a time on a repository the check passes.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { check } from "../check.mjs";
+
+const good = () => ({
+  manifests: [
+    {
+      path: "package.json",
+      manifest: {
+        name: "root",
+        packageManager: "pnpm@12.15.0",
+        engines: { node: ">=24.1.0 <25", pnpm: ">=12.15.0" },
+        devDependencies: { typescript: "6.0.3", "@types/node": "catalog:", aliased: "npm:@scope/other@1.0.0" },
+      },
+    },
+    {
+      path: "web/package.json",
+      manifest: {
+        name: "web",
+        engines: { node: "24.x" },
+        dependencies: { typescript: "6.0.3", root: "workspace:*" },
+        peerDependencies: { react: "^19.0.0" },
+      },
+    },
+  ],
+  config: {
+    pmOnFail: "error",
+    engineStrict: true,
+    strictDepBuilds: true,
+    allowBuilds: { esbuild: true, "core-js": false },
+    catalogs: { default: { "@types/node": "24.9.0" } },
+  },
+  installs: [{ package: "esbuild", owner: "build", reason: "fetches its binary" }],
+  versionFile: { path: ".node-version", text: "24.23.0\n" },
+  deploys: [{ path: "sst.config.ts", text: 'runtime: "nodejs24.x"' }],
+});
+
+test("the good repository has no finding", () => {
+  assert.deepEqual(check(good()), []);
+});
+
+const root = (s) => s.manifests[0].manifest;
+const web = (s) => s.manifests[1].manifest;
+const plants = {
+  "a range": [(s) => (web(s).dependencies.typescript = "^6.0.3"), /typescript is \^6\.0\.3, not one exact/],
+  "a tag": [(s) => (root(s).devDependencies.typescript = "latest"), /not one exact/],
+  "a git address": [(s) => (web(s).dependencies.x = "github:a/b"), /not one exact/],
+  "a ranged alias": [(s) => (root(s).devDependencies.aliased = "npm:other@^1.0.0"), /not one exact/],
+  "a file: link": [(s) => (web(s).dependencies.x = "file:../x"), /local path/],
+  "a link: in the catalog": [(s) => (s.config.catalogs.default["@types/node"] = "link:../t"), /local path/],
+  "a catalog entry that is not there": [(s) => (web(s).dependencies.x = "catalog:none"), /not one exact/],
+  "two versions": [(s) => (web(s).dependencies.typescript = "6.0.2"), /one version across/],
+  "a sibling by version": [(s) => (web(s).dependencies.root = "1.0.0"), /sibling is linked/],
+  "workspace: with no sibling": [(s) => (web(s).dependencies.x = "workspace:*"), /sibling is linked/],
+  "no package manager": [(s) => delete root(s).packageManager, /packageManager does not pin/],
+  "a ranged package manager": [(s) => (root(s).packageManager = "pnpm@^12.0.0"), /packageManager does not pin/],
+  "no minimum pnpm": [(s) => delete root(s).engines.pnpm, /engines\.pnpm/],
+  "a second pin": [(s) => (root(s).devEngines = { packageManager: { name: "pnpm" } }), /second pin/],
+  "pmOnFail downloads": [(s) => (s.config.pmOnFail = "download"), /pmOnFail/],
+  "no engineStrict": [(s) => delete s.config.engineStrict, /engineStrict/],
+  "no strictDepBuilds": [(s) => delete s.config.strictDepBuilds, /strictDepBuilds/],
+  "every build allowed": [(s) => (s.config.dangerouslyAllowAllBuilds = true), /dangerouslyAllowAllBuilds/],
+  "permissions": [(s) => (s.config.permissions = {}), /permissions/],
+  "an unset allowBuilds value": [(s) => (s.config.allowBuilds.x = "set this"), /neither true nor false/],
+  "an allowed build with no reason": [(s) => (s.installs = []), /no owner and reason/],
+  "a reason with no owner": [(s) => (s.installs[0].owner = " "), /lacks a package/],
+  "a stale reason": [(s) => (s.config.allowBuilds.esbuild = false), /does not allow it/],
+  "no engines.node": [(s) => delete root(s).engines.node, /engines\.node is not declared/],
+  "an open floor": [(s) => (root(s).engines.node = ">=24"), /not only Node 24/],
+  "two majors": [(s) => (web(s).engines.node = "^22 || ^24"), /not only Node 24/],
+  "another major in engines": [(s) => (web(s).engines.node = "22.x"), /not only Node 24/],
+  "another types major": [(s) => (s.config.catalogs.default["@types/node"] = "22.1.0"), /@types\/node/],
+  "another runtime pin": [(s) => (root(s).devEngines = { runtime: { name: "node", version: "^22.0.0" } }), /devEngines\.runtime/],
+  "another deploy runtime": [(s) => (s.deploys[0].text = "nodejs22.x"), /sst\.config\.ts is nodejs22\.x/],
+  "a deploy file with no runtime": [(s) => (s.deploys[0].text = ""), /names no Node runtime/],
+  "no version": [(s) => (s.versionFile.text = "lts/*"), /names no one Node version/],
+};
+
+for (const [name, [plant, finding]] of Object.entries(plants)) {
+  test(name, () => {
+    const s = good();
+    plant(s);
+    const findings = check(s);
+    assert.ok(findings.some((line) => finding.test(line)), findings.join("\n"));
+  });
+}
+
+test("the command: 0 on the good one, 1 on a fault, 2 on what it cannot read", () => {
+  const s = good();
+  const at = mkdtempSync(join(tmpdir(), "package-pins-"));
+  const put = (name, value) => writeFileSync(join(at, name), typeof value === "string" ? value : JSON.stringify(value));
+  put("root.json", root(s));
+  put("config.json", s.config);
+  put("installs.json", s.installs);
+  put("version", s.versionFile.text);
+  const run = (...more) =>
+    spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("../check.mjs", import.meta.url)), "--config", "config.json", "--node-version", "version", ...more],
+      { cwd: at },
+    ).status;
+  assert.equal(run("--installs", "installs.json", "root.json"), 0);
+  assert.equal(run("root.json"), 1);
+  assert.equal(run("missing.json"), 2);
+  assert.equal(run(), 2);
+});

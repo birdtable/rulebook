@@ -9,10 +9,11 @@ want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
-# The licence-exception, coverage-floor and tsconfig-overlay checkers have no dependency, so they run with nothing installed.
+# The licence-exception, coverage-floor, tsconfig-overlay and package-pins checkers have no dependency, so they run with nothing installed.
 node --test checkers-held/licence-exceptions/test/check.test.mjs
 node --test checkers-held/coverage-floor/test/check.test.mjs
 node --test checkers-held/tsconfig-overlay/test/check.test.mjs
+node --test checkers-held/package-pins/test/check.test.mjs
 # The gitleaks preset is tested by gitleaks itself: the release archive content.yml scans with, refused
 # unless its sha256 is the pin.
 gitleaks_version=8.30.1
@@ -26,8 +27,11 @@ if [ "$got" != "$gitleaks_sha256" ]; then
 fi
 tar -xzf "$tools/gitleaks.tar.gz" -C "$tools" gitleaks
 PATH="$tools:$PATH" node --test presets/gitleaks/test/scan.test.mjs
-cd checkers-held/eslint-plugin
 export npm_config_registry=https://registry.npmjs.org/
+# The pnpm preset's test: it runs the pinned pnpm, offline, on the planted faults.
+npm --prefix presets/pnpm ci --ignore-scripts --no-audit --no-fund
+npm --prefix presets/pnpm test
+cd checkers-held/eslint-plugin
 npm ci --ignore-scripts --no-audit --no-fund
 # The tsconfig checker's reading against the compiler's, with the typescript installed above.
 node --test ../tsconfig-overlay/against-compiler/compiler.test.mjs

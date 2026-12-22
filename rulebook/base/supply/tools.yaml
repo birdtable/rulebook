@@ -77,11 +77,23 @@ tools:
       The shipped reference lines for the package manager - a registry token read from the environment, a
       minimum release age and install scripts off.
     binding: ts
-    ships: the package manager settings and workspace file, rendered from the template
+    ships: the pnpm settings in presets/pnpm/pnpm-workspace.yaml
     state: chosen
+    preset: presets/pnpm/pnpm-workspace.yaml
     why: >-
       Go has no install scripts and no settings file, so for Go the age window and the read-only module checks
       carry the same intent.
+  - key: package-pins
+    name: "manifest pins: the package-pins checker"
+    role: >-
+      Reads the manifests, the settings as pnpm lists them, the Node version file and the deploy files, and
+      fails on a range, a local-path link, two versions of one dependency, an unpinned package manager, an
+      install script allowed with no owner and reason, and a second Node major.
+    binding: ts
+    state: chosen
+    why: >-
+      pnpm holds install scripts, engines and the lockfile itself and none of these; the checker has no
+      dependency, and its tests plant each fault.
   - key: install-script-rebuild-command
     name: install-script rebuild command
     role: >-
