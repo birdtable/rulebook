@@ -728,6 +728,17 @@ linters:
       - linters: [forbidigo]
         text: "arch\\.ports\\.24, go\\.concurrency\\.4: no syscall name"
         source: '^\s*(return\s+|\w+(,\s*\w+)*\s*:?=\s*)?signal\.(Notify|NotifyContext|Ignore)\(((os\.\w+|context\.\w+\(\)|\w+(\(\))?),\s*)*syscall\.SIGTERM(,\s*(os\.\w+|\w+))*\)\s*(//.*)?$'
+      # arch.ports.24 exempts a platform library, whose product is what differs
+      # between systems; arch.ports.25 holds it at its exported API instead.
+      # The pattern also spares the syscall-name row, whose go.concurrency.4 is
+      # about a clean stop on a signal. It spares the GOOS row too, which cites
+      # arch.ports.1: right for a library that is itself the adapter.
+      # slot platform-library begin
+      # per-project: a platform library (kind platform-library) alone spares its
+      # arch.ports.24 rows; every other project leaves this slot as it is:
+      #   - linters: [forbidigo]
+      #     text: "arch\\.ports\\.24[:,]"
+      # slot platform-library end
       # slot owner-exec begin
       # per-project: the runner package's files, as one rule each:
       #   - path: (^|/)<runner package>/[^/]+\.go$
