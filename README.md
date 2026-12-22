@@ -11,9 +11,19 @@ The rules a project's code, tests and delivery are held to, written once and che
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 Using this rulebook with gragas 0.1: gragas init can't set up a project on it yet, because a release tag
-holds the rulebook's source and not a built release. You can pin it by hand in .gragas/pin.yaml: write the
-version, leave out content_hash, and gragas fetch --apply prints the line to add. gragas upgrade shows what
-would change and writes nothing yet. Both are being built.
+holds the rulebook's source and not a built release. You can pin it by hand in .gragas/pin.yaml, with
+rulebook, source, version, format and parts. Leave out content_hash, and gragas fetch --apply prints the line
+to add. Before that, tell gragas which git to run: programs.git in its settings file, or GRAGAS_GIT. gragas
+upgrade doesn't work for a project pinned by hand. To move to another version, write the new version, take
+the content_hash line out and fetch again. Setting up and upgrading by command are being built.
+
+```yaml
+format: 3
+rulebook: gragas-rules
+source: https://github.com/birdtable/rulebook
+parts: [arch]
+version: 1.4.0
+```
 
 This rulebook holds more than 1,100 rules, each a short statement with a strength (must, should or may), a
 status, the reasoning behind it and the sources that back it. Where a tool can hold a rule, the rule

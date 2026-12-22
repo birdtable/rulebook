@@ -36,17 +36,19 @@ echo "gragas v$want against $source v$tag"
 
 umask 022
 git_path=$(command -v git)
-mkdir "$work/home" "$work/first" "$work/init" "$work/project"
+mkdir "$work/home" "$work/first" "$work/init" "$work/project" "$work/move" "$work/move-home"
 git -C "$work/first" init -q
 git -C "$work/init" init -q
 git -C "$work/project" init -q
+git -C "$work/move" init -q
+home=$work/home
 
 # user <folder> <gragas arguments>: runs gragas as a user with git named, and keeps its output and code.
 user() {
 	local dir=$1
 	shift
 	code=0
-	out=$(cd "$dir" && env -i HOME="$work/home" PATH=/usr/bin:/bin GRAGAS_GIT="$git_path" "$work/gragas" "$@" 2>&1) || code=$?
+	out=$(cd "$dir" && env -i HOME="$home" PATH=/usr/bin:/bin GRAGAS_GIT="$git_path" "$work/gragas" "$@" 2>&1) || code=$?
 	printf '$ gragas %s\n%s\nexit %s\n' "$*" "$out" "$code"
 }
 
@@ -73,10 +75,10 @@ held() {
 	done
 }
 
-# A pin as a user writes it by hand: the version, and no content_hash.
+# A pin as a user writes it by hand, for the newest tag unless a version is given, and no content_hash.
 write_pin() {
-	mkdir "$1/.gragas"
-	printf 'format: 3\nrulebook: gragas-rules\nsource: %s\nparts: [arch]\nversion: %s\n' "$source" "$tag" >"$1/.gragas/pin.yaml"
+	mkdir -p "$1/.gragas"
+	printf 'format: 3\nrulebook: gragas-rules\nsource: %s\nparts: [arch]\nversion: %s\n' "$source" "${2:-$tag}" >"$1/.gragas/pin.yaml"
 }
 
 # the hash of the tag's tree, which init asks for, read the one way a user can: from a first pin
@@ -131,5 +133,25 @@ if [ "$before" != "$after" ]; then
 	diff <(echo "$before") <(echo "$after") || true
 	failed=1
 fi
+
+# The README's way to move a hand pin: write the new version, take the content_hash line out, fetch again.
+# write_pin writes the whole file anew, so the old line is gone.
+# pin_and_fetch <version>
+pin_and_fetch() {
+	write_pin "$work/move" "$1"
+	user "$work/move" fetch --apply
+	held 0 "nothing was kept: add the line above to .gragas/pin.yaml" 'content_hash: "t2:'
+	hash=$(hash_of)
+	printf 'content_hash: "%s"\n' "$hash" >>"$work/move/.gragas/pin.yaml"
+	user "$work/move" fetch --apply
+	held 0 "release $1 of gragas-rules" "is fetched, and its files have the pin's content hash $hash"
+}
+
+start "step 5: a hand pin moves from 1.3.0 to the newest tag"
+home=$work/move-home
+pin_and_fetch 1.3.0
+pin_and_fetch "$tag"
+user "$work/move" check
+held 0 " not checked"
 
 exit "$failed"
