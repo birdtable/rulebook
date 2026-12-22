@@ -40,11 +40,12 @@ rules:
       - number: 1
         target: config
   - id: supply.licences.4
-    statement: "A licence guessed from a file needs a clarification entry naming the same package and file; the own scope is skipped by name."
+    statement: "Add a clarification entry that names the package and the file for every licence guessed from a file's text."
     strength: must
     status: proposed
     origin: migrated
     reasoning:
+      definition: "The check skips the project's own scope by name."
       pros:
         - "A licence read from a file's text is a guess, and a clarification records who decided it."
   - id: supply.licences.5
