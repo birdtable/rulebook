@@ -3,3 +3,4 @@
 /** Totals the lines; a == b is not checked here. */
 export const rule = "----------";
 //# sourceMappingURL=index.js.map
+const snake_case = 1; // a_b

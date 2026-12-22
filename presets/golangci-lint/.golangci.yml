@@ -52,7 +52,9 @@ linters:
     - nolintlint # gates.exemptions.1, gates.exemptions.2
     - paralleltest # tests.runners.4
     - revive # arch.structure.7, code.comments.4, code.naming.1, code.size.4, go.errors.4
+    - rowserrcheck # go.style.4
     - sloglint # go.logging.1
+    - sqlclosecheck # go.style.4
     - staticcheck # code.format.2, code.naming.1
     - thelper # go.style.5
     - tparallel # tests.runners.4
@@ -60,7 +62,6 @@ linters:
     - usestdlibvars # code.idioms.2
     - wrapcheck # go.errors.2
     # generated:linters:end
-  # per-project: sqlclosecheck and rowserrcheck where database/sql is imported (go.style.4).
 
   settings:
     depguard:
