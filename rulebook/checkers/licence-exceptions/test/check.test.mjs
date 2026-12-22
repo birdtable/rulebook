@@ -4,12 +4,12 @@
 // The day is always given, so no result depends on the day the test runs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { check, satisfies } from "../check.mjs";
+import { allowed, check, satisfies } from "../check.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (file) => JSON.parse(readFileSync(path.join(here, file), "utf8"));
@@ -102,6 +102,32 @@ describe("the checker", () => {
     });
   }
 
+  const own = (change) => ({ allowed: change([...allowed]) });
+
+  it("makes MPL-2.0 a finding when a project's list leaves it out", () => {
+    const list = { ...all, "MPL-2.0": [{ name: "unmodified" }] };
+    assert.deepEqual(check({ ...clean, all: list }), []);
+    assert.deepEqual(check({ ...clean, all: list, allowed: own((ids) => ids.filter((id) => id !== "MPL-2.0")) }), [
+      "unmodified: MPL-2.0 is not on the allowlist, and no exception names the package",
+    ]);
+  });
+
+  it("passes a permissive licence a project's list adds", () => {
+    const list = { ...all, "CC0-1.0": [{ name: "data" }] };
+    assert.equal(check({ ...clean, all: list }).length, 1);
+    assert.deepEqual(check({ ...clean, all: list, allowed: own((ids) => [...ids, "CC0-1.0"]) }), []);
+  });
+
+  it("refuses by name what a project's list may never hold", () => {
+    for (const id of ["GPL-3.0-only", "AGPL-3.0-or-later", "LGPL-3.0-only", "SSPL-1.0", "UNLICENSED", "Unknown"]) {
+      const found = check({ ...clean, all: { ...all, [id]: [{ name: "x" }] }, allowed: own((ids) => [...ids, id]) });
+      assert.deepEqual(found, [
+        `allowed list: ${id} never passes by the list`,
+        `x: ${id} is not on the allowlist, and no exception names the package`,
+      ]);
+    }
+  });
+
   it("reads an expression as SPDX does, and refuses one it cannot read", () => {
     assert.equal(satisfies("(MIT OR GPL-3.0-only)"), true);
     assert.equal(satisfies("MIT AND ISC"), true);
@@ -119,11 +145,11 @@ describe("the command", () => {
     writeFileSync(at, JSON.stringify(value));
     return at;
   };
-  const run = (day, list = all) =>
+  const run = (day, list = all, script = path.join(here, "..", "check.mjs"), more = []) =>
     spawnSync(
       process.execPath,
       [
-        path.join(here, "..", "check.mjs"),
+        script,
         "--all",
         file("all.json", list),
         "--prod",
@@ -132,6 +158,7 @@ describe("the command", () => {
         file("exceptions.json", exceptions),
         "--today",
         day,
+        ...more,
       ],
       { encoding: "utf8" },
     );
@@ -144,5 +171,19 @@ describe("the command", () => {
     const broken = run(today, { error: { code: "ERR_PNPM_MISSING_PACKAGE_INDEX_FILE" } });
     assert.equal(broken.status, 2);
     assert.match(broken.stderr, /the full list is not a licence list/);
+  });
+
+  it("checks when it is started through a symlinked folder", () => {
+    const link = path.join(scratch, "linked");
+    symlinkSync(path.join(here, ".."), link, "junction");
+    const expired = run("2027-06-23", all, path.join(link, "check.mjs"));
+    assert.equal(expired.status, 1);
+    assert.match(expired.stdout, /expired after 2027-06-22/);
+  });
+
+  it("reads a project's own list from --allowed", () => {
+    const found = run(today, all, undefined, ["--allowed", file("allowed.json", { allowed: ["MIT", "GPL-3.0-only"] })]);
+    assert.equal(found.status, 1);
+    assert.match(found.stdout, /allowed list: GPL-3.0-only never passes by the list/);
   });
 });
