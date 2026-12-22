@@ -23,6 +23,36 @@ rules:
       definition: "The application role is named per service (<svc>_app); update-time tables have an updated_at trigger, and no update sets a created_* field."
       pros:
         - "A table the app role cannot reach, a missing trigger or a rewritten created field is invisible until production."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: postgres-schema-2-set-created-ts
+        value:
+          has:
+            field: key
+            regex: "^(createdAt|created_at|createdBy|created_by)$"
+          inside:
+            inside:
+              inside:
+                has:
+                  field: function
+                  regex: \.set$
+                kind: call_expression
+              kind: arguments
+            kind: object
+            nthChild: 1
+          kind: pair
+        options:
+          language: typescript
+          message: "postgres.schema.2: an update sets a created field; a created field is written once, on insert (rulebook data/postgres, schema)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/rename-order.ts
   - id: postgres.schema.3
     statement: "Every if-it-does-not-exist-insert is backed by a unique index or exclusion constraint on the same key, read back from the live catalogue by a test, and a status column has a check."
     strength: must

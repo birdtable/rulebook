@@ -21,6 +21,26 @@ rules:
     reasoning:
       pros:
         - "A second pool constructor adds connections the budget does not count, and a second integer parser reads a 64-bit column differently from the first."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: postgres-client-2-new-pool-ts
+        value:
+          has:
+            field: constructor
+            regex: "^(Pool|pg\\.Pool|pg\\.Client)$"
+          kind: new_expression
+        options:
+          language: typescript
+          message: "postgres.client.2: a connection pool made here; take it from the shared database package, whose own files stay out of this check (rulebook data/postgres, client)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/orders-db.ts
   - id: postgres.client.3
     statement: "The maximum number of database connections the services can open at once is computed from the concurrency the infrastructure allows, checked to be under the cluster limit, and the session timeouts are read back."
     strength: must

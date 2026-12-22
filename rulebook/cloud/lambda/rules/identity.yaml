@@ -14,6 +14,26 @@ rules:
       definition: "In Go, a unit runs with its own identity and sandbox from one template, and CI tokens are scoped."
       pros:
         - "A standalone attachment lies outside the role definition, so the role cannot be read as the full list of what a function may do."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: lambda-identity-1-attachment-ts
+        value:
+          has:
+            field: constructor
+            regex: "^aws\\.iam\\.(RolePolicyAttachment|RolePolicy|PolicyAttachment)$"
+          kind: new_expression
+        options:
+          language: typescript
+          message: "lambda.identity.1: a standalone policy attachment; grant through managed policy ARNs on the role (rulebook cloud/lambda, identity)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/role.ts
   - id: lambda.identity.2
     statement: Every function has a pinned role name from one table and receives the shared baseline grants.
     strength: must

@@ -27,6 +27,26 @@ rules:
       definition: "Every service that uses DynamoDB writes aggregates through the toolkit, which owns the version check and the conditional write. A delete outside the allow list fails. An audit table, such as a record of sign-in events, accepts inserts only. The toolkit has a conformance suite that every release runs."
       pros:
         - "One write path is the only place where conditions, versions and retries can be proved once and trusted everywhere."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: dynamodb-writes-3-raw-write-ts
+        value:
+          has:
+            field: constructor
+            regex: "^(PutCommand|UpdateCommand|DeleteCommand|BatchWriteCommand|TransactWriteCommand|PutItemCommand|UpdateItemCommand|DeleteItemCommand|BatchWriteItemCommand|TransactWriteItemsCommand)$"
+          kind: new_expression
+        options:
+          language: typescript
+          message: "dynamodb.writes.3: a raw write command; write through the toolkit's versioned write functions, and keep the toolkit's own files out of this check (rulebook data/dynamodb, writes)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: src/save-order.ts
   - id: dynamodb.writes.4
     statement: "Every insert-if-absent and every read-modify-write uses a condition expression in the same call; uniqueness beyond the primary key is kept by a guard item written in the same transaction; a retried transactional write carries a client token."
     strength: must

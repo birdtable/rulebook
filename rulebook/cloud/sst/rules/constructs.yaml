@@ -14,6 +14,31 @@ rules:
       definition: "A raw function resource (sst.aws.Function), a raw table (aws.dynamodb.Table), raw gateway resources (aws.apigateway.*), a bundler override, function layers, local components and a bare network configuration (vpcConfig) each fail; the shared construct sets them. In Go, unit files come from a template and are checked, not hand-written."
       pros:
         - "A raw resource skips everything the shared construct sets (grants, logging, retention, naming), and the gap appears in the one service that used it."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: sst-constructs-1-raw-resource-ts
+        value:
+          any:
+            - has:
+                field: constructor
+                regex: "^(sst\\.aws\\.Function|aws\\.dynamodb\\.Table|aws\\.apigateway(v2)?\\.\\w+)$"
+              kind: new_expression
+            - has:
+                field: key
+                regex: ^vpcConfig$
+              kind: pair
+        options:
+          language: typescript
+          message: "sst.constructs.1: a raw resource; declare it through the shared construct, whose own files stay out of this check (rulebook cloud/sst, constructs)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/api.ts
   - id: sst.constructs.2
     statement: The program name is written in exactly one place in the infrastructure code.
     strength: must
@@ -38,6 +63,37 @@ rules:
       definition: "No logFormat: JSON option set per function, no raw LogGroup, and the stage variable ($app.stage) read only in the one stages file (stages.ts). In Go, one logging handler with version and run id, and the environment read only in config."
       pros:
         - "A log format or stage read set in many places drifts: the metric filters and alarms then miss some functions."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: sst-constructs-3-log-setup-ts
+        value:
+          any:
+            - all:
+                - has:
+                    field: key
+                    regex: "^[\"']?logFormat[\"']?$"
+                - has:
+                    field: value
+                    regex: (?i)json
+              kind: pair
+            - has:
+                field: constructor
+                regex: ^aws\.cloudwatch\.LogGroup$
+              kind: new_expression
+            - kind: member_expression
+              regex: ^\$app\.stage$
+        options:
+          language: typescript
+          message: "sst.constructs.3: log format, log group and stage are set by the one shared file, which stays out of this check (rulebook cloud/sst, constructs)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/logs.ts
   - id: sst.constructs.4
     statement: Infrastructure code never imports application source.
     strength: must

@@ -14,6 +14,37 @@ rules:
       definition: "The gate scans the infrastructure code and the rendered policies for a star in an action or resource position. Allow lists elsewhere (modules, callers) also name entries and a wildcard fails there. In Go, the CI token is read-only and scoped, the daemon callers are checked, and the sandbox comes from a template."
       pros:
         - A wildcard grant turns any compromise or bug in one function into access to everything the account holds.
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: aws-iam-1-wildcard-ts
+        value:
+          any:
+            - inside:
+                has:
+                  field: key
+                  regex: "(?i)^[\"']?(actions?|resources?)[\"']?$"
+                kind: pair
+            - inside:
+                inside:
+                  has:
+                    field: key
+                    regex: "(?i)^[\"']?(actions?|resources?)[\"']?$"
+                  kind: pair
+                kind: array
+          kind: string
+          regex: "^[\"'](\\*|[a-z0-9-]+:\\*)[\"']$"
+        options:
+          language: typescript
+          message: "aws.iam.1: a wildcard action or resource in a grant; name each one (rulebook cloud/aws, iam)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/grants.ts
   - id: aws.iam.2
     statement: "Event publishing, invoke and database-connect grants exist only on the declared path: publish only on the shared bus, invoke only through the one internal invoke grant, and runtime database connect only for the service own application role."
     strength: must

@@ -14,3 +14,39 @@ rules:
       definition: "The infrastructure rule set also requires grants only through managed policies and a pinned role name for every function (the Lambda part holds those two) as one set of rules over the infrastructure code. In Go, a binary never rewrites shared state and removal must not take user data."
       pros:
         - "A resource the stack only imported belongs to others; deleting the stack must not delete it."
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: sst-state-1-import-kept-ts
+        value:
+          all:
+            - has:
+                field: constructor
+                regex: "^aws\\.(iam|cognito|route53)\\.\\w+$"
+            - has:
+                field: arguments
+                has:
+                  all:
+                    - has:
+                        has:
+                          field: key
+                          regex: ^import$
+                        kind: pair
+                    - not:
+                        has:
+                          kind: pair
+                          regex: "^retainOnDelete\\s*:\\s*true$"
+                        kind: object
+                  kind: object
+          kind: new_expression
+        options:
+          language: typescript
+          message: "sst.state.1: an imported identity, IAM or DNS resource without retainOnDelete: true (rulebook cloud/sst, state)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/imported.ts

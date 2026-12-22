@@ -87,6 +87,30 @@ rules:
       definition: "In Go, every path and identifier of persistent state is made by one function from the program name."
       pros:
         - A hand-declared bus name drifts between stages and lets a stage publish onto another stage bus.
+    pairs:
+      - number: 1
+        target: source
+    bindings:
+      - tool: ast-grep
+        target: source
+        key: service-outbox-7-bus-name-ts
+        value:
+          all:
+            - has:
+                field: key
+                regex: "^[\"']?(EventBusName|eventBusName|busName)[\"']?$"
+            - has:
+                field: value
+                kind: string
+          kind: pair
+        options:
+          language: typescript
+          message: "service.outbox.7: an event bus name declared by hand; derive it from the stage (rulebook program/service, outbox)"
+        severity: warning
+        rung: 2
+        run_point: commit
+        pair: 1
+        pair_path: infra/events.ts
   - id: service.outbox.8
     statement: The derived bus exists before a service publishes to it.
     strength: must
