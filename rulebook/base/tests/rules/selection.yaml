@@ -152,7 +152,7 @@ rules:
     status: active
     origin: migrated
     reasoning:
-      definition: "A repo with no selection runs whole at every push and records nothing here. At most two releases pass since the last full run. On a red the bad range is bisected, a lock file stops further releases until the miss is fixed or reverted, and each miss becomes a permanent fixture. The backstop runs on the merged tip or the tag, not after every land. A deliberate miss planted in the map must be caught by it."
+      definition: "A repo with no selection runs whole at every landing and records nothing here. At most two releases pass since the last full run. On a red the bad range is bisected, a lock file stops further releases until the miss is fixed or reverted, and each miss becomes a permanent fixture. The backstop runs on the merged tip or the tag, not after every land. A deliberate miss planted in the map must be caught by it."
       pros:
         - "Selection is exactly as safe as its map is complete; the backstop is how a miss is found and turned into a fixture."
     sources:

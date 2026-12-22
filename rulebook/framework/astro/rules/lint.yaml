@@ -10,6 +10,7 @@ rules:
     scope:
       kinds:
         - web-app
+        - site
     reasoning:
       definition: "(a) ESLint no-restricted-syntax on the `is:inline` attribute in `.astro` files, through the Astro parser, with a path exemption list. (b) Stylelint with the HTML parser lints `<style>` blocks in `.astro` files with the same rule set as other styles, so a colour literal there fails."
       pros:
