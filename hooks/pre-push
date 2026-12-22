@@ -6,7 +6,7 @@
 # refs, so it reads a tag's message and each ref's name.
 # Armed once per clone: git config core.hooksPath hooks
 set -eu
-hatch=132d3d34501cc08bd4a9f495285819d1b6fda784 # v0.19.7
+hatch=67de120090efd5040397465999548c590d7c7b00 # v0.24.1
 
 # The leak check reads what is checked out, so a push of any other commit is refused.
 head=$(git rev-parse HEAD)
