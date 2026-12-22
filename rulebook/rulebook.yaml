@@ -18,3 +18,5 @@ governance:
 # them. golangci-lint is not one: its preset is generated and its plugin
 # serves it.
 hand_written_presets: [changie, goreleaser, gragas]
+tested:
+  min_engine: "0.2.0"
