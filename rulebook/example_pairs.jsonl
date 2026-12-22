@@ -598,6 +598,11 @@
 {"number":1,"rule_id":"web.testing.2","target":"source"}
 {"number":1,"rule_id":"web.testing.10","target":"source"}
 {"number":1,"rule_id":"web.accessibility.1","target":"source"}
+{"number":2,"rule_id":"ts.compiler.5","target":"source"}
+{"number":1,"rule_id":"sst.deploy.1","target":"source"}
+{"number":1,"rule_id":"ts.lint.3","target":"source"}
+{"number":2,"rule_id":"ts.lint.3","target":"source"}
+{"number":3,"rule_id":"ts.lint.3","target":"source"}
 {"number":6,"rule_id":"tests.admission.5","target":"source"}
 {"number":7,"rule_id":"tests.admission.5","target":"source"}
 {"number":1,"rule_id":"web.speed.4","target":"source"}
