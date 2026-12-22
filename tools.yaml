@@ -25,7 +25,7 @@ gragas: {version: 0.1.0, linux_amd64: "sha256:ae8077c5a8923f35f0f017d5329d0134a4
 # gragas-user: the released gragas .github/ci/gragas-user.sh runs as a user of the newest release tag would,
 #   read and checked as the gragas line is.
 gragas-user: {version: 0.1.1, linux_amd64: "sha256:26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839"}
-gragas-main: {commit: c3210188221cc0d1659346a7579166499e28eb59}
+gragas-main: {commit: f09977a7ec4657305e40bec75a95e8f76a7c7fa0}
 
 # The plugins plugins/lock.yaml holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
