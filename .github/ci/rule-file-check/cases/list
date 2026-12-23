@@ -1,5 +1,5 @@
 # case|project|result|words it has to say
-limit|own|limit|one by one, the request is over its size
+limit|own|red|of ast-grep or of no tool, ast-grep part 10 s, the last read 8 s
 green|release|green|held by the file's bytes alone
 not-checked|release|red|not-checked row(s) of ast-grep
 not-held|own|red|not-checked row(s) of ast-grep
@@ -41,10 +41,10 @@ nul-other-file|release|red|not checked: gragas names: 1 files hold a NUL byte
 nul-two|release|red|gragas names: 2 files
 counts-other-file|release|red|src/made.wasm
 counts-two|release|red|gragas counts: 2 files
-limit-numbers|own|limit|200000 bytes, over 131072
+limit-numbers|own|red|200000 bytes, over 131072
 limit-other-refusal|own|red|not-checked row(s) of ast-grep
-slow-refused|own|limit|from the last read's start to the end of check 19 s, an upper bound
-limit-time|own|limit|one by one, the read ran out of time
+slow-refused|own|red|over 15 s: 19 s
+limit-time|own|red|of ast-grep or of no tool, ast-grep part 19 s, the last read 19 s
 limit-time-in-release|release|red|went over its limit of time
 limit-both-texts|own|red|not-checked row(s) of ast-grep
 merge-time|own|red|not checked: the files placed for ast-grep were not held

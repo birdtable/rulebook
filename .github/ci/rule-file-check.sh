@@ -12,9 +12,8 @@
 # rule-file-check/judge.jq:
 #   release  no rules of its own: no plugin read runs, the placed rules.yml is held by its bytes, and a changed
 #            byte is found.
-#   own      .gragas/presets/ast-grep/project.json: the merge is done, and the rule file is too large to be
-#            read entry by entry, or the plan over the release's file runs out of time. That one row is the
-#            result "known limit", never counted as held. Where it does not come, the case is judged in full.
+#   own      .gragas/presets/ast-grep/project.json: the merge is done, and the merged rule file is read entry by
+#            entry. A rule file too large or too slow for that is red.
 # A call's time is not in check's output. Each read of a config is a journal run whose id holds its start in
 # ns, so the gap to the next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1
 # keeps reads from overlapping. The plugin's merge is no read and is not timed here.
@@ -30,8 +29,8 @@ fail() {
 	exit 1
 }
 
-# judge <dir> <project> <release> <found> <end_ns> <plugin version>: prints the lines of dir's answer and its result, green,
-# known limit or red, and fails where it is red.
+# judge <dir> <project> <release> <found> <end_ns> <plugin version>: prints the lines of dir's answer and its result, green
+# or red, and fails where it is red.
 judge() {
 	local dir=$1 said
 	said=$(jq -n --slurpfile answer "$dir/answer.json" --slurpfile runs "$dir/runs.json" \
@@ -39,7 +38,7 @@ judge() {
 		--arg wasm "plugins/ast-grep/$6/plugin.wasm" \
 		--arg project "$2" --arg release "$3" --arg found "$4" --argjson end "$5" -f "$data/judge.jq")
 	jq -r '.lines[], (.red[] | "::error::" + .),
-		"result: " + (if .red != [] then "red" elif .known then "known limit" else "green" end)' <<<"$said"
+		"result: " + (if .red != [] then "red" else "green" end)' <<<"$said"
 	jq -e '.red == []' <<<"$said" >/dev/null
 }
 
@@ -50,7 +49,6 @@ self_test() {
 		n=$((n + 1))
 		got=green
 		out=$(judge "$data/cases/$name" "$project" 0.0.0 "ast-grep 0.0.0" 20000000000 0.0.0) || got=red
-		grep -q -x 'result: known limit' <<<"$out" && got=limit
 		[ "$got" = "$want" ] || fail "self-test $name: $got, wanted $want: $out"
 		grep -q -F -- "$words" <<<"$out" || fail "self-test $name: it does not say '$words': $out"
 	done <"$data/cases/list"
