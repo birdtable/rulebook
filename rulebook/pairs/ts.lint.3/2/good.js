@@ -1,1 +1,1 @@
-export default [{ files: ["**/*.ts"], rules: { "for-direction": ["warn"] } }];
+export default [{ rules: { noVar: "error" } }];
