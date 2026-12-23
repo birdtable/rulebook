@@ -1,8 +1,0 @@
-kind: string_fragment
-regex: "(^[^:@]+|:latest)$"
-inside:
-  stopBy: end
-  kind: new_expression
-  has:
-    field: constructor
-    regex: "^GenericContainer$"

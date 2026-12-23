@@ -1,1 +1,0 @@
-{ "mutate": ["src/core/**/*.ts"], "thresholds": { "break": null } }

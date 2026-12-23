@@ -1,6 +1,0 @@
-format: 3
-name: coverage-floor
-tool: node
-publisher: rulebook-owner
-tests: test
-licence: Apache-2.0

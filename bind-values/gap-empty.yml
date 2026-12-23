@@ -1,4 +1,0 @@
-inside:
-  kind: catch_clause
-kind: statement_block
-regex: "^\\{\\s*\\}$"

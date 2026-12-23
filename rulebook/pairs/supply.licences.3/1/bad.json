@@ -1,9 +1,0 @@
-{
-  "exceptions": [
-    {
-      "package": "@sonarsource/*",
-      "licence": "LGPL-3.0-only OR GPL-3.0-only",
-      "reason": "the lint plugin"
-    }
-  ]
-}
