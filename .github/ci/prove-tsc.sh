@@ -16,5 +16,11 @@ bin=$work/node_modules/typescript/bin/tsc
 read -r _ version < <(node "$bin" --version)
 echo "tsc $version"
 name_tool tsc "$version" "$bin"
+# tsc is a script that runs as node, and gragas leaves out of a run's PATH every folder another account could
+# write to, as a hosted runner's tool folders are. So the job's own node is copied into a folder of this run.
+mkdir -m 700 "$work/node"
+cp "$(command -v node)" "$work/node/node"
+chmod 700 "$work/node/node"
+export PATH="$work/node:$PATH"
 
 prove_tool tsc
