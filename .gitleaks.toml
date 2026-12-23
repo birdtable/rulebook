@@ -6,7 +6,8 @@
 # response.json, and that one name, written out.
 #
 # The second is for the built release bundle: ten ast-grep entry names, each
-# written out whole, under that rule and in the root bundle.json alone.
+# written out whole, under that rule and in two places alone: bundle.json at the
+# root, and built/bundle.json, where hooks/pre-push lays a release it scans.
 title = "rulebook"
 
 [extend]
@@ -25,7 +26,7 @@ description = "Ten ast-grep entry names in the built release bundle, read as gen
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "match"
-paths = ['''^bundle\.json$''']
+paths = ['''^(?:built/)?bundle\.json$''']
 regexes = [
   '''^key":[ ]"aws-iam-2-publish-to-any"$''',
   '''^key":[ ]"dynamodb-keys-1-parts"$''',
