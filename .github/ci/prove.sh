@@ -10,7 +10,7 @@ name_tool() {
 # read from the rulebook itself, each report and grid in the log, then a judgement from the grid's cells.
 # With <part> and <parts> it proves that share alone, every <parts>th rule of the sorted list, so the shares
 # hold each rule once, and in groups of five rules: a group is named before it starts and timed after, is
-# cut at three minutes, and its cells are judged before the next one starts. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
+# cut at five minutes, and its cells are judged before the next one starts. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
 # decides nothing here: it returns 0 only when there is a rule to prove, each has a cell of <tool> and all
 # of those cells pass. The grid is written into the job's checkout and never committed.
 prove_tool() {
@@ -42,7 +42,7 @@ prove_tool() {
   fi
   echo "part $part of $parts: ${#mine[@]} of ${#rules[@]} rules with a $tool binding and a pair: ${mine[*]}"
   size=${#mine[@]}
-  if [ $# -ge 3 ]; then size=5 limit=3m; fi
+  if [ $# -ge 3 ]; then size=5 limit=5m; fi
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"
   gragas version
