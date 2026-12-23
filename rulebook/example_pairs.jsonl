@@ -579,6 +579,7 @@
 {"number":1,"rule_id":"web.accessibility.9","target":"source"}
 {"number":1,"rule_id":"react.testing.1","target":"source"}
 {"number":2,"rule_id":"react.testing.1","target":"source"}
+{"number":3,"rule_id":"react.testing.1","target":"source"}
 {"number":13,"rule_id":"react.lint.4","target":"source"}
 {"number":15,"rule_id":"react.lint.4","target":"source"}
 {"number":1,"rule_id":"ts.lint.7","target":"source"}
