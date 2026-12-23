@@ -1,0 +1,120 @@
+# A project on rulebook 1.1.0, set up anew on 2.0.0 with the released gragas
+# 0.5.0: two public projects as they are on the commits named here. Nothing is
+# pushed to them. On a branch that is never merged. It takes no secret, approves
+# no plugin and reads public repositories and releases alone.
+name: proofs-anew
+on:
+  push:
+    branches: [proofs-anew-from-1.1.0]
+permissions:
+  contents: read
+jobs:
+  anew:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: go-console
+            ref: 09fa0ed01269d43a07ca2c4684e99a61067f1d90
+          - project: go-testkit
+            ref: 78ce36dde0a3c4583566f5923f0f2af41ecf4469
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: go1.27.5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: birdtable/${{ matrix.project }}
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+          path: project
+          persist-credentials: false
+      - name: the released gragas 0.5.0
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/bin" "$w/out"
+          g=gragas_0.5.0_linux_amd64
+          curl -fsSL --retry 3 -o "$w/bin/gragas.tar.gz" "https://github.com/birdtable/gragas/releases/download/v0.5.0/$g.tar.gz"
+          echo "76e1f1cb1641fd700abf667ffce2644c611c3f1542cc2272d86103538f4998a7  $w/bin/gragas.tar.gz" | sha256sum -c -
+          tar -xzf "$w/bin/gragas.tar.gz" -C "$w/bin" --strip-components=1 "$g/gragas"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          echo "$w/bin" >>"$GITHUB_PATH"
+          "$w/bin/gragas" version
+      - name: the folder as it is, and what gragas 0.5.0 says of it
+        working-directory: project
+        run: |
+          out="$RUNNER_TEMP/w/out"
+          echo "== .gragas"; ls -la .gragas
+          for f in .gragas/*; do echo "-- $f"; cat "$f"; done
+          echo "== the old pin of the tool"; cat tools/gragas.mod
+          git ls-files | LC_ALL=C sort >"$out/files.before"
+          code=0; gragas check >"$out/check-old.log" 2>&1 || code=$?
+          cat "$out/check-old.log"; echo "check, as it is: exit $code"
+      - name: the three files out, and the printed init line as it stands
+        working-directory: project
+        run: |
+          out="$RUNNER_TEMP/w/out"
+          rm -f .gragas/pin.yaml .gragas/lock.yaml .gragas/state.yaml
+          line="$(grep -m1 -E '^[[:space:]]*gragas init ' "$out/check-old.log" | sed -E 's/^[[:space:]]+//' || true)"
+          if [ -z "$line" ]; then
+            echo "NO INIT LINE WAS PRINTED"; exit 0
+          fi
+          printf '%s\n' "$line" >"$out/init-line.sh"
+          echo "THE LINE: $line"
+          code=0; bash "$out/init-line.sh" >"$out/init.log" 2>&1 </dev/null || code=$?
+          cat "$out/init.log"; echo "the line as it stands: exit $code"
+          # a line without --apply only plans; the second run writes
+          if [ "$code" = 6 ] && [ ! -f .gragas/pin.json ] && ! grep -q -- '--apply' "$out/init-line.sh"; then
+            printf '%s --apply\n' "$line" >"$out/init-line-apply.sh"
+            code=0; bash "$out/init-line-apply.sh" >"$out/init-apply.log" 2>&1 </dev/null || code=$?
+            cat "$out/init-apply.log"; echo "the line with --apply: exit $code"
+          fi
+          if [ ! -f .gragas/pin.json ]; then
+            echo "== not set up: once more with plugins and systems out of the way"
+            mkdir "$out/aside"
+            for f in .gragas/plugins .gragas/systems; do
+              if [ -f "$f" ]; then mv "$f" "$out/aside/"; fi
+            done
+            printf '%s --apply\n' "$line" >"$out/init-line-apply.sh"
+            code=0; bash "$out/init-line-apply.sh" >"$out/init-aside.log" 2>&1 </dev/null || code=$?
+            cat "$out/init-aside.log"; echo "without plugins and systems: exit $code"
+          fi
+      - name: check and preset --check on the new pin, and what lies about
+        if: ${{ !cancelled() }}
+        working-directory: project
+        run: |
+          out="$RUNNER_TEMP/w/out"
+          echo "== .gragas after"; ls -laR .gragas || true
+          cat .gragas/pin.json || true
+          echo "== what init changed"; git status --porcelain
+          git config user.name proof
+          git config user.email proof@example.invalid
+          git add -A
+          git commit -q --allow-empty -m "set up anew"
+          git update-ref refs/remotes/origin/main HEAD
+          code=0; gragas check >"$out/check-new.log" 2>&1 || code=$?
+          cat "$out/check-new.log"; echo "check: exit $code"
+          code=0; gragas preset --check >"$out/preset.log" 2>&1 || code=$?
+          cat "$out/preset.log"; echo "preset --check: exit $code"
+          code=0; gragas status >"$out/status.log" 2>&1 || code=$?
+          cat "$out/status.log"; echo "status: exit $code"
+          code=0; gragas plugin list >"$out/plugins.log" 2>&1 || code=$?
+          cat "$out/plugins.log"; echo "plugin list: exit $code"
+          git ls-files | LC_ALL=C sort >"$out/files.after"
+          echo "== files added and gone"; diff "$out/files.before" "$out/files.after" || true
+          echo "== the project's own wiring that names gragas"
+          git grep -n -i gragas -- tools .github hooks Taskfile.yml .golangci.yml || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: anew-${{ matrix.project }}
+          path: |
+            ${{ runner.temp }}/w/out/*.log
+            ${{ runner.temp }}/w/out/files.*
+          retention-days: 7
+          if-no-files-found: ignore
