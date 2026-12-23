@@ -1,0 +1,11 @@
+# birdtable/ci's tag-push.yml runs this task for .github/workflows/release.yml. The two expected values are handed
+# over as environment variables, so neither is pasted into a shell command.
+version: '3'
+tasks:
+  release:
+    desc: rebuild the checked release and put its tags and records into this checkout
+    env:
+      WANT_T2: '{{.T2}}'
+      WANT_TEXTS: '{{.TEXTS}}'
+    cmds:
+      - bash .github/ci/release.sh push
