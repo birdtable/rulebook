@@ -6,6 +6,20 @@ name_tool() {
   printf "tool-paths:\n  '%s':\n    %s@%s: '%s'\n" "$PWD" "$1" "$2" "$3" >>"$HOME/.config/gragas/settings.yaml"
 }
 
+# whole_parts <name> <count>: red unless the scripts .github/ci/<name>-<n>.sh that ci.yml runs name exactly the
+# parts 1 to <count> of <count>, so that no part of the list is left out of a run.
+whole_parts() {
+  local name=$1 count=$2 script named="" want="" i
+  for script in $(grep -oE "\.github/ci/$name-[0-9]+\.sh" .github/workflows/ci.yml); do
+    named+=$(sed -n "s|^exec \.github/ci/$name\.sh \([0-9]*\) \([0-9]*\)\$|\1/\2|p" "$script")$'\n'
+  done
+  for ((i = 1; i <= count; i++)); do want+="$i/$count"$'\n'; done
+  if [ "$(printf '%s' "$named" | sort)" != "$(printf '%s' "$want" | sort)" ]; then
+    echo "::error file=.github/workflows/ci.yml::the parts of $name that ci.yml runs are [$(echo $named)], not 1 to $count of $count"
+    return 1
+  fi
+}
+
 # prove_tool <tool> <part> <count>: gragas prove over part <part> of <count> of the rules that have a binding
 # of <tool> with a pair, read from the rulebook itself and sorted: every <count>th one from the <part>th, so
 # that the parts together are all of them. Its whole report and the grid it wrote are in the log, then one

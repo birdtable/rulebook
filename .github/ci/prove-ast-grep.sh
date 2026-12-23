@@ -8,6 +8,7 @@
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
+whole_parts prove-ast-grep "${2:?the count of parts}"
 want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
