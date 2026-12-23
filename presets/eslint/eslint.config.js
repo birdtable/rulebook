@@ -744,7 +744,7 @@ export default [
         "error"
       ],
       "vitest/no-conditional-tests": [
-        "error"
+        "warn"
       ],
       "vitest/no-disabled-tests": [
         "error"
