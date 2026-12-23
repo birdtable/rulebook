@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# gragas prove for every rule with an ast-grep binding and a pair, or with the arguments <part> <parts> for
-# that share of them (prove.sh). ast-grep comes from the lock file in prove-tools/ with no
+# gragas prove for every rule with an ast-grep binding and a pair. ast-grep comes from the lock file in prove-tools/ with no
 # install script run: the package's script only puts the platform package's binary in place, and this takes
 # that binary itself, whose package npm checks against the lock's digest. Run from the repository's root by
 # ci.yml as the validate command of its own call, after prepare.sh. That job sets up no node: the runner's npm
@@ -17,4 +16,4 @@ read -r _ version < <("$bin" --version)
 echo "ast-grep $version"
 name_tool ast-grep "$version" "$bin"
 
-prove_tool ast-grep "$@"
+prove_tool ast-grep
