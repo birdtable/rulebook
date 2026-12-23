@@ -1,0 +1,1632 @@
+[
+ {
+  "rule": "arch.ports.18",
+  "tool": "eslint",
+  "entry": "no-restricted-syntax:platform-branch",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "message": "arch.ports.18: decide from the capability list the server publishes, never from a platform name",
+   "selector": "IfStatement > .test MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/], ConditionalExpression > .test MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/], SwitchStatement > MemberExpression.discriminant[object.name='navigator'][property.name=/^(platform|userAgent)$/], CallExpression[callee.object.object.name='navigator'][callee.object.property.name=/^(platform|userAgent)$/][callee.property.name=/^(includes|indexOf|startsWith|endsWith|match|search)$/], CallExpression[callee.property.name='test'] > MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/].arguments, BinaryExpression[operator=/^[!=]==?$/] > MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/]"
+  },
+  "bad": {
+   "src/features/tray/menu.ts": "export const items = (): string[] => (navigator.platform.includes(\"Mac\") ? [\"tray\", \"open\"] : [\"open\"]);\n"
+  },
+  "good": {
+   "src/features/tray/menu.ts": "export const items = (capabilities: ReadonlySet<string>): string[] => (capabilities.has(\"tray\") ? [\"tray\", \"open\"] : [\"open\"]);\n"
+  }
+ },
+ {
+  "rule": "astro.build.1",
+  "tool": "eslint",
+  "entry": "no-restricted-imports:astro-actions",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "paths": [
+    {
+     "name": "astro:actions",
+     "message": "astro.build.1: a static Astro project uses no actions, they need on-demand rendering and an adapter"
+    }
+   ]
+  },
+  "bad": {
+   "src/scripts/contact.ts": "import { actions } from \"astro:actions\";\n\nexport const send = (form: FormData) => actions.contact(form);\n"
+  },
+  "good": {
+   "src/scripts/contact.ts": "export const send = (form: FormData): Promise<Response> => fetch(\"https://forms.example.com/contact\", { method: \"POST\", body: form });\n"
+  }
+ },
+ {
+  "rule": "astro.content.1",
+  "tool": "ast-grep",
+  "entry": "astro-content-no-schema",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "object",
+   "inside": {
+    "kind": "arguments",
+    "inside": {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "^defineCollection$"
+     }
+    }
+   },
+   "not": {
+    "has": {
+     "any": [
+      {
+       "kind": "pair",
+       "has": {
+        "field": "key",
+        "regex": "^schema$"
+       }
+      },
+      {
+       "kind": "shorthand_property_identifier",
+       "regex": "^(schema|loader)$"
+      },
+      {
+       "kind": "spread_element"
+      }
+     ]
+    }
+   },
+   "any": [
+    {
+     "not": {
+      "has": {
+       "kind": "pair",
+       "has": {
+        "field": "key",
+        "regex": "^loader$"
+       }
+      }
+     }
+    },
+    {
+     "has": {
+      "kind": "pair",
+      "all": [
+       {
+        "has": {
+         "field": "key",
+         "regex": "^loader$"
+        }
+       },
+       {
+        "has": {
+         "field": "value",
+         "regex": "^((glob|file)\\(|async\\b|function\\b|\\()"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "language": "typescript",
+   "message": "astro.content.1: give the collection a schema, so a bad entry fails the build"
+  },
+  "bad": {
+   "src/content.config.ts": "import { defineCollection } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\n\nexport const collections = {\n  posts: defineCollection({ loader: glob({ pattern: \"*.md\", base: \"./src/posts\" }) }),\n};\n"
+  },
+  "good": {
+   "src/content.config.ts": "import { defineCollection } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\nimport { z } from \"astro/zod\";\n\nexport const collections = {\n  posts: defineCollection({ loader: glob({ pattern: \"*.md\", base: \"./src/posts\" }), schema: z.object({ title: z.string() }) }),\n};\n"
+  }
+ },
+ {
+  "rule": "gates.readers.1",
+  "tool": "ast-grep",
+  "entry": "gates-readers-1-node",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "var_spec",
+   "has": {
+    "field": "type",
+    "regex": "^yaml\\.Node$"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "gates.readers.1: decode into a typed value, the library then refuses a duplicate key"
+  },
+  "bad": {
+   "internal/gate/config.go": "package gate\n\nimport \"go.yaml.in/yaml/v3\"\n\nfunc read(b []byte) (yaml.Node, error) {\n\tvar doc yaml.Node\n\terr := yaml.Unmarshal(b, &doc)\n\treturn doc, err\n}\n"
+  },
+  "good": {
+   "internal/gate/config.go": "package gate\n\nimport \"go.yaml.in/yaml/v3\"\n\ntype config struct {\n\tName string `yaml:\"name\"`\n}\n\nfunc read(b []byte) (config, error) {\n\tvar cfg config\n\terr := yaml.Unmarshal(b, &cfg)\n\treturn cfg, err\n}\n"
+  }
+ },
+ {
+  "rule": "go.concurrency.3",
+  "tool": "ast-grep",
+  "entry": "go-concurrency-3-no-defer",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "expression_statement",
+   "regex": "\\.R?Lock\\(\\)$",
+   "precedes": {
+    "any": [
+     {
+      "kind": "return_statement"
+     },
+     {
+      "has": {
+       "kind": "return_statement",
+       "stopBy": {
+        "kind": "func_literal"
+       }
+      }
+     }
+    ],
+    "not": {
+     "regex": "Unlock\\(\\)"
+    },
+    "stopBy": {
+     "regex": "\\.R?Unlock\\(\\)"
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.concurrency.3: defer the unlock on the next line"
+  },
+  "bad": {
+   "internal/store/count.go": "package store\n\nfunc (c *Counter) Add(n int) error {\n\tc.mu.Lock()\n\tif n < 0 {\n\t\treturn errNegative\n\t}\n\tc.total += n\n\tc.mu.Unlock()\n\treturn nil\n}\n"
+  },
+  "good": {
+   "internal/store/count.go": "package store\n\nfunc (c *Counter) Add(n int) error {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tif n < 0 {\n\t\treturn errNegative\n\t}\n\tc.total += n\n\treturn nil\n}\n\nfunc (c *Counter) Reset() {\n\tc.mu.Lock()\n\tc.total = 0\n\tc.mu.Unlock()\n}\n"
+  }
+ },
+ {
+  "rule": "go.concurrency.7",
+  "tool": "ast-grep",
+  "entry": "go-concurrency-7-no-reason",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "go_statement",
+   "not": {
+    "follows": {
+     "kind": "comment",
+     "regex": "[0-9]",
+     "stopBy": {
+      "not": {
+       "kind": "comment"
+      }
+     }
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.concurrency.7: say above the go statement what measured gain it brings",
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/fetch/all.go": "package fetch\n\nfunc all(urls []string, out chan<- result) {\n\tfor _, u := range urls {\n\t\tgo one(u, out)\n\t}\n}\n"
+  },
+  "good": {
+   "internal/fetch/all.go": "package fetch\n\nfunc all(urls []string, out chan<- result) {\n\tfor _, u := range urls {\n\t\t// measured: eight sources in turn took 4 s, together 0.6 s.\n\t\tgo one(u, out)\n\t}\n}\n"
+  }
+ },
+ {
+  "rule": "go.errors.7",
+  "tool": "ast-grep",
+  "entry": "go-errors-7-log-and-return",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "return_statement",
+   "has": {
+    "kind": "identifier",
+    "regex": "^err$",
+    "stopBy": "end"
+   },
+   "follows": {
+    "kind": "expression_statement",
+    "regex": "^(slog|log|logger)(\\.\\w+)?\\.(Error|Warn|Info|Debug|Print|Printf|Println|ErrorContext|WarnContext|InfoContext)\\(",
+    "has": {
+     "kind": "identifier",
+     "regex": "^err$",
+     "stopBy": "end"
+    },
+    "stopBy": {
+     "any": [
+      {
+       "kind": "assignment_statement"
+      },
+      {
+       "kind": "short_var_declaration"
+      }
+     ],
+     "has": {
+      "field": "left",
+      "regex": "\\berr\\b"
+     }
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.errors.7: log the error or return it, not both"
+  },
+  "bad": {
+   "internal/ledger/load.go": "package ledger\n\nfunc load(path string) ([]byte, error) {\n\tb, err := os.ReadFile(path)\n\tif err != nil {\n\t\tslog.Error(\"read ledger\", \"err\", err)\n\t\treturn nil, err\n\t}\n\treturn b, nil\n}\n"
+  },
+  "good": {
+   "internal/ledger/load.go": "package ledger\n\nfunc load(path string) ([]byte, error) {\n\tb, err := os.ReadFile(path)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"read ledger: %w\", err)\n\t}\n\treturn b, nil\n}\n"
+  }
+ },
+ {
+  "rule": "go.errors.8",
+  "tool": "ast-grep",
+  "entry": "go-errors-8-message-compare",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "any": [
+    {
+     "kind": "binary_expression",
+     "regex": "\\.Error\\(\\)\\s*[!=]=|[!=]=\\s*[\\w.]+\\.Error\\(\\)$"
+    },
+    {
+     "kind": "call_expression",
+     "regex": "^strings\\.(Contains|HasPrefix|HasSuffix|EqualFold|Index)\\(\\s*[\\w.]+\\.Error\\(\\)"
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.errors.8: compare with errors.Is or errors.As, never the message"
+  },
+  "bad": {
+   "internal/ledger/open.go": "package ledger\n\nfunc missing(err error) bool {\n\treturn strings.Contains(err.Error(), \"no such file\")\n}\n"
+  },
+  "good": {
+   "internal/ledger/open.go": "package ledger\n\nfunc missing(err error) bool {\n\treturn errors.Is(err, fs.ErrNotExist)\n}\n"
+  }
+ },
+ {
+  "rule": "postgres.queries.1",
+  "tool": "ast-grep",
+  "entry": "postgres-queries-1-built-sql",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "binary_expression"
+    },
+    {
+     "kind": "template_string",
+     "has": {
+      "kind": "template_substitution"
+     },
+     "not": {
+      "inside": {
+       "kind": "call_expression"
+      }
+     }
+    }
+   ],
+   "regex": "(?i)^[\"'`]\\s*(select\\s[\\s\\S]*\\bfrom\\s|insert\\s+into\\s|update\\s[\\s\\S]*\\bset\\s|delete\\s+from\\s)"
+  },
+  "options": {
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "language": "typescript",
+   "message": "postgres.queries.1: build the query with the typed builder, not by joining strings"
+  },
+  "bad": {
+   "src/orders.ts": "export const byColumn = (db: Db, column: string) => db.query(\"select \" + column + \" from orders\");\n"
+  },
+  "good": {
+   "src/orders.ts": "export const totals = (db: Db) => db.selectFrom(\"orders\").select(\"total\").execute();\nexport const label = (user: User) => `Update ${user.name}`;\n"
+  }
+ },
+ {
+  "rule": "react.components.2",
+  "tool": "eslint",
+  "entry": "no-restricted-imports:primitive-library",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "patterns": [
+    {
+     "regex": "^(@radix-ui/(?!(react-icons|colors)(/|$))|@react-aria/|@ark-ui/|@headlessui/|@ariakit/|@base-ui-components/)|^(radix-ui|react-aria|react-aria-components|cmdk|vaul)(/|$)",
+     "message": "react.components.2: interactive parts come from one primitive library, @base-ui/react"
+    }
+   ]
+  },
+  "bad": {
+   "src/parts/menu.tsx": "import * as Menu from \"@radix-ui/react-dropdown-menu\";\n\nexport const Actions = () => (\n  <Menu.Root>\n    <Menu.Trigger>Actions</Menu.Trigger>\n  </Menu.Root>\n);\n"
+  },
+  "good": {
+   "src/parts/menu.tsx": "import { Menu } from \"@base-ui/react/menu\";\n\nexport const Actions = () => (\n  <Menu.Root>\n    <Menu.Trigger>Actions</Menu.Trigger>\n  </Menu.Root>\n);\n"
+  }
+ },
+ {
+  "rule": "service.outbound.2",
+  "tool": "ast-grep",
+  "entry": "service-outbound-2-no-timeout",
+  "pair": 2,
+  "severity": "warning",
+  "value": {
+   "any": [
+    {
+     "kind": "selector_expression",
+     "regex": "^http\\.DefaultClient$"
+    },
+    {
+     "kind": "composite_literal",
+     "has": {
+      "field": "type",
+      "regex": "^http\\.Client$"
+     },
+     "not": {
+      "has": {
+       "field": "body",
+       "has": {
+        "kind": "keyed_element",
+        "regex": "^Timeout\\s*:"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "service.outbound.2: call through a client with a timeout",
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/notify/send.go": "package notify\n\nvar client = &http.Client{}\n"
+  },
+  "good": {
+   "internal/notify/send.go": "package notify\n\nvar client = &http.Client{Timeout: 10 * time.Second}\n"
+  }
+ },
+ {
+  "rule": "service.outbound.2",
+  "tool": "ast-grep",
+  "entry": "service-outbound-2-no-context",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "call_expression",
+   "has": {
+    "field": "function",
+    "regex": "^http\\.(Get|Head|Post|PostForm)$"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "service.outbound.2: call through a client with a timeout",
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/notify/send.go": "package notify\n\nfunc ping(url string) (*http.Response, error) {\n\treturn http.Get(url)\n}\n"
+  },
+  "good": {
+   "internal/notify/send.go": "package notify\n\nvar client = &http.Client{Timeout: 10 * time.Second}\n\nfunc ping(url string) (*http.Response, error) {\n\treturn client.Get(url)\n}\n"
+  }
+ },
+ {
+  "rule": "supply.age.4",
+  "tool": "ast-grep",
+  "entry": "supply-age-4-trust-policy",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "document",
+   "not": {
+    "has": {
+     "kind": "block_mapping_pair",
+     "regex": "^trustPolicy:\\s*[\"']?no-downgrade[\"']?$",
+     "stopBy": "end"
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/pnpm-workspace.yaml"
+   ],
+   "language": "yaml",
+   "message": "supply.age.4: set trustPolicy: no-downgrade"
+  },
+  "bad": {
+   "pnpm-workspace.yaml": "packages:\n  - packages/*\nminimumReleaseAge: 1440\n"
+  },
+  "good": {
+   "pnpm-workspace.yaml": "packages:\n  - packages/*\nminimumReleaseAge: 1440\ntrustPolicy: no-downgrade\n"
+  }
+ },
+ {
+  "rule": "supply.install.10",
+  "tool": "ast-grep",
+  "entry": "supply-install-10-runner",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "plain_scalar"
+    },
+    {
+     "kind": "block_scalar"
+    },
+    {
+     "kind": "double_quote_scalar"
+    },
+    {
+     "kind": "single_quote_scalar"
+    }
+   ],
+   "regex": "(^[\"']?|[\\n;&|(]\\s*)(\\w+=\\S*\\s+)*(npx|bunx|pnpx|npm exec|npm x|pnpm dlx|yarn dlx)\\s|\\bgo run (-\\S+\\s+)*\\S+@",
+   "inside": {
+    "kind": "block_mapping_pair",
+    "has": {
+     "field": "key",
+     "regex": "^(run|cmd|cmds)$"
+    },
+    "stopBy": "end"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.{yml,yaml}"
+   ],
+   "language": "yaml",
+   "message": "supply.install.10: run the tool from the pinned install, not through a package runner"
+  },
+  "bad": {
+   ".github/workflows/check.yml": "name: check\non: [pull_request]\njobs:\n  format:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: npx prettier --check .\n"
+  },
+  "good": {
+   ".github/workflows/check.yml": "name: check\non: [pull_request]\njobs:\n  format:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: pnpm exec prettier --check .\n"
+  }
+ },
+ {
+  "rule": "supply.provenance.2",
+  "tool": "ast-grep",
+  "entry": "supply-provenance-2-header",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "comment",
+   "regex": "copied-from:",
+   "not": {
+    "regex": "copied-from:\\s*\\S+@\\S+\\s+\\S+\\s+(sha(256|384|512)[:-])?[0-9A-Za-z+/=]{40,}"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "language": "typescript",
+   "message": "supply.provenance.2: write copied-from: <repository>@<version> <path> sha256:<hash>"
+  },
+  "bad": {
+   "src/nav.ts": "// copied-from: site-a src/nav.ts\nexport const nav = [\"home\", \"prices\"];\n"
+  },
+  "good": {
+   "src/nav.ts": "// copied-from: site-a@1.4.0 src/nav.ts sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\nexport const nav = [\"home\", \"prices\"];\n"
+  }
+ },
+ {
+  "rule": "supply.scans.5",
+  "tool": "ast-grep",
+  "entry": "supply-scans-5-shell-string",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "call_expression",
+   "regex": "^exec\\.Command(Context)?\\(([^,\"]+,\\s*)?\"(/(usr/)?bin/)?(sh|bash|zsh|dash)\",\\s*\"-\\w*c\",",
+   "has": {
+    "field": "arguments",
+    "has": {
+     "any": [
+      {
+       "kind": "binary_expression"
+      },
+      {
+       "kind": "call_expression",
+       "regex": "^fmt\\.Sprintf\\("
+      }
+     ]
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "supply.scans.5: start the program with an argument list, not a built shell string"
+  },
+  "bad": {
+   "internal/files/list.go": "package files\n\nfunc list(dir string) ([]byte, error) {\n\treturn exec.Command(\"sh\", \"-c\", \"ls \"+dir).Output()\n}\n"
+  },
+  "good": {
+   "internal/files/list.go": "package files\n\nfunc list(dir string) ([]byte, error) {\n\treturn exec.Command(\"ls\", \"--\", dir).Output()\n}\n"
+  }
+ },
+ {
+  "rule": "tests.doubles.7",
+  "tool": "ast-grep",
+  "entry": "tests-doubles-7-address-tsx",
+  "pair": 2,
+  "severity": "error",
+  "value": {
+   "kind": "string",
+   "all": [
+    {
+     "regex": "^[\"']([0-9]{1,3}\\.){3}[0-9]{1,3}[\"']$"
+    },
+    {
+     "not": {
+      "regex": "^[\"'](192\\.0\\.2\\.|198\\.51\\.100\\.|203\\.0\\.113\\.|127\\.|0\\.0\\.0\\.0|255\\.)"
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.{test,spec,stories}.tsx"
+   ],
+   "language": "tsx",
+   "message": "tests.doubles.7: use an address of the documentation ranges"
+  },
+  "bad": {
+   "src/host.stories.tsx": "export const Down = () => <Host address=\"10.0.0.7\" />;\n"
+  },
+  "good": {
+   "src/host.stories.tsx": "export const Down = () => <Host address=\"192.0.2.10\" />;\n"
+  }
+ },
+ {
+  "rule": "tests.doubles.7",
+  "tool": "ast-grep",
+  "entry": "tests-doubles-7-address",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "string",
+   "all": [
+    {
+     "regex": "^[\"']([0-9]{1,3}\\.){3}[0-9]{1,3}[\"']$"
+    },
+    {
+     "not": {
+      "regex": "^[\"'](192\\.0\\.2\\.|198\\.51\\.100\\.|203\\.0\\.113\\.|127\\.|0\\.0\\.0\\.0|255\\.)"
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.{test,spec,stories}.ts",
+    "**/fixtures/**/*.ts"
+   ],
+   "language": "typescript",
+   "message": "tests.doubles.7: use an address of the documentation ranges"
+  },
+  "bad": {
+   "src/host.test.ts": "export const host = \"10.0.0.7\";\n"
+  },
+  "good": {
+   "src/host.test.ts": "export const host = \"192.0.2.10\";\n"
+  }
+ },
+ {
+  "rule": "web.delivery.8",
+  "tool": "ast-grep",
+  "entry": "web-delivery-8-url-fallback-tsx",
+  "pair": 2,
+  "severity": "error",
+  "value": {
+   "kind": "binary_expression",
+   "all": [
+    {
+     "has": {
+      "field": "operator",
+      "regex": "^(\\?\\?|\\|\\|)$"
+     }
+    },
+    {
+     "has": {
+      "field": "right",
+      "regex": "^[\"'`]https?://"
+     }
+    }
+   ],
+   "not": {
+    "inside": {
+     "kind": "new_expression",
+     "has": {
+      "field": "constructor",
+      "regex": "^URL$"
+     },
+     "stopBy": "end"
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.tsx"
+   ],
+   "ignores": [
+    "**/*.{test,spec,stories}.{ts,tsx}"
+   ],
+   "language": "tsx",
+   "message": "web.delivery.8: a service address comes from one descriptor that throws when unset"
+  },
+  "bad": {
+   "src/views/link.tsx": "export const Docs = () => <a href={env.docs || \"http://localhost:3000\"}>Docs</a>;\n"
+  },
+  "good": {
+   "src/views/link.tsx": "export const Docs = () => <a href={required(env.docs)}>Docs</a>;\nexport const parsed = (path: string) => new URL(path, env.origin || \"http://localhost\");\n"
+  }
+ },
+ {
+  "rule": "web.delivery.8",
+  "tool": "ast-grep",
+  "entry": "web-delivery-8-url-fallback",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "binary_expression",
+   "all": [
+    {
+     "has": {
+      "field": "operator",
+      "regex": "^(\\?\\?|\\|\\|)$"
+     }
+    },
+    {
+     "has": {
+      "field": "right",
+      "regex": "^[\"'`]https?://"
+     }
+    }
+   ],
+   "not": {
+    "inside": {
+     "kind": "new_expression",
+     "has": {
+      "field": "constructor",
+      "regex": "^URL$"
+     },
+     "stopBy": "end"
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.ts"
+   ],
+   "ignores": [
+    "**/*.{test,spec,stories}.{ts,tsx}"
+   ],
+   "language": "typescript",
+   "message": "web.delivery.8: a service address comes from one descriptor that throws when unset"
+  },
+  "bad": {
+   "src/api.ts": "export const base = env.apiUrl ?? \"https://api.example.com\";\n"
+  },
+  "good": {
+   "src/api.ts": "export const base = required(env.apiUrl);\nexport const parsed = (path: string) => new URL(path, env.origin || \"http://localhost\");\n"
+  }
+ },
+ {
+  "rule": "cli.commands.23",
+  "tool": "ast-grep",
+  "entry": "cli-commands-23",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "all": [
+    {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "^os\\.(WriteFile|Create)$"
+     }
+    }
+   ],
+   "not": {
+    "inside": {
+     "stopBy": "end",
+     "any": [
+      {
+       "kind": "function_declaration"
+      },
+      {
+       "kind": "method_declaration"
+      }
+     ],
+     "has": {
+      "stopBy": "end",
+      "kind": "call_expression",
+      "has": {
+       "field": "function",
+       "regex": "^os\\.Rename$"
+      }
+     }
+    }
+   }
+  },
+  "options": {
+   "language": "go",
+   "message": "cli.commands.23: a file is written aside and renamed into place",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\t_ = os.WriteFile(path, data, 0o600)\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\t_ = atomicfile.Write(path, data)\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.access.4",
+  "tool": "ast-grep",
+  "entry": "daemon-access-4",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "call_expression",
+   "has": {
+    "field": "function",
+    "regex": "\\.Header\\.Get$"
+   },
+   "all": [
+    {
+     "has": {
+      "field": "arguments",
+      "has": {
+       "kind": "interpreted_string_literal",
+       "regex": "(?i)(user|identity|remote|forwarded|principal|email)",
+       "not": {
+        "regex": "(?i)^\"(user-agent|x-forwarded-(proto|host|port))\"$"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.access.4: a peer's identity comes from the gate's connection, not a request header",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tid := r.Header.Get(\"X-Forwarded-User\")\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tt := r.Header.Get(\"Content-Type\")\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.access.5",
+  "tool": "ast-grep",
+  "entry": "daemon-access-5",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "composite_literal",
+   "all": [
+    {
+     "has": {
+      "field": "type",
+      "regex": "^http\\.(Server|Client)$"
+     }
+    },
+    {
+     "any": [
+      {
+       "has": {
+        "field": "type",
+        "regex": "Server$"
+       },
+       "not": {
+        "has": {
+         "field": "body",
+         "all": [
+          {
+           "has": {
+            "kind": "keyed_element",
+            "regex": "^ReadHeaderTimeout:"
+           }
+          },
+          {
+           "has": {
+            "kind": "keyed_element",
+            "regex": "^ReadTimeout:"
+           }
+          },
+          {
+           "has": {
+            "kind": "keyed_element",
+            "regex": "^IdleTimeout:"
+           }
+          }
+         ]
+        }
+       }
+      },
+      {
+       "has": {
+        "field": "type",
+        "regex": "Client$"
+       },
+       "not": {
+        "has": {
+         "field": "body",
+         "has": {
+          "kind": "keyed_element",
+          "regex": "^Timeout:"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.access.5: an http.Server sets ReadHeaderTimeout, ReadTimeout and IdleTimeout, and an http.Client a Timeout",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nvar s = &http.Server{Addr: a, ReadTimeout: t}\nvar c = &http.Client{}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nvar s = &http.Server{Addr: a, ReadHeaderTimeout: t, ReadTimeout: t, IdleTimeout: t}\nvar c = &http.Client{Timeout: t}\n"
+  }
+ },
+ {
+  "rule": "daemon.access.6",
+  "tool": "ast-grep",
+  "entry": "daemon-access-6",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "source_file",
+   "all": [
+    {
+     "has": {
+      "stopBy": "end",
+      "kind": "import_spec",
+      "regex": "\"text/template\""
+     }
+    },
+    {
+     "has": {
+      "stopBy": "end",
+      "any": [
+       {
+        "kind": "interpreted_string_literal"
+       },
+       {
+        "kind": "raw_string_literal"
+       }
+      ],
+      "regex": "<(html|body|head|div|p|a|span|table)[ >]"
+     }
+    }
+   ]
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.access.6: markup is written with html/template",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package page\n\nimport \"text/template\"\n\nvar t = template.Must(template.New(\"p\").Parse(\"<html><body>{{.}}</body></html>\"))\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package page\n\nimport \"html/template\"\n\nvar t = template.Must(template.New(\"p\").Parse(\"<html><body>{{.}}</body></html>\"))\n"
+  }
+ },
+ {
+  "rule": "daemon.health.1",
+  "tool": "ast-grep",
+  "entry": "daemon-health-1",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "all": [
+    {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "\\.(HandleFunc|Handle)$"
+     }
+    },
+    {
+     "has": {
+      "field": "arguments",
+      "all": [
+       {
+        "has": {
+         "kind": "interpreted_string_literal",
+         "regex": "/(healthz?|livez|readyz|ready)\"$"
+        }
+       },
+       {
+        "has": {
+         "kind": "func_literal"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.health.1: health is served by the one shared handler",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tmux.HandleFunc(\"/healthz\", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tmux.Handle(\"/healthz\", health.Handler(state))\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.logging.1",
+  "tool": "golangci-lint",
+  "entry": "sloglint",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "forbidden-keys": [
+    "token",
+    "password",
+    "secret",
+    "prompt",
+    "authorization",
+    "cookie",
+    "api_key",
+    "apikey",
+    "sign_in_code"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tslog.Info(\"signed in\", \"token\", t)\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tslog.Info(\"signed in\", \"user\", u)\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.outbound.1",
+  "tool": "ast-grep",
+  "entry": "daemon-outbound-1",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "any": [
+    {
+     "kind": "selector_expression",
+     "regex": "^http\\.DefaultClient$"
+    },
+    {
+     "kind": "composite_literal",
+     "has": {
+      "field": "type",
+      "regex": "^http\\.Client$"
+     },
+     "not": {
+      "has": {
+       "field": "body",
+       "has": {
+        "kind": "keyed_element",
+        "regex": "^CheckRedirect:"
+       }
+      }
+     }
+    }
+   ],
+   "inside": {
+    "stopBy": "end",
+    "any": [
+     {
+      "kind": "function_declaration"
+     },
+     {
+      "kind": "method_declaration"
+     }
+    ],
+    "has": {
+     "stopBy": "end",
+     "kind": "call_expression",
+     "regex": "\\.(Header\\.(Set|Add)\\(\"Authorization\"|SetBasicAuth\\()"
+    }
+   }
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.outbound.1: a client that carries a credential follows no redirect",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\treq.Header.Set(\"Authorization\", bearer)\n\tres, err := http.DefaultClient.Do(req)\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\treq.Header.Set(\"Authorization\", bearer)\n\tc := &http.Client{CheckRedirect: refuse, Timeout: limit}\n\tres, err := c.Do(req)\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.resilience.1",
+  "tool": "ast-grep",
+  "entry": "daemon-resilience-1",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "call_expression",
+   "regex": "^(io\\.ReadAll|json\\.NewDecoder)\\((r|req|request)\\.Body\\)$",
+   "not": {
+    "inside": {
+     "stopBy": "end",
+     "any": [
+      {
+       "kind": "function_declaration"
+      },
+      {
+       "kind": "method_declaration"
+      },
+      {
+       "kind": "func_literal"
+      }
+     ],
+     "has": {
+      "stopBy": "end",
+      "kind": "assignment_statement",
+      "regex": "\\.Body = http\\.MaxBytesReader\\("
+     }
+    }
+   }
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.resilience.1: a request body is read through a size cap",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tb, _ := io.ReadAll(r.Body)\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tr.Body = http.MaxBytesReader(w, r.Body, limit)\n\tb, _ := io.ReadAll(r.Body)\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.resilience.5",
+  "tool": "ast-grep",
+  "entry": "daemon-resilience-5",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "for_statement",
+   "all": [
+    {
+     "has": {
+      "stopBy": "end",
+      "kind": "call_expression",
+      "has": {
+       "field": "function",
+       "regex": "^time\\.(Sleep|After|NewTimer)$"
+      }
+     }
+    },
+    {
+     "has": {
+      "stopBy": "end",
+      "kind": "binary_expression",
+      "regex": "[!=]= nil$"
+     }
+    }
+   ]
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.resilience.5: a retry goes through the one retry constructor, not a loop that sleeps",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tfor i := 0; i < 3; i++ {\n\t\tif send() == nil {\n\t\t\treturn\n\t\t}\n\t\ttime.Sleep(wait)\n\t}\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\t_ = retry.Do(ctx, send)\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.resilience.6",
+  "tool": "ast-grep",
+  "entry": "daemon-resilience-6",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "any": [
+    {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "^time\\.(NewTicker|Tick)$"
+     }
+    }
+   ]
+  },
+  "options": {
+   "language": "go",
+   "message": "daemon.resilience.6: a watcher waits on its source's events and does not poll",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tt := time.NewTicker(time.Second)\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tfor e := range source.Events() {\n\t\tuse(e)\n\t}\n}\n"
+  }
+ },
+ {
+  "rule": "docs.freshness.6",
+  "tool": "ast-grep",
+  "entry": "docs-freshness-6",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "any": [
+    {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "^(panic|errors\\.New|fmt\\.Errorf)$"
+     }
+    }
+   ],
+   "has": {
+    "field": "arguments",
+    "regex": "(?i)not (yet )?implemented"
+   }
+  },
+  "options": {
+   "language": "go",
+   "message": "docs.freshness.6: shipped source holds no stub or not-implemented body",
+   "files": [
+    "**/*.go"
+   ],
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tpanic(\"not implemented\")\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\treturn errors.New(\"no such account\")\n}\n"
+  }
+ },
+ {
+  "rule": "service.consumers.5",
+  "tool": "ast-grep",
+  "entry": "service-consumers-5",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "call_expression",
+   "has": {
+    "field": "function",
+    "regex": "(?i)(pool|client|db|conn|connection|prisma|redis)\\.\\$?(end|release|disconnect|quit)$"
+   },
+   "not": {
+    "inside": {
+     "stopBy": "end",
+     "any": [
+      {
+       "kind": "finally_clause"
+      },
+      {
+       "kind": "call_expression",
+       "has": {
+        "field": "function",
+        "regex": "\\.(finally|on|once)$"
+       }
+      },
+      {
+       "any": [
+        {
+         "kind": "method_definition"
+        },
+        {
+         "kind": "function_declaration"
+        }
+       ],
+       "has": {
+        "field": "name",
+        "regex": "^(close|end|stop|shutdown|dispose|destroy)$"
+       }
+      }
+     ]
+    }
+   }
+  },
+  "options": {
+   "language": "typescript",
+   "message": "service.consumers.5: a handle is released in finally",
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "ignores": [
+    "**/*.{test,spec}.ts"
+   ]
+  },
+  "bad": {
+   "src/ledger.ts": "async function handler() {\n  await work(client);\n  await client.end();\n}\n"
+  },
+  "good": {
+   "src/ledger.ts": "async function handler() {\n  try {\n    await work(client);\n  } finally {\n    await client.end();\n  }\n}\n"
+  }
+ },
+ {
+  "rule": "service.outbound.2",
+  "tool": "ast-grep",
+  "entry": "service-outbound-2-fetch",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "all": [
+    {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "^fetch$"
+     }
+    },
+    {
+     "not": {
+      "has": {
+       "field": "arguments",
+       "has": {
+        "stopBy": "end",
+        "regex": "^signal(:|$)"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "options": {
+   "language": "typescript",
+   "message": "service.outbound.2: an outbound call carries a timeout",
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "ignores": [
+    "**/*.{test,spec}.ts"
+   ]
+  },
+  "bad": {
+   "src/ledger.ts": "await fetch(url);\n"
+  },
+  "good": {
+   "src/ledger.ts": "await fetch(url, { signal: AbortSignal.timeout(limit) });\n"
+  }
+ },
+ {
+  "rule": "service.outbound.6",
+  "tool": "ast-grep",
+  "entry": "service-outbound-6",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "if_statement",
+   "all": [
+    {
+     "has": {
+      "field": "condition",
+      "regex": "!(res|resp|response)\\.ok\\b"
+     }
+    },
+    {
+     "has": {
+      "field": "consequence",
+      "any": [
+       {
+        "kind": "return_statement",
+        "not": {
+         "regex": "^return Promise\\.reject\\("
+        }
+       },
+       {
+        "has": {
+         "stopBy": "end",
+         "kind": "return_statement",
+         "not": {
+          "regex": "^return Promise\\.reject\\("
+         }
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "options": {
+   "language": "typescript",
+   "message": "service.outbound.6: the shared client throws on a non-2xx answer and never returns a default",
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "ignores": [
+    "**/*.{test,spec}.ts"
+   ]
+  },
+  "bad": {
+   "src/ledger.ts": "async function get() {\n  if (!res.ok) return [];\n}\n"
+  },
+  "good": {
+   "src/ledger.ts": "async function get() {\n  if (!res.ok) {\n    throw new CalleeError(res.status);\n  }\n}\n"
+  }
+ },
+ {
+  "rule": "service.outbox.3",
+  "tool": "ast-grep",
+  "entry": "service-outbox-3",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "string"
+    },
+    {
+     "kind": "template_string"
+    }
+   ],
+   "regex": "(?i)^[\"'`]\\s*insert\\s+into\\s+\\S*outbox"
+  },
+  "options": {
+   "language": "typescript",
+   "message": "service.outbox.3: the outbox is written only by the toolkit call that takes the transaction",
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "ignores": [
+    "**/*.{test,spec}.ts"
+   ]
+  },
+  "bad": {
+   "src/ledger.ts": "await tx.query(`INSERT INTO outbox (id, body) VALUES ($1, $2)`, args);\n"
+  },
+  "good": {
+   "src/ledger.ts": "await outbox.write(tx, event);\n"
+  }
+ },
+ {
+  "rule": "service.outbox.5",
+  "tool": "ast-grep",
+  "entry": "service-outbox-5",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "string"
+    },
+    {
+     "kind": "template_string"
+    }
+   ],
+   "regex": "(?i)^[\"'`]\\s*delete\\s+from\\s+\\S*outbox\\S*\\s[\\s\\S]*(\\w\\s*=\\s*'failed'|\\bfailed_at\\s+is\\s+not\\s+null)"
+  },
+  "options": {
+   "language": "typescript",
+   "message": "service.outbox.5: a failed outbox row is not deleted",
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "ignores": [
+    "**/*.{test,spec}.ts"
+   ]
+  },
+  "bad": {
+   "src/ledger.ts": "await db.query(`DELETE FROM outbox WHERE state = 'failed'`);\n"
+  },
+  "good": {
+   "src/ledger.ts": "await db.query(`DELETE FROM outbox WHERE state = 'sent'`);\nawait db.query(`DELETE FROM outbox WHERE state <> 'failed'`);\n"
+  }
+ },
+ {
+  "rule": "service.outbox.9",
+  "tool": "ast-grep",
+  "entry": "service-outbox-9",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "expression_statement",
+   "regex": "^await [\\w.]+\\.send\\(\\s*new (PutEvents|SendMessageBatch|PublishBatch|PutRecords|PutRecordBatch)Command\\b"
+  },
+  "options": {
+   "language": "typescript",
+   "message": "service.outbox.9: a batch publish's per-entry failures are read and retried",
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "ignores": [
+    "**/*.{test,spec}.ts"
+   ]
+  },
+  "bad": {
+   "src/ledger.ts": "async function flush() {\n  await bus.send(new PutEventsCommand({ Entries }));\n}\n"
+  },
+  "good": {
+   "src/ledger.ts": "async function flush() {\n  const out = await bus.send(new PutEventsCommand({ Entries }));\n  await retryFailed(out.Entries);\n}\n"
+  }
+ },
+ {
+  "rule": "store.consistency.4",
+  "tool": "ast-grep",
+  "entry": "store-consistency-4",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "\\.publish$"
+     },
+     "not": {
+      "any": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "(?i)outbox"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "^\\(\\s*(tx|trx)\\b"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "kind": "new_expression",
+     "regex": "^new (PutEventsCommand|PublishCommand)\\b"
+    }
+   ],
+   "inside": {
+    "stopBy": "end",
+    "kind": "call_expression",
+    "has": {
+     "field": "function",
+     "regex": "(?i)(transaction|withTx)$"
+    }
+   }
+  },
+  "options": {
+   "language": "typescript",
+   "message": "store.consistency.4: no message is published inside a database transaction",
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "ignores": [
+    "**/*.{test,spec}.ts"
+   ]
+  },
+  "bad": {
+   "src/ledger.ts": "await db.transaction(async (tx) => {\n  await bus.publish(event);\n});\n"
+  },
+  "good": {
+   "src/ledger.ts": "await db.transaction(async (tx) => {\n  await outbox.write(tx, event);\n});\nawait db.transaction(async (tx) => {\n  await outbox.publish(tx, event);\n});\n"
+  }
+ },
+ {
+  "rule": "store.state-files.6",
+  "tool": "golangci-lint",
+  "entry": "gosec",
+  "pair": 1,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\t_ = os.WriteFile(tokenPath, b, 0o644)\n}\n"
+  },
+  "good": {
+   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\t_ = os.WriteFile(tokenPath, b, 0o600)\n}\n"
+  }
+ }
+]

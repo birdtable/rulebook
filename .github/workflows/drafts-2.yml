@@ -1,0 +1,86 @@
+# One run, two jobs: drafted lint entries, each on its own pair and then over public projects, and the
+# published release's musts on trial over the same. It reads public repositories, holds no token that could
+# write, uploads nothing and approves no plugin.
+name: drafts-2
+on:
+  push:
+    branches: [trial/drafts-2]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  drafts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      # ESLint from this repository's lock, the five programs at exact versions and sums. No install script runs.
+      - name: the tools
+        run: |
+          ls -d /opt/hostedtoolcache/node/22.*/x64/bin | tail -n 1 >>"$GITHUB_PATH"
+          t=$RUNNER_TEMP/tools
+          mkdir -p "$t"
+          cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$t/"
+          npm ci --prefix "$t" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+          fetch() { curl -fsSL --retry 3 -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }
+          gh=https://github.com
+          fetch "$RUNNER_TEMP/a.zip" "$gh/ast-grep/ast-grep/releases/download/0.51.0/app-x86_64-unknown-linux-gnu.zip" a7eead5552d3a8daad70f5d50d935da44bd0c138e946b5b0a96b1d38169fa639
+          unzip -q "$RUNNER_TEMP/a.zip" ast-grep -d "$t"
+          fetch "$RUNNER_TEMP/g.tar.gz" "$gh/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz" 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+          fetch "$RUNNER_TEMP/c.tar.gz" "$gh/open-policy-agent/conftest/releases/download/v0.71.1/conftest_0.71.1_Linux_x86_64.tar.gz" c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985
+          tar -xzf "$RUNNER_TEMP/c.tar.gz" -C "$t" conftest
+          fetch "$t/squawk" "$gh/sbdchd/squawk/releases/download/v2.75.0/squawk-linux-x64" def514307e277cb4cd3a9de2c5c7b8eb1b600d02466afe45266b55737a2d6cc0
+          fetch "$t/spectral" "$gh/stoplightio/spectral/releases/download/v6.17.1/spectral-linux-x64" 0196c72234478e4e23df28b662afa7c9f80a47cfd31dc697e674151ad060bb35
+          chmod +x "$t/squawk" "$t/spectral"
+      - name: the drafts on trial
+        run: node .github/ci/drafts-2/run.mjs "$RUNNER_TEMP/drafts" "$RUNNER_TEMP/tools"
+  musts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The book that is judged: the published release, beside this branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ebf8d2a86af48ea764d39bc1312c2b229356eb82 # v2.0.0
+          path: book
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      # The linters and their plugins from this repository's lock, the three programs at the sums pinned in
+      # gragas's tools.yaml. No install script runs.
+      - name: the tools
+        run: |
+          ls -d /opt/hostedtoolcache/node/22.*/x64/bin | tail -n 1 >>"$GITHUB_PATH"
+          t=$RUNNER_TEMP/tools
+          mkdir -p "$t"
+          cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$t/"
+          npm ci --prefix "$t" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+          fetch() { curl -fsSL --retry 3 -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }
+          fetch "$RUNNER_TEMP/a.zip" https://github.com/ast-grep/ast-grep/releases/download/0.51.0/app-x86_64-unknown-linux-gnu.zip \
+            a7eead5552d3a8daad70f5d50d935da44bd0c138e946b5b0a96b1d38169fa639
+          unzip -q "$RUNNER_TEMP/a.zip" ast-grep -d "$t"
+          fetch "$RUNNER_TEMP/g.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz \
+            9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+          fetch "$RUNNER_TEMP/z.tar.gz" https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+            bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b
+          tar -xzf "$RUNNER_TEMP/z.tar.gz" -C "$t"
+          corepack enable
+      - name: the musts on trial
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: node .github/ci/musts-51.mjs "$GITHUB_WORKSPACE/book" "$RUNNER_TEMP/projects" "$RUNNER_TEMP/tools"
