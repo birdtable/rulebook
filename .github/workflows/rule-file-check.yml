@@ -13,7 +13,7 @@ env:
   GRAGAS_VERSION: "0.4.0"
   GRAGAS_SHA256: "36febeafc3c56724a7bebcad839d873f3431f5e630dd6bc7e0b2fffea2251402"
   AST_GREP_PLUGIN: "3.1.3"
-  RULEBOOK_SHA: "8785bcf5c745eeb7f291d68c6af7f274320d285a"
+  RULEBOOK_SHA: "d32445dccba36fc30abaaf714a1b5814afba1324"
   # Program kinds, space separated.
   KINDS: "cli daemon service web-app"
 jobs:
