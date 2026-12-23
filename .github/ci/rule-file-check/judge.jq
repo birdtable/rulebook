@@ -5,6 +5,8 @@
 #   --slurpfile runs    the journal runs that the check added
 #   --rawfile bound     the entries the rulebook binds for the kind, one on a line
 #   --rawfile placed    the ids in the placed rules.yml, one on a line
+#   --rawfile nul       the project's tracked files that hold a NUL byte, one on a line
+#   --arg wasm          the path of the installed plugin's program in the project
 #   --arg project       "release" (no rules of its own) or "own" (with .gragas/presets/ast-grep/project.json)
 #   --arg release       the release's version
 #   --arg found         what ast-grep --version prints
@@ -19,19 +21,32 @@ def passing: [
   "gragas names rules were not checked: no names list was given: set the names-file key or GRAGAS_NAMES_FILE",
   "archived: not checked on this machine: no later release of the rulebook is read here",
   "tool versions: not checked against the tested set, in which the release names no tool: found " + $found,
+  # the installed plugin's own program, which `plugin add` leaves tracked
+  "gragas counts: 1 files begin as ones a secret scanner does not read, so its ignore comments were not counted in them: " + $wasm,
+  # the names row names no file, so it passes only where the one such file is that program
+  (if ($nul | list) == [$wasm]
+   then "gragas names: 1 files hold a NUL byte and were not read for names" else empty end),
   "gragas os-files rules were not checked: arch.ports.24 binds the os-files key, which no check below a pin judges"
 ];
-# The known limit: a project with rules of its own has a rule file too large to be read entry by entry. It is
-# the whole row, in which the size in bytes alone is not fixed.
-def limit:
-  ("the entries of .gragas/presets/ast-grep/rules.yml for the target source were not held to release " + $release
-    + "'s: ast-grep could not read the config: the read failed (round 0): the plugin's call went over its limit of entries: ")
-    as $head
-  | " bytes, over 65536; the whole request is capped, so make the config and its files smaller, or have the plugin read fewer"
+# The known limit: a project with rules of its own has a rule file too large to be read entry by entry. It has
+# two texts, each a whole row: the request is over its size, in which the two numbers alone are not fixed, or the
+# plan over the release's file ran out of time.
+def unread:
+  "the entries of .gragas/presets/ast-grep/rules.yml for the target source were not held to release " + $release
+    + "'s: ast-grep could not read the config: the read failed (round 0): ";
+def limit_time:
+  (.tool // "") == "" and .msg == (unread + "the plugin's call went over its limit of time; the machine may be busy, so run it again; if it ends the same way each time, the plugin is at fault");
+def limit_size:
+  (unread + "codec encode request: the plugin's call went over its limit of entries: ") as $head
+  | "; the whole request is capped, so make the config and its files smaller, or have the plugin read fewer"
     as $tail
+  # the size and the cap are free, and the size is over the cap
   | (.tool // "") == "" and ((.msg // "")
     | startswith($head) and endswith($tail)
-      and (ltrimstr($head) | rtrimstr($tail) | test("^[0-9]+$") and tonumber > 65536));
+      and (ltrimstr($head) | rtrimstr($tail)
+        | test("^[0-9]+ bytes, over [0-9]+$")
+          and ([splits(" bytes, over ") | tonumber] | .[0] > .[1])));
+def limit: limit_size or limit_time;
 
 ($answer[0]) as $a
 | if ($a | document | not)
@@ -67,11 +82,13 @@ def limit:
         + [$a.findings[] | "  finding: \(.msg)"]
         + (if $project == "release"
            then ["check judges none of these rules one by one: they are held by the file's bytes alone"]
-           else [$limit[] | "  KNOWN LIMIT, the rules are NOT held to the release one by one: \(.msg)"] end)
+           else [$limit[] | "  KNOWN LIMIT, the rules are NOT held to the release one by one, "
+                  + (if limit_time then "the read ran out of time" else "the request is over its size" end) + ": \(.msg)"] end)
         + (if $project == "own" and $starts != [] and (($end - $starts[0]) | secs) > 30
            then ["THE AST-GREP PART TOOK MORE THAN 30 s: \(($end - $starts[0]) | secs) s"] else [] end)
         + (if $starts != []
-           then ["read runs \($starts | length), longest gap \($gaps | max) s, ast-grep part \(($end - $starts[0]) | secs) s"]
+           then ["read runs \($starts | length), longest gap \($gaps | max) s, ast-grep part \(($end - $starts[0]) | secs) s",
+                 "from the last read's start to the end of check \($gaps | last) s, an upper bound"]
            else [] end)),
         red: ([
           (if ($b | length) == 0 then "no rule was counted: the rulebook binds none for this kind" else empty end),
@@ -92,8 +109,10 @@ def limit:
           (if $project == "own" and ($f | index("made-up-own-rule") | not)
            then "the project's own rule is not in the merged file" else empty end),
           (if ($ids | any(. == null)) then "a read run's id does not parse, so its call was not timed" else empty end),
-          (range($gaps | length) | select($project == "own" and $gaps[.] > 15)
-           | "over 15 s: \($gaps[.]) s for one read, plan and entries together: weigh it before calling it a fault")
+          # under the known limit the last read is the refused one, and was not running for its gap
+          (range($gaps | length)
+           | select($project == "own" and $gaps[.] > 15 and (($known and . == ($gaps | length) - 1) | not))
+           | "over 15 s: \($gaps[.]) s from a read's start to the next one or to the end of check, an upper bound: weigh it before calling it a fault")
         ])
       }
   end

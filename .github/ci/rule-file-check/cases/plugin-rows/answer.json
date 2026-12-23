@@ -1,0 +1,1 @@
+{"command":"check","findings":[],"exempt":[],"not_checked":[{"msg":"gragas names: 1 files hold a NUL byte and were not read for names"},{"msg":"gragas counts: 1 files begin as ones a secret scanner does not read, so its ignore comments were not counted in them: plugins/ast-grep/0.0.0/plugin.wasm"}]}

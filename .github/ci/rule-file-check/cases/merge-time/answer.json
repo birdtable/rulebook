@@ -1,0 +1,1 @@
+{"command":"check","findings":[],"exempt":[],"not_checked":[{"msg":"the files placed for ast-grep were not held to the project's own settings: the plugin's call went over its limit of time; the machine may be busy, so run it again; if it ends the same way each time, the plugin is at fault"}]}

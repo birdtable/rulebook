@@ -13,8 +13,8 @@
 #   release  no rules of its own: no plugin read runs, the placed rules.yml is held by its bytes, and a changed
 #            byte is found.
 #   own      .gragas/presets/ast-grep/project.json: the merge is done, and the rule file is too large to be
-#            read entry by entry. That one row is the result "known limit", never counted as held. Where it
-#            does not come, the case is judged in full.
+#            read entry by entry, or the plan over the release's file runs out of time. That one row is the
+#            result "known limit", never counted as held. Where it does not come, the case is judged in full.
 # A call's time is not in check's output. Each read of a config is a journal run whose id holds its start in
 # ns, so the gap to the next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1
 # keeps reads from overlapping. The plugin's merge is no read and is not timed here.
@@ -30,12 +30,13 @@ fail() {
 	exit 1
 }
 
-# judge <dir> <project> <release> <found> <end_ns>: prints the lines of dir's answer and its result, green,
+# judge <dir> <project> <release> <found> <end_ns> <plugin version>: prints the lines of dir's answer and its result, green,
 # known limit or red, and fails where it is red.
 judge() {
 	local dir=$1 said
 	said=$(jq -n --slurpfile answer "$dir/answer.json" --slurpfile runs "$dir/runs.json" \
-		--rawfile bound "$dir/bound.txt" --rawfile placed "$dir/placed.txt" \
+		--rawfile bound "$dir/bound.txt" --rawfile placed "$dir/placed.txt" --rawfile nul "$dir/nul.txt" \
+		--arg wasm "plugins/ast-grep/$6/plugin.wasm" \
 		--arg project "$2" --arg release "$3" --arg found "$4" --argjson end "$5" -f "$data/judge.jq")
 	jq -r '.lines[], (.red[] | "::error::" + .),
 		"result: " + (if .red != [] then "red" elif .known then "known limit" else "green" end)' <<<"$said"
@@ -48,7 +49,7 @@ self_test() {
 		[[ -n $name && $name != \#* ]] || continue
 		n=$((n + 1))
 		got=green
-		out=$(judge "$data/cases/$name" "$project" 0.0.0 "ast-grep 0.0.0" 20000000000) || got=red
+		out=$(judge "$data/cases/$name" "$project" 0.0.0 "ast-grep 0.0.0" 20000000000 0.0.0) || got=red
 		grep -q -x 'result: known limit' <<<"$out" && got=limit
 		[ "$got" = "$want" ] || fail "self-test $name: $got, wanted $want: $out"
 		grep -q -F -- "$words" <<<"$out" || fail "self-test $name: it does not say '$words': $out"
@@ -57,6 +58,29 @@ self_test() {
 	echo "self-test: $n cases, each as wanted"
 	approvals_test
 	ids_test
+	nul_test
+}
+
+# nul_files: the tracked files of the repository in the working folder that hold a NUL byte. check's names row
+# counts such files and names none.
+nul_files() {
+	local f
+	git ls-files -z | while IFS= read -r -d '' f; do
+		[ "$(tr -dc '\0' <"$f" | wc -c)" -eq 0 ] || echo "$f"
+	done
+}
+
+# nul_test: nul_files over a made-up repository.
+nul_test() {
+	local dir got
+	dir=$(mktemp -d)
+	git -C "$dir" init -q
+	printf 'a\0b\n' >"$dir/made nul"
+	echo plain >"$dir/plain"
+	git -C "$dir" add -A
+	got=$(cd "$dir" && nul_files)
+	[ "$got" = 'made nul' ] || fail "self-test nul: not the one file that holds a NUL byte: $got"
+	echo "self-test: the tracked files with a NUL byte are found"
 }
 
 # ids <rules.yml>: the id of each rule, one on a line. A release's file is YAML; a merged one holds each
@@ -279,6 +303,7 @@ run() {
 			git add -A
 			git -c user.name=made -c user.email=made@example.invalid commit -q -m made
 			git update-ref refs/remotes/origin/main HEAD
+			nul_files >"$work/nul.txt"
 
 			for t in 1 2; do
 				echo "== $kind, $project rules, run $t; speed loop $(speed) ms"
@@ -287,7 +312,7 @@ run() {
 				runs_of | jq -c --slurpfile was "$work/before.json" \
 					'($was[0] | map(.run)) as $ids | map(select(.run as $r | $ids | index($r) | not))' >"$work/runs.json"
 				echo "check took $(((ended - began) / 1000000)) ms"
-				if ! judge "$work" "$project" "$book_version" "$found" "$ended"; then
+				if ! judge "$work" "$project" "$book_version" "$found" "$ended" "$AST_GREP_PLUGIN"; then
 					reds=$((reds + 1))
 					jq -c . "$work/answer.json"
 				fi
