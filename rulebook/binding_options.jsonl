@@ -365,6 +365,12 @@
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"gates.command.36","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"gates.command.36","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"gates.command.36","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":3,"name":"files","rule_id":"gates.command.34","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":3,"name":"language","rule_id":"gates.command.34","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":3,"name":"message","rule_id":"gates.command.34","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":4,"name":"files","rule_id":"gates.command.34","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":4,"name":"language","rule_id":"gates.command.34","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":4,"name":"message","rule_id":"gates.command.34","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":9,"name":"message","rule_id":"tests.admission.5","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"service.authz.3","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":2,"name":"message","rule_id":"service.authz.3","stricter":"none","value_type":"string"}
