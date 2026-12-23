@@ -104,7 +104,7 @@ build() {
 	# The new home trusts no plugin, and gragas release loads all that are locked. Approve those, at the locked
 	# digests, after checking each against tools.yaml.
 	local pins ref digest
-	pins=$(lock_pins "$work/b$n/clone") || fail "not every locked plugin is pinned"
+	pins=$(lock_pins "$work/b$n/clone" "$mode") || fail "not every locked plugin is pinned"
 	while read -r ref digest; do
 		echo "--- approving $ref $digest"
 		gragas "$n" plugin approve "$ref" --digest "$digest" --apply </dev/null

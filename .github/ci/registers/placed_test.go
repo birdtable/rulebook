@@ -8,11 +8,11 @@ import (
 	"testing"
 )
 
-// The texts that name the file the golangci-lint plugin places. A leading dot is another file, so .golangci.yml is not one of these names.
+// The texts that name the file the golangci-lint plugin places. A leading dot is another file, so golangci.yml and .golangci.yml are two names.
 
 var placedTexts = []string{"docs/tools/golangci-lint.md"}
 
-var placedName = regexp.MustCompile(`(?:^|[^.A-Za-z0-9_-])(golangci\.(?:json|ya?ml|toml))\b`)
+var placedName = regexp.MustCompile(`(?:^|[^.A-Za-z0-9_-])(\.?golangci\.(?:json|ya?ml|toml))\b`)
 
 // otherNames is each name of a placed file in text that is not one the manifest places.
 func otherNames(text string, place []string) (named int, other []string) {
@@ -46,7 +46,7 @@ func pinnedPlace(t *testing.T) []string {
 			continue
 		}
 		var manifest struct{ Place []string }
-		read("plugins/golangci-lint/"+p.Version+"/manifest.json", &manifest)
+		read("plugins/golangci-lint/"+p.Version+"/plugin.json", &manifest)
 		if len(manifest.Place) == 0 {
 			t.Fatal("the pinned golangci-lint places no file, so nothing was checked")
 		}
@@ -74,11 +74,11 @@ func TestTextsNameThePlacedFile(t *testing.T) {
 }
 
 func TestOtherNamesPlant(t *testing.T) {
-	place := []string{"golangci.yml"}
+	place := []string{".golangci.yml"}
 	if _, other := otherNames("run --config golangci.json", place); !slices.Equal(other, []string{"golangci.json"}) {
 		t.Errorf("a planted golangci.json gave %v", other)
 	}
-	if named, other := otherNames("`golangci.yml` beside `.golangci.yml`.", place); named != 1 || len(other) != 0 {
+	if named, other := otherNames("`golangci.yml` beside `.golangci.yml`.", place); named != 2 || !slices.Equal(other, []string{"golangci.yml"}) {
 		t.Errorf("the control gave %d names and %v", named, other)
 	}
 }

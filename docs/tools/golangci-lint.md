@@ -4,7 +4,7 @@ Shared settings for Go projects, golangci-lint v2 pinned at 2.15.0.
 
 | File | What it is | Who reads it |
 |---|---|---|
-| `settings.yml` | Kept by hand: the settings alone, with no list of linters and no key the plugin decides. | The golangci-lint plugin, which makes a project's `golangci.yml` from it and the bindings. |
+| `settings.yml` | Kept by hand: the settings alone, with no list of linters and no key the plugin decides. | The golangci-lint plugin, which makes a project's `.golangci.yml` from it and the bindings. |
 
 The reasons behind `settings.yml` are here, in the file's order. A line that starts `per-project:` below
 names what only a project knows: its runner, terminal module, adapters, paths helper or layer table. A
@@ -14,7 +14,7 @@ No test in this repository holds the settings to the register of libraries or to
 
 ## Run and findings
 
-These three keys are in the placed `golangci.yml` and not in `settings.yml`: the plugin decides them.
+These three keys are in the placed `.golangci.yml` and not in `settings.yml`: the plugin decides them.
 
 `issues.max-issues-per-linter`: go.errors.4, gates.plants.10: no cap, so repeats are not hidden.
 

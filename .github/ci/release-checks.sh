@@ -95,14 +95,16 @@ clean_of() {
 	done
 }
 
-# lock_pins <clone>: prints "name@version digest" for every plugin in plugins/lock.json. Each needs exactly one
+# lock_pins <clone> [folder]: prints "name@version digest" for every plugin in plugins/lock.json. Each needs exactly one
 # line in tools.yaml with the same digest, so that changing the lock alone is not enough. One failure prints
-# none. prepare.sh applies the same rule. Messages go to stderr because the caller captures stdout.
+# none. prepare.sh applies the same rule, but that it takes `object: untagged`, as folder does here: neither
+# publishes anything. A release takes a tagged pin alone. Messages go to stderr because the caller captures stdout.
 lock_pins() {
 	local lock=$1/plugins/lock.json entries name version digest ref n pin said=()
 	local re_name='^[a-z0-9]+(-[a-z0-9]+)*$'
 	local re_version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
-	local re_digest='^sha256:[0-9a-f]{64}$'
+	local re_digest='^sha256:[0-9a-f]{64}$' re_object='[0-9a-f]{40}'
+	if [ "${2:-}" = folder ]; then re_object='([0-9a-f]{40}|untagged)'; fi
 	entries=$(jq -er 'select(.contract == 3) | .plugins | select(type == "array" and length > 0)
 		| .[] | [.name, .version, .digest] | if all(type == "string" and test("^[^ \n]+$")) then join(" ") else error("an entry") end' "$lock") || {
 		echo "::error::cannot read plugins from $lock" >&2
@@ -119,7 +121,7 @@ lock_pins() {
 			echo "::error::tools.yaml needs one line for $ref and has '$n'" >&2
 			return 1
 		fi
-		pin="^  ${ref//./\\.}: \{tag: [^,]+, object: [0-9a-f]{40}, commit: [0-9a-f]{40}, digest: \"$digest\"\}$"
+		pin="^  ${ref//./\\.}: \{tag: [^,]+, object: $re_object, commit: [0-9a-f]{40}, digest: \"$digest\"\}$"
 		if ! grep -q -E -- "$pin" "$1/tools.yaml"; then
 			echo "::error::tools.yaml does not pin $ref at $digest" >&2
 			return 1
