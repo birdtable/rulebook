@@ -31,8 +31,14 @@ const run = (tool, args, cwd, ok, env) => {
   const cmd = tool === "node" ? process.execPath : path.join(tools, tool);
   const got = spawnSync(cmd, args, { cwd, encoding: "utf8", maxBuffer: 1 << 29, timeout: 900_000, env: { ...process.env, ...env } });
   if (got.error) throw new Red(`${tool} did not start (${got.error.code})`);
-  if (!ok.includes(got.status)) throw new Red(`${tool} exit ${got.status ?? got.signal}`);
+  if (!ok.includes(got.status)) throw new Red(`${tool} exit ${got.status ?? got.signal}${tool === "golangci-lint" ? firstError(got.stderr, cwd) : ""}`);
   return got.stdout;
+};
+const firstError = (stderr, cwd) => {
+  const line = (stderr ?? "").split("\n").find((l) => /level=error|^Error:/.test(l));
+  if (!line) return "";
+  const inside = line.replaceAll(`${cwd}/`, "").replaceAll(cwd, ".");
+  return `: ${inside.replace(/(?<![\w.])\/(?:[^\s"':\\/]+\/)+/g, "").slice(0, 300)}`;
 };
 const parse = (text, tool) => {
   try {
@@ -287,7 +293,8 @@ const sums = new Map();
 const summed = (e) => SUMMED.test(e.rule) || [e.tool, e.entry].some((n) => ["zizmor", "gitleaks", "gosec"].includes(n));
 const count = (e, project, n) => {
   if (!summed(e)) console.log(`${e.rule}\t${e.tool}\t${e.entry}\t${project}\t${n}`);
-  else sums.set(e.rule, (sums.get(e.rule) ?? 0) + (typeof n === "number" ? n : 0));
+  else if (typeof n === "number") sums.set(e.rule, (typeof sums.get(e.rule) === "number" ? sums.get(e.rule) : 0) + n);
+  else if (!sums.has(e.rule)) sums.set(e.rule, "no file");
 };
 const judged = async (what, fn) => {
   try {
@@ -312,11 +319,22 @@ for (const { name, dir } of projects) {
       of("ast-grep").forEach((e, i) => count(e, name, found.filter((m) => m.ruleId === `e${i}`).length));
       const errors = found.filter((m) => m.ruleId.startsWith("error-")).length;
       if (errors) notJudged.push(`ast-grep on ${name}: ${errors} parse errors`);
+      const unparsed = new Map();
+      for (const m of found.filter((x) => x.ruleId.startsWith("error-"))) unparsed.set(m.file, (unparsed.get(m.file) ?? 0) + 1);
+      for (const [file, n] of unparsed) console.log(`parse errors\t${name}\t${file}\t${n}`);
     });
   }
-  const modules = files.filter((f) => path.basename(f) === "go.mod").map((f) => path.dirname(f));
+  const mods = files.filter((f) => path.basename(f) === "go.mod").map((f) => path.dirname(f));
+  const holds = (m, f) => m === "." || f.startsWith(`${m}/`);
+  const depth = (m) => (m === "." ? 0 : m.split("/").length);
+  const home = (f) => mods.filter((m) => holds(m, f)).sort((a, b) => depth(b) - depth(a))[0];
+  const modules = mods.filter((m) => !/(^|\/)testdata(\/|$)/.test(m) && files.some((f) => {
+    const rel = m === "." ? f : f.slice(m.length + 1);
+    return f.endsWith(".go") && home(f) === m && !/(^|\/)([._]|testdata\/|vendor\/)/.test(rel);
+  }));
+  if (of("golangci-lint").length) for (const m of mods.filter((x) => !modules.includes(x))) console.log(`${name}: module ${m} passed over, no Go file of its own`);
   for (const e of of("golangci-lint")) {
-    if (!modules.length) count(e, name, "no Go module");
+    if (!modules.length) count(e, name, "no Go module with a file");
     else {
       await judged(`golangci-lint ${e.entry} on ${name}`, () => {
         let n = 0;

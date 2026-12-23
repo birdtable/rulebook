@@ -203,15 +203,34 @@
   "value": {
    "kind": "go_statement",
    "not": {
-    "follows": {
-     "kind": "comment",
-     "regex": "[0-9]",
-     "stopBy": {
-      "not": {
-       "kind": "comment"
+    "any": [
+     {
+      "follows": {
+       "kind": "comment",
+       "regex": "[0-9]",
+       "stopBy": {
+        "not": {
+         "kind": "comment"
+        }
+       }
+      }
+     },
+     {
+      "nthChild": 1,
+      "inside": {
+       "kind": "statement_list",
+       "follows": {
+        "kind": "comment",
+        "regex": "[0-9]",
+        "stopBy": {
+         "not": {
+          "kind": "comment"
+         }
+        }
+       }
       }
      }
-    }
+    ]
    }
   },
   "options": {
@@ -228,7 +247,7 @@
    "internal/fetch/all.go": "package fetch\n\nfunc all(urls []string, out chan<- result) {\n\tfor _, u := range urls {\n\t\tgo one(u, out)\n\t}\n}\n"
   },
   "good": {
-   "internal/fetch/all.go": "package fetch\n\nfunc all(urls []string, out chan<- result) {\n\tfor _, u := range urls {\n\t\t// measured: eight sources in turn took 4 s, together 0.6 s.\n\t\tgo one(u, out)\n\t}\n}\n"
+   "internal/fetch/all.go": "package fetch\n\nfunc all(urls []string, out chan<- result) {\n\tfor _, u := range urls {\n\t\t// measured: eight sources in turn took 4 s, together 0.6 s.\n\t\tgo one(u, out)\n\t}\n}\n\nfunc both(a, b string, out chan<- result) {\n\tout <- first(a)\n\t// measured: the second source took 2 s, beside the first 0.3 s.\n\tgo one(b, out)\n}\n\nfunc wait(u string, out chan<- result) {\n\t// measured: 40 calls in turn took 9 s,\n\t// together 0.5 s (docs/runs/fetch.md).\n\tgo one(u, out)\n}\n"
   }
  },
  {
@@ -305,7 +324,11 @@
     "**/*.go"
    ],
    "language": "go",
-   "message": "go.errors.8: compare with errors.Is or errors.As, never the message"
+   "message": "go.errors.8: compare with errors.Is or errors.As, never the message",
+   "ignores": [
+    "**/*_test.go",
+    "**/testdata/**"
+   ]
   },
   "bad": {
    "internal/ledger/open.go": "package ledger\n\nfunc missing(err error) bool {\n\treturn strings.Contains(err.Error(), \"no such file\")\n}\n"
