@@ -155,6 +155,7 @@ go_mod_pair supply.intake.1 1 gomodguard_v2 "github.com/spf13/cobra"
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
 go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
 go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"
+# No binding names tests.admission.5 pair 11: the line below is what runs it.
 go_pair tests.admission.5 11 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"
 go_pair tests.runners.4 1 internal/ledger/ledger_test.go paralleltest "missing the call to method parallel"
 go_pair tests.runners.4 2 internal/ledger/ledger_test.go tparallel "subtests should call t.Parallel"
