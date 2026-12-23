@@ -5,13 +5,18 @@
 //
 //   node eslint.mjs <preset> <work> <repository root>
 //
+// The typed rules keep every project they have read, and one process over every binding runs out of memory, so
+// the bindings are run in slices, each in a process of its own: a fourth argument is a slice's first binding.
+//
 // A rule's options are the preset's entry. A rule that is not yet active has no entry, and there the binding's own
 // severity and value are used, the data the preset is written from.
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { ESLint } from "eslint";
 
-const [preset, work, root] = process.argv.slice(2);
+const [preset, work, root, first] = process.argv.slice(2);
+const SLICE = 50;
 
 // The plugin a key's prefix names. The preset registers the same modules, so registering one again is no clash.
 const PLUGINS = {
@@ -145,9 +150,30 @@ const sides = (binding) => {
   );
 };
 
+// The whole run: one process for each slice, and the checks that need every binding.
+if (first === undefined) {
+  let failed = false;
+  for (let at = 0; at < bindings.length; at += SLICE) {
+    const args = [process.argv[1], preset, work, root, String(at)];
+    const child = spawnSync(process.execPath, args, { stdio: "inherit" });
+    if (child.status !== 0) {
+      console.log(`::error::the slice from binding ${at} ended with ${child.status ?? child.signal}`);
+      failed = true;
+    }
+  }
+  for (const c of CASES) {
+    if (bindings.some((b) => caseOf(b) === c)) continue;
+    console.log(`::error::not proved: ${c.rule} case by name, eslint ${c.entry}: no binding`);
+    failed = true;
+  }
+  if (bindings.length === 0) console.log("::error::no ESLint pair was found");
+  process.exit(failed || bindings.length === 0 ? 1 : 0);
+}
+
 let proved = 0;
 const red = [];
-for (const [index, binding] of bindings.entries()) {
+for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SLICE).entries()) {
+  const index = Number(first) + offset;
   const which = binding.pair ?? (caseOf(binding) ? "(case by name)" : "(none)");
   const name = `${binding.rule_id} pair ${which}, eslint ${binding.entry}`;
   console.log(name);
@@ -174,11 +200,6 @@ for (const [index, binding] of bindings.entries()) {
   }
 }
 
-for (const c of CASES) {
-  if (!bindings.some((b) => caseOf(b) === c)) red.push(`${c.rule} case by name, eslint ${c.entry}: no binding`);
-}
-
-console.log(`eslint pairs: ${proved} proved, ${red.length} red, of ${bindings.length} bindings`);
+console.log(`eslint pairs: ${proved} proved, ${red.length} red, of ${proved + red.length} bindings`);
 for (const name of red) console.log(`::error::not proved: ${name}`);
-if (bindings.length === 0 || proved + red.length === 0) console.log("::error::no ESLint pair was found");
 process.exit(red.length === 0 && proved > 0 ? 0 : 1);
