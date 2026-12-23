@@ -791,3 +791,4 @@
 {"number":4,"rule_id":"postgres.migrations.2","target":"source"}
 {"number":1,"rule_id":"gates.hooks.9","target":"source"}
 {"number":1,"rule_id":"react.lint.6","target":"source"}
+{"number":1,"rule_id":"arch.layers.4","target":"source"}
