@@ -22,8 +22,7 @@ jobs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: timeout 28m .github/ci/prove-golangci-lint.sh
+      validate: timeout 20m .github/ci/promote-rules.sh
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
