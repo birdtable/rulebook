@@ -1,1 +1,0 @@
-{"command":"check","findings":[],"exempt":[],"not_checked":[{"msg":"gragas os-files rules were not checked: arch.ports.24 binds the os-files key, which no check below a pin judges"},{"msg":"gragas os-files rules were not checked: arch.ports.24 binds the os-files key, which no check below a pin judges"}]}

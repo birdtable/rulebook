@@ -6,7 +6,7 @@ not-held|own|red|not-checked row(s) of ast-grep
 limit-twice|own|red|not-checked row(s) of ast-grep
 limit-second-row|own|red|not checked: a made-up row of no tool
 limit-in-release|release|red|not-checked row(s) of ast-grep
-turned-off|own|red|findings of ast-grep's placed files
+turned-off|own|red|turns off made-a of ast-grep
 merge-refused|own|red|a made-up reason of the plugin
 limit-more|own|red|a made-up further word
 limit-cut|own|red|not-checked row(s) of ast-grep
@@ -21,8 +21,8 @@ bad-id|own|red|does not parse
 read|release|red|a plugin read ran
 absent|release|red|bound but not in the placed file: made-b
 none|release|red|no rule was counted
-missing|release|red|no rule file with the id of: made-a
-differs|release|red|findings of ast-grep's placed files
+missing|release|red|no rule file has the id made-a
+differs|release|red|finding(s) not expected
 no-document|release|red|no check document
 no-release|release|red|not checked: the placed files were not held to release 0.0.0
 no-merge|release|red|not checked: the files placed for ast-grep were not held
@@ -34,8 +34,6 @@ other-version|release|red|found ast-grep 0.0.1
 names-twice|release|red|not checked: names: no list named
 names-second-word|release|red|no names list was named
 kinds|release|red|not checked: kinds:
-key-other-rule|release|red|not checked: gragas os-files
-key-twice|release|red|not checked: gragas os-files
 empty-list|release|red|empty list of tracked files
 plugin-rows|release|green|passed: gragas counts
 nul-second-file|release|red|not checked: gragas names: 1 files hold a NUL byte
@@ -51,3 +49,8 @@ limit-time-in-release|release|red|went over its limit of time
 limit-both-texts|own|red|not-checked row(s) of ast-grep
 merge-time|own|red|not checked: the files placed for ast-grep were not held
 limit-no-tail|own|red|not-checked row(s) of ast-grep
+expected|release|green|finding: [the CI line]
+finding-other|release|red|1 finding(s) not expected, the first: [made]
+finding-second-file|release|red|1 finding(s) not expected, the first: [made.yml]
+finding-twice|release|red|1 finding(s) not expected, the first: [Taskfile.yml]
+finding-other-text|release|red|1 finding(s) not expected, the first: [Taskfile.yml]

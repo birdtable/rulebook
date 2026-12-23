@@ -25,8 +25,16 @@ def passing: [
   "gragas counts: 1 files begin as ones a secret scanner does not read, so its ignore comments were not counted in them: " + $wasm,
   # the names row names no file, so it passes only where the one such file is that program
   (if ($nul | list) == [$wasm]
-   then "gragas names: 1 files hold a NUL byte and were not read for names" else empty end),
-  "gragas os-files rules were not checked: arch.ports.24 binds the os-files key, which no check below a pin judges"
+   then "gragas names: 1 files hold a NUL byte and were not read for names" else empty end)
+];
+# The findings every made-up project has, each by its entity and its whole message, and once: it has no Taskfile,
+# no installed build of the release and no hooks or CI line. Any other finding is red.
+def expected: [
+  ["Taskfile.yml", "gates.command.1 (task tiers): there is no Taskfile.yml, so there are no tiers: pre-commit, pre-push, full, release"],
+  ["release " + $release, "no installed build of release " + $release + " was found, so no installed file was held to the lock"],
+  ["the pre-commit hook", "the line \"gragas check\" is missing: no file it is looked for in is there"],
+  ["the pre-push hook", "the line \"gragas check\" is missing: no file it is looked for in is there"],
+  ["the CI line", "the line \"gragas check --fail-on upgrade-owed --fail-on installed-file-differs\" is missing: no file it is looked for in is there"]
 ];
 # The known limit: a project with rules of its own has a rule file too large to be read entry by entry. It has
 # two texts, each a whole row: the request is over its size, in which the two numbers alone are not fixed, or the
@@ -64,9 +72,9 @@ def limit: limit_size or limit_time;
     | [$counted[] | select(limit)] as $limit
     | ($project == "own" and ($limit | length) == 1) as $known
     | (if $known then $counted - $limit else $counted end) as $nc
-    # the placed rule file, and the project's own beside it: a refused merge and a rule turned off name that one
-    | [$a.findings[] | select(((.entity // "") + " " + (.msg // "")) | test("presets/ast-grep/"))] as $differs
-    | [$a.findings[] | (.msg // "") | capture("\\(ast-grep (?<k>[^)]+)\\): no rule file has the id ").k] as $lost
+    | [$a.findings[] | [.entity // "", .msg // ""]] as $found_rows
+    | [$found_rows[] | select(. as $row | any(expected[]; . == $row))] as $foreseen
+    | (($found_rows - $foreseen) + [$foreseen | group_by(.)[] | select(length > 1) | .[0]]) as $other
     | [$runs[0][] | select(.run | startswith("read-"))
         | (.run | capture("^read-(?<ns>[0-9]+)-[0-9a-f]{8}$") // {ns: null}).ns] as $ids
     | ([$ids[] | select(. != null) | tonumber] | sort) as $starts
@@ -79,7 +87,7 @@ def limit: limit_size or limit_time;
         ]
         + [$nc[] | "  not checked: \(.msg)"]
         + [$passed[] | "  passed: \(.msg)"]
-        + [$a.findings[] | "  finding: \(.msg)"]
+        + [$a.findings[] | "  finding: [\(.entity // "")] \(.msg)"]
         + (if $project == "release"
            then ["check judges none of these rules one by one: they are held by the file's bytes alone"]
            else [$limit[] | "  KNOWN LIMIT, the rules are NOT held to the release one by one, "
@@ -95,9 +103,8 @@ def limit: limit_size or limit_time;
           (if ($in | length) != ($b | length)
            then "bound but not in the placed file: \(($b - $f) | join(", "))" else empty end),
           (if ($nc | length) > 0 then "\($nc | length) not-checked row(s) of ast-grep or of no tool" else empty end),
-          (if ($differs | length) > 0
-           then "\($differs | length) findings of ast-grep's placed files, the first: \($differs[0].msg)" else empty end),
-          (if ($lost | length) > 0 then "check finds no rule file with the id of: \($lost | join(", "))" else empty end),
+          (if ($other | length) > 0
+           then "\($other | length) finding(s) not expected, the first: [\($other[0][0])] \($other[0][1])" else empty end),
           (if $project == "release" and ($ids | length) > 0
            then "a plugin read ran in a project with no rules of its own" else empty end),
           # with the known limit's row gone, the case is judged in full
@@ -109,7 +116,8 @@ def limit: limit_size or limit_time;
           (if $project == "own" and ($f | index("made-up-own-rule") | not)
            then "the project's own rule is not in the merged file" else empty end),
           (if ($ids | any(. == null)) then "a read run's id does not parse, so its call was not timed" else empty end),
-          # under the known limit the last read is the refused one, and was not running for its gap
+          # under the known limit the last read is the refused one, whose gap is not held to 15 s; where the limit
+          # was the time, it ran until that limit, and the line printed says so
           (range($gaps | length)
            | select($project == "own" and $gaps[.] > 15 and (($known and . == ($gaps | length) - 1) | not))
            | "over 15 s: \($gaps[.]) s from a read's start to the next one or to the end of check, an upper bound: weigh it before calling it a fault")
