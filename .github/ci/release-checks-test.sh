@@ -37,6 +37,15 @@ expect 0 "picks the largest version" taken largest
 b tag -a -m x v3.13.0
 expect 1 "a larger version lacking bundle.json" taken larger
 
+form() { [ "$(release_form "$1" v2.0.0 "$2")" = "$3" ]; }
+mkdir "$work/old" "$work/new" "$work/neither"
+printf '{}\n' >"$work/old/bundle.json"
+printf '{}\n' >"$work/new/rulebook.json"
+expect 0 "the old form and a higher major: a first release" form "$work/old" 3.0.0 first
+expect 1 "the old form and no higher major" release_form "$work/old" v2.0.0 2.1.0
+expect 0 "the new form: planned against it" form "$work/new" 2.1.0 previous
+expect 1 "neither form" release_form "$work/neither" v2.0.0 3.0.0
+
 repo=$work/repo
 git init -q "$repo"
 g() { git -C "$repo" -c user.name=tester -c user.email=tester@example.org "$@"; }

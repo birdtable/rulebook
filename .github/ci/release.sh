@@ -19,7 +19,8 @@
 # How it gets there:
 # - The source is the newest commit that HEAD shares with main; on top of it HEAD may differ under .github only.
 # - gragas is compiled from the commit in tools.yaml, and the previous release is the tree of the highest v* tag.
-#   The new version is the one gragas's plan names.
+#   The new version is the one gragas's plan names. Where that tree is of the old form, the release is planned
+#   as a first one, at the version the rulebook declares, whose major has to be above the tag's.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
 # - Each build ends with a plan against the new release, which has to report that there is nothing to do.
@@ -110,10 +111,15 @@ build() {
 		gragas "$n" plugin approve "$ref" --digest "$digest" --apply </dev/null
 	done <<<"$pins"
 	gragas "$n" plugin list
+	local since=(--previous ../previous) form tag declared
+	tag=$(previous_tag "$src") || fail "could not read the previous release's tag"
+	declared=$(jq -r .version "$work/b$n/clone/rulebook/rulebook.json") || fail "could not read the declared version"
+	form=$(release_form "$work/b$n/previous" "$tag" "$declared") || fail "cannot release after $tag"
+	[ "$form" != first ] || since=()
 	echo "--- planning"
 	# A run without --apply exits as declined, and its output says what stands in the way.
 	local plan
-	plan=$(gragas "$n" release --previous ../previous --releases ../releases \
+	plan=$(gragas "$n" release "${since[@]}" --releases ../releases \
 		--package packages/npm/package.json --checkers ../../checkers 2>&1) || true
 	echo "$plan"
 	if grep -q -F -- "nothing to release: " <<<"$plan"; then
@@ -134,10 +140,10 @@ build() {
 	number=$(planned_number "$plan") || fail "could not read one version from the plan"
 	node -e 'const fs = require("fs"); const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); p.version = process.argv[2]; fs.writeFileSync(process.argv[3], JSON.stringify(p, null, 2) + "\n")' \
 		"$work/b$n/clone/packages/npm/package.json" "$number" "$work/b$n/package/package.json"
-	gragas "$n" release --previous ../previous --releases ../releases --package ../package/package.json \
+	gragas "$n" release "${since[@]}" --releases ../releases --package ../package/package.json \
 		--checkers ../../checkers --apply 2>&1 | tee "$work/made$n"
 	local made=("$work/b$n/releases"/*)
-	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/bundle.json" ] || fail "expected a single release folder holding bundle.json"
+	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/rulebook.json" ] || fail "expected a single release folder holding rulebook.json"
 	version=${made[0]##*/}
 	[ "$version" = "$number" ] || fail "planned $number but made $version"
 	if [ "$mode" = folder ]; then
