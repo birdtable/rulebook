@@ -126,12 +126,6 @@ export default [
       "no-misleading-character-class": [
         "warn"
       ],
-      "no-nonoctal-decimal-escape": [
-        "warn"
-      ],
-      "no-octal": [
-        "warn"
-      ],
       "no-prototype-builtins": [
         "warn"
       ],
@@ -259,9 +253,6 @@ export default [
       "@tanstack/query/no-unstable-deps": [
         "error"
       ],
-      "@tanstack/query/no-void-query-fn": [
-        "warn"
-      ],
       "@tanstack/query/stable-query-client": [
         "error"
       ]
@@ -385,7 +376,7 @@ export default [
       "check-file/filename-naming-convention": [
         "error",
         {
-          "**/*.{ts,tsx}": "+([a-z0-9])*([-.]+([a-z0-9]))"
+          "**/*.{ts,tsx,mts,cts}": "+([a-z0-9])*([-.]+([a-z0-9]))"
         }
       ],
       "check-file/folder-naming-convention": [
@@ -435,9 +426,6 @@ export default [
         {
           "esmodule": true
         }
-      ],
-      "import-x/no-extraneous-dependencies": [
-        "error"
       ],
       "import-x/order": [
         "error"
@@ -672,14 +660,8 @@ export default [
       "react-hooks/globals": [
         "warn"
       ],
-      "react-hooks/immutability": [
-        "warn"
-      ],
       "react-hooks/incompatible-library": [
         "error"
-      ],
-      "react-hooks/preserve-manual-memoization": [
-        "warn"
       ],
       "react-hooks/purity": [
         "warn"
@@ -794,6 +776,24 @@ export default [
         "error"
       ],
       "@typescript-eslint/no-require-imports": [
+        "warn"
+      ]
+    }
+  },
+  {
+    "files": [
+      "**/*.{ts,mts,cts,tsx}"
+    ],
+    "languageOptions": {
+      "parserOptions": {
+        "projectService": true
+      }
+    },
+    "plugins": {
+      "@tanstack/query": tanstackQuery
+    },
+    "rules": {
+      "@tanstack/query/no-void-query-fn": [
         "warn"
       ]
     }

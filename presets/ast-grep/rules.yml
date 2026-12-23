@@ -337,15 +337,31 @@ severity: error
 id: code-comments-5-decoration
 rule:
   kind: comment
-  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(-{4,}|={4,}|\\*{4,}|#{4,}|~{4,}|_{4,})|^/{5,}\\s*$"
+  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(-{4,}([^-BE]|B[^E]|E[^N]|[BE]?$)|={4,}|\\*{4,}|~{4,}|_{4,})|(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*#{4,}([^\\n]*#{4,})?[ \\t\\r]*(\\*/)?[ \\t\\r]*(\\n|$)|^/{5,}\\s*$"
 language: typescript
 message: "code.comments.5: a decoration line in a comment; delete it (rulebook base/code, comments)"
 severity: error
 ---
+id: code-comments-5-decoration-more
+rule:
+  kind: comment
+  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(─{4,}|━{4,}|═{4,}|\\+{4,}[ \\t\\r]*(\\*/)?[ \\t\\r]*(\\n|$))|[^ \\t\\n/*][ \\t]+(-{4,}|={4,}|─{4,}|━{4,}|═{4,})[ \\t\\r]*(\\*/)?[ \\t\\r]*(\\n|$)"
+language: typescript
+message: "code.comments.5: a decoration line; delete it, and keep the words if they say something (rulebook base/code, comments)"
+severity: warning
+---
+id: code-comments-5-decoration-more-tsx
+rule:
+  kind: comment
+  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(─{4,}|━{4,}|═{4,}|\\+{4,}[ \\t\\r]*(\\*/)?[ \\t\\r]*(\\n|$))|[^ \\t\\n/*][ \\t]+(-{4,}|={4,}|─{4,}|━{4,}|═{4,})[ \\t\\r]*(\\*/)?[ \\t\\r]*(\\n|$)"
+language: tsx
+message: "code.comments.5: a decoration line; delete it, and keep the words if they say something (rulebook base/code, comments)"
+severity: warning
+---
 id: code-comments-5-decoration-tsx
 rule:
   kind: comment
-  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(-{4,}|={4,}|\\*{4,}|#{4,}|~{4,}|_{4,})|^/{5,}\\s*$"
+  regex: "(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*(-{4,}([^-BE]|B[^E]|E[^N]|[BE]?$)|={4,}|\\*{4,}|~{4,}|_{4,})|(^|\\n)[ \\t]*(//+|/\\*+|\\*)?[ \\t]*#{4,}([^\\n]*#{4,})?[ \\t\\r]*(\\*/)?[ \\t\\r]*(\\n|$)|^/{5,}\\s*$"
 language: tsx
 message: "code.comments.5: a decoration line in a comment; delete it (rulebook base/code, comments)"
 severity: error
@@ -357,6 +373,22 @@ rule:
 language: typescript
 message: "code.comments.5: a doc comment restates a type; the signature holds it (rulebook base/code, comments)"
 severity: error
+---
+id: code-comments-5-doc-type-more
+rule:
+  kind: comment
+  regex: "^(/\\*|//)[\\s\\S]*(@(enum|yields?|template)[ \\t]*\\{[^@]|@(param|arg|argument|returns?|type|typedef|property|prop)\\{[^@])"
+language: typescript
+message: "code.comments.5: a doc comment restates a type the code already states (rulebook base/code, comments)"
+severity: warning
+---
+id: code-comments-5-doc-type-more-tsx
+rule:
+  kind: comment
+  regex: "^(/\\*|//)[\\s\\S]*(@(enum|yields?|template)[ \\t]*\\{[^@]|@(param|arg|argument|returns?|type|typedef|property|prop)\\{[^@])"
+language: tsx
+message: "code.comments.5: a doc comment restates a type the code already states (rulebook base/code, comments)"
+severity: warning
 ---
 id: code-comments-5-doc-type-tsx
 rule:
@@ -458,6 +490,64 @@ rule:
   kind: call_expression
 language: typescript
 message: "tests.isolation.17: a reused container carries an earlier run into this one (rulebook base/tests, isolation)"
+severity: warning
+---
+id: dynamodb-keys-1-parts
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^[\"']?(pk|sk|PK|SK|[Gg][Ss][Ii][0-9]+_?(pk|sk|PK|SK))[\"']?$"
+    -
+      has:
+        any:
+          -
+            has:
+              kind: template_substitution
+            kind: template_string
+            not:
+              regex: "^`[A-Za-z][A-Za-z0-9_]*#\\$\\{"
+            regex: "#"
+          -
+            has:
+              kind: string
+              regex: "#"
+              stopBy: end
+            kind: binary_expression
+        field: value
+  kind: pair
+language: typescript
+message: "dynamodb.keys.1: a key assembled by hand; take it from the key builder (rulebook data/dynamodb, keys)"
+severity: warning
+---
+id: dynamodb-keys-1-parts-tsx
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^[\"']?(pk|sk|PK|SK|[Gg][Ss][Ii][0-9]+_?(pk|sk|PK|SK))[\"']?$"
+    -
+      has:
+        any:
+          -
+            has:
+              kind: template_substitution
+            kind: template_string
+            not:
+              regex: "^`[A-Za-z][A-Za-z0-9_]*#\\$\\{"
+            regex: "#"
+          -
+            has:
+              kind: string
+              regex: "#"
+              stopBy: end
+            kind: binary_expression
+        field: value
+  kind: pair
+language: tsx
+message: "dynamodb.keys.1: a key assembled by hand; take it from the key builder (rulebook data/dynamodb, keys)"
 severity: warning
 ---
 id: dynamodb-keys-1-template
@@ -674,6 +764,348 @@ language: bash
 message: "gates.command.33: a test left of && in the last command fails the script or function when the test is false; use an if block (rulebook base/gates, command)"
 severity: warning
 ---
+id: gates-command-34-git-env-go
+rule:
+  inside:
+    any:
+      -
+        kind: function_declaration
+      -
+        kind: method_declaration
+    not:
+      has:
+        any:
+          -
+            all:
+              -
+                regex: "\\.Env\\s*="
+              -
+                not:
+                  regex: "\\.Env\\s*=\\s*(append\\(\\s*)?os\\.Environ\\(\\)"
+            kind: assignment_statement
+          -
+            kind: call_expression
+            regex: "^os\\.Unsetenv\\(\\s*\"GIT_"
+        stopBy: end
+    stopBy: end
+  kind: call_expression
+  regex: "^exec\\.(Command|CommandContext)\\(\\s*([\\w.]+(\\(\\))?,\\s*)?\"git\""
+files:
+  - "**/*_test.go"
+language: go
+message: "gates.command.34: git started with the caller's GIT_ values; set Env without them (rulebook base/gates, command)"
+severity: warning
+---
+id: gates-command-34-git-env-js
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(\\w+\\.)?(execFile|execFileSync|spawn|spawnSync)$"
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              nthChild: 1
+              regex: "^[\"']git[\"']$"
+        -
+          any:
+            -
+              not:
+                has:
+                  field: arguments
+                  has:
+                    any:
+                      -
+                        nthChild: 3
+                      -
+                        kind: object
+                        nthChild: 2
+            -
+              has:
+                field: arguments
+                has:
+                  kind: object
+                  not:
+                    any:
+                      -
+                        has:
+                          has:
+                            field: key
+                            regex: "^env$"
+                          kind: pair
+                      -
+                        has:
+                          kind: shorthand_property_identifier
+                          regex: "^env$"
+                      -
+                        has:
+                          kind: spread_element
+            -
+              has:
+                field: arguments
+                has:
+                  has:
+                    all:
+                      -
+                        has:
+                          field: key
+                          regex: "^env$"
+                      -
+                        has:
+                          field: value
+                          regex: "^(process\\.env|\\{\\s*\\.\\.\\.process\\.env\\b[\\s\\S]*\\})$"
+                    kind: pair
+                  kind: object
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(exec|execSync)$"
+        -
+          has:
+            field: arguments
+            has:
+              any:
+                -
+                  kind: string
+                -
+                  kind: template_string
+              nthChild: 1
+              regex: "^[\"'`]git\\b"
+        -
+          any:
+            -
+              not:
+                has:
+                  field: arguments
+                  has:
+                    nthChild: 2
+            -
+              has:
+                field: arguments
+                has:
+                  kind: object
+                  not:
+                    any:
+                      -
+                        has:
+                          has:
+                            field: key
+                            regex: "^env$"
+                          kind: pair
+                      -
+                        has:
+                          kind: shorthand_property_identifier
+                          regex: "^env$"
+                      -
+                        has:
+                          kind: spread_element
+            -
+              has:
+                field: arguments
+                has:
+                  has:
+                    all:
+                      -
+                        has:
+                          field: key
+                          regex: "^env$"
+                      -
+                        has:
+                          field: value
+                          regex: "^(process\\.env|\\{\\s*\\.\\.\\.process\\.env\\b[\\s\\S]*\\})$"
+                    kind: pair
+                  kind: object
+  kind: call_expression
+files:
+  - "**/scripts/**/*.{mjs,cjs,js}"
+  - "**/tools/**/*.{mjs,cjs,js}"
+  - "**/.claude/hooks/**/*.{mjs,cjs,js}"
+  - "**/*.{test,spec}.{mjs,cjs,js}"
+language: javascript
+message: "gates.command.34: git started with the caller's GIT_ values; remove them first (rulebook base/gates, command)"
+severity: warning
+---
+id: gates-command-34-git-env-sh
+rule:
+  inside:
+    kind: program
+    not:
+      regex: "local-env-vars|unset[^\\n]*GIT_|\\^GIT_|!GIT_|env\\s+-i\\b|env\\s+-u\\s*GIT_"
+    stopBy: end
+  kind: command
+  regex: "^git(\\s|$)"
+files:
+  - "**/scripts/**/*.sh"
+language: bash
+message: "gates.command.34: git started with the caller's GIT_ values; remove them first (rulebook base/gates, command)"
+severity: warning
+---
+id: gates-command-34-git-env-ts
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(\\w+\\.)?(execFile|execFileSync|spawn|spawnSync)$"
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              nthChild: 1
+              regex: "^[\"']git[\"']$"
+        -
+          any:
+            -
+              not:
+                has:
+                  field: arguments
+                  has:
+                    any:
+                      -
+                        nthChild: 3
+                      -
+                        kind: object
+                        nthChild: 2
+            -
+              has:
+                field: arguments
+                has:
+                  kind: object
+                  not:
+                    any:
+                      -
+                        has:
+                          has:
+                            field: key
+                            regex: "^env$"
+                          kind: pair
+                      -
+                        has:
+                          kind: shorthand_property_identifier
+                          regex: "^env$"
+                      -
+                        has:
+                          kind: spread_element
+            -
+              has:
+                field: arguments
+                has:
+                  has:
+                    all:
+                      -
+                        has:
+                          field: key
+                          regex: "^env$"
+                      -
+                        has:
+                          field: value
+                          regex: "^(process\\.env|\\{\\s*\\.\\.\\.process\\.env\\b[\\s\\S]*\\})$"
+                    kind: pair
+                  kind: object
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(exec|execSync)$"
+        -
+          has:
+            field: arguments
+            has:
+              any:
+                -
+                  kind: string
+                -
+                  kind: template_string
+              nthChild: 1
+              regex: "^[\"'`]git\\b"
+        -
+          any:
+            -
+              not:
+                has:
+                  field: arguments
+                  has:
+                    nthChild: 2
+            -
+              has:
+                field: arguments
+                has:
+                  kind: object
+                  not:
+                    any:
+                      -
+                        has:
+                          has:
+                            field: key
+                            regex: "^env$"
+                          kind: pair
+                      -
+                        has:
+                          kind: shorthand_property_identifier
+                          regex: "^env$"
+                      -
+                        has:
+                          kind: spread_element
+            -
+              has:
+                field: arguments
+                has:
+                  has:
+                    all:
+                      -
+                        has:
+                          field: key
+                          regex: "^env$"
+                      -
+                        has:
+                          field: value
+                          regex: "^(process\\.env|\\{\\s*\\.\\.\\.process\\.env\\b[\\s\\S]*\\})$"
+                    kind: pair
+                  kind: object
+  kind: call_expression
+files:
+  - "**/*.{test,spec}.{ts,mts,cts}"
+language: typescript
+message: "gates.command.34: git started with the caller's GIT_ values; pass an env without them (rulebook base/gates, command)"
+severity: warning
+---
+id: gates-command-36-shared-cache
+rule:
+  any:
+    -
+      kind: command
+      regex: "^([A-Za-z_]\\w*=\\S*\\s+)*go\\s+clean\\s+(-[a-z]+\\s+)*-(cache|modcache|testcache|fuzzcache)(\\s|$)"
+    -
+      kind: command
+      regex: "^go\\s+env\\s+-(w|u)\\s+([^;]*\\s)?(GOCACHE|GOMODCACHE|GOLANGCI_LINT_CACHE|npm_config_cache)\\b"
+    -
+      kind: command
+      regex: "^(npm|pnpm|yarn)\\s+(cache\\s+(clean|clear)|store\\s+prune)(\\s|$)"
+    -
+      kind: variable_assignment
+      not:
+        regex: "\\$\\(\\s*go\\s+env\\s"
+      regex: "^(GOCACHE|GOMODCACHE|GOLANGCI_LINT_CACHE|npm_config_cache)="
+    -
+      kind: unset_command
+      regex: "\\b(GOCACHE|GOMODCACHE|GOLANGCI_LINT_CACHE|npm_config_cache)\\b"
+files:
+  - "**/*.sh"
+language: bash
+message: "gates.command.36: a gate script moves or empties a shared cache; leave it where it is (rulebook base/gates, command)"
+severity: warning
+---
 id: gates-hooks-3-fixing-command
 rule:
   has:
@@ -724,7 +1156,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*LEFTHOOK=\\*\\)\"$"
+                          regex: "^\"Bash\\(\\*LEFTHOOK=?\\*\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -751,7 +1183,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*LEFTHOOK_EXCLUDE\\*\\)\"$"
+                          regex: "^\"Bash\\(\\*LEFTHOOK(_EXCLUDE)?\\*\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -778,7 +1210,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*LEFTHOOK_BIN\\*\\)\"$"
+                          regex: "^\"Bash\\(\\*LEFTHOOK(_BIN)?\\*\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -805,7 +1237,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*LEFTHOOK_CONFIG\\*\\)\"$"
+                          regex: "^\"Bash\\(\\*LEFTHOOK(_CONFIG)?\\*\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -844,7 +1276,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*--no-veri\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*--no-veri\\*|\\*(--)?no-(v(e(r(i)?)?)?)?\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -871,7 +1303,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git commit -n\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git commit -n\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -898,7 +1330,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git commit \\* -n\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git commit \\* -n\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -925,7 +1357,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git commit -an\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git commit -an\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -952,7 +1384,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git commit \\* -an\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git commit \\* -an\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -979,7 +1411,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git \\* commit -n\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git \\* commit -n\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* | \\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -1006,7 +1438,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git \\* commit \\* -n\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git \\* commit \\* -n\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* | \\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -1033,7 +1465,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git \\* commit -an\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git \\* commit -an\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* | \\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -1060,7 +1492,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*git \\* commit \\* -an\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*git \\* commit \\* -an\\*|\\*git ?\\*|\\*commit\\*|\\*git(\\*| \\*|\\* | \\* )commit\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -1087,7 +1519,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*HUSKY=\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*HUSKY=\\*|\\*HUSKY=?\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -1114,7 +1546,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*core\\.hooksPath\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*core\\.hooksPath\\*|\\*(core\\.)?hooks(Path)?\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -1141,7 +1573,7 @@ rule:
                         field: value
                         has:
                           kind: string
-                          regex: "^\"Bash\\(\\*core\\.hookspath\\*\\)\"$"
+                          regex: "^\"Bash\\((\\*core\\.hookspath\\*|\\*(core\\.)?hooks(path)?\\*)\\)\"$"
                         kind: array
                   kind: pair
                 kind: object
@@ -1325,6 +1757,10 @@ severity: warning
 ---
 id: gates-hooks-6-second-file
 rule:
+  inside:
+    inside:
+      kind: document
+    kind: block_node
   kind: block_mapping
 files:
   - lefthook.yaml
@@ -1578,11 +2014,33 @@ rule:
             has:
               any:
                 -
+                  kind: array
+              nthChild: 1
+        -
+          not:
+            has:
+              field: arguments
+              has:
+                kind: string
+                regex: "^[\"'](readonly|readwrite)[\"']$"
+    -
+      all:
+        -
+          has:
+            field: function
+            has:
+              field: property
+              regex: "^\\$transaction$"
+            kind: member_expression
+        -
+          has:
+            field: arguments
+            has:
+              any:
+                -
                   kind: identifier
                 -
                   kind: member_expression
-                -
-                  kind: array
               nthChild: 1
         -
           not:
@@ -1709,7 +2167,30 @@ rule:
   any:
     -
       kind: member_expression
-      regex: "^(req\\.|request\\.|event\\.)?(body|input)\\??\\.(actor|actorId|createdBy|updatedBy)$"
+      regex: "^(req|request|event)\\.(body|input)\\??\\.(actor|actorId|createdBy|updatedBy)$"
+    -
+      inside:
+        any:
+          -
+            kind: pair
+          -
+            kind: variable_declarator
+          -
+            inside:
+              kind: call_expression
+              not:
+                has:
+                  field: function
+                  regex: "^(expect|assert)\\b"
+            kind: arguments
+      kind: member_expression
+      regex: "^(body|input)\\??\\.(actor|actorId|createdBy|updatedBy)$"
+    -
+      inside:
+        field: right
+        kind: assignment_expression
+      kind: member_expression
+      regex: "^(body|input)\\??\\.(actor|actorId|createdBy|updatedBy)$"
     -
       all:
         -
@@ -1751,6 +2232,61 @@ rule:
 language: typescript
 message: "service.authz.3: the actor comes from the verified identity, and a system actor names its job (rulebook program/service, authz)"
 severity: error
+---
+id: service-authz-3-actor-destructured
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: value
+            regex: "^(req|request|event|ctx\\.(req|request))\\??\\.(body|input)$"
+        -
+          has:
+            field: name
+            has:
+              any:
+                -
+                  kind: shorthand_property_identifier_pattern
+                  regex: "^(actor|actorId|createdBy|updatedBy)$"
+                -
+                  has:
+                    field: key
+                    regex: "^(actor|actorId|createdBy|updatedBy)$"
+                  kind: pair_pattern
+                -
+                  has:
+                    field: left
+                    regex: "^(actor|actorId|createdBy|updatedBy)$"
+                  kind: object_assignment_pattern
+            kind: object_pattern
+      kind: variable_declarator
+    -
+      kind: member_expression
+      regex: "^ctx\\.(req|request)\\??\\.(body|input)\\??\\.(actor|actorId|createdBy|updatedBy)$"
+language: typescript
+message: "service.authz.3: the actor comes from the verified credential, never from the request body (rulebook program/service, authz)"
+severity: warning
+---
+id: service-bootstrap-7-origin-assign
+rule:
+  all:
+    -
+      has:
+        field: left
+        has:
+          field: property
+          regex: "(?i)^origin_?(check|mode)$"
+        kind: member_expression
+    -
+      has:
+        field: right
+        regex: "\\bprocess\\.env\\b"
+  kind: assignment_expression
+language: typescript
+message: "service.bootstrap.7: a public entry's origin mode is written in the code, never read from the environment (rulebook program/service, bootstrap)"
+severity: warning
 ---
 id: service-bootstrap-7-origin-env
 rule:
@@ -1847,6 +2383,20 @@ rule:
   inside:
     kind: catch_clause
   kind: statement_block
+  not:
+    all:
+      -
+        regex: "return\\s+false;?\\s*\\}$"
+      -
+        inside:
+          inside:
+            has:
+              field: body
+              has:
+                kind: return_statement
+                regex: "^return\\s+true;?$"
+            kind: try_statement
+          kind: catch_clause
   regex: "^\\{\\s*(return(\\s+(null|undefined|false|true|0|''|\"\"|\\[\\]|\\{\\}))?|((console|log|logger|this\\.logger)\\??\\.\\w+\\([^;]*\\);?\\s*)+return\\s+(null|undefined|false|true|0|''|\"\"|\\[\\]|\\{\\}));?\\s*\\}$"
 language: typescript
 message: "service.errors.1: a catch that only returns a default swallows the error (rulebook program/service, errors)"
@@ -1861,6 +2411,54 @@ rule:
 language: typescript
 message: "service.errors.1: an empty catch swallows the error (rulebook program/service, errors)"
 severity: error
+---
+id: service-outbound-10-forwarded-token-go
+rule:
+  kind: call_expression
+  regex: "^[A-Za-z_][A-Za-z0-9_]*\\.Header\\.(Set|Add)\\(\\s*\"(?i:authorization)\",\\s*(r|req|request|in|incoming)\\.Header\\.Get\\(\\s*\"(?i:authorization)\"\\s*\\)\\s*,?\\s*\\)$"
+language: go
+message: "service.outbound.10: the caller's own token copied onto an outgoing request; use a credential issued for this party (rulebook program/service, outbound)"
+severity: warning
+---
+id: service-outbound-10-forwarded-token-ts
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^[\"']?[Aa]uthorization[\"']?$"
+    -
+      has:
+        field: value
+        regex: "^((ctx\\.req|c\\.req|req|request|event)\\??\\.(headers\\??\\.get\\(\\s*[\"'][Aa]uthorization[\"']\\s*\\)|headers\\??\\.[Aa]uthorization|headers(\\?\\.)?\\[\\s*[\"'][Aa]uthorization[\"']\\s*\\]|(header|get)\\(\\s*[\"'][Aa]uthorization[\"']\\s*\\))!?(\\s*(\\?\\?|\\|\\|)\\s*(\"\"|''))?|`[^`]*\\$\\{\\s*(ctx\\.req|c\\.req|req|request|event)\\??\\.(headers\\??\\.get\\(\\s*[\"'][Aa]uthorization[\"']\\s*\\)|headers\\??\\.[Aa]uthorization|headers(\\?\\.)?\\[\\s*[\"'][Aa]uthorization[\"']\\s*\\]|(header|get)\\(\\s*[\"'][Aa]uthorization[\"']\\s*\\))!?(\\s*(\\?\\?|\\|\\|)\\s*(\"\"|''))?\\s*\\}[^`]*`)$"
+  inside:
+    has:
+      field: function
+      regex: "^(fetch|axios(\\.[a-z]+)?)$"
+    kind: call_expression
+    stopBy: end
+  kind: pair
+files:
+  - "**/*.{ts,mts,cts}"
+language: typescript
+message: "service.outbound.10: the caller's own token sent on; use a credential issued for this party (rulebook program/service, outbound)"
+severity: warning
+---
+id: service-outbox-7-bus-const
+rule:
+  all:
+    -
+      has:
+        field: name
+        regex: "(?i)^(event_?)?bus_?name$"
+    -
+      has:
+        field: value
+        kind: string
+  kind: variable_declarator
+language: typescript
+message: "service.outbox.7: derive the bus name from the stage (rulebook program/service, outbox)"
+severity: warning
 ---
 id: service-outbox-7-bus-name
 rule:
@@ -1976,7 +2574,7 @@ rule:
         field: value
         kind: string
         not:
-          regex: "^\"([0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?|(file|link):[^\"]*|workspace:[^\"]*)\"$"
+          regex: "^\"([0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?|(file|link):[^\"]*|(workspace|catalog):[^\"]*)\"$"
   inside:
     inside:
       has:
@@ -2373,6 +2971,63 @@ language: json
 message: "supply.release.12: a publishable package that is neither private nor sets publishConfig.provenance (rulebook base/supply, release)"
 severity: warning
 ---
+id: supply-scans-7-audit-level
+rule:
+  inside:
+    inside:
+      inside:
+        has:
+          field: key
+          regex: "^[\"']?(scripts)[\"']?$"
+        kind: pair
+      kind: object
+    kind: pair
+  kind: string
+  regex: "\\b(npm|pnpm) audit\\b[^&|;\\n]*--audit-level[= ]+(moderate|high|critical)"
+files:
+  - "**/package.json"
+language: json
+message: "supply.scans.7: the scan is red on any known advisory (rulebook base/supply, scans)"
+severity: error
+---
+id: supply-scans-7-audit-level-workflow
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^run$"
+    -
+      has:
+        field: value
+        regex: "\\b(npm|pnpm) audit\\b[^&|;\\n]*--audit-level[= ]+(moderate|high|critical)"
+  kind: block_mapping_pair
+files:
+  - "**/.github/workflows/*.yml"
+  - "**/.github/workflows/*.yaml"
+language: yaml
+message: "supply.scans.7: the scan is red on any known advisory (rulebook base/supply, scans)"
+severity: error
+---
+id: supply-scans-7-govulncheck-format
+rule:
+  all:
+    -
+      has:
+        field: key
+        regex: "^run$"
+    -
+      has:
+        field: value
+        regex: "\\bgovulncheck\\b[^&|;\\n]*\\s(-json\\b|-format[= ]+(json|sarif|openvex))"
+  kind: block_mapping_pair
+files:
+  - "**/.github/workflows/*.yml"
+  - "**/.github/workflows/*.yaml"
+language: yaml
+message: "supply.scans.7: govulncheck in this format exits 0 on an advisory; let the text run decide (rulebook base/supply, scans)"
+severity: warning
+---
 id: supply-workflows-6-schedule
 rule:
   all:
@@ -2558,6 +3213,44 @@ language: typescript
 message: "tests.admission.5: a test whose precondition is unmet reports not measured, never a pass or a silent skip (rulebook base/tests, admission)"
 severity: error
 ---
+id: tests-admission-5-early-return
+rule:
+  all:
+    -
+      has:
+        field: condition
+        regex: "\\bprocess\\.(env|platform)\\b"
+    -
+      has:
+        any:
+          -
+            kind: return_statement
+            regex: "^return\\s*;?$"
+          -
+            kind: statement_block
+            regex: "^\\{\\s*return\\s*;?\\s*\\}$"
+        field: consequence
+    -
+      inside:
+        inside:
+          any:
+            -
+              kind: arrow_function
+            -
+              kind: function_expression
+          inside:
+            inside:
+              has:
+                field: function
+                regex: "^(it|test)(\\.(only|concurrent|sequential|serial))?$|^(it|test)\\.each\\b"
+              kind: call_expression
+            kind: arguments
+        kind: statement_block
+  kind: if_statement
+language: typescript
+message: "tests.admission.5: a test that returns early is reported as a pass; skip it with the command that runs it, or fail (rulebook base/tests, admission)"
+severity: warning
+---
 id: tests-doubles-1-fake-store
 rule:
   any:
@@ -2584,6 +3277,40 @@ language: typescript
 message: "tests.doubles.1: test a managed store against the real engine, not a fake (rulebook base/tests, doubles)"
 severity: error
 ---
+id: tests-doubles-1-fake-store-more
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^mockClient$"
+        -
+          has:
+            field: arguments
+            has:
+              kind: identifier
+              nthChild: 1
+              regex: "(?i)^(ddb\\w*|dynamo\\w*|doc(ument)?_?client)$"
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(import|require)$"
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              nthChild: 1
+              regex: "^[\"'](pg-mem|dynalite)[\"']$"
+  kind: call_expression
+language: typescript
+message: "tests.doubles.1: a fake of the database; run the test against the real engine (rulebook base/tests, doubles)"
+severity: warning
+---
 id: tests-doubles-2-own-mock
 rule:
   all:
@@ -2606,6 +3333,411 @@ rule:
   kind: call_expression
 language: typescript
 message: "tests.doubles.2: do not mock our own modules (rulebook base/tests, doubles)"
+severity: error
+---
+id: tests-doubles-2-own-mock-more
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(vi|jest)\\.(mock|doMock|unstable_mockModule)$"
+        -
+          has:
+            field: arguments
+            has:
+              any:
+                -
+                  kind: string
+                  regex: "^[\"']#"
+                -
+                  kind: template_string
+                  regex: "^`(\\.|@/|~/|#)"
+                -
+                  kind: call_expression
+                  regex: "^import\\(\\s*[\"']#"
+              nthChild: 1
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^jest\\.unstable_mockModule$"
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              nthChild: 1
+              regex: "^[\"'](\\.|@/|~/)"
+  kind: call_expression
+language: typescript
+message: "tests.doubles.2: a mock of the project's own module; test the module itself, or pass a small hand-written fake (rulebook base/tests, doubles)"
+severity: warning
+---
+id: tests-measures-5-provider
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: key
+            regex: "^[\"']?provider[\"']?$"
+        -
+          not:
+            has:
+              field: value
+              regex: "^[\"']v8[\"']( as const)?$"
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?coverage[\"']?$"
+          kind: pair
+        kind: object
+      kind: pair
+    -
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?coverage[\"']?$"
+          kind: pair
+        kind: object
+      kind: shorthand_property_identifier
+      regex: "^provider$"
+files:
+  - "**/vitest.config.ts"
+  - "**/vitest.config.mts"
+  - "**/vitest.config.cts"
+  - "**/vitest.*.config.ts"
+  - "**/vitest.*.config.mts"
+  - "**/vitest.*.config.cts"
+  - "**/vite.config.ts"
+  - "**/vite.config.mts"
+  - "**/vite.config.cts"
+  - "**/vitest.workspace.ts"
+  - "**/vitest.workspace.mts"
+  - "**/vitest.workspace.cts"
+language: typescript
+message: "tests.measures.5: coverage is counted by the v8 provider (rulebook base/tests, measures)"
+severity: error
+---
+id: tests-measures-5-provider-flag
+rule:
+  inside:
+    inside:
+      inside:
+        has:
+          field: key
+          regex: "^[\"']?scripts[\"']?$"
+        kind: pair
+      kind: object
+    kind: pair
+  kind: string
+  regex: "vitest\\b[^&|;]*--coverage\\.provider[=\\s]+(\\\\?[\"'])?([^v\\s\"'\\\\]|v[^8])"
+files:
+  - "**/package.json"
+language: json
+message: "tests.measures.5: coverage is counted by the v8 provider (rulebook base/tests, measures)"
+severity: error
+---
+id: tests-measures-5-provider-js
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: key
+            regex: "^[\"']?provider[\"']?$"
+        -
+          not:
+            has:
+              field: value
+              regex: "^[\"']v8[\"']$"
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?coverage[\"']?$"
+          kind: pair
+        kind: object
+      kind: pair
+    -
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?coverage[\"']?$"
+          kind: pair
+        kind: object
+      kind: shorthand_property_identifier
+      regex: "^provider$"
+files:
+  - "**/vitest.config.js"
+  - "**/vitest.config.mjs"
+  - "**/vitest.config.cjs"
+  - "**/vitest.*.config.js"
+  - "**/vitest.*.config.mjs"
+  - "**/vitest.*.config.cjs"
+  - "**/vite.config.js"
+  - "**/vite.config.mjs"
+  - "**/vite.config.cjs"
+  - "**/vitest.workspace.js"
+  - "**/vitest.workspace.mjs"
+  - "**/vitest.workspace.cjs"
+language: javascript
+message: "tests.measures.5: coverage is counted by the v8 provider (rulebook base/tests, measures)"
+severity: error
+---
+id: tests-runners-13-globals
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: key
+            regex: "^[\"']?globals[\"']?$"
+        -
+          not:
+            has:
+              field: value
+              kind: "false"
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: pair
+    -
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: shorthand_property_identifier
+      regex: "^globals$"
+files:
+  - "**/vitest.config.ts"
+  - "**/vitest.config.mts"
+  - "**/vitest.config.cts"
+  - "**/vitest.*.config.ts"
+  - "**/vitest.*.config.mts"
+  - "**/vitest.*.config.cts"
+  - "**/vite.config.ts"
+  - "**/vite.config.mts"
+  - "**/vite.config.cts"
+  - "**/vitest.workspace.ts"
+  - "**/vitest.workspace.mts"
+  - "**/vitest.workspace.cts"
+language: typescript
+message: "tests.runners.13: leave globals off; a test imports what it uses from vitest (rulebook base/tests, runners)"
+severity: error
+---
+id: tests-runners-13-globals-flag
+rule:
+  inside:
+    inside:
+      inside:
+        has:
+          field: key
+          regex: "^[\"']?scripts[\"']?$"
+        kind: pair
+      kind: object
+    kind: pair
+  kind: string
+  regex: "vitest\\b[^&|;]*--globals($|[\"\\s]|=true)"
+files:
+  - "**/package.json"
+language: json
+message: "tests.runners.13: leave globals off; a test imports what it uses from vitest (rulebook base/tests, runners)"
+severity: error
+---
+id: tests-runners-13-globals-js
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: key
+            regex: "^[\"']?globals[\"']?$"
+        -
+          not:
+            has:
+              field: value
+              kind: "false"
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: pair
+    -
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: shorthand_property_identifier
+      regex: "^globals$"
+files:
+  - "**/vitest.config.js"
+  - "**/vitest.config.mjs"
+  - "**/vitest.config.cjs"
+  - "**/vitest.*.config.js"
+  - "**/vitest.*.config.mjs"
+  - "**/vitest.*.config.cjs"
+  - "**/vite.config.js"
+  - "**/vite.config.mjs"
+  - "**/vite.config.cjs"
+  - "**/vitest.workspace.js"
+  - "**/vitest.workspace.mjs"
+  - "**/vitest.workspace.cjs"
+language: javascript
+message: "tests.runners.13: leave globals off; a test imports what it uses from vitest (rulebook base/tests, runners)"
+severity: error
+---
+id: tests-selection-8-bare-skip
+rule:
+  kind: call_expression
+  regex: "^(t|tb|b|f)\\.Skip\\(\\s*\\)$"
+files:
+  - "**/*_test.go"
+language: go
+message: "tests.selection.8: a skipped test says why it was skipped (rulebook base/tests, selection)"
+severity: error
+---
+id: tests-selection-8-pass-with-no-tests
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: key
+            regex: "^[\"']?passWithNoTests[\"']?$"
+        -
+          not:
+            has:
+              field: value
+              kind: "false"
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: pair
+    -
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: shorthand_property_identifier
+      regex: "^passWithNoTests$"
+files:
+  - "**/vitest.config.ts"
+  - "**/vitest.config.mts"
+  - "**/vitest.config.cts"
+  - "**/vitest.*.config.ts"
+  - "**/vitest.*.config.mts"
+  - "**/vitest.*.config.cts"
+  - "**/vite.config.ts"
+  - "**/vite.config.mts"
+  - "**/vite.config.cts"
+  - "**/vitest.workspace.ts"
+  - "**/vitest.workspace.mts"
+  - "**/vitest.workspace.cts"
+language: typescript
+message: "tests.selection.8: a run that finds no test is red; leave passWithNoTests off (rulebook base/tests, selection)"
+severity: error
+---
+id: tests-selection-8-pass-with-no-tests-flag
+rule:
+  inside:
+    inside:
+      inside:
+        has:
+          field: key
+          regex: "^[\"']?scripts[\"']?$"
+        kind: pair
+      kind: object
+    kind: pair
+  kind: string
+  not:
+    regex: "vitest\\b([^&|;]*\\s(related|--changed)([\\s\"=]|$)[^&|;]*--passWithNoTests|[^&|;]*--passWithNoTests[^&|;]*\\s(related|--changed)([\\s\"=]|$))"
+  regex: "vitest\\b[^&|;]*--passWithNoTests($|[\"\\s]|=true)"
+files:
+  - "**/package.json"
+language: json
+message: "tests.selection.8: a run that finds no test is red; leave passWithNoTests off (rulebook base/tests, selection)"
+severity: error
+---
+id: tests-selection-8-pass-with-no-tests-js
+rule:
+  any:
+    -
+      all:
+        -
+          has:
+            field: key
+            regex: "^[\"']?passWithNoTests[\"']?$"
+        -
+          not:
+            has:
+              field: value
+              kind: "false"
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: pair
+    -
+      inside:
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?test[\"']?$"
+          kind: pair
+        kind: object
+      kind: shorthand_property_identifier
+      regex: "^passWithNoTests$"
+files:
+  - "**/vitest.config.js"
+  - "**/vitest.config.mjs"
+  - "**/vitest.config.cjs"
+  - "**/vitest.*.config.js"
+  - "**/vitest.*.config.mjs"
+  - "**/vitest.*.config.cjs"
+  - "**/vite.config.js"
+  - "**/vite.config.mjs"
+  - "**/vite.config.cjs"
+  - "**/vitest.workspace.js"
+  - "**/vitest.workspace.mjs"
+  - "**/vitest.workspace.cjs"
+language: javascript
+message: "tests.selection.8: a run that finds no test is red; leave passWithNoTests off (rulebook base/tests, selection)"
 severity: error
 ---
 id: ts-compiler-5-overlay
@@ -2631,7 +3763,7 @@ rule:
                 has:
                   field: key
                   not:
-                    regex: "^\"(lib|types|jsx|paths|outDir)\"$"
+                    regex: "^\"(lib|types|paths|jsx|jsxImportSource|outDir|rootDir|declarationDir|tsBuildInfoFile)\"$"
                 kind: pair
               kind: object
         kind: pair
@@ -2642,7 +3774,7 @@ files:
   - "**/tsconfig.json"
   - "**/tsconfig.{app,build,check,lib,node,spec,test,e2e}.json"
 language: json
-message: "ts.compiler.5: a project file that extends the shared base sets only lib, types, jsx, paths and outDir (rulebook lang/ts, compiler)"
+message: "ts.compiler.5: a project file that extends the shared base sets only lib, types, paths, jsx, jsxImportSource, outDir, rootDir, declarationDir and tsBuildInfoFile (rulebook lang/ts, compiler)"
 severity: error
 ---
 id: ts-lint-3-warn-biome
@@ -2734,4 +3866,143 @@ files:
   - "**/eslint.config.{ts,mts,cts}"
 language: typescript
 message: "ts.lint.3: a lint rule is an error or off, never a warning (rulebook lang/ts, lint)"
+severity: error
+---
+id: ts-runtime-3-import
+rule:
+  any:
+    -
+      has:
+        field: source
+        regex: "^['\"](node:test|@jest/globals)(/.*)?['\"]$"
+      kind: import_statement
+    -
+      has:
+        field: source
+        regex: "^['\"](node:test|@jest/globals)(/.*)?['\"]$"
+      kind: export_statement
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(require|import)$"
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              regex: "^['\"](node:test|@jest/globals)(/.*)?['\"]$"
+      kind: call_expression
+language: typescript
+message: "ts.runtime.3: one test runner; import the test functions from vitest (rulebook lang/ts, runtime)"
+severity: error
+---
+id: ts-runtime-3-import-tsx
+rule:
+  any:
+    -
+      has:
+        field: source
+        regex: "^['\"](node:test|@jest/globals)(/.*)?['\"]$"
+      kind: import_statement
+    -
+      has:
+        field: source
+        regex: "^['\"](node:test|@jest/globals)(/.*)?['\"]$"
+      kind: export_statement
+    -
+      all:
+        -
+          has:
+            field: function
+            regex: "^(require|import)$"
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              regex: "^['\"](node:test|@jest/globals)(/.*)?['\"]$"
+      kind: call_expression
+language: tsx
+message: "ts.runtime.3: one test runner; import the test functions from vitest (rulebook lang/ts, runtime)"
+severity: error
+---
+id: ts-runtime-3-other-runner
+rule:
+  has:
+    field: key
+    regex: "^\"(jest|mocha|ava|jasmine|tap|uvu)\"$"
+  inside:
+    inside:
+      has:
+        field: key
+        regex: "^\"(dependencies|devDependencies)\"$"
+      kind: pair
+    kind: object
+  kind: pair
+files:
+  - "**/package.json"
+language: json
+message: "ts.runtime.3: a second unit test runner in the dependencies; use the one runner (rulebook lang/ts, runtime)"
+severity: error
+---
+id: web-parts-23-style
+rule:
+  has:
+    any:
+      -
+        kind: string
+      -
+        kind: number
+    field: value
+  inside:
+    inside:
+      inside:
+        has:
+          kind: property_identifier
+          regex: "^style$"
+        kind: jsx_attribute
+      kind: jsx_expression
+    kind: object
+  kind: pair
+files:
+  - "**/*.tsx"
+language: tsx
+message: "web.parts.23: put a fixed value in a stylesheet and give style only computed ones (rulebook program/web, parts)"
+severity: warning
+---
+id: web-testing-5-screenshot
+rule:
+  any:
+    -
+      has:
+        field: function
+        has:
+          field: property
+          regex: "^(toHaveScreenshot|toMatchScreenshot)$"
+        kind: member_expression
+      kind: call_expression
+    -
+      all:
+        -
+          has:
+            field: function
+            has:
+              field: property
+              regex: "^toMatchSnapshot$"
+            kind: member_expression
+        -
+          has:
+            field: arguments
+            has:
+              kind: string
+              regex: "\\.png"
+      kind: call_expression
+files:
+  - "**/*.spec.ts"
+  - "**/*.test.ts"
+  - "**/e2e/**/*.ts"
+language: typescript
+message: "web.testing.5: no test asserts on a screenshot; measure the named part and attach the picture as evidence (rulebook program/web, testing)"
 severity: error
