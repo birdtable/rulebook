@@ -1,8 +1,9 @@
 package ledger
 
 func Larger(a, b int) int {
-	if a > b {
-		return a
+	larger := a
+	if b > larger {
+		larger = b
 	}
-	return b
+	return larger
 }

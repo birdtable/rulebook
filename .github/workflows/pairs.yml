@@ -1,7 +1,7 @@
-# The golangci-lint and tsc proof, over the example pairs: gragas prove once for each tool, which runs all of
-# a tool's cases in one pass. golangci-lint takes longer than an extra check may, so it is the call's validate
-# command; tsc is an extra check. By dispatch alone, once at a release head. prove-golangci-lint.sh and
-# prove-tsc.sh say what they do.
+# The golangci-lint, tsc and vitest proofs, over the example pairs: golangci-lint and vitest through the tool
+# itself, tsc by gragas prove. golangci-lint takes longer than an extra check may, so it is the call's validate
+# command; the others are extra checks. By dispatch alone, once at a release head. prove-golangci-lint.sh,
+# prove-tsc.sh and prove-vitest.sh say what they do.
 name: pairs
 on:
   workflow_dispatch:
@@ -26,4 +26,4 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-vitest.sh"}]'
