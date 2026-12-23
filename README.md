@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-Release 2.0.0 of this rulebook is for gragas 0.4.0.
+Release 2.0.0 of this rulebook needs gragas 0.4.0 or later.
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
@@ -17,28 +17,69 @@ The rules a project's code, tests and delivery are held to, written once and che
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.4.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.5.0
 ```
 
-Then run this in the project, naming the parts you follow.
+Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
+it is. The line here is for a command-line program written in Go and TypeScript.
 Without `--apply` it only shows the plan. Tell gragas which git to run first: `programs.git` in its
 settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --from https://github.com/birdtable/rulebook \
-  --rulebook gragas-rules --version 2.0.0 --parts arch --apply
+  --rulebook gragas-rules --version 2.0.0 \
+  --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
 ```
 
 It writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
 
 ```json
-{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:arch"],"version":"2.0.0"}
+{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"2.0.0"}
 ```
 
 If you pinned an earlier tag by hand or copied presets, first take out `.gragas/pin.yaml` with the
 `lock.yaml` and `state.yaml` beside it, and replace your copies with 2.0.0's.
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.jsonl`. Pin a tag, not a branch.
+
+### Parts
+
+| Layer | Parts of 2.0.0, for `--parts` |
+|---|---|
+| Base | `arch` `code` `tests` `gates` `supply` `docs` `agents` |
+| Language | `go` `ts` `py` |
+| Program | `cli` `daemon` `service` `web` `pages` |
+| Framework | `react` `astro` `liquid` |
+| Data | `store` `postgres` `dynamodb` |
+| Cloud | `aws` `lambda` `sst` |
+
+### Kinds
+
+| Kind, for `--kinds` | What the project is |
+|---|---|
+| `cli` | A program run from a terminal, one command at a time |
+| `daemon` | A program that runs in the background under a service manager |
+| `service` | A program that answers requests over HTTP |
+| `web-app` | Pages used in a browser, built from components and served by the product |
+| `library` | Code other code imports, with no program of its own |
+| `platform-library` | A library that hides what differs between operating systems |
+| `site` | Pages built ahead of time and served as files |
+| `cloud-service` | A service on a cloud provider's managed functions, tables and queues |
+| `docs` | A repository of Markdown or pages, with no program to build |
+| `no-identity` | A program with no sign-in: every view is public |
+| `static-data` | A page that reads one published document and writes nothing |
+
+### Plugins
+
+Release 2.0.0 was tested with these plugins from
+[gragas-plugins](https://github.com/birdtable/gragas-plugins):
+
+| Plugin | Version |
+|---|---|
+| eslint | 3.2.1 |
+| ast-grep | 3.1.3 |
+| golangci-lint | 3.1.0 |
+| tsc | 3.0.0 |
 
 ## What it holds
 
