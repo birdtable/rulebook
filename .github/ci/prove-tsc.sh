@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gragas prove for every rule with a tsc binding and a pair. typescript comes from the lock file in
-# pairs-tools/ with no install script run. Run from the repository's root by pairs.yml, after prepare.sh, on
+# pairs-tools/ with no install script run. Run from the repository's root by pairs.yml, on
 # the node tools.yaml pins. Nothing from the event reaches this script.
 set -eo pipefail
 . .github/ci/pins.sh
@@ -9,6 +9,8 @@ want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
+bash .github/ci/prepare.sh now
+PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$work/"
 npm ci --prefix "$work" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/

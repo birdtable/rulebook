@@ -9,8 +9,10 @@
 #
 # Whoever lands it holds that sum to the one the job printed and reads the patch BEFORE git apply: it is
 # what a run wrote, not a reviewed change. A file changed outside presets/ is red too, and named. Run from
-# the repository's root by ci.yml, after prepare.sh. Nothing from the event reaches this script.
+# the repository's root by ci.yml. Nothing from the event reaches this script.
 set -euo pipefail
+bash .github/ci/prepare.sh now
+PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 gragas preset --apply
 failed=0
 git add -A -- presets
