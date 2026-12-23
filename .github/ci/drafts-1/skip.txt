@@ -1,0 +1,1 @@
+# One a line: a rule id, or <rule id> <tool> <entry>.

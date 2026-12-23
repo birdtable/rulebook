@@ -1,0 +1,1114 @@
+[
+ {
+  "rule": "arch.ports.18",
+  "tool": "eslint",
+  "entry": "no-restricted-syntax:platform-branch",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "message": "arch.ports.18: decide from the capability list the server publishes, never from a platform name",
+   "selector": "IfStatement > .test MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/], ConditionalExpression > .test MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/], SwitchStatement > MemberExpression.discriminant[object.name='navigator'][property.name=/^(platform|userAgent)$/], CallExpression[callee.object.object.name='navigator'][callee.object.property.name=/^(platform|userAgent)$/][callee.property.name=/^(includes|indexOf|startsWith|endsWith|match|search)$/], CallExpression[callee.property.name='test'] > MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/].arguments, BinaryExpression[operator=/^[!=]==?$/] > MemberExpression[object.name='navigator'][property.name=/^(platform|userAgent)$/]"
+  },
+  "bad": {
+   "src/features/tray/menu.ts": "export const items = (): string[] => (navigator.platform.includes(\"Mac\") ? [\"tray\", \"open\"] : [\"open\"]);\n"
+  },
+  "good": {
+   "src/features/tray/menu.ts": "export const items = (capabilities: ReadonlySet<string>): string[] => (capabilities.has(\"tray\") ? [\"tray\", \"open\"] : [\"open\"]);\n"
+  }
+ },
+ {
+  "rule": "astro.build.1",
+  "tool": "eslint",
+  "entry": "no-restricted-imports:astro-actions",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "paths": [
+    {
+     "name": "astro:actions",
+     "message": "astro.build.1: a static Astro project uses no actions, they need on-demand rendering and an adapter"
+    }
+   ]
+  },
+  "bad": {
+   "src/scripts/contact.ts": "import { actions } from \"astro:actions\";\n\nexport const send = (form: FormData) => actions.contact(form);\n"
+  },
+  "good": {
+   "src/scripts/contact.ts": "export const send = (form: FormData): Promise<Response> => fetch(\"https://forms.example.com/contact\", { method: \"POST\", body: form });\n"
+  }
+ },
+ {
+  "rule": "astro.content.1",
+  "tool": "ast-grep",
+  "entry": "astro-content-no-schema",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "object",
+   "inside": {
+    "kind": "arguments",
+    "inside": {
+     "kind": "call_expression",
+     "has": {
+      "field": "function",
+      "regex": "^defineCollection$"
+     }
+    }
+   },
+   "not": {
+    "has": {
+     "any": [
+      {
+       "kind": "pair",
+       "has": {
+        "field": "key",
+        "regex": "^schema$"
+       }
+      },
+      {
+       "kind": "shorthand_property_identifier",
+       "regex": "^(schema|loader)$"
+      },
+      {
+       "kind": "spread_element"
+      }
+     ]
+    }
+   },
+   "any": [
+    {
+     "not": {
+      "has": {
+       "kind": "pair",
+       "has": {
+        "field": "key",
+        "regex": "^loader$"
+       }
+      }
+     }
+    },
+    {
+     "has": {
+      "kind": "pair",
+      "all": [
+       {
+        "has": {
+         "field": "key",
+         "regex": "^loader$"
+        }
+       },
+       {
+        "has": {
+         "field": "value",
+         "regex": "^((glob|file)\\(|async\\b|function\\b|\\()"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "language": "typescript",
+   "message": "astro.content.1: give the collection a schema, so a bad entry fails the build"
+  },
+  "bad": {
+   "src/content.config.ts": "import { defineCollection } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\n\nexport const collections = {\n  posts: defineCollection({ loader: glob({ pattern: \"*.md\", base: \"./src/posts\" }) }),\n};\n"
+  },
+  "good": {
+   "src/content.config.ts": "import { defineCollection } from \"astro:content\";\nimport { glob } from \"astro/loaders\";\nimport { z } from \"astro/zod\";\n\nexport const collections = {\n  posts: defineCollection({ loader: glob({ pattern: \"*.md\", base: \"./src/posts\" }), schema: z.object({ title: z.string() }) }),\n};\n"
+  }
+ },
+ {
+  "rule": "gates.readers.1",
+  "tool": "ast-grep",
+  "entry": "gates-readers-1-node",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "var_spec",
+   "has": {
+    "field": "type",
+    "regex": "^yaml\\.Node$"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "gates.readers.1: decode into a typed value, the library then refuses a duplicate key"
+  },
+  "bad": {
+   "internal/gate/config.go": "package gate\n\nimport \"go.yaml.in/yaml/v3\"\n\nfunc read(b []byte) (yaml.Node, error) {\n\tvar doc yaml.Node\n\terr := yaml.Unmarshal(b, &doc)\n\treturn doc, err\n}\n"
+  },
+  "good": {
+   "internal/gate/config.go": "package gate\n\nimport \"go.yaml.in/yaml/v3\"\n\ntype config struct {\n\tName string `yaml:\"name\"`\n}\n\nfunc read(b []byte) (config, error) {\n\tvar cfg config\n\terr := yaml.Unmarshal(b, &cfg)\n\treturn cfg, err\n}\n"
+  }
+ },
+ {
+  "rule": "go.concurrency.3",
+  "tool": "ast-grep",
+  "entry": "go-concurrency-3-no-defer",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "kind": "expression_statement",
+   "regex": "\\.R?Lock\\(\\)$",
+   "precedes": {
+    "any": [
+     {
+      "kind": "return_statement"
+     },
+     {
+      "has": {
+       "kind": "return_statement",
+       "stopBy": {
+        "kind": "func_literal"
+       }
+      }
+     }
+    ],
+    "not": {
+     "regex": "Unlock\\(\\)"
+    },
+    "stopBy": {
+     "regex": "\\.R?Unlock\\(\\)"
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.concurrency.3: defer the unlock on the next line"
+  },
+  "bad": {
+   "internal/store/count.go": "package store\n\nfunc (c *Counter) Add(n int) error {\n\tc.mu.Lock()\n\tif n < 0 {\n\t\treturn errNegative\n\t}\n\tc.total += n\n\tc.mu.Unlock()\n\treturn nil\n}\n"
+  },
+  "good": {
+   "internal/store/count.go": "package store\n\nfunc (c *Counter) Add(n int) error {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tif n < 0 {\n\t\treturn errNegative\n\t}\n\tc.total += n\n\treturn nil\n}\n"
+  }
+ },
+ {
+  "rule": "go.concurrency.3",
+  "tool": "ast-grep",
+  "entry": "go-concurrency-3-no-defer",
+  "pair": 2,
+  "severity": "warning",
+  "value": {
+   "kind": "expression_statement",
+   "regex": "\\.R?Lock\\(\\)$",
+   "precedes": {
+    "any": [
+     {
+      "kind": "return_statement"
+     },
+     {
+      "has": {
+       "kind": "return_statement",
+       "stopBy": {
+        "kind": "func_literal"
+       }
+      }
+     }
+    ],
+    "not": {
+     "regex": "Unlock\\(\\)"
+    },
+    "stopBy": {
+     "regex": "\\.R?Unlock\\(\\)"
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.concurrency.3: defer the unlock on the next line"
+  },
+  "bad": {
+   "internal/store/count.go": "package store\n\nfunc (c *Counter) Take() (int, bool) {\n\tc.mu.Lock()\n\tif c.total == 0 {\n\t\treturn 0, false\n\t}\n\tc.total--\n\tc.mu.Unlock()\n\treturn c.total, true\n}\n"
+  },
+  "good": {
+   "internal/store/count.go": "package store\n\nfunc (c *Counter) Reset() {\n\tc.mu.Lock()\n\tc.total = 0\n\tc.mu.Unlock()\n}\n"
+  }
+ },
+ {
+  "rule": "go.concurrency.7",
+  "tool": "ast-grep",
+  "entry": "go-concurrency-7-no-reason",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "go_statement",
+   "not": {
+    "follows": {
+     "kind": "comment",
+     "regex": "[0-9]",
+     "stopBy": {
+      "not": {
+       "kind": "comment"
+      }
+     }
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.concurrency.7: say above the go statement what measured gain it brings",
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/fetch/all.go": "package fetch\n\nfunc all(urls []string, out chan<- result) {\n\tfor _, u := range urls {\n\t\tgo one(u, out)\n\t}\n}\n"
+  },
+  "good": {
+   "internal/fetch/all.go": "package fetch\n\nfunc all(urls []string, out chan<- result) {\n\tfor _, u := range urls {\n\t\t// measured: eight sources in turn took 4 s, together 0.6 s.\n\t\tgo one(u, out)\n\t}\n}\n"
+  }
+ },
+ {
+  "rule": "go.errors.7",
+  "tool": "ast-grep",
+  "entry": "go-errors-7-log-and-return",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "return_statement",
+   "has": {
+    "kind": "identifier",
+    "regex": "^err$",
+    "stopBy": "end"
+   },
+   "follows": {
+    "kind": "expression_statement",
+    "regex": "^(slog|log|logger)(\\.\\w+)?\\.(Error|Warn|Info|Debug|Print|Printf|Println|ErrorContext|WarnContext|InfoContext)\\(",
+    "has": {
+     "kind": "identifier",
+     "regex": "^err$",
+     "stopBy": "end"
+    },
+    "stopBy": {
+     "any": [
+      {
+       "kind": "assignment_statement"
+      },
+      {
+       "kind": "short_var_declaration"
+      }
+     ],
+     "has": {
+      "field": "left",
+      "regex": "\\berr\\b"
+     }
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.errors.7: log the error or return it, not both"
+  },
+  "bad": {
+   "internal/ledger/load.go": "package ledger\n\nfunc load(path string) ([]byte, error) {\n\tb, err := os.ReadFile(path)\n\tif err != nil {\n\t\tslog.Error(\"read ledger\", \"err\", err)\n\t\treturn nil, err\n\t}\n\treturn b, nil\n}\n"
+  },
+  "good": {
+   "internal/ledger/load.go": "package ledger\n\nfunc load(path string) ([]byte, error) {\n\tb, err := os.ReadFile(path)\n\tif err != nil {\n\t\treturn nil, fmt.Errorf(\"read ledger: %w\", err)\n\t}\n\treturn b, nil\n}\n"
+  }
+ },
+ {
+  "rule": "go.errors.8",
+  "tool": "ast-grep",
+  "entry": "go-errors-8-message-compare",
+  "pair": 1,
+  "severity": "warning",
+  "value": {
+   "any": [
+    {
+     "kind": "binary_expression",
+     "regex": "\\.Error\\(\\)\\s*[!=]=|[!=]=\\s*[\\w.]+\\.Error\\(\\)$"
+    },
+    {
+     "kind": "call_expression",
+     "regex": "^strings\\.(Contains|HasPrefix|HasSuffix|EqualFold|Index)\\(\\s*[\\w.]+\\.Error\\(\\)"
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "go.errors.8: compare with errors.Is or errors.As, never the message"
+  },
+  "bad": {
+   "internal/ledger/open.go": "package ledger\n\nfunc missing(err error) bool {\n\treturn strings.Contains(err.Error(), \"no such file\")\n}\n"
+  },
+  "good": {
+   "internal/ledger/open.go": "package ledger\n\nfunc missing(err error) bool {\n\treturn errors.Is(err, fs.ErrNotExist)\n}\n"
+  }
+ },
+ {
+  "rule": "postgres.queries.1",
+  "tool": "ast-grep",
+  "entry": "postgres-queries-1-built-sql",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "binary_expression"
+    },
+    {
+     "kind": "template_string",
+     "has": {
+      "kind": "template_substitution"
+     },
+     "not": {
+      "inside": {
+       "kind": "call_expression"
+      }
+     }
+    }
+   ],
+   "regex": "(?i)^[\"'`]\\s*(select\\s[\\s\\S]*\\bfrom\\s|insert\\s+into\\s|update\\s[\\s\\S]*\\bset\\s|delete\\s+from\\s)"
+  },
+  "options": {
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "language": "typescript",
+   "message": "postgres.queries.1: build the query with the typed builder, not by joining strings"
+  },
+  "bad": {
+   "src/orders.ts": "export const byColumn = (db: Db, column: string) => db.query(\"select \" + column + \" from orders\");\n"
+  },
+  "good": {
+   "src/orders.ts": "export const totals = (db: Db) => db.selectFrom(\"orders\").select(\"total\").execute();\n"
+  }
+ },
+ {
+  "rule": "postgres.queries.1",
+  "tool": "ast-grep",
+  "entry": "postgres-queries-1-built-sql",
+  "pair": 2,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "binary_expression"
+    },
+    {
+     "kind": "template_string",
+     "has": {
+      "kind": "template_substitution"
+     },
+     "not": {
+      "inside": {
+       "kind": "call_expression"
+      }
+     }
+    }
+   ],
+   "regex": "(?i)^[\"'`]\\s*(select\\s[\\s\\S]*\\bfrom\\s|insert\\s+into\\s|update\\s[\\s\\S]*\\bset\\s|delete\\s+from\\s)"
+  },
+  "options": {
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "language": "typescript",
+   "message": "postgres.queries.1: build the query with the typed builder, not by joining strings"
+  },
+  "bad": {
+   "src/orders.ts": "export const found = (db: Db, id: string) => db.query(`delete from orders where id = ${id}`);\n"
+  },
+  "good": {
+   "src/orders.ts": "export const label = (user: User) => `Update ${user.name}`;\n"
+  }
+ },
+ {
+  "rule": "react.components.2",
+  "tool": "eslint",
+  "entry": "no-restricted-imports:primitive-library",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "patterns": [
+    {
+     "regex": "^(@radix-ui/(?!(react-icons|colors)(/|$))|@react-aria/|@ark-ui/|@headlessui/|@ariakit/|@base-ui-components/)|^(radix-ui|react-aria|react-aria-components|cmdk|vaul)(/|$)",
+     "message": "react.components.2: interactive parts come from one primitive library, @base-ui/react"
+    }
+   ]
+  },
+  "bad": {
+   "src/parts/menu.tsx": "import * as Menu from \"@radix-ui/react-dropdown-menu\";\n\nexport const Actions = () => (\n  <Menu.Root>\n    <Menu.Trigger>Actions</Menu.Trigger>\n  </Menu.Root>\n);\n"
+  },
+  "good": {
+   "src/parts/menu.tsx": "import { Menu } from \"@base-ui/react/menu\";\n\nexport const Actions = () => (\n  <Menu.Root>\n    <Menu.Trigger>Actions</Menu.Trigger>\n  </Menu.Root>\n);\n"
+  }
+ },
+ {
+  "rule": "react.routing.5",
+  "tool": "ast-grep",
+  "entry": "react-routing-5-loader-fetch",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "call_expression",
+   "has": {
+    "field": "function",
+    "regex": "^fetch$"
+   },
+   "inside": {
+    "kind": "pair",
+    "has": {
+     "field": "key",
+     "regex": "^loader$"
+    },
+    "stopBy": "end"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.tsx"
+   ],
+   "language": "tsx",
+   "message": "react.routing.5: let the loader ask the query client, the router keeps no second cache"
+  },
+  "bad": {
+   "src/routes/orders.tsx": "export const Route = createFileRoute(\"/orders\")({\n  loader: () => fetch(\"/api/orders\").then((r) => r.json()),\n});\n"
+  },
+  "good": {
+   "src/routes/orders.tsx": "export const Route = createFileRoute(\"/orders\")({\n  loader: ({ context }) => context.queryClient.query({ ...ordersQuery, staleTime: \"static\" }),\n});\n"
+  }
+ },
+ {
+  "rule": "service.outbound.2",
+  "tool": "ast-grep",
+  "entry": "service-outbound-2-no-timeout",
+  "pair": 2,
+  "severity": "warning",
+  "value": {
+   "any": [
+    {
+     "kind": "selector_expression",
+     "regex": "^http\\.DefaultClient$"
+    },
+    {
+     "kind": "composite_literal",
+     "has": {
+      "field": "type",
+      "regex": "^http\\.Client$"
+     },
+     "not": {
+      "has": {
+       "field": "body",
+       "has": {
+        "kind": "keyed_element",
+        "regex": "^Timeout\\s*:"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "service.outbound.2: call through a client with a timeout",
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/notify/send.go": "package notify\n\nvar client = &http.Client{}\n"
+  },
+  "good": {
+   "internal/notify/send.go": "package notify\n\nvar client = &http.Client{Timeout: 10 * time.Second}\n"
+  }
+ },
+ {
+  "rule": "service.outbound.2",
+  "tool": "ast-grep",
+  "entry": "service-outbound-2-no-context",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "call_expression",
+   "has": {
+    "field": "function",
+    "regex": "^http\\.(Get|Head|Post|PostForm)$"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "service.outbound.2: call through a client with a timeout",
+   "ignores": [
+    "**/*_test.go"
+   ]
+  },
+  "bad": {
+   "internal/notify/send.go": "package notify\n\nfunc ping(url string) (*http.Response, error) {\n\treturn http.Get(url)\n}\n"
+  },
+  "good": {
+   "internal/notify/send.go": "package notify\n\nvar client = &http.Client{Timeout: 10 * time.Second}\n\nfunc ping(url string) (*http.Response, error) {\n\treturn client.Get(url)\n}\n"
+  }
+ },
+ {
+  "rule": "supply.age.4",
+  "tool": "ast-grep",
+  "entry": "supply-age-4-trust-policy",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "document",
+   "not": {
+    "has": {
+     "kind": "block_mapping_pair",
+     "regex": "^trustPolicy:\\s*[\"']?no-downgrade[\"']?$",
+     "stopBy": "end"
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/pnpm-workspace.yaml"
+   ],
+   "language": "yaml",
+   "message": "supply.age.4: set trustPolicy: no-downgrade"
+  },
+  "bad": {
+   "pnpm-workspace.yaml": "packages:\n  - packages/*\nminimumReleaseAge: 1440\n"
+  },
+  "good": {
+   "pnpm-workspace.yaml": "packages:\n  - packages/*\nminimumReleaseAge: 1440\ntrustPolicy: no-downgrade\n"
+  }
+ },
+ {
+  "rule": "supply.install.10",
+  "tool": "ast-grep",
+  "entry": "supply-install-10-runner",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "any": [
+    {
+     "kind": "plain_scalar"
+    },
+    {
+     "kind": "block_scalar"
+    },
+    {
+     "kind": "double_quote_scalar"
+    },
+    {
+     "kind": "single_quote_scalar"
+    }
+   ],
+   "regex": "(^[\"']?|[\\n;&|(]\\s*)(\\w+=\\S*\\s+)*(npx|bunx|pnpx|npm exec|npm x|pnpm dlx|yarn dlx)\\s|\\bgo run (-\\S+\\s+)*\\S+@",
+   "inside": {
+    "kind": "block_mapping_pair",
+    "has": {
+     "field": "key",
+     "regex": "^(run|cmd|cmds)$"
+    },
+    "stopBy": "end"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.{yml,yaml}"
+   ],
+   "language": "yaml",
+   "message": "supply.install.10: run the tool from the pinned install, not through a package runner"
+  },
+  "bad": {
+   ".github/workflows/check.yml": "name: check\non: [pull_request]\njobs:\n  format:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: npx prettier --check .\n"
+  },
+  "good": {
+   ".github/workflows/check.yml": "name: check\non: [pull_request]\njobs:\n  format:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: pnpm exec prettier --check .\n"
+  }
+ },
+ {
+  "rule": "supply.provenance.2",
+  "tool": "ast-grep",
+  "entry": "supply-provenance-2-header",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "comment",
+   "regex": "copied-from:",
+   "not": {
+    "regex": "copied-from:\\s*\\S+@\\S+\\s+\\S+\\s+(sha(256|384|512)[:-])?[0-9A-Za-z+/=]{40,}"
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.{ts,mts,cts}"
+   ],
+   "language": "typescript",
+   "message": "supply.provenance.2: write copied-from: <repository>@<version> <path> sha256:<hash>"
+  },
+  "bad": {
+   "src/nav.ts": "// copied-from: site-a src/nav.ts\nexport const nav = [\"home\", \"prices\"];\n"
+  },
+  "good": {
+   "src/nav.ts": "// copied-from: site-a@1.4.0 src/nav.ts sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\nexport const nav = [\"home\", \"prices\"];\n"
+  }
+ },
+ {
+  "rule": "supply.scans.5",
+  "tool": "ast-grep",
+  "entry": "supply-scans-5-shell-string",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "call_expression",
+   "regex": "^exec\\.Command(Context)?\\(([^,\"]+,\\s*)?\"(/(usr/)?bin/)?(sh|bash|zsh|dash)\",\\s*\"-\\w*c\",",
+   "has": {
+    "field": "arguments",
+    "has": {
+     "any": [
+      {
+       "kind": "binary_expression"
+      },
+      {
+       "kind": "call_expression",
+       "regex": "^fmt\\.Sprintf\\("
+      }
+     ]
+    }
+   }
+  },
+  "options": {
+   "files": [
+    "**/*.go"
+   ],
+   "language": "go",
+   "message": "supply.scans.5: start the program with an argument list, not a built shell string"
+  },
+  "bad": {
+   "internal/files/list.go": "package files\n\nfunc list(dir string) ([]byte, error) {\n\treturn exec.Command(\"sh\", \"-c\", \"ls \"+dir).Output()\n}\n"
+  },
+  "good": {
+   "internal/files/list.go": "package files\n\nfunc list(dir string) ([]byte, error) {\n\treturn exec.Command(\"ls\", \"--\", dir).Output()\n}\n"
+  }
+ },
+ {
+  "rule": "tests.doubles.7",
+  "tool": "ast-grep",
+  "entry": "tests-doubles-7-address-tsx",
+  "pair": 2,
+  "severity": "error",
+  "value": {
+   "kind": "string",
+   "all": [
+    {
+     "regex": "^[\"']([0-9]{1,3}\\.){3}[0-9]{1,3}[\"']$"
+    },
+    {
+     "not": {
+      "regex": "^[\"'](192\\.0\\.2\\.|198\\.51\\.100\\.|203\\.0\\.113\\.|127\\.|0\\.0\\.0\\.0|255\\.)"
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.{test,spec,stories}.tsx"
+   ],
+   "language": "tsx",
+   "message": "tests.doubles.7: use an address of the documentation ranges"
+  },
+  "bad": {
+   "src/host.stories.tsx": "export const Down = () => <Host address=\"10.0.0.7\" />;\n"
+  },
+  "good": {
+   "src/host.stories.tsx": "export const Down = () => <Host address=\"192.0.2.10\" />;\n"
+  }
+ },
+ {
+  "rule": "tests.doubles.7",
+  "tool": "ast-grep",
+  "entry": "tests-doubles-7-address",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "kind": "string",
+   "all": [
+    {
+     "regex": "^[\"']([0-9]{1,3}\\.){3}[0-9]{1,3}[\"']$"
+    },
+    {
+     "not": {
+      "regex": "^[\"'](192\\.0\\.2\\.|198\\.51\\.100\\.|203\\.0\\.113\\.|127\\.|0\\.0\\.0\\.0|255\\.)"
+     }
+    }
+   ]
+  },
+  "options": {
+   "files": [
+    "**/*.{test,spec,stories}.ts",
+    "**/fixtures/**/*.ts"
+   ],
+   "language": "typescript",
+   "message": "tests.doubles.7: use an address of the documentation ranges"
+  },
+  "bad": {
+   "src/host.test.ts": "export const host = \"10.0.0.7\";\n"
+  },
+  "good": {
+   "src/host.test.ts": "export const host = \"192.0.2.10\";\n"
+  }
+ },
+ {
+  "rule": "agents.guards.1",
+  "tool": "conftest",
+  "entry": "rules.deny_agents_guards_1",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\nsettings if {\n\tdata.conftest.file.name == \"settings.json\"\n\tendswith(data.conftest.file.dir, \".claude\")\n}\n\ndenied := object.get(object.get(input, \"permissions\", {}), \"deny\", [])\n\nown if {\n\tsome entry in denied\n\tregex.match(`^Edit(\\((\\*\\*?|(\\*\\*/|\\./|/)?\\.claude/(\\*\\*?|settings\\*?\\.json))\\))?$`, entry)\n}\n\ndeny_agents_guards_1 contains msg if {\n\tsettings\n\tnot own\n\tmsg := \"agents.guards.1: no deny keeps an agent from editing .claude/settings.json\"\n}\n\ndeny_agents_guards_1 contains msg if {\n\tsettings\n\tsome entry in denied\n\tstartswith(entry, \"Write(\")\n\tedit := concat(\"\", [\"Edit(\", substring(entry, 6, -1)])\n\tnot edit in denied\n\tmsg := sprintf(\"agents.guards.1: %s never matches; write %s\", [entry, edit])\n}\n"
+  },
+  "bad": {
+   ".claude/settings.json": "{ \"permissions\": { \"deny\": [\"Edit(.claude/**)\", \"Write(secrets/**)\"] } }\n"
+  },
+  "good": {
+   ".claude/settings.json": "{ \"permissions\": { \"deny\": [\"Edit(.claude/**)\", \"Edit(secrets/**)\"] } }\n"
+  }
+ },
+ {
+  "rule": "agents.guards.1",
+  "tool": "conftest",
+  "entry": "rules.deny_agents_guards_1",
+  "pair": 2,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\nsettings if {\n\tdata.conftest.file.name == \"settings.json\"\n\tendswith(data.conftest.file.dir, \".claude\")\n}\n\ndenied := object.get(object.get(input, \"permissions\", {}), \"deny\", [])\n\nown if {\n\tsome entry in denied\n\tregex.match(`^Edit(\\((\\*\\*?|(\\*\\*/|\\./|/)?\\.claude/(\\*\\*?|settings\\*?\\.json))\\))?$`, entry)\n}\n\ndeny_agents_guards_1 contains msg if {\n\tsettings\n\tnot own\n\tmsg := \"agents.guards.1: no deny keeps an agent from editing .claude/settings.json\"\n}\n\ndeny_agents_guards_1 contains msg if {\n\tsettings\n\tsome entry in denied\n\tstartswith(entry, \"Write(\")\n\tedit := concat(\"\", [\"Edit(\", substring(entry, 6, -1)])\n\tnot edit in denied\n\tmsg := sprintf(\"agents.guards.1: %s never matches; write %s\", [entry, edit])\n}\n"
+  },
+  "bad": {
+   ".claude/settings.json": "{ \"permissions\": { \"allow\": [] } }\n"
+  },
+  "good": {
+   ".claude/settings.json": "{ \"permissions\": { \"allow\": [], \"deny\": [\"Edit(.claude/**)\"] } }\n"
+  }
+ },
+ {
+  "rule": "arch.structure.4",
+  "tool": "conftest",
+  "entry": "rules.deny_arch_structure_4",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\nframeworks := {\"next\", \"nuxt\", \"astro\", \"gatsby\", \"@sveltejs/kit\", \"@angular/core\", \"@remix-run/react\", \"@solidjs/start\"}\n\nfound contains name if {\n\tsome name in frameworks\n\tinput.dependencies[name]\n}\n\nfound contains name if {\n\tsome name in frameworks\n\tinput.devDependencies[name]\n}\n\ndeny_arch_structure_4 contains msg if {\n\tdata.conftest.file.name == \"package.json\"\n\tcount(found) > 1\n\tmsg := sprintf(\"arch.structure.4: more than one framework: %s\", [concat(\", \", sort(found))])\n}\n"
+  },
+  "bad": {
+   "package.json": "{ \"name\": \"site\", \"dependencies\": { \"astro\": \"5.0.0\", \"next\": \"15.0.0\", \"react\": \"19.0.0\" } }\n"
+  },
+  "good": {
+   "package.json": "{ \"name\": \"site\", \"dependencies\": { \"astro\": \"5.0.0\", \"react\": \"19.0.0\" } }\n"
+  }
+ },
+ {
+  "rule": "go.concurrency.6",
+  "tool": "conftest",
+  "entry": "rules.warn_go_concurrency_6",
+  "pair": 1,
+  "severity": "warning",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\ntriggers := object.get(input, \"on\", object.get(input, \"true\", {}))\n\nruns contains run if {\n\tsome job in input.jobs\n\tsome step in job.steps\n\trun := step.run\n}\n\ntests if {\n\tsome run in runs\n\tregex.match(`\\bgo test\\b`, run)\n}\n\nraced if {\n\tsome run in runs\n\tregex.match(`(\\bgo test\\b(\\\\\\n|[^\\n;&|])*\\s-race\\b|\\bmake\\s+race\\b)`, run)\n}\n\nwarn_go_concurrency_6 contains msg if {\n\ttriggers.push.tags\n\ttests\n\tnot raced\n\tmsg := \"go.concurrency.6: the release gate tests without the race detector\"\n}\n"
+  },
+  "bad": {
+   ".github/workflows/release.yml": "on:\n  push:\n    tags: [\"v*\"]\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go test ./...\n"
+  },
+  "good": {
+   ".github/workflows/release.yml": "on:\n  push:\n    tags: [\"v*\"]\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go test -race ./...\n"
+  }
+ },
+ {
+  "rule": "go.layout.4",
+  "tool": "conftest",
+  "entry": "rules.deny_go_layout_4",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\ngoreleaser if data.conftest.file.name in {\".goreleaser.yaml\", \".goreleaser.yml\", \"goreleaser.yaml\", \"goreleaser.yml\"}\n\ndeny_go_layout_4 contains msg if {\n\tgoreleaser\n\tsome i, build in input.builds\n\tobject.get(build, \"builder\", \"go\") == \"go\"\n\tobject.get(build, \"skip\", false) != true\n\tnot off(build)\n\tmsg := sprintf(\"go.layout.4: build %d does not set CGO_ENABLED=0\", [i])\n}\n\noff(build) if \"CGO_ENABLED=0\" in build.env\n\noff(build) if {\n\t\"CGO_ENABLED=0\" in input.env\n\tnot \"CGO_ENABLED=1\" in object.get(build, \"env\", [])\n}\n"
+  },
+  "bad": {
+   ".goreleaser.yaml": "version: 2\nbuilds:\n  - main: ./cmd/tool\n    goos: [linux, darwin]\n"
+  },
+  "good": {
+   ".goreleaser.yaml": "version: 2\nbuilds:\n  - main: ./cmd/tool\n    goos: [linux, darwin]\n    env: [CGO_ENABLED=0]\n"
+  }
+ },
+ {
+  "rule": "postgres.migrations.3",
+  "tool": "squawk",
+  "entry": "renaming-table",
+  "pair": 2,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "migrations/0009_parcels.sql": "ALTER TABLE parcels RENAME TO shipments;\n"
+  },
+  "good": {
+   "migrations/0009_parcels.sql": "CREATE VIEW shipments AS SELECT * FROM parcels;\n"
+  }
+ },
+ {
+  "rule": "postgres.migrations.3",
+  "tool": "squawk",
+  "entry": "adding-required-field",
+  "pair": 3,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "migrations/0009_parcels.sql": "ALTER TABLE parcels ADD COLUMN carrier text NOT NULL;\n"
+  },
+  "good": {
+   "migrations/0009_parcels.sql": "ALTER TABLE parcels ADD COLUMN carrier text;\n"
+  }
+ },
+ {
+  "rule": "postgres.migrations.3",
+  "tool": "squawk",
+  "entry": "renaming-column",
+  "pair": 1,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "migrations/0009_parcels.sql": "ALTER TABLE parcels RENAME COLUMN weight TO weight_grams;\n"
+  },
+  "good": {
+   "migrations/0009_parcels.sql": "ALTER TABLE parcels ADD COLUMN weight_grams integer;\n"
+  }
+ },
+ {
+  "rule": "service.consumers.7",
+  "tool": "conftest",
+  "entry": "rules.deny_service_consumers_7",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\ndeny_service_consumers_7 contains msg if {\n\tsome name, resource in input.Resources\n\tresource.Type == \"AWS::Lambda::EventSourceMapping\"\n\tqueue := resource.Properties.EventSourceArn[\"Fn::GetAtt\"][0]\n\tinput.Resources[queue].Type == \"AWS::SQS::Queue\"\n\tobject.get(resource.Properties, \"BatchSize\", 10) > 1\n\tnot reports(resource.Properties)\n\tmsg := sprintf(\"service.consumers.7: %s does not report failures per item\", [name])\n}\n\nreports(properties) if \"ReportBatchItemFailures\" in properties.FunctionResponseTypes\n"
+  },
+  "bad": {
+   "template.json": "{\"Resources\": {\n  \"Orders\": {\"Type\": \"AWS::SQS::Queue\"},\n  \"Consumer\": {\"Type\": \"AWS::Lambda::EventSourceMapping\", \"Properties\": {\n    \"EventSourceArn\": {\"Fn::GetAtt\": [\"Orders\", \"Arn\"]}, \"FunctionName\": \"consume\", \"BatchSize\": 10}}\n}}\n"
+  },
+  "good": {
+   "template.json": "{\"Resources\": {\n  \"Orders\": {\"Type\": \"AWS::SQS::Queue\"},\n  \"Consumer\": {\"Type\": \"AWS::Lambda::EventSourceMapping\", \"Properties\": {\n    \"EventSourceArn\": {\"Fn::GetAtt\": [\"Orders\", \"Arn\"]}, \"FunctionName\": \"consume\", \"BatchSize\": 10,\n    \"FunctionResponseTypes\": [\"ReportBatchItemFailures\"]}}\n}}\n"
+  }
+ },
+ {
+  "rule": "service.contract.19",
+  "tool": "spectral",
+  "entry": "no-place-words",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "description": "No field is named for where a reader draws it.",
+   "given": "$..properties",
+   "then": {
+    "field": "@key",
+    "function": "pattern",
+    "functionOptions": {
+     "notMatch": "((^|_)(short|tile|card|heading|tab|bar)($|_))|(^(short|tile|card|heading|tab|bar)(?=[A-Z]|$))|((Short|Tile|Card|Heading|Tab|Bar)(?=[A-Z]|$))|((^|_)(text|phrase)$)|([a-z0-9](Text|Phrase)$)"
+    }
+   }
+  },
+  "options": {},
+  "bad": {
+   "openapi.yaml": "openapi: 3.1.0\ninfo: { title: Jobs, version: \"1\" }\npaths: {}\ncomponents:\n  schemas:\n    Job:\n      type: object\n      properties:\n        sidebar_tab: { type: string }\n"
+  },
+  "good": {
+   "openapi.yaml": "openapi: 3.1.0\ninfo: { title: Jobs, version: \"1\" }\npaths: {}\ncomponents:\n  schemas:\n    Job:\n      type: object\n      properties:\n        label: { type: string }\n"
+  }
+ },
+ {
+  "rule": "service.contract.20",
+  "tool": "spectral",
+  "entry": "numeric-field-names-its-unit",
+  "pair": 1,
+  "severity": "error",
+  "value": {
+   "description": "A numeric field names its unit in its key.",
+   "given": "$..properties[?(@ && (@.type === 'integer' || @.type === 'number'))]~",
+   "then": {
+    "function": "pattern",
+    "functionOptions": {
+     "notMatch": "((^|_)(timeout|duration|interval|delay|latency|elapsed|uptime|ttl|memory|bandwidth)$)|([a-z0-9](Timeout|Duration|Interval|Delay|Latency|Elapsed|Uptime|Ttl|TTL|Memory|Bandwidth)$)"
+    }
+   }
+  },
+  "options": {},
+  "bad": {
+   "openapi.yaml": "openapi: 3.1.0\ninfo: { title: Jobs, version: \"1\" }\npaths: {}\ncomponents:\n  schemas:\n    Job:\n      type: object\n      properties:\n        timeout: { type: integer }\n"
+  },
+  "good": {
+   "openapi.yaml": "openapi: 3.1.0\ninfo: { title: Jobs, version: \"1\" }\npaths: {}\ncomponents:\n  schemas:\n    Job:\n      type: object\n      properties:\n        timeout_ms: { type: integer }\n"
+  }
+ },
+ {
+  "rule": "supply.licences.3",
+  "tool": "conftest",
+  "entry": "rules.deny_supply_licences_3_expired",
+  "pair": 3,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\ndated_file if data.conftest.file.name == \"licence-exceptions.json\"\n\ndeny_supply_licences_3_expired contains msg if {\n\tdated_file\n\tsome i, entry in input.exceptions\n\ttime.parse_ns(\"2006-01-02\", entry.expires) + 86400000000000 <= time.now_ns()\n\tmsg := sprintf(\"supply.licences.3: exception %d has expired\", [i])\n}\n"
+  },
+  "bad": {
+   "licence-exceptions.json": "{ \"exceptions\": [ { \"package\": \"lightningcss\", \"licence\": \"MPL-2.0\", \"expires\": \"2020-01-01\",\n  \"reason\": \"build tool only\" } ] }\n"
+  },
+  "good": {
+   "licence-exceptions.json": "{ \"exceptions\": [ { \"package\": \"lightningcss\", \"licence\": \"MPL-2.0\", \"expires\": \"2099-12-31\",\n  \"reason\": \"build tool only\" } ] }\n"
+  }
+ },
+ {
+  "rule": "supply.licences.3",
+  "tool": "conftest",
+  "entry": "rules.deny_supply_licences_3",
+  "pair": 2,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\nexceptions_file if data.conftest.file.name == \"licence-exceptions.json\"\n\ndeny_supply_licences_3 contains msg if {\n\texceptions_file\n\tsome i, entry in input.exceptions\n\tsome field in [\"package\", \"licence\", \"reason\"]\n\tnot stated(object.get(entry, field, \"\"))\n\tmsg := sprintf(\"supply.licences.3: exception %d has no %s\", [i, field])\n}\n\nstated(value) if {\n\tis_string(value)\n\ttrim_space(value) != \"\"\n}\n\ndeny_supply_licences_3 contains msg if {\n\texceptions_file\n\tsome i, entry in input.exceptions\n\tobject.get(entry, \"expires\", \"\") == \"\"\n\tmsg := sprintf(\"supply.licences.3: exception %d has no expires\", [i])\n}\n\ndeny_supply_licences_3 contains msg if {\n\texceptions_file\n\tsome i, entry in input.exceptions\n\tentry.expires != \"\"\n\tnot time.parse_ns(\"2006-01-02\", entry.expires)\n\tmsg := sprintf(\"supply.licences.3: exception %d: expires is no day the check can read\", [i])\n}\n\ndeny_supply_licences_3 contains msg if {\n\texceptions_file\n\tsome i, entry in input.exceptions\n\tregex.match(`[*,|]| (OR|AND) `, concat(\" \", [entry.package, entry.licence]))\n\tmsg := sprintf(\"supply.licences.3: exception %d: one package and one licence\", [i])\n}\n"
+  },
+  "bad": {
+   "licence-exceptions.json": "{ \"exceptions\": [ { \"package\": \"lightningcss\", \"licence\": \"MPL-2.0\", \"reason\": \"build tool only\" } ] }\n"
+  },
+  "good": {
+   "licence-exceptions.json": "{ \"exceptions\": [ { \"package\": \"lightningcss\", \"licence\": \"MPL-2.0\", \"expires\": \"2099-12-31\",\n  \"reason\": \"build tool only\" } ] }\n"
+  }
+ },
+ {
+  "rule": "supply.release.9",
+  "tool": "conftest",
+  "entry": "rules.deny_supply_release_9_digest",
+  "pair": 1,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\naliases contains lower(c.Value[2]) if {\n\tsome c in input\n\tc.Cmd == \"from\"\n\tcount(c.Value) == 3\n}\n\ndeny_supply_release_9_digest contains msg if {\n\tsome c in input\n\tc.Cmd == \"from\"\n\timage := c.Value[0]\n\timage != \"scratch\"\n\tnot contains(image, \"$\")\n\tnot lower(image) in aliases\n\tnot contains(image, \"@sha256:\")\n\tmsg := sprintf(\"supply.release.9: %s is not pinned by digest\", [image])\n}\n"
+  },
+  "bad": {
+   "Dockerfile": "FROM node:24\nCOPY . /app\nUSER 10001\nCMD [\"node\", \"/app/server.js\"]\n"
+  },
+  "good": {
+   "Dockerfile": "FROM node:24@sha256:0000000000000000000000000000000000000000000000000000000000000000\nCOPY . /app\nUSER 10001\nCMD [\"node\", \"/app/server.js\"]\n"
+  }
+ },
+ {
+  "rule": "supply.release.9",
+  "tool": "conftest",
+  "entry": "rules.deny_supply_release_9_user",
+  "pair": 2,
+  "severity": "error",
+  "options": {
+   "policy": "package rules\n\nimport rego.v1\n\ndockerfile if {\n\tsome c in input\n\tc.Cmd == \"from\"\n}\n\nfinal := max({c.Stage | some c in input})\n\nstage_names contains lower(c.Value[2]) if {\n\tsome c in input\n\tc.Cmd == \"from\"\n\tcount(c.Value) == 3\n}\n\ninherited if {\n\tsome c in input\n\tc.Stage == final\n\tc.Cmd == \"from\"\n\tlower(c.Value[0]) in stage_names\n}\n\nusers := [c.Value[0] | some c in input; c.Stage == final; c.Cmd == \"user\"]\n\nnonroot_base if {\n\tsome c in input\n\tc.Stage == final\n\tc.Cmd == \"from\"\n\tcontains(c.Value[0], \"nonroot\")\n}\n\ndeny_supply_release_9_user contains msg if {\n\tdockerfile\n\tcount(users) == 0\n\tnot nonroot_base\n\tnot inherited\n\tmsg := \"supply.release.9: the image runs as root: no USER in the last stage\"\n}\n\ndeny_supply_release_9_user contains msg if {\n\tsplit(users[count(users) - 1], \":\")[0] in {\"root\", \"0\"}\n\tmsg := \"supply.release.9: the image runs as root\"\n}\n"
+  },
+  "bad": {
+   "Dockerfile": "FROM node:24@sha256:0000000000000000000000000000000000000000000000000000000000000000\nCOPY . /app\nCMD [\"node\", \"/app/server.js\"]\n"
+  },
+  "good": {
+   "Dockerfile": "FROM node:24@sha256:0000000000000000000000000000000000000000000000000000000000000000\nCOPY . /app\nUSER 10001\nCMD [\"node\", \"/app/server.js\"]\n"
+  }
+ },
+ {
+  "rule": "daemon.access.5",
+  "tool": "golangci-lint",
+  "entry": "gosec",
+  "pair": 1,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "internal/daemon/daemon.go": "package daemon\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\n// Serve answers on addr until the listener fails.\nfunc Serve(addr string, h http.Handler) error {\n\tif err := http.ListenAndServe(addr, h); err != nil {\n\t\treturn fmt.Errorf(\"serve %s: %w\", addr, err)\n\t}\n\treturn nil\n}\n"
+  },
+  "good": {
+   "internal/daemon/daemon.go": "package daemon\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"time\"\n)\n\n// Serve answers on addr until the listener fails.\nfunc Serve(addr string, h http.Handler) error {\n\tsrv := &http.Server{\n\t\tAddr:              addr,\n\t\tHandler:           h,\n\t\tReadHeaderTimeout: 5 * time.Second,\n\t\tReadTimeout:       30 * time.Second,\n\t\tIdleTimeout:       2 * time.Minute,\n\t}\n\tif err := srv.ListenAndServe(); err != nil {\n\t\treturn fmt.Errorf(\"serve %s: %w\", addr, err)\n\t}\n\treturn nil\n}\n"
+  }
+ },
+ {
+  "rule": "daemon.access.5",
+  "tool": "golangci-lint",
+  "entry": "forbidigo",
+  "pair": 2,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "internal/daemon/daemon.go": "package daemon\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n)\n\n// Ping asks url whether it answers.\nfunc Ping(url string) (int, error) {\n\tresp, err := http.Get(url)\n\tif err != nil {\n\t\treturn 0, fmt.Errorf(\"ping: %w\", err)\n\t}\n\tif err := resp.Body.Close(); err != nil {\n\t\treturn 0, fmt.Errorf(\"ping: %w\", err)\n\t}\n\treturn resp.StatusCode, nil\n}\n"
+  },
+  "good": {
+   "internal/daemon/daemon.go": "package daemon\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"time\"\n)\n\n// Ping asks url whether it answers.\nfunc Ping(url string) (int, error) {\n\tclient := &http.Client{Timeout: 10 * time.Second}\n\tresp, err := client.Get(url)\n\tif err != nil {\n\t\treturn 0, fmt.Errorf(\"ping: %w\", err)\n\t}\n\tif err := resp.Body.Close(); err != nil {\n\t\treturn 0, fmt.Errorf(\"ping: %w\", err)\n\t}\n\treturn resp.StatusCode, nil\n}\n"
+  },
+  "settings": "- pattern: ^http\\.(Get|Head|Post|PostForm|DefaultClient)$\n  pkg: ^net/http$\n  msg: \"daemon.access.5: the default client has no timeout: build a client with one\""
+ },
+ {
+  "rule": "daemon.access.7",
+  "tool": "golangci-lint",
+  "entry": "forbidigo",
+  "pair": 1,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "internal/daemon/daemon.go": "package daemon\n\nimport (\n\t\"net/http\"\n\t\"net/http/httputil\"\n\t\"net/url\"\n)\n\n// Forward hands every request to the upstream with our key on it.\nfunc Forward(upstream *url.URL, key string) http.Handler {\n\tproxy := httputil.NewSingleHostReverseProxy(upstream)\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tr.Header.Set(\"Authorization\", \"Bearer \"+key)\n\t\tproxy.ServeHTTP(w, r)\n\t})\n}\n"
+  },
+  "good": {
+   "internal/daemon/daemon.go": "package daemon\n\nimport (\n\t\"io\"\n\t\"net/http\"\n)\n\nconst statusURL = \"https://api.example.com/v1/status\"\n\n// Status asks the one question a caller may ask: the address, the method and the\n// headers are all fixed here.\nfunc Status(client *http.Client, key string) http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\treq, err := http.NewRequestWithContext(r.Context(), http.MethodGet, statusURL, http.NoBody)\n\t\tif err != nil {\n\t\t\thttp.Error(w, \"status unavailable\", http.StatusInternalServerError)\n\t\t\treturn\n\t\t}\n\t\treq.Header.Set(\"Authorization\", \"Bearer \"+key)\n\t\tresp, err := client.Do(req)\n\t\tif err != nil {\n\t\t\thttp.Error(w, \"status unavailable\", http.StatusBadGateway)\n\t\t\treturn\n\t\t}\n\t\tdefer func() {\n\t\t\tif err := resp.Body.Close(); err != nil {\n\t\t\t\treturn\n\t\t\t}\n\t\t}()\n\t\tw.WriteHeader(resp.StatusCode)\n\t\tif _, err := io.Copy(w, io.LimitReader(resp.Body, 1<<20)); err != nil {\n\t\t\treturn\n\t\t}\n\t})\n}\n"
+  },
+  "settings": "- pattern: ^httputil\\.(ReverseProxy|NewSingleHostReverseProxy)$\n  pkg: ^net/http/httputil$\n  msg: \"daemon.access.7: no pass-through proxy: name each request, with its address and request fixed in code\""
+ },
+ {
+  "rule": "postgres.migrations.4",
+  "tool": "sql-files",
+  "entry": "migrations",
+  "pair": 1,
+  "bad": {
+   "migrations/0001_change.sql": "-- contract-by: 2020-01-31 column orders.total\n-- readers: the api of the release before this one\nALTER TABLE orders ADD COLUMN total_minor bigint;\n"
+  },
+  "good": {
+   "migrations/0001_change.sql": "-- contract-by: 2099-01-31 column orders.total\n-- readers: the api of the release before this one\nALTER TABLE orders ADD COLUMN total_minor bigint;\n"
+  }
+ },
+ {
+  "rule": "store.schemas.3",
+  "tool": "sql-files",
+  "entry": "schema",
+  "pair": 1,
+  "bad": {
+   "schema.sql": "CREATE TABLE job (\n  id TEXT PRIMARY KEY,\n  status TEXT NOT NULL CHECK (status IN ('queued', 'done'))\n);\n"
+  },
+  "good": {
+   "schema.sql": "CREATE TABLE job (\n  id TEXT PRIMARY KEY,\n  status TEXT NOT NULL CHECK (status IN ('queued', 'done'))\n) STRICT;\n"
+  }
+ },
+ {
+  "rule": "tests.journeys.2",
+  "tool": "golangci-lint",
+  "entry": "depguard",
+  "pair": 1,
+  "severity": "error",
+  "options": {},
+  "bad": {
+   "internal/store/store_test.go": "package store_test\n\nimport (\n\t\"testing\"\n\n\t\"github.com/rogpeppe/go-internal/testscript\"\n)\n\nfunc TestScripts(t *testing.T) {\n\tt.Parallel()\n\ttestscript.Run(t, testscript.Params{Dir: \"testdata/script\"})\n}\n"
+  },
+  "good": {
+   "internal/store/store_test.go": "package store_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/ledger/internal/store\"\n)\n\nfunc TestPutKeepsAValue(t *testing.T) {\n\tt.Parallel()\n\ts := store.New(t.TempDir())\n\tif err := s.Put(\"name\", \"value\"); err != nil {\n\t\tt.Fatal(err)\n\t}\n}\n"
+  },
+  "settings": "journey-harness:\n  files:\n    - $test\n    - \"!**/acceptance/**\"\n  deny:\n    - pkg: github.com/rogpeppe/go-internal/testscript\n      desc: \"tests.journeys.2: only the acceptance package and its sub-packages run the built binary\""
+ }
+]
