@@ -1388,7 +1388,7 @@ rule:
   regex: "(--fix|--write)([^-\\w]|$)|gofmt( -\\S+)* -w\\b|git add\\b"
 language: yaml
 message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
-severity: warning
+severity: error
 ---
 id: gates-hooks-3-stage-fixed
 rule:
@@ -1396,7 +1396,7 @@ rule:
   regex: "^stage_fixed:\\s*true"
 language: yaml
 message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
-severity: warning
+severity: error
 ---
 id: gates-hooks-5-lefthook-bypass
 rule:
@@ -2510,7 +2510,7 @@ rule:
   regex: "(?is)\\bupdate\\s+\\S+\\s+set\\s+([^,;]*,\\s*)*created_\\w+\\s*="
 language: typescript
 message: "postgres.schema.7: an update statement sets a created field (rulebook data/postgres, schema)"
-severity: warning
+severity: error
 ---
 id: postgres-schema-7-set-object
 rule:
@@ -2546,7 +2546,7 @@ rule:
   kind: call_expression
 language: typescript
 message: "postgres.schema.7: an update sets a created field (rulebook data/postgres, schema)"
-severity: warning
+severity: error
 ---
 id: react-server-state-2-literal
 rule:

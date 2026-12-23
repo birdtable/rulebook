@@ -10,6 +10,7 @@ import importX from "eslint-plugin-import-x";
 import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
 import reactEffect from "eslint-plugin-react-you-might-not-need-an-effect";
 import storybook from "eslint-plugin-storybook";
 import vitest from "@vitest/eslint-plugin";
@@ -579,6 +580,12 @@ export default [
       "@typescript-eslint": tseslint.plugin
     },
     "rules": {
+      "@typescript-eslint/adjacent-overload-signatures": [
+        "warn"
+      ],
+      "@typescript-eslint/array-type": [
+        "warn"
+      ],
       "@typescript-eslint/ban-ts-comment": [
         "error",
         {
@@ -589,11 +596,26 @@ export default [
           "ts-ignore": true
         }
       ],
+      "@typescript-eslint/ban-tslint-comment": [
+        "warn"
+      ],
+      "@typescript-eslint/class-literal-property-style": [
+        "warn"
+      ],
+      "@typescript-eslint/consistent-generic-constructors": [
+        "warn"
+      ],
+      "@typescript-eslint/consistent-indexed-object-style": [
+        "warn"
+      ],
       "@typescript-eslint/consistent-type-assertions": [
         "error",
         {
           "assertionStyle": "never"
         }
+      ],
+      "@typescript-eslint/consistent-type-definitions": [
+        "warn"
       ],
       "@typescript-eslint/consistent-type-imports": [
         "error"
@@ -601,10 +623,16 @@ export default [
       "@typescript-eslint/no-array-constructor": [
         "warn"
       ],
+      "@typescript-eslint/no-confusing-non-null-assertion": [
+        "warn"
+      ],
       "@typescript-eslint/no-duplicate-enum-values": [
         "warn"
       ],
       "@typescript-eslint/no-dynamic-delete": [
+        "warn"
+      ],
+      "@typescript-eslint/no-empty-function": [
         "warn"
       ],
       "@typescript-eslint/no-empty-object-type": [
@@ -617,6 +645,9 @@ export default [
         "warn"
       ],
       "@typescript-eslint/no-extraneous-class": [
+        "warn"
+      ],
+      "@typescript-eslint/no-inferrable-types": [
         "warn"
       ],
       "@typescript-eslint/no-invalid-void-type": [
@@ -662,6 +693,12 @@ export default [
         "warn"
       ],
       "@typescript-eslint/prefer-as-const": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-for-of": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-function-type": [
         "warn"
       ],
       "@typescript-eslint/prefer-literal-enum-member": [
@@ -1016,6 +1053,19 @@ export default [
       "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
     ],
     "plugins": {
+      "react-refresh": reactRefresh
+    },
+    "rules": {
+      "react-refresh/only-export-components": [
+        "warn"
+      ]
+    }
+  },
+  {
+    "files": [
+      "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
+    ],
+    "plugins": {
       "react-you-might-not-need-an-effect": reactEffect
     },
     "rules": {
@@ -1058,7 +1108,7 @@ export default [
         "error"
       ],
       "vitest/no-conditional-tests": [
-        "warn"
+        "error"
       ],
       "vitest/no-disabled-tests": [
         "error"
@@ -1164,6 +1214,9 @@ export default [
       "@typescript-eslint/await-thenable": [
         "warn"
       ],
+      "@typescript-eslint/dot-notation": [
+        "warn"
+      ],
       "@typescript-eslint/no-array-delete": [
         "warn"
       ],
@@ -1254,6 +1307,18 @@ export default [
       "@typescript-eslint/only-throw-error": [
         "error"
       ],
+      "@typescript-eslint/prefer-find": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-includes": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-nullish-coalescing": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-optional-chain": [
+        "warn"
+      ],
       "@typescript-eslint/prefer-promise-reject-errors": [
         "warn"
       ],
@@ -1263,7 +1328,13 @@ export default [
       "@typescript-eslint/prefer-reduce-type-parameter": [
         "warn"
       ],
+      "@typescript-eslint/prefer-regexp-exec": [
+        "warn"
+      ],
       "@typescript-eslint/prefer-return-this-type": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-string-starts-ends-with": [
         "warn"
       ],
       "@typescript-eslint/related-getter-setter-pairs": [
