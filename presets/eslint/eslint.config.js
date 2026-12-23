@@ -39,6 +39,9 @@ export default [
       "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
     ],
     "rules": {
+      "for-direction": [
+        "warn"
+      ],
       "max-lines": [
         "error",
         {
@@ -51,11 +54,89 @@ export default [
           "max": 4
         }
       ],
+      "no-async-promise-executor": [
+        "warn"
+      ],
+      "no-case-declarations": [
+        "warn"
+      ],
+      "no-compare-neg-zero": [
+        "warn"
+      ],
+      "no-cond-assign": [
+        "warn"
+      ],
       "no-console": [
         "error"
       ],
+      "no-constant-binary-expression": [
+        "warn"
+      ],
+      "no-constant-condition": [
+        "warn"
+      ],
+      "no-control-regex": [
+        "warn"
+      ],
+      "no-debugger": [
+        "warn"
+      ],
+      "no-delete-var": [
+        "warn"
+      ],
+      "no-dupe-else-if": [
+        "warn"
+      ],
+      "no-duplicate-case": [
+        "warn"
+      ],
       "no-empty": [
         "error"
+      ],
+      "no-empty-character-class": [
+        "warn"
+      ],
+      "no-empty-pattern": [
+        "warn"
+      ],
+      "no-empty-static-block": [
+        "warn"
+      ],
+      "no-ex-assign": [
+        "warn"
+      ],
+      "no-extra-boolean-cast": [
+        "warn"
+      ],
+      "no-fallthrough": [
+        "warn"
+      ],
+      "no-global-assign": [
+        "warn"
+      ],
+      "no-invalid-regexp": [
+        "warn"
+      ],
+      "no-irregular-whitespace": [
+        "warn"
+      ],
+      "no-loss-of-precision": [
+        "warn"
+      ],
+      "no-misleading-character-class": [
+        "warn"
+      ],
+      "no-nonoctal-decimal-escape": [
+        "warn"
+      ],
+      "no-octal": [
+        "warn"
+      ],
+      "no-prototype-builtins": [
+        "warn"
+      ],
+      "no-regex-spaces": [
+        "warn"
       ],
       "no-restricted-properties": [
         "error",
@@ -71,11 +152,68 @@ export default [
           "selector": "ImportDeclaration[source.value=/^(lucide-react|@tabler\\u002Ficons-react)$/] > ImportNamespaceSpecifier"
         }
       ],
+      "no-self-assign": [
+        "warn"
+      ],
+      "no-shadow-restricted-names": [
+        "warn"
+      ],
+      "no-sparse-arrays": [
+        "warn"
+      ],
+      "no-unassigned-vars": [
+        "warn"
+      ],
+      "no-unexpected-multiline": [
+        "warn"
+      ],
+      "no-unsafe-finally": [
+        "warn"
+      ],
+      "no-unsafe-optional-chaining": [
+        "warn"
+      ],
+      "no-unused-labels": [
+        "warn"
+      ],
+      "no-unused-private-class-members": [
+        "warn"
+      ],
+      "no-useless-assignment": [
+        "warn"
+      ],
+      "no-useless-backreference": [
+        "warn"
+      ],
       "no-useless-catch": [
         "error"
       ],
+      "no-useless-escape": [
+        "warn"
+      ],
+      "no-var": [
+        "warn"
+      ],
+      "prefer-const": [
+        "warn"
+      ],
+      "prefer-rest-params": [
+        "warn"
+      ],
+      "prefer-spread": [
+        "warn"
+      ],
       "preserve-caught-error": [
         "error"
+      ],
+      "require-yield": [
+        "warn"
+      ],
+      "use-isnan": [
+        "warn"
+      ],
+      "valid-typeof": [
+        "warn"
       ]
     }
   },
@@ -156,14 +294,83 @@ export default [
       "@typescript-eslint/consistent-type-imports": [
         "error"
       ],
+      "@typescript-eslint/no-array-constructor": [
+        "warn"
+      ],
+      "@typescript-eslint/no-duplicate-enum-values": [
+        "warn"
+      ],
+      "@typescript-eslint/no-dynamic-delete": [
+        "warn"
+      ],
+      "@typescript-eslint/no-empty-object-type": [
+        "warn"
+      ],
       "@typescript-eslint/no-explicit-any": [
         "error"
+      ],
+      "@typescript-eslint/no-extra-non-null-assertion": [
+        "warn"
+      ],
+      "@typescript-eslint/no-extraneous-class": [
+        "warn"
+      ],
+      "@typescript-eslint/no-invalid-void-type": [
+        "warn"
+      ],
+      "@typescript-eslint/no-misused-new": [
+        "warn"
       ],
       "@typescript-eslint/no-namespace": [
         "error"
       ],
+      "@typescript-eslint/no-non-null-asserted-nullish-coalescing": [
+        "warn"
+      ],
+      "@typescript-eslint/no-non-null-asserted-optional-chain": [
+        "warn"
+      ],
       "@typescript-eslint/no-non-null-assertion": [
         "error"
+      ],
+      "@typescript-eslint/no-this-alias": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unnecessary-type-constraint": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unsafe-declaration-merging": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unsafe-function-type": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unused-expressions": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unused-vars": [
+        "warn"
+      ],
+      "@typescript-eslint/no-useless-constructor": [
+        "warn"
+      ],
+      "@typescript-eslint/no-wrapper-object-types": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-as-const": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-literal-enum-member": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-namespace-keyword": [
+        "warn"
+      ],
+      "@typescript-eslint/triple-slash-reference": [
+        "warn"
+      ],
+      "@typescript-eslint/unified-signatures": [
+        "warn"
       ]
     }
   },
@@ -471,6 +678,9 @@ export default [
       "react-hooks/incompatible-library": [
         "error"
       ],
+      "react-hooks/preserve-manual-memoization": [
+        "warn"
+      ],
       "react-hooks/purity": [
         "warn"
       ],
@@ -489,7 +699,13 @@ export default [
       "react-hooks/static-components": [
         "warn"
       ],
+      "react-hooks/unsupported-syntax": [
+        "warn"
+      ],
       "react-hooks/use-memo": [
+        "warn"
+      ],
+      "react-hooks/void-use-memo": [
         "warn"
       ]
     }
@@ -527,10 +743,16 @@ export default [
       "vitest/no-conditional-expect": [
         "error"
       ],
+      "vitest/no-conditional-tests": [
+        "error"
+      ],
       "vitest/no-disabled-tests": [
         "error"
       ],
       "vitest/no-focused-tests": [
+        "error"
+      ],
+      "vitest/warn-todo": [
         "error"
       ]
     }
@@ -570,6 +792,9 @@ export default [
     "rules": {
       "@typescript-eslint/explicit-module-boundary-types": [
         "error"
+      ],
+      "@typescript-eslint/no-require-imports": [
+        "warn"
       ]
     }
   },
@@ -586,14 +811,68 @@ export default [
       "@typescript-eslint": tseslint.plugin
     },
     "rules": {
+      "@typescript-eslint/await-thenable": [
+        "warn"
+      ],
+      "@typescript-eslint/no-array-delete": [
+        "warn"
+      ],
+      "@typescript-eslint/no-base-to-string": [
+        "warn"
+      ],
+      "@typescript-eslint/no-confusing-void-expression": [
+        "warn"
+      ],
+      "@typescript-eslint/no-deprecated": [
+        "warn"
+      ],
+      "@typescript-eslint/no-duplicate-type-constituents": [
+        "warn"
+      ],
       "@typescript-eslint/no-floating-promises": [
         "error"
+      ],
+      "@typescript-eslint/no-for-in-array": [
+        "warn"
+      ],
+      "@typescript-eslint/no-implied-eval": [
+        "warn"
+      ],
+      "@typescript-eslint/no-meaningless-void-operator": [
+        "warn"
       ],
       "@typescript-eslint/no-misused-promises": [
         "error"
       ],
+      "@typescript-eslint/no-misused-spread": [
+        "warn"
+      ],
+      "@typescript-eslint/no-mixed-enums": [
+        "warn"
+      ],
+      "@typescript-eslint/no-redundant-type-constituents": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unnecessary-boolean-literal-compare": [
+        "warn"
+      ],
       "@typescript-eslint/no-unnecessary-condition": [
         "error"
+      ],
+      "@typescript-eslint/no-unnecessary-template-expression": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unnecessary-type-arguments": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unnecessary-type-assertion": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unnecessary-type-conversion": [
+        "warn"
+      ],
+      "@typescript-eslint/no-unnecessary-type-parameters": [
+        "warn"
       ],
       "@typescript-eslint/no-unsafe-argument": [
         "error"
@@ -604,6 +883,9 @@ export default [
       "@typescript-eslint/no-unsafe-call": [
         "error"
       ],
+      "@typescript-eslint/no-unsafe-enum-comparison": [
+        "warn"
+      ],
       "@typescript-eslint/no-unsafe-member-access": [
         "error"
       ],
@@ -613,8 +895,66 @@ export default [
       "@typescript-eslint/no-unsafe-type-assertion": [
         "error"
       ],
+      "@typescript-eslint/no-unsafe-unary-minus": [
+        "warn"
+      ],
+      "@typescript-eslint/no-useless-default-assignment": [
+        "warn"
+      ],
       "@typescript-eslint/only-throw-error": [
         "error"
+      ],
+      "@typescript-eslint/prefer-promise-reject-errors": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-readonly": [
+        "error"
+      ],
+      "@typescript-eslint/prefer-reduce-type-parameter": [
+        "warn"
+      ],
+      "@typescript-eslint/prefer-return-this-type": [
+        "warn"
+      ],
+      "@typescript-eslint/related-getter-setter-pairs": [
+        "warn"
+      ],
+      "@typescript-eslint/require-await": [
+        "warn"
+      ],
+      "@typescript-eslint/restrict-plus-operands": [
+        "warn",
+        {
+          "allowAny": false,
+          "allowBoolean": false,
+          "allowNullish": false,
+          "allowNumberAndString": false,
+          "allowRegExp": false
+        }
+      ],
+      "@typescript-eslint/restrict-template-expressions": [
+        "warn",
+        {
+          "allowAny": false,
+          "allowBoolean": false,
+          "allowNever": false,
+          "allowNullish": false,
+          "allowNumber": false,
+          "allowRegExp": false
+        }
+      ],
+      "@typescript-eslint/return-await": [
+        "warn",
+        "error-handling-correctness-only"
+      ],
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error"
+      ],
+      "@typescript-eslint/unbound-method": [
+        "warn"
+      ],
+      "@typescript-eslint/use-unknown-in-catch-callback-variable": [
+        "warn"
       ]
     }
   }
