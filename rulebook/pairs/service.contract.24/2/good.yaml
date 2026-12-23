@@ -10,6 +10,11 @@ paths:
               schema:
                 type: array
           content:
+            text/csv:
+              schema:
+                type: array
+                items:
+                  type: string
             application/json:
               schema:
                 type: object
