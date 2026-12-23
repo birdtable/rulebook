@@ -47,7 +47,7 @@ function filesUnder(dir, base = dir) {
 // A release folder as `gragas release` lays the presets out, for a run that has no release folder to read.
 function madeFolder() {
   const folder = join(work, "made");
-  for (const preset of ["eslint/eslint.config.js", "tsc/tsconfig.json", "tsc/tsconfig.app.json", "tsc/tsconfig.library.json"]) {
+  for (const preset of ["eslint/eslint.config.js", "tsc/tsconfig.json"]) {
     mkdirSync(dirname(join(folder, "presets", preset)), { recursive: true });
     copyFileSync(join(root, "presets", preset), join(folder, "presets", preset));
   }
@@ -135,7 +135,13 @@ function compile(dir, config, source) {
   return run(process.execPath, [join(dir, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json", "--pretty", "false"], dir);
 }
 
-const extending = (file) => ({ extends: `${name}/presets/tsc/${file}`, include: ["src"] });
+// The package holds one base file; the module mode is the project's own.
+const extending = (file, own = {}) => ({ extends: `${name}/presets/tsc/${file}`, compilerOptions: own, include: ["src"] });
+
+const modes = {
+  application: { module: "esnext", moduleResolution: "bundler", noEmit: true },
+  library: { module: "nodenext", moduleResolution: "nodenext", declaration: true, outDir: "dist", rootDir: "src" },
+};
 
 // Read only when the workspace case is red: the release with every lint package as an optional peer at "*",
 // installed into an empty project and into one that has some of them. Nothing may arrive but the package.
@@ -212,13 +218,13 @@ try {
     // Without the package's file the bad source compiles, so the red below is the package's own flag.
     const plain = compile(ts, { compilerOptions: { strict: true, noEmit: true }, include: ["src"] }, bounds[1]);
     assert.equal(plain.status, 0, `${installer}, the bad file without the preset:\n${plain.said}`);
-    for (const mode of ["tsconfig.app.json", "tsconfig.library.json"]) {
-      const red = compile(ts, extending(mode), bounds[1]);
+    for (const [mode, own] of Object.entries(modes)) {
+      const red = compile(ts, extending("tsconfig.json", own), bounds[1]);
       assert.notEqual(red.status, 0, `${installer}, ${mode}, the bad file is green`);
       assert.match(red.said, /^src\/first\.ts\(2,3\): error TS2322: /m, `${installer}, ${mode}:\n${red.said}`);
-      const green = compile(ts, extending(mode), guarded);
+      const green = compile(ts, extending("tsconfig.json", own), guarded);
       assert.equal(green.status, 0, `${installer}, ${mode}, the good file:\n${green.said}`);
-      console.log(`ok ${installer}: ${mode} is red on the bad file by TS2322, green on the good one`);
+      console.log(`ok ${installer}: the ${mode} project is red on the bad file by TS2322, green on the good one`);
     }
     const missing = compile(ts, extending("tsconfig.missing.json"), guarded);
     assert.notEqual(missing.status, 0, `${installer}: a file the package lacks is green`);
