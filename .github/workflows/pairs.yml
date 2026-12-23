@@ -1,7 +1,8 @@
-# The golangci-lint, tsc and vitest proofs, over the example pairs: golangci-lint and vitest through the tool
-# itself, tsc by gragas prove. golangci-lint takes longer than an extra check may, so it is the call's validate
-# command; the others are extra checks. By dispatch alone, once at a release head. prove-golangci-lint.sh,
-# prove-tsc.sh and prove-vitest.sh say what they do.
+# The golangci-lint, tsc, vitest and dependency-cruiser proofs, over the example pairs: golangci-lint, vitest and
+# dependency-cruiser through the tool itself, tsc by gragas prove. golangci-lint takes longer than an extra check
+# may, so it is the call's validate command; the others are extra checks. By dispatch alone, once at a release
+# head. prove-golangci-lint.sh, prove-tsc.sh, prove-vitest.sh, dependency-cruiser-pairs.sh and pairs-tools.sh say
+# what they do.
 name: pairs
 on:
   workflow_dispatch:
@@ -26,4 +27,4 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-vitest.sh"}]'
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-vitest.sh"}, {"run":".github/ci/dependency-cruiser-pairs.sh"}, {"run":".github/ci/pairs-tools.sh"}]'
