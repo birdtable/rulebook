@@ -255,7 +255,6 @@
 {"number":94,"rule_id":"ts.lint.5","target":"source"}
 {"number":95,"rule_id":"ts.lint.5","target":"source"}
 {"number":96,"rule_id":"ts.lint.5","target":"source"}
-{"number":97,"rule_id":"ts.lint.5","target":"source"}
 {"number":98,"rule_id":"ts.lint.5","target":"source"}
 {"number":99,"rule_id":"ts.lint.5","target":"source"}
 {"number":100,"rule_id":"ts.lint.5","target":"source"}
@@ -439,7 +438,6 @@
 {"number":1,"rule_id":"service.bootstrap.2","target":"source"}
 {"number":1,"rule_id":"service.bootstrap.4","target":"source"}
 {"number":1,"rule_id":"service.bootstrap.6","target":"source"}
-{"number":1,"rule_id":"service.contract.3","target":"source"}
 {"number":2,"rule_id":"service.contract.3","target":"api-spec"}
 {"number":1,"rule_id":"service.contract.4","target":"source"}
 {"number":1,"rule_id":"service.contract.7","target":"source"}
