@@ -44,7 +44,7 @@ if [ "$mode" = push ]; then
 fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse
-for needed in .github/ci/checkers-build.sh checkers/go-analyzers/go.mod packages/npm/package.json; do
+for needed in .github/ci/checkers-build.sh checkers/go-analyzers/go.mod; do
 	[ -e "$needed" ] || fail "$needed is not here yet: a release can be built once it is"
 done
 bash .github/ci/release-checks-test.sh
@@ -92,7 +92,7 @@ gragas() {
 # build <clone number>: makes one release there and sets version.
 build() {
 	local n=$1
-	mkdir "$work/b$n" "$work/b$n/package"
+	mkdir "$work/b$n"
 	previous_folder "$src" "$work/b$n/previous" || fail "could not lay out the previous release"
 	git clone -q "$src" "$work/b$n/clone"
 	git -C "$work/b$n/clone" checkout -q --detach "$sha"
@@ -112,7 +112,7 @@ build() {
 	# A run without --apply exits as declined, and its output says what stands in the way.
 	local plan
 	plan=$(gragas "$n" release --previous ../previous --releases ../releases \
-		--package packages/npm/package.json --checkers ../../checkers 2>&1) || true
+		--checkers ../../checkers 2>&1) || true
 	echo "$plan"
 	if grep -q -F -- "nothing to release: " <<<"$plan"; then
 		[ "$mode" != push ] || fail "gragas finds no change since the previous release"
@@ -122,12 +122,9 @@ build() {
 		exit 0
 	fi
 	echo "--- releasing"
-	# Stamp a copy of the package file with the planned version and release that copy.
 	local number
 	number=$(planned_number "$plan") || fail "could not read one version from the plan"
-	node -e 'const fs = require("fs"); const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); p.version = process.argv[2]; fs.writeFileSync(process.argv[3], JSON.stringify(p, null, 2) + "\n")' \
-		"$work/b$n/clone/packages/npm/package.json" "$number" "$work/b$n/package/package.json"
-	gragas "$n" release --previous ../previous --releases ../releases --package ../package/package.json \
+	gragas "$n" release --previous ../previous --releases ../releases \
 		--checkers ../../checkers --apply 2>&1 | tee "$work/made$n"
 	local made=("$work/b$n/releases"/*)
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/bundle.json" ] || fail "expected a single release folder holding bundle.json"
@@ -141,7 +138,7 @@ build() {
 	echo "--- planning against the new release"
 	local again
 	again=$(gragas "$n" release --previous "../releases/$version" --releases ../releases \
-		--package ../package/package.json --checkers ../../checkers 2>&1) || true
+		--checkers ../../checkers 2>&1) || true
 	echo "$again"
 	no_change "$again" "$version"
 }
@@ -171,17 +168,17 @@ echo "--- checking the output"
 mkdir "$work/out"
 cp -r "$RELEASE_DIR" "$work/out/release"
 # Put into texts/ what gets published besides the folder: tag and commit metadata, the record files, the
-# package file, the analyzers' tree id and the pull request's title.
+# analyzers' tree id and the pull request's title.
 texts=$work/out/texts
 mkdir "$texts"
 tags=("refs/tags/v$version" "refs/tags/$gotag")
 git -C "$work/b1/clone" for-each-ref --format='%(refname)%0a%(taggername) %(taggeremail)%0a%(contents)' "${tags[@]}" >"$texts/tag.txt"
 git -C "$work/b1/clone" log -1 --format='%an <%ae>%n%cn <%ce>%n%B' "v$version^{commit}" >"$texts/commit.txt"
-cp "$work/b1/clone/rulebook/rulebook.jsonl" "$work/b1/package/package.json" "$texts/"
+cp "$work/b1/clone/rulebook/rulebook.jsonl" "$texts/"
 cp "$work/history1" "$texts/history.jsonl"
 git -C "$work/b1/clone" rev-parse "$sha:checkers/go-analyzers" >"$texts/go-tree.txt"
 pr_title .github/workflows/release.yml "$texts/pr-title.txt" || fail "release.yml needs exactly one pr-title line"
-textsum=$(cd "$texts" && sha256sum commit.txt go-tree.txt history.jsonl package.json pr-title.txt rulebook.jsonl tag.txt | sha256sum)
+textsum=$(cd "$texts" && sha256sum commit.txt go-tree.txt history.jsonl pr-title.txt rulebook.jsonl tag.txt | sha256sum)
 textsum=${textsum%% *}
 tagtree=$(git -C "$work/b1/clone" rev-parse "refs/tags/v$version^{tree}")
 printf 'source %s\nversion %s\nt2 %s\ntexts %s\ntree %s\ngragas %s\n' "$sha" "$version" "${t2#t2:}" "$textsum" "$tagtree" "$gsha" >"$work/out/release.txt"
@@ -216,4 +213,3 @@ for tag in "${tags[@]}"; do
 	git fetch -q "$work/b1/clone" "$tag:$tag"
 done
 cp "$work/b1/clone/rulebook/rulebook.jsonl" "$work/b1/clone/rulebook/history.jsonl" rulebook/
-cp "$work/b1/package/package.json" packages/npm/package.json
