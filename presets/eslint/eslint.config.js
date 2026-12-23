@@ -684,7 +684,11 @@ export default [
         "warn"
       ],
       "@typescript-eslint/no-unused-vars": [
-        "warn"
+        "warn",
+        {
+          "argsIgnorePattern": "^_",
+          "ignoreRestSiblings": true
+        }
       ],
       "@typescript-eslint/no-useless-constructor": [
         "warn"
@@ -1224,7 +1228,10 @@ export default [
         "warn"
       ],
       "@typescript-eslint/no-confusing-void-expression": [
-        "warn"
+        "warn",
+        {
+          "ignoreArrowShorthand": true
+        }
       ],
       "@typescript-eslint/no-deprecated": [
         "warn"
@@ -1314,7 +1321,12 @@ export default [
         "warn"
       ],
       "@typescript-eslint/prefer-nullish-coalescing": [
-        "warn"
+        "warn",
+        {
+          "ignorePrimitives": {
+            "string": true
+          }
+        }
       ],
       "@typescript-eslint/prefer-optional-chain": [
         "warn"
@@ -1341,7 +1353,7 @@ export default [
         "warn"
       ],
       "@typescript-eslint/require-await": [
-        "warn"
+        "off"
       ],
       "@typescript-eslint/restrict-plus-operands": [
         "warn",
@@ -1360,7 +1372,7 @@ export default [
           "allowBoolean": false,
           "allowNever": false,
           "allowNullish": false,
-          "allowNumber": false,
+          "allowNumber": true,
           "allowRegExp": false
         }
       ],

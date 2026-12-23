@@ -1,1 +1,1 @@
-export const bucket = new aws.s3.BucketV2("Shared", {}, { import: "shared-bucket", retainOnDelete: false });
+export const zone = new aws.route53.Zone("shared", { name: "example.com" }, { import: "Z0123456789", retainOnDelete: false } /* the shared zone */);

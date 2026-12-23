@@ -125,12 +125,16 @@
 {"config_key":"allowNullish","is_required":false,"n":95,"name":"allowNullish","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowNumberAndString","is_required":false,"n":95,"name":"allowNumberAndString","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowRegExp","is_required":false,"n":95,"name":"allowRegExp","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
+{"config_key":"ignoreArrowShorthand","is_required":false,"n":51,"name":"ignoreArrowShorthand","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
+{"config_key":"argsIgnorePattern","is_required":false,"n":83,"name":"argsIgnorePattern","rule_id":"ts.lint.5","stricter":"none","value_type":"string"}
+{"config_key":"ignoreRestSiblings","is_required":false,"n":83,"name":"ignoreRestSiblings","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowAny","is_required":false,"n":96,"name":"allowAny","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowBoolean","is_required":false,"n":96,"name":"allowBoolean","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowNever","is_required":false,"n":96,"name":"allowNever","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowNullish","is_required":false,"n":96,"name":"allowNullish","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowNumber","is_required":false,"n":96,"name":"allowNumber","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowRegExp","is_required":false,"n":96,"name":"allowRegExp","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
+{"config_key":"ignorePrimitives","is_required":false,"n":16,"name":"ignorePrimitives","rule_id":"ts.lint.7","stricter":"none","value_type":"object"}
 {"config_key":"esmodule","is_required":false,"n":1,"name":"esmodule","rule_id":"ts.modules.6","stricter":"none","value_type":"boolean"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"cli.exit.2","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"cli.exit.2","stricter":"none","value_type":"string"}
@@ -301,6 +305,7 @@
 {"config_key":"files","is_required":false,"n":2,"name":"files","rule_id":"sst.deploy.1","stricter":"none","value_type":"list"}
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"ts.lint.3","stricter":"none","value_type":"list"}
 {"config_key":"files","is_required":false,"n":2,"name":"files","rule_id":"ts.lint.3","stricter":"none","value_type":"list"}
+{"config_key":"ignores","is_required":false,"n":2,"name":"ignores","rule_id":"ts.lint.3","stricter":"none","value_type":"list"}
 {"config_key":"files","is_required":false,"n":3,"name":"files","rule_id":"ts.lint.3","stricter":"none","value_type":"list"}
 {"config_key":"message","is_required":false,"n":8,"name":"message","rule_id":"tests.admission.5","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"dynamodb.writes.3","stricter":"none","value_type":"string"}
@@ -533,9 +538,6 @@
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"service.contract.24","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"service.contract.24","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"service.contract.24","stricter":"none","value_type":"string"}
-{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"lambda.identity.2","stricter":"none","value_type":"list"}
-{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"lambda.identity.2","stricter":"none","value_type":"string"}
-{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"lambda.identity.2","stricter":"none","value_type":"string"}
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"gates.hooks.9","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"gates.hooks.9","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"gates.hooks.9","stricter":"none","value_type":"string"}

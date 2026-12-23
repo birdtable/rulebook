@@ -316,6 +316,17 @@
                 "desc": "supply.intake.6: row file-owner-and-mode: go-files write options (Mode, Shared) give a written file its owner-only or its folder's access list with no new dependency; instead: github.com/birdtable/go-files"
               }
             ]
+          },
+          "no-std-log": {
+            "files": [
+              "no-daemon-folder-named"
+            ],
+            "deny": [
+              {
+                "pkg": "log$",
+                "desc": "go.logging.1: log through log/slog or a handler of it"
+              }
+            ]
           }
         }
       },
