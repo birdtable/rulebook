@@ -15,7 +15,7 @@ tools:
         why: measured at 141 CPU-seconds cold; the standalone goimports is used instead
     open:
       - >-
-        Which web formatter (Prettier or Biome) is not ruled; no row names a shared editor configuration yet.
+        No row names a shared editor configuration yet.
   - key: formatter-output-test
     name: "formatting check: formatter output test"
     role: >-

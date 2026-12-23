@@ -1,0 +1,8 @@
+[
+  {
+    "name": "first visit script",
+    "path": "dist/assets/index-*.js",
+    "limit": "90 kB",
+    "gzip": true
+  }
+]

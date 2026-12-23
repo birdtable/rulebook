@@ -1,0 +1,8 @@
+{
+  "name": "basket",
+  "private": true,
+  "scripts": {
+    "test": "vitest run --passWithNoTests=false",
+    "test:staged": "vitest related --run --passWithNoTests"
+  }
+}

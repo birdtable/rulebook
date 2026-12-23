@@ -1,0 +1,16 @@
+// The ten structure rules of docs.markdown.1. Every other rule is off; line length is not checked.
+{
+  "config": {
+    "default": false,
+    "MD001": true,
+    "MD003": true,
+    "MD004": true,
+    "MD024": { "siblings_only": true },
+    "MD029": true,
+    "MD031": true,
+    "MD032": true,
+    "MD040": true,
+    "MD046": true,
+    "MD048": true
+  }
+}

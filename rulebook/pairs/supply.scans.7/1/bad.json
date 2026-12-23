@@ -1,0 +1,5 @@
+{
+  "name": "basket",
+  "private": true,
+  "scripts": { "audit": "pnpm audit --audit-level=high" }
+}

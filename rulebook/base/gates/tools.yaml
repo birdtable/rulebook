@@ -5,22 +5,19 @@ tools:
     role: >-
       Runs the checks at pre-commit and pre-push from one committed file, and runs the commit-message job that
       checks the gate-change record.
-    binding: any
-    ships: the committed hook file and the shared hook jobs
-    state: replaced
+    binding: ts
+    ships: the committed hook file and the shared hook jobs, presets/lefthook
+    state: chosen
     why: >-
       One committed file serves both hooks, a staged-file run was timed at 1.9 s, and lefthook is itself a Go
       binary.
     lost:
       - name: a hand-written hook script per repo
         why: Five repos had five different versions of the hook.
-    open:
-      - >-
-        On the Go side the hook runner is not ruled; a hook must run the gate list and must be installed,
-        whichever runner.
-      - Candidate only; trialled on the web side.
     note: >-
-      Replaced: the Taskfile's own hook task runs the checks at each moment, so no hook runner is a pick. A hook must still run the gate list and must be installed.
+      Chosen for a repo whose packages npm installs. For Go it is replaced: the Taskfile's own hook task runs the
+      checks at each moment, so no hook runner is a pick there. A hook must still run the gate list and must be
+      installed.
   - key: shared-git-hook-template
     name: shared git-hook template
     role: >-

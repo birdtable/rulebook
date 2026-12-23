@@ -1,34 +1,212 @@
-// Runs one example pair through ESLint with the preset as it ships, narrowed to the one rule: the bad file must
-// be found by that rule with the expected message, and the good file must be clean. pairs-tools.sh copies this
-// file and the preset beside the installed packages, which the preset imports, and places each side at the
-// binding's pair_path below <work>/<side>.
-//   node eslint.mjs <preset> <work> <rule key> <pair_path> <expected message>
+// Runs every ESLint example pair through ESLint with the preset as it ships, narrowed to the binding's one rule:
+// the bad file must be found by that rule and by nothing else, and the good file must be clean. The bindings and
+// their pairs are read from the rulebook, never listed here. pairs-tools.sh copies this file and the preset beside
+// the installed packages, which both import.
+//
+//   node eslint.mjs <preset> <work> <repository root>
+//
+// The typed rules keep every project they have read, and one process over every binding runs out of memory, so
+// the bindings are run in slices, each in a process of its own: a fourth argument is a slice's first binding.
+//
+// A rule's options are the preset's entry. A rule that is not yet active has no entry, and there the binding's own
+// severity and value are used, the data the preset is written from.
+import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { ESLint } from "eslint";
 
-const [preset, work, key, pairPath, expected] = process.argv.slice(2);
+const [preset, work, root, first] = process.argv.slice(2);
+const SLICE = 25;
 
-const run = async (side) => {
-  const cwd = `${work}/${side}`;
-  const eslint = new ESLint({
+// The plugin a key's prefix names. The preset registers the same modules, so registering one again is no clash.
+const PLUGINS = {
+  "@eslint-community/eslint-comments": "@eslint-community/eslint-plugin-eslint-comments",
+  "@eslint-react": "@eslint-react/eslint-plugin",
+  "@tanstack/query": "@tanstack/eslint-plugin-query",
+  "@typescript-eslint": "typescript-eslint",
+  "check-file": "eslint-plugin-check-file",
+  i18next: "eslint-plugin-i18next",
+  "import-x": "eslint-plugin-import-x",
+  "jsx-a11y-x": "eslint-plugin-jsx-a11y-x",
+  playwright: "eslint-plugin-playwright",
+  react: "eslint-plugin-react",
+  "react-hooks": "eslint-plugin-react-hooks",
+  "react-refresh": "eslint-plugin-react-refresh",
+  "react-you-might-not-need-an-effect": "eslint-plugin-react-you-might-not-need-an-effect",
+  storybook: "eslint-plugin-storybook",
+  vitest: "@vitest/eslint-plugin",
+  zod: "eslint-plugin-zod",
+};
+
+// Cases by name: a rule about a file's or a folder's NAME, which a pair cannot show because both sides of a pair
+// sit at one pair_path. One content at two paths: red on the bad one, clean on the good one. Such a case counts as
+// that binding's pair. A row whose binding is gone, or whose binding has a pair, is red.
+const CASES = [
+  {
+    rule: "code.naming.2",
+    entry: "check-file/filename-naming-convention",
+    bad: "src/PriceList.ts",
+    good: "src/price-list.ts",
+    content: "export const size = 1;\n",
+  },
+  {
+    rule: "code.naming.2",
+    entry: "check-file/folder-naming-convention",
+    bad: "src/PriceList/index.ts",
+    good: "src/price-list/index.ts",
+    content: "export const size = 1;\n",
+  },
+];
+
+const rows = (name) =>
+  fs
+    .readFileSync(path.join(root, "rulebook", name), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+const plugin = async (key) => {
+  const cut = key.lastIndexOf("/");
+  if (cut < 0) return {};
+  const prefix = key.slice(0, cut);
+  if (!(prefix in PLUGINS)) throw new Error(`no package is named here for the plugin ${prefix}`);
+  const module = (await import(PLUGINS[prefix])).default;
+  return { [prefix]: prefix === "@typescript-eslint" ? module.plugin : module };
+};
+
+const bindingEntry = (binding) => [
+  binding.severity,
+  ...(binding.entry_value === undefined ? [] : [binding.entry_value]),
+  ...(binding.options === undefined ? [] : [binding.options]),
+];
+
+const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
+
+// lay writes one side at its path, in its own project.
+const lay = (dir, side, { at, content }) => {
+  const cwd = path.join(dir, side);
+  const target = path.join(cwd, at);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, content);
+  const tsconfig = {
+    compilerOptions: { strict: true, jsx: "preserve", target: "es2022", module: "preserve" },
+    include: ["**/*.ts", "**/*.tsx"],
+  };
+  fs.writeFileSync(path.join(cwd, "tsconfig.json"), JSON.stringify(tsconfig));
+  // import-x/no-extraneous-dependencies reads nothing without a package.json, and reports only a package it can
+  // resolve: each side is a project that declares no dependency and has one installed.
+  fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "pair", private: true }));
+  const unlisted = path.join(cwd, "node_modules", "unlisted-package");
+  fs.mkdirSync(unlisted, { recursive: true });
+  fs.writeFileSync(path.join(unlisted, "package.json"), JSON.stringify({ name: "unlisted-package", version: "1.0.0" }));
+  fs.writeFileSync(path.join(unlisted, "index.js"), "export const size = 1;\n");
+  return cwd;
+};
+
+const lint = async (binding, cwd, rule, at) => {
+  const key = binding.entry;
+  const options = {
     cwd,
     overrideConfigFile: path.resolve(preset),
-    // The preset asks for typed linting: its project is the pair's folder, not the preset's.
-    overrideConfig: [{ files: ["**/*.tsx"], languageOptions: { parserOptions: { tsconfigRootDir: cwd } } }],
+    // Typed rules read the pair's own project.
+    overrideConfig: [
+      {
+        files: ["**/*.{ts,mts,cts,tsx}"],
+        languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: cwd } },
+      },
+    ],
     ruleFilter: ({ ruleId }) => ruleId === key,
-  });
-  const config = await eslint.calculateConfigForFile(pairPath);
-  const entry = config?.rules?.[key];
-  if (entry === undefined) throw new Error(`the preset has no entry for ${key}`);
-  const results = await eslint.lintFiles([pairPath]);
+  };
+  if (rule.status === "proposed") {
+    options.overrideConfig.push({
+      files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
+      plugins: await plugin(key),
+      rules: { [key]: bindingEntry(binding) },
+    });
+  }
+  const eslint = new ESLint(options);
+  const entry = (await eslint.calculateConfigForFile(at))?.rules?.[key];
+  if (entry === undefined) throw new Error(`the preset has no entry for ${key} on ${at}`);
+  const results = await eslint.lintFiles([at]);
   return { entry, messages: results.flatMap((r) => r.messages) };
 };
 
-const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
-const { entry, messages: bad } = await run("bad");
-const { messages: good } = await run("good");
-const red = bad.length > 0 && bad.every((m) => m.ruleId === key && m.message.includes(expected));
-console.log(`  options: ${JSON.stringify(entry)}`);
-console.log(`  bad:  ${red ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
-console.log(`  good: ${good.length === 0 ? "clean" : `NOT CLEAN ${good.map(show).join(" | ")}`}`);
-process.exit(red && good.length === 0 ? 0 : 1);
+const rules = new Map(rows("rules.jsonl").map((r) => [r.rule_id, r]));
+const pairs = new Set(rows("example_pairs.jsonl").map((p) => `${p.rule_id} ${p.number}`));
+const bindings = rows("bindings.jsonl").filter((b) => b.tool_id === "eslint");
+
+const caseOf = (b) => CASES.find((c) => c.rule === b.rule_id && c.entry === b.entry);
+
+// sides is what a binding is proved on: its example pair, or its case by name.
+const sides = (binding) => {
+  const named = caseOf(binding);
+  if (binding.pair === undefined) {
+    if (named === undefined) throw new Error("the binding has no pair");
+    return { bad: { at: named.bad, content: named.content }, good: { at: named.good, content: named.content } };
+  }
+  if (named !== undefined) throw new Error("the binding has a pair, so its case by name must go");
+  if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("example_pairs.jsonl has no row for it");
+  const from = path.join(root, "rulebook", "pairs", binding.rule_id, String(binding.pair));
+  const files = fs.readdirSync(from);
+  return Object.fromEntries(
+    ["bad", "good"].map((side) => {
+      const file = files.find((f) => f.slice(0, f.indexOf(".")) === side);
+      if (file === undefined) throw new Error(`the pair has no ${side} file`);
+      return [side, { at: binding.pair_path, content: fs.readFileSync(path.join(from, file), "utf8") }];
+    }),
+  );
+};
+
+// The whole run: one process for each slice, and the checks that need every binding.
+if (first === undefined) {
+  let failed = false;
+  for (let at = 0; at < bindings.length; at += SLICE) {
+    const args = [process.argv[1], preset, work, root, String(at)];
+    const child = spawnSync(process.execPath, args, { stdio: "inherit" });
+    if (child.status !== 0) {
+      console.log(`::error::the slice from binding ${at} ended with ${child.status ?? child.signal}`);
+      failed = true;
+    }
+  }
+  for (const c of CASES) {
+    if (bindings.some((b) => caseOf(b) === c)) continue;
+    console.log(`::error::not proved: ${c.rule} case by name, eslint ${c.entry}: no binding`);
+    failed = true;
+  }
+  if (bindings.length === 0) console.log("::error::no ESLint pair was found");
+  process.exit(failed || bindings.length === 0 ? 1 : 0);
+}
+
+let proved = 0;
+const red = [];
+for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SLICE).entries()) {
+  const index = Number(first) + offset;
+  const which = binding.pair ?? (caseOf(binding) ? "(case by name)" : "(none)");
+  const name = `${binding.rule_id} pair ${which}, eslint ${binding.entry}`;
+  console.log(name);
+  try {
+    const rule = rules.get(binding.rule_id);
+    if (rule === undefined) throw new Error("the binding names no rule of the rulebook");
+    const sided = sides(binding);
+    const found = {};
+    let entry;
+    for (const side of ["bad", "good"]) {
+      const cwd = lay(path.join(work, String(index)), side, sided[side]);
+      ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at));
+    }
+    const { bad, good } = found;
+    const fires = bad.length > 0 && bad.every((m) => m.ruleId === binding.entry);
+    console.log(`  options: ${JSON.stringify(entry)}`);
+    console.log(`  bad:  ${fires ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
+    console.log(`  good: ${good.length === 0 ? "clean" : `NOT CLEAN ${good.map(show).join(" | ")}`}`);
+    if (fires && good.length === 0) proved++;
+    else red.push(name);
+  } catch (error) {
+    console.log(`  NOT PROVED: ${error.message}`);
+    red.push(name);
+  }
+}
+
+console.log(`eslint pairs: ${proved} proved, ${red.length} red, of ${proved + red.length} bindings`);
+for (const name of red) console.log(`::error::not proved: ${name}`);
+process.exit(red.length === 0 && proved > 0 ? 0 : 1);

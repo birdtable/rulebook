@@ -1,0 +1,6 @@
+extends:
+  - tools/presets/lefthook/gate-hooks.yml
+pre-push:
+  jobs:
+    - name: journeys
+      run: npm run journeys

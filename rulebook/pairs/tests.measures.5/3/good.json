@@ -1,0 +1,8 @@
+{
+  "name": "basket",
+  "private": true,
+  "scripts": {
+    "test": "vitest run --coverage.provider=v8",
+    "test:ci": "vitest run --coverage.provider='v8'"
+  }
+}

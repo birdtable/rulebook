@@ -1,0 +1,8 @@
+extends:
+  - tools/presets/lefthook/gate-hooks.yml
+remotes:
+  - git_url: https://example.com/hooks.git
+pre-push:
+  jobs:
+    - name: journeys
+      run: npm run journeys

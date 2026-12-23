@@ -37,6 +37,8 @@ npm ci --ignore-scripts --no-audit --no-fund
 node --test ../tsconfig-overlay/against-compiler/compiler.test.mjs
 # The Vitest preset, run by the vitest installed above.
 node --test ../../presets/vitest/test/preset.test.mjs
+# Each tsc module mode's file, compiled by the typescript installed above.
+node --test ../../presets/tsc/test/modes.test.mjs
 npm run typecheck
 npm run build
 npm test

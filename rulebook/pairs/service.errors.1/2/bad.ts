@@ -5,3 +5,4 @@ export function load(text: string): unknown {
     return null;
   }
 }
+try { a(); } catch (e) { logger.error(e); return null; }

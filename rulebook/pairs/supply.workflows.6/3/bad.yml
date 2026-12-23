@@ -1,0 +1,8 @@
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make test

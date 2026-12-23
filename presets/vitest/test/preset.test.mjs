@@ -2,7 +2,7 @@
 // run with no test in it fails and one with a test passes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -58,6 +58,19 @@ test("a test that uses a global it did not import fails", () => {
   const { status, said } = run({ "a.test.mjs": 'test("adds", () => {});\n' });
   assert.equal(status, 1, said);
   assert.match(said, /test is not defined/);
+});
+
+test("the pair of tests.runners.13: the bad half fails on the global it did not import, the good half passes", () => {
+  const side = (name) =>
+    run({
+      "basket.ts": "export const total = (prices: number[]) => prices.reduce((sum, price) => sum + price, 0);\n",
+      "basket.test.ts": readFileSync(new URL(`../../../rulebook/pairs/tests.runners.13/1/${name}.ts`, import.meta.url), "utf8"),
+    });
+  const bad = side("bad");
+  assert.equal(bad.status, 1, bad.said);
+  assert.match(bad.said, /test is not defined/);
+  const good = side("good");
+  assert.equal(good.status, 0, good.said);
 });
 
 test("coverage is read with v8 and written as json-summary", async () => {

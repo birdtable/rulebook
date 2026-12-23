@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*--no-veri*)",
+      "Bash(*git commit -n*)",
+      "Bash(*git commit * -n*)",
+      "Bash(*git commit -an*)",
+      "Bash(*git commit * -an*)",
+      "Bash(*git * commit -n*)",
+      "Bash(*git * commit * -n*)",
+      "Bash(*git * commit -an*)",
+      "Bash(*git * commit * -an*)",
+      "Bash(*HUSKY=*)",
+      "Bash(*core.hooksPath*)",
+      "Bash(*core.hookspath*)",
+      "Bash(*LEFTHOOK_EXCLUDE*)",
+      "Bash(*LEFTHOOK_BIN*)",
+      "Bash(*LEFTHOOK_CONFIG*)"
+    ]
+  }
+}

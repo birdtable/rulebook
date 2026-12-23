@@ -1,0 +1,6 @@
+{
+  "version": "0.2",
+  "language": "en-GB",
+  "allowCompoundWords": true,
+  "ignorePaths": ["**/node_modules/**", "**/dist/**", "**/package-lock.json", "**/pnpm-lock.yaml"]
+}

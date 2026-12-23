@@ -57,7 +57,10 @@ No scan reads these, and no line says so when it runs:
 `history` starts gitleaks once for each version of each lock file, so a long history makes the push gate slow.
 
 Every scan redacts the value and ignores `gitleaks:allow` comments. A single accepted finding goes in a baseline
-file (`--baseline <file>`, a gitleaks JSON report made with `--redact`). An entry matches its commit, so one still
+file (`--baseline <file>`, a gitleaks JSON report made with `--redact`). Each entry there records its exit
+(`gates.exemptions.4`): add `reason` (naming a ticket, a decision or a measurement), `owner` and `expires`
+(`YYYY-MM-DD`, its last day). An entry without them, or past its day, is a finding. That the reason's ticket
+exists is for your gate to check. An entry matches its commit, so one still
 in the working tree also needs the entry `gitleaks dir` reports for it. A `.gitleaksignore` at the root ends the
 run, because gitleaks reads it wherever it is pointed.
 

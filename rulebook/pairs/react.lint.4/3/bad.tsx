@@ -1,4 +1,4 @@
-export const List = ({ items }: { items: string[] }) => {
-  items.push("last");
-  return <p>{items.length}</p>;
+export const Row = ({ item }: { item: { label: string } }) => {
+  item.label = "last";
+  return <p>{item.label}</p>;
 };

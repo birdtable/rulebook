@@ -1,2 +1,2 @@
-import { Linter } from "eslint";
-export const linter = new Linter();
+import { size } from "unlisted-package";
+export const total = size;

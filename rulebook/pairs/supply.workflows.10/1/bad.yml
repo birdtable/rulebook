@@ -1,0 +1,9 @@
+name: checks
+on:
+  pull_request:
+    paths-ignore: ["docs/**"]
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: ./scan.sh
