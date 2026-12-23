@@ -82,9 +82,11 @@ build() {
 	gragas "$n" plugin list
 	echo "--- the plan"
 	# Without --apply the run ends "declined"; what it prints names what stops a release.
-	gragas "$n" release --previous "$work/previous" --releases "$work/releases$n" || true
+	gragas "$n" release --previous ../previous --releases "../releases$n" || true
 	echo "--- the release"
-	gragas "$n" release --previous "$work/previous" --releases "$work/releases$n" --apply 2>&1 | tee "$work/made$n"
+	# gragas writes the command as typed into its history line, so the folders are given from the clone, and
+	# the line holds no path of the build machine.
+	gragas "$n" release --previous ../previous --releases "../releases$n" --apply 2>&1 | tee "$work/made$n"
 	local made=("$work/releases$n"/*)
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/bundle.json" ] || fail "release wrote no one folder with a bundle.json"
 	version=${made[0]##*/}
