@@ -109,6 +109,19 @@ cmp "$work/tag1" "$work/tag2" || fail "the two runs' tags differ"
 t2=$(sed -n -E 's/.*wrote .* at (t2:[0-9a-f]{64}).*/\1/p' "$work/made1")
 [ -n "$t2" ] || fail "release printed no t2 fingerprint of the folder it wrote"
 
+# What release --apply wrote into the rulebook itself, as a patch of the source commit: the version row and
+# the history line, to be laid down on main as it is. It is a folder of its own beside the release's, so the
+# files of the release's artifact stay as they were.
+records=$out-records
+mkdir "$records"
+git -C "$work/clone1" add -A
+git -C "$work/clone1" diff --cached --binary "$sha" >"$records/records.patch"
+git -C "$work/clone1" diff --cached --stat "$sha"
+for f in rulebook/rulebook.jsonl rulebook/history.jsonl; do
+	git -C "$work/clone1" diff --cached --quiet "$sha" -- "$f" && fail "release left $f as it was"
+done
+(cd "$records" && sha256sum records.patch)
+
 git -C "$work/clone1" bundle create "$out/v$version.bundle" "refs/tags/v$version" "^$sha"
 git -C "$work/clone1" bundle verify "$out/v$version.bundle"
 {
@@ -128,7 +141,7 @@ echo "--- reading what was built"
 mkdir "$work/read"
 git -C "$work/clone1" archive "v$version" | tar -x -C "$work/read"
 tag_facts "$work/clone1" "$out/v$version.bundle" >"$work/read/TAG_FACTS"
-cp "$out/release.txt" "$out/SHA256SUMS" "$work/read/"
+cp "$out/release.txt" "$out/SHA256SUMS" "$records/records.patch" "$work/read/"
 clean_of "$work/read" "$src" "$RUNNER_TEMP" "${HOME:?}"
 # The release archive content.yml scans with, as checkers-node.sh fetches it.
 gitleaks_version=8.30.1
