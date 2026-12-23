@@ -60,6 +60,14 @@ jobs:
           curl -fsSL --retry 3 https://nodejs.org/dist/v24.23.0/SHASUMS256.txt | grep " $a.tar.xz\$" >"$w/node-dist/sum"
           (cd "$w/node-dist" && sha256sum -c sum && tar -xJf "$a.tar.xz")
           echo "$w/node-dist/$a/bin" >>"$GITHUB_PATH"
+          cat >"$w/guard.sh" <<'END'
+          # fails when a saved check output says a tool was not read
+          tools_read() {
+            if grep -vE '^ *(gragas (names|counts)|names:)' "$1" | grep -E 'rules were not checked|were not held|not ready on this machine|no plugin is installed for|not approved'; then
+              echo "A TOOL WAS NOT READ: $1"; return 1
+            fi
+          }
+          END
       - name: approve the four plugins 1.5.0 locks
         run: |
           g="$RUNNER_TEMP/w/bin/gragas"
@@ -98,8 +106,11 @@ jobs:
           g="$w/bin/gragas"
           . .github/ci/golangci-lint.sh
           golangci_lint "$w"
+          npm install --prefix "$w/sg" --save-exact --ignore-scripts=false --no-audit --no-fund --registry=https://registry.npmjs.org/ @ast-grep/cli@0.51.0
+          echo "$w/sg/node_modules/.bin" >>"$GITHUB_PATH"
           echo "$w" >>"$GITHUB_PATH"
-          export PATH="$w:$PATH"
+          export PATH="$w:$w/sg/node_modules/.bin:$PATH"
+          ast-grep --version
           mkdir -p "$w/project/src"
           cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$w/project/"
           cd "$w/project"
@@ -137,10 +148,10 @@ jobs:
           git ls-files
           code=0; time "$g" check >"$w/check-150.log" 2>&1 || code=$?
           cat "$w/check-150.log"; echo "check on 1.5.0: exit $code"
-          if grep -E 'no plugin is installed|not held to|not approved|was not read|not found on' "$w/check-150.log"; then
-            echo "A TOOL WAS NOT READ: the walk stops here"; exit 1
-          fi
+          . "$w/guard.sh"
+          tools_read "$w/check-150.log"
       - name: the upgrade to 2.0.0, by the release page's words
+        id: upgrade
         run: |
           w="$RUNNER_TEMP/w"
           g="$w/bin/gragas"
@@ -174,9 +185,8 @@ jobs:
           code=0; time "$g" check >"$w/check-200.log" 2>&1 || code=$?
           cat "$w/check-200.log"; echo "check on 2.0.0: exit $code"
           [ "$code" = 0 ]
-          if grep -E 'no plugin is installed|not held to|not approved|was not read|not found on' "$w/check-200.log"; then
-            echo "A TOOL WAS NOT READ"; exit 1
-          fi
+          . "$w/guard.sh"
+          tools_read "$w/check-200.log"
           code=0; "$g" preset --check || code=$?; echo "preset --check: exit $code"
           [ "$code" = 0 ]
           code=0; "$g" status >"$w/status.log" 2>&1 || code=$?; tail -5 "$w/status.log"; echo "status: exit $code"
@@ -216,7 +226,7 @@ jobs:
           grep -A2 'slot no-std-log begin' .golangci.yml
           code=0; "$w/golangci-lint" run --enable-only depguard ./... || code=$?; echo "slot filled: exit $code"
       - name: ast-grep rules of its own, in project.json and in a folder of its own
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.upgrade.outcome == 'success' }}
         run: |
           w="$RUNNER_TEMP/w"
           g="$w/bin/gragas"
@@ -231,7 +241,9 @@ jobs:
           code=0; "$g" preset || code=$?; echo "preset plan: exit $code"
           code=0; "$g" preset --apply || code=$?; echo "preset apply: exit $code"
           git status --short | grep -v node_modules
-          code=0; time "$g" check || code=$?; echo "check, own rule in project.json: exit $code"
+          code=0; time "$g" check >"$w/own-merged.log" 2>&1 || code=$?; cat "$w/own-merged.log"; echo "check, own rule in project.json: exit $code"
+          . "$w/guard.sh"
+          tools_read "$w/own-merged.log"
 
           cd "$w/own-folder"
           mkdir own-rules
@@ -239,7 +251,9 @@ jobs:
           printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n  - own-rules\n' >sgconfig.yml
           printf 'debugger;\n' >src/own.ts
           code=0; "$g" preset --check || code=$?; echo "preset --check: exit $code"
-          code=0; time "$g" check || code=$?; echo "check, own folder: exit $code"
+          code=0; time "$g" check >"$w/own-folder.log" 2>&1 || code=$?; cat "$w/own-folder.log"; echo "check, own folder: exit $code"
+          . "$w/guard.sh"
+          tools_read "$w/own-folder.log"
           code=0; npx --no-install ast-grep scan --rule .gragas/presets/ast-grep/rules.yml --no-ignore hidden src || code=$?; echo "the release's rules: exit $code"
           code=0; npx --no-install ast-grep scan src || code=$?; echo "the configured folders: exit $code"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
