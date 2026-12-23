@@ -134,6 +134,7 @@
 {"config_key":"allowNullish","is_required":false,"n":96,"name":"allowNullish","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowNumber","is_required":false,"n":96,"name":"allowNumber","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowRegExp","is_required":false,"n":96,"name":"allowRegExp","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
+{"config_key":"ignorePrimitives","is_required":false,"n":16,"name":"ignorePrimitives","rule_id":"ts.lint.7","stricter":"none","value_type":"object"}
 {"config_key":"esmodule","is_required":false,"n":1,"name":"esmodule","rule_id":"ts.modules.6","stricter":"none","value_type":"boolean"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"cli.exit.2","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"cli.exit.2","stricter":"none","value_type":"string"}
@@ -536,9 +537,6 @@
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"service.contract.24","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"service.contract.24","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"service.contract.24","stricter":"none","value_type":"string"}
-{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"lambda.identity.2","stricter":"none","value_type":"list"}
-{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"lambda.identity.2","stricter":"none","value_type":"string"}
-{"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"lambda.identity.2","stricter":"none","value_type":"string"}
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"gates.hooks.9","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"gates.hooks.9","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"gates.hooks.9","stricter":"none","value_type":"string"}

@@ -773,7 +773,6 @@
 {"number":2,"rule_id":"tests.generated.3","target":"source"}
 {"number":2,"rule_id":"postgres.queries.4","target":"source"}
 {"number":2,"rule_id":"service.contract.24","target":"source"}
-{"number":1,"rule_id":"lambda.identity.2","target":"source"}
 {"number":1,"rule_id":"postgres.migrations.2","target":"source"}
 {"number":2,"rule_id":"postgres.migrations.2","target":"source"}
 {"number":3,"rule_id":"postgres.migrations.2","target":"source"}

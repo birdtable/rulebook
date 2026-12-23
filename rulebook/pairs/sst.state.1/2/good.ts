@@ -1,2 +1,3 @@
-export const bucket = new aws.s3.BucketV2("Shared", {}, { import: "shared-bucket", retainOnDelete: true });
-export const exportsMap = { ".": { import: "./index.js" } };
+export const zone = new aws.route53.Zone("shared", { name: "example.com" }, { import: "Z0123456789", retainOnDelete: true });
+export const labels = { import: "Import", export: "Export" };
+export const toolbar = new Toolbar("main", { import: "Import" });
