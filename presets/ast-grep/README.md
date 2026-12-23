@@ -15,9 +15,9 @@ so these are never read: `.claude/settings.json` (`gates.hooks.5`), the hidden l
 (`gates.hooks.3`, `gates.hooks.6`), the files under `.github/` (`gates.land.19`, the `supply.workflows` entries
 and others) and the files under `.storybook/`.
 
-In a project `gragas check` does not make this run: it says that ast-grep's rules were not checked. The project's
-own gate runs the command above. The proof of an example pair names its files, so a green pair does not show that a
-project's run reads them.
+In a project `gragas check` neither makes this run nor compares these rules with the project's config: it holds the
+placed `rules.yml` to the release by its digest. The project's own gate runs the command above. The proof of an
+example pair names its files, so a green pair does not show that a project's run reads them.
 
 ## Waivers and what stays unread
 
