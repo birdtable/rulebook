@@ -11,7 +11,7 @@ merge-refused|own|red|a made-up reason of the plugin
 limit-more|own|red|a made-up further word
 limit-cut|own|red|not-checked row(s) of ast-grep
 limit-gone|own|red|not listed
-mended|own|green|not checked: 0 row(s)
+mended|own|red|the known limit did not come
 one-read|own|red|each a read
 limit-small|own|red|not-checked row(s) of ast-grep
 not-yaml|own|red|it is not YAML
@@ -43,7 +43,7 @@ counts-other-file|release|red|src/made.wasm
 counts-two|release|red|gragas counts: 2 files
 limit-numbers|own|red|200000 bytes, over 131072
 limit-other-refusal|own|red|not-checked row(s) of ast-grep
-slow-refused|own|red|over 15 s: 19 s
+slow-refused|own|limit|over 15 s, let through under the known limit: 19 s
 limit-time|own|red|of ast-grep or of no tool, ast-grep part 19 s, the last read 19 s
 limit-time-in-release|release|red|went over its limit of time
 limit-both-texts|own|red|not-checked row(s) of ast-grep
@@ -54,3 +54,8 @@ finding-other|release|red|1 finding(s) not expected, the first: [made]
 finding-second-file|release|red|1 finding(s) not expected, the first: [made.yml]
 finding-twice|release|red|1 finding(s) not expected, the first: [Taskfile.yml]
 finding-other-text|release|red|1 finding(s) not expected, the first: [Taskfile.yml]
+known-30|own|red|30 s or more: 30 s
+known-twice|own|red|the known limit did not come
+known-second-row|own|red|not checked: a made-up row of no tool
+known-other-cap|own|red|the known limit did not come
+known-listed|own|red|the known limit did not come

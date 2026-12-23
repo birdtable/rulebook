@@ -8,12 +8,15 @@
 # AST_GREP_PLUGIN (a version the rulebook's plugins/ holds), BOOK (a checkout of the rulebook at the commit
 # under test) and KINDS (program kinds, space separated).
 #
-# For each kind it makes two projects and runs check over each twice, judging every answer by
-# rule-file-check/judge.jq:
-#   release  no rules of its own: no plugin read runs, the placed rules.yml is held by its bytes, and a changed
-#            byte is found.
-#   own      .gragas/presets/ast-grep/project.json: the merge is done, and the merged rule file is read entry by
-#            entry. A rule file too large or too slow for that is red.
+# For each kind it makes two projects, runs check over each twice and then once more over a changed byte of the
+# placed rules.yml, which has to be found. Every answer of the two is judged by rule-file-check/judge.jq:
+#   release  no rules of its own: no plugin read runs, and the placed rules.yml is held by its bytes.
+#   own      .gragas/presets/ast-grep/project.json: the merge is done, and the merged rule file is over the
+#            64 KiB that one request may hold, so check does not read it entry by entry. That one row is the result
+#            "known limit", never counted as held, and it has to come. A limit by time is red.
+# Then, for the first kind alone, one project with its own rule in a folder of its own, named beside the placed
+# one under ruleDirs. The run prints "OWN FOLDER: yes" or "no": does check hold the release's rules with nothing
+# "not checked", and does ast-grep run both. The answer is no part of the proof and reds nothing.
 # A call's time is not in check's output. Each read of a config is a journal run whose id holds its start in
 # ns, so the gap to the next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1
 # keeps reads from overlapping. The plugin's merge is no read and is not timed here.
@@ -29,8 +32,8 @@ fail() {
 	exit 1
 }
 
-# judge <dir> <project> <release> <found> <end_ns> <plugin version>: prints the lines of dir's answer and its result, green
-# or red, and fails where it is red.
+# judge <dir> <project> <release> <found> <end_ns> <plugin version>: prints the lines of dir's answer and its result, green,
+# known limit or red, and fails where it is red.
 judge() {
 	local dir=$1 said
 	said=$(jq -n --slurpfile answer "$dir/answer.json" --slurpfile runs "$dir/runs.json" \
@@ -38,17 +41,20 @@ judge() {
 		--arg wasm "plugins/ast-grep/$6/plugin.wasm" \
 		--arg project "$2" --arg release "$3" --arg found "$4" --argjson end "$5" -f "$data/judge.jq")
 	jq -r '.lines[], (.red[] | "::error::" + .),
-		"result: " + (if .red != [] then "red" else "green" end)' <<<"$said"
+		"result: " + (if .red != [] then "red" elif .known then "known limit" else "green" end)' <<<"$said"
 	jq -e '.red == []' <<<"$said" >/dev/null
 }
 
 self_test() {
-	local n=0 name project want words got out
+	local n=0 name project want words got out end
 	while IFS='|' read -r name project want words; do
 		[[ -n $name && $name != \#* ]] || continue
 		n=$((n + 1))
 		got=green
-		out=$(judge "$data/cases/$name" "$project" 0.0.0 "ast-grep 0.0.0" 20000000000 0.0.0) || got=red
+		end=20000000000
+		[ ! -f "$data/cases/$name/end" ] || end=$(<"$data/cases/$name/end")
+		out=$(judge "$data/cases/$name" "$project" 0.0.0 "ast-grep 0.0.0" "$end" 0.0.0) || got=red
+		grep -q -x 'result: known limit' <<<"$out" && got=limit
 		[ "$got" = "$want" ] || fail "self-test $name: $got, wanted $want: $out"
 		grep -q -F -- "$words" <<<"$out" || fail "self-test $name: it does not say '$words': $out"
 	done <"$data/cases/list"
@@ -316,12 +322,49 @@ run() {
 				fi
 			done
 
-			if [ "$project" = release ]; then
-				planted || reds=$((reds + 1))
-			fi
+			planted || reds=$((reds + 1))
 		done
 	done
+	own_folder "${KINDS%% *}"
 	[ "$reds" = 0 ] || fail "$reds judged answer(s) are red"
+}
+
+# own_folder <kind>: the project's own rule in a folder of its own, beside the placed one under ruleDirs, with no
+# project.json and the placed file untouched. Prints "OWN FOLDER: yes" where check's answer passes the judge as
+# "beside" and ast-grep reports both the own rule and one of the release over the same line, else "OWN FOLDER: no".
+own_folder() {
+	local kind=$1 dir parts said=yes ran
+	dir=$work/$kind-beside
+	parts=$(parts_of "$kind")
+	make_project "$dir" "$kind" "${parts// /,}"
+	mkdir own-rules
+	jq -n '{id: "made-up-own-rule", language: "go", severity: "warning",
+		message: "a made-up rule of the project", rule: {pattern: "panic($A)"}}' >own-rules/made.yml
+	printf 'package main\n\nfunc main() {\n\tpanic("not implemented")\n}\n' >src/made.go
+	ids .gragas/presets/ast-grep/rules.yml >"$work/placed.txt"
+	cp "$work/bound-$kind.txt" "$work/bound.txt"
+	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n  - own-rules\n' >sgconfig.yml
+	git add -A
+	git -c user.name=made -c user.email=made@example.invalid commit -q -m made
+	git update-ref refs/remotes/origin/main HEAD
+	nul_files >"$work/nul.txt"
+
+	echo "== $kind, own rules in a folder of their own; speed loop $(speed) ms"
+	runs_of >"$work/before.json"
+	one_check "$work/answer.json"
+	runs_of | jq -c --slurpfile was "$work/before.json" \
+		'($was[0] | map(.run)) as $ids | map(select(.run as $r | $ids | index($r) | not))' >"$work/runs.json"
+	echo "check took $(((ended - began) / 1000000)) ms"
+	if ! judge "$work" beside "$book_version" "$found" "$ended" "$AST_GREP_PLUGIN"; then
+		said=no
+		jq -c . "$work/answer.json"
+	fi
+	# a match of severity error ends scan with a code of its own, and its report is still what is read
+	ran=$({ "$astgrep" scan --json=compact src/made.go || true; } | jq -c '[.[].ruleId] | unique') || ran='[]'
+	echo "ast-grep reports over src/made.go: $ran"
+	jq -e 'index("made-up-own-rule") != null and index("cli-commands-9-not-implemented") != null' \
+		<<<"$ran" >/dev/null || said=no
+	echo "OWN FOLDER: $said"
 }
 
 # planted: with one line added to the placed file, check has to say it differs.
