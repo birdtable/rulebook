@@ -1,10 +1,8 @@
 package registers
 
 import (
-	"bufio"
 	"encoding/json"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -33,24 +31,7 @@ type pair struct {
 
 func table[T any](t *testing.T, name string) []T {
 	t.Helper()
-	file, err := os.Open("../../../rulebook/" + name + ".jsonl")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = file.Close() }()
-	var rows []T
-	lines := bufio.NewScanner(file)
-	lines.Buffer(nil, 1<<20)
-	for lines.Scan() {
-		var row T
-		if err := json.Unmarshal(lines.Bytes(), &row); err != nil {
-			t.Fatalf("%s.jsonl: line %d: %v", name, len(rows)+1, err)
-		}
-		rows = append(rows, row)
-	}
-	if err := lines.Err(); err != nil {
-		t.Fatalf("%s.jsonl: %v", name, err)
-	}
+	rows := read[T](t, "../../../rulebook/"+name+".jsonl")
 	if len(rows) == 0 {
 		t.Fatalf("%s.jsonl holds no row, so nothing was checked", name)
 	}
@@ -93,13 +74,15 @@ func repeatedPairs(pairs []pair) []string {
 }
 
 func TestEveryRuleHasOneTagOfLayerPartAndConcern(t *testing.T) {
-	for _, finding := range wrongTags(table[rule](t, "rules"), table[tag](t, "tags"), table[ruleTag](t, "rule_tags")) {
+	rules, ruleTags, _, _ := bookRules(t)
+	for _, finding := range wrongTags(rules, table[tag](t, "tags"), ruleTags) {
 		t.Error(finding)
 	}
 }
 
 func TestNoPairNumberStandsTwiceForARule(t *testing.T) {
-	for _, finding := range repeatedPairs(table[pair](t, "example_pairs")) {
+	_, _, pairs, _ := bookRules(t)
+	for _, finding := range repeatedPairs(pairs) {
 		t.Error(finding)
 	}
 }
@@ -180,7 +163,8 @@ func clashingBans(bans []ban) []string {
 }
 
 func TestNoTwoBansOfAnESLintRuleClash(t *testing.T) {
-	for _, finding := range clashingBans(table[ban](t, "bindings")) {
+	_, _, _, bans := bookRules(t)
+	for _, finding := range clashingBans(bans) {
 		t.Error(finding)
 	}
 }

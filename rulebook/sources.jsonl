@@ -116,17 +116,20 @@
 {"kind":"vendor-document","locator":"url:https://github.com/gotestyourself/gotestsum","source_id":"gotestsum","title":"gotestsum (gotestyourself)"}
 {"kind":"guide","locator":"base/agents/guide.md","source_id":"guide-agents","title":"Agents and review"}
 {"kind":"guide","locator":"framework/astro/guide.md","source_id":"guide-astro","title":"Astro sites"}
+{"kind":"guide","locator":"cloud/aws/guide.md","source_id":"guide-aws","title":"AWS"}
 {"kind":"guide","locator":"base/code/guide.md","source_id":"guide-code","title":"Code health"}
 {"kind":"guide","locator":"program/daemon/guide.md","source_id":"guide-daemon","title":"Daemons"}
 {"kind":"guide","locator":"base/docs/guide.md","source_id":"guide-docs","title":"Docs and vocabulary"}
 {"kind":"guide","locator":"data/dynamodb/guide.md","source_id":"guide-dynamodb","title":"DynamoDB"}
 {"kind":"guide","locator":"lang/go/guide.md","source_id":"guide-go","title":"Go"}
+{"kind":"guide","locator":"cloud/lambda/guide.md","source_id":"guide-lambda","title":"AWS Lambda"}
 {"kind":"guide","locator":"framework/liquid/guide.md","source_id":"guide-liquid","title":"Liquid themes"}
 {"kind":"guide","locator":"program/pages/guide.md","source_id":"guide-pages","title":"Pages"}
 {"kind":"guide","locator":"data/postgres/guide.md","source_id":"guide-postgres","title":"PostgreSQL"}
 {"kind":"guide","locator":"lang/py/guide.md","source_id":"guide-py","title":"Python"}
 {"kind":"guide","locator":"framework/react/guide.md","source_id":"guide-react","title":"React programs"}
 {"kind":"guide","locator":"program/service/guide.md","source_id":"guide-service","title":"Services"}
+{"kind":"guide","locator":"cloud/sst/guide.md","source_id":"guide-sst","title":"SST"}
 {"kind":"guide","locator":"data/store/guide.md","source_id":"guide-store","title":"Stores and state"}
 {"kind":"guide","locator":"base/supply/guide.md","source_id":"guide-supply","title":"Supply chain and release"}
 {"kind":"guide","locator":"lang/ts/guide.md","source_id":"guide-ts","title":"TypeScript"}
@@ -155,6 +158,7 @@
 {"kind":"vendor-document","locator":"url:https://nodejs.org/api/","source_id":"nodejs-docs","title":"Node.js documentation"}
 {"kind":"guide","locator":"isbn:9781732102200","source_id":"ousterhout-aposd","title":"A Philosophy of Software Design, 1st edition (John Ousterhout), Yaknyam Press 2018"}
 {"kind":"standard","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html","source_id":"owasp-xss-prevention","title":"Cross Site Scripting Prevention Cheat Sheet (OWASP Cheat Sheet Series)"}
+{"kind":"own-decision","locator":"decide-book-rows-third","source_id":"own-book-rows-third","title":"Own decision on rules with a check and no public page that states them"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/pages-reasons-stated.md","source_id":"pages-reasons-stated","title":"pages-reasons-stated: the reasons of the 3 pages rules, stated in public","verified":"2026-11-16"}
 {"kind":"vendor-document","locator":"url:https://www.postgresql.org/docs/current/","source_id":"postgres-docs","title":"PostgreSQL documentation"}
 {"kind":"vendor-document","locator":"url:https://publint.dev/","source_id":"publint","title":"publint"}
@@ -187,6 +191,7 @@
 {"kind":"vendor-document","locator":"url:https://typescript-eslint.io/","source_id":"typescript-eslint-docs","title":"typescript-eslint documentation"}
 {"kind":"vendor-document","locator":"url:https://www.typescriptlang.org/docs/","source_id":"typescript-handbook","title":"TypeScript documentation (handbook and TSConfig reference)"}
 {"kind":"guide","locator":"url:https://devblogs.microsoft.com/typescript/typescript-native-port/","source_id":"typescript-native-port","title":"A 10x Faster TypeScript (Anders Hejlsberg, TypeScript blog, March 2025)"}
+{"kind":"vendor-document","locator":"url:https://vite.dev/guide/env-and-mode","source_id":"vite-env-and-mode","title":"Vite: environment variables and modes","verified":"2026-12-23"}
 {"kind":"standard","locator":"url:https://www.w3.org/TR/CSP3/","source_id":"w3c-csp3","title":"Content Security Policy Level 3 (W3C)","verified":"2026-12-23"}
 {"kind":"standard","locator":"url:https://www.w3.org/TR/trusted-types/","source_id":"w3c-trusted-types","title":"Trusted Types (W3C)"}
 {"kind":"standard","locator":"url:https://www.w3.org/TR/WCAG22/","source_id":"wcag-22","title":"Web Content Accessibility Guidelines (WCAG) 2.2 (W3C)","verified":"2026-12-23"}
@@ -258,7 +263,7 @@
 {"kind":"vendor-document","locator":"url:https://github.com/simplecov-ruby/simplecov","source_id":"simplecov-per-file-ratchet","title":"SimpleCov: per-file ratchets and coverage history"}
 {"kind":"vendor-document","locator":"url:https://vitest.dev/config/coverage","source_id":"vitest-coverage-config","title":"Vitest: the coverage options, thresholds and their auto-update"}
 {"kind":"guide","locator":"base/arch/guide.md","source_id":"guide-arch","title":"Shared files in a repository built by parallel agents"}
-{"kind":"guide","locator":"base/tests/guide.md","source_id":"guide-tests","title":"Tiers and tests: the handbook for a project starting out"}
+{"kind":"guide","locator":"base/tests/guide.md","source_id":"guide-tests","title":"Tiers and tests"}
 {"kind":"guide","locator":"base/gates/guide.md","source_id":"guide-gates","title":"The merge layer, the queue layer and the tiers"}
 {"kind":"guide","locator":"program/cli/guide.md","source_id":"guide-cli","title":"Command line programs"}
 {"kind":"own-decision","locator":"decide-book-rows-base-should","source_id":"own-book-rows-base-should","title":"Own decision on base rules with no check yet"}

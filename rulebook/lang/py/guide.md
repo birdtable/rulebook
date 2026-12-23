@@ -1,22 +1,9 @@
 # Python
 
-Type: guide. Status: current. As of 2026-12-22.
+Type: guide. Status: current. As of 2026-12-23.
 
-This is the guide of the py part. It holds what only Python has. Each sentence carries its own word, and every rule of this part is a "may": the guide describes a development cycle a project may take up.
+Python finds many mistakes only when a line runs. This part offers a development cycle that finds more of them earlier. All of it is optional.
 
-## Purpose
+The idea at commit is that a check reports and does not rewrite. The environment is made repeatable with exact pins or hashes and rebuilt only when they change, so a pass on one day or host means something on the next, and a push does not pay for an install it does not need.
 
-Python finds many mistakes only when the line runs. The rules of this part cover the formatter and linter as checks, exact pins or hashes, the virtual environment behind the pins, byte compiling and an import smoke test, tests with workers and a type check, and a replay of a checked-in output.
-
-## 1. Commit
-
-The formatter may run in check mode and the linter without fixing, so that neither rewrites a file. The staged difference may be scanned for secrets against a reviewed allow list.
-
-## 2. The environment
-
-Requirements may be pinned at exact versions, or held in a lock file with hashes; a minimum version may give a fresh environment whatever is newest. The virtual environment may be built from the pins and rebuilt only when they change, so that a run may check it once and installs nothing when the check passes.
-
-## 3. Push
-
-Every source file may be byte compiled, which may find a syntax error in a file that nothing imports, and a smoke test may import every package in a fresh interpreter. Tests may run with workers from the pool, with a type checker as a member of its own. The program may run headless on a checked-in input, its output compared with a checked-in expected file that a person reads. The requirements may be scanned for known vulnerabilities.
-
+At push, byte compiling and an import smoke test reach files that no test loads. Tests run in parallel with the type checker as a separate member, so a failure says which one it was. A replay of a checked-in input against expected output is a cheap proof that the program starts and still does its job. Secret and vulnerability scans round it off.

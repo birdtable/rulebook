@@ -1,6 +1,0 @@
-format: 3
-name: tsconfig-overlay
-tool: node
-publisher: rulebook-owner
-tests: test
-licence: Apache-2.0

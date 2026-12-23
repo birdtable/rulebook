@@ -20,10 +20,16 @@
       "version": "3.2.1"
     },
     {
-      "digest": "sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234",
+      "digest": "sha256:0f895ea0c5b4153bc03437e755c8b9e3c21d107c2d727c0e3ed029333511ce72",
       "name": "golangci-lint",
       "source": "local",
-      "version": "3.1.0"
+      "version": "5.0.0"
+    },
+    {
+      "digest": "sha256:1d9742ae6dfa967f530d274c4c42e633f2cb0e51a6ef0f929ef9020f79cdb169",
+      "name": "markdownlint",
+      "source": "local",
+      "version": "3.0.0"
     },
     {
       "digest": "sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac",

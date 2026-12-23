@@ -1,0 +1,9 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm run test

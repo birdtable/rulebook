@@ -1,198 +1,198 @@
 {"description":"Base","dimension_id":"layer","position":1,"tag_id":"base"}
 {"description":"Architecture and boundaries","dimension_id":"part","position":1,"tag_id":"arch"}
-{"description":"Decision records","dimension_id":"concern","position":1,"tag_id":"arch.decisions"}
-{"description":"Layers, boundaries and import rules","dimension_id":"concern","position":2,"tag_id":"arch.layers"}
-{"description":"Ports, adapters and providers","dimension_id":"concern","position":3,"tag_id":"arch.ports"}
-{"description":"Shared code and reuse","dimension_id":"concern","position":4,"tag_id":"arch.shared"}
-{"description":"Structure and change shape","dimension_id":"concern","position":5,"tag_id":"arch.structure"}
-{"description":"Templates and scaffolds","dimension_id":"concern","position":6,"tag_id":"arch.templates"}
-{"description":"Architecture measures","dimension_id":"concern","position":7,"tag_id":"arch.measures"}
+{"description":"Decision records","dimension_id":"concern","line":"Why we chose this: the record of a decision, its status and what replaced it","position":1,"tag_id":"arch.decisions"}
+{"description":"Layers, boundaries and import rules","dimension_id":"concern","line":"Who may import whom, and reaching into another module","position":2,"tag_id":"arch.layers"}
+{"description":"Ports, adapters and providers","dimension_id":"concern","line":"Talking to the outside: databases, APIs, other programs, the operating system","position":3,"tag_id":"arch.ports"}
+{"description":"Shared code and reuse","dimension_id":"concern","line":"Code two programs or repos need: where it lives, who owns it, how it changes","position":4,"tag_id":"arch.shared"}
+{"description":"Structure and change shape","dimension_id":"concern","line":"Where new code goes, folder layout, package names, picking a stack","position":5,"tag_id":"arch.structure"}
+{"description":"Templates and scaffolds","dimension_id":"concern","line":"Starting a new project and keeping its copied configs in step","position":6,"tag_id":"arch.templates"}
+{"description":"Architecture measures","dimension_id":"concern","line":"Signs the design is slipping: files that change together, growing public surface","position":7,"tag_id":"arch.measures"}
 {"description":"Code health","dimension_id":"part","position":2,"tag_id":"code"}
-{"description":"Formatting and static analysis","dimension_id":"concern","position":1,"tag_id":"code.format"}
-{"description":"Size and complexity","dimension_id":"concern","position":2,"tag_id":"code.size"}
-{"description":"Duplicated code","dimension_id":"concern","position":3,"tag_id":"code.duplication"}
-{"description":"Dead code","dimension_id":"concern","position":4,"tag_id":"code.deadcode"}
-{"description":"Naming","dimension_id":"concern","position":5,"tag_id":"code.naming"}
-{"description":"Comments and annotations","dimension_id":"concern","position":6,"tag_id":"code.comments"}
-{"description":"Idioms and function shape","dimension_id":"concern","position":7,"tag_id":"code.idioms"}
-{"description":"Configuration reading","dimension_id":"concern","position":8,"tag_id":"code.config"}
+{"description":"Formatting and static analysis","dimension_id":"concern","line":"Formatter, import order, vet and static analysis","position":1,"tag_id":"code.format"}
+{"description":"Size and complexity","dimension_id":"concern","line":"Long files, long or tangled functions, hotspots","position":2,"tag_id":"code.size"}
+{"description":"Duplicated code","dimension_id":"concern","line":"Copy-pasted code","position":3,"tag_id":"code.duplication"}
+{"description":"Dead code","dimension_id":"concern","line":"Unused files, exports and dependencies","position":4,"tag_id":"code.deadcode"}
+{"description":"Naming","dimension_id":"concern","line":"What to call variables, files, folders, flags and fields","position":5,"tag_id":"code.naming"}
+{"description":"Comments and annotations","dimension_id":"concern","line":"Comments, TODOs, commented-out code, lint disables","position":6,"tag_id":"code.comments"}
+{"description":"Idioms and function shape","dimension_id":"concern","line":"Standard library over hand-rolled code, switches and if ladders","position":7,"tag_id":"code.idioms"}
+{"description":"Configuration reading","dimension_id":"concern","line":"Hard-coded values that belong to one install","position":8,"tag_id":"code.config"}
 {"description":"Tests","dimension_id":"part","position":3,"tag_id":"tests"}
-{"description":"Hermetic, deterministic tests","dimension_id":"concern","position":1,"tag_id":"tests.isolation"}
-{"description":"Whole runs, and selecting tests by what changed","dimension_id":"concern","position":2,"tag_id":"tests.selection"}
-{"description":"End-to-end and browser journeys","dimension_id":"concern","position":3,"tag_id":"tests.journeys"}
-{"description":"Admitting a test and keeping tests honest","dimension_id":"concern","position":4,"tag_id":"tests.admission"}
-{"description":"Real engines, doubles and fixtures","dimension_id":"concern","position":5,"tag_id":"tests.doubles"}
-{"description":"Reds, flakes and quarantine","dimension_id":"concern","position":6,"tag_id":"tests.flakes"}
-{"description":"Fuzz, property and golden tests","dimension_id":"concern","position":7,"tag_id":"tests.generated"}
-{"description":"Budgets and measures of the suite","dimension_id":"concern","position":8,"tag_id":"tests.measures"}
-{"description":"Test runners and their configuration","dimension_id":"concern","position":9,"tag_id":"tests.runners"}
+{"description":"Hermetic, deterministic tests","dimension_id":"concern","line":"Tests that depend on the machine, each other or shared state","position":1,"tag_id":"tests.isolation"}
+{"description":"Whole runs, and selecting tests by what changed","dimension_id":"concern","line":"Skipped tests and running only what a change touches","position":2,"tag_id":"tests.selection"}
+{"description":"End-to-end and browser journeys","dimension_id":"concern","line":"End-to-end, browser, crash and screen tests","position":3,"tag_id":"tests.journeys"}
+{"description":"Admitting a test and keeping tests honest","dimension_id":"concern","line":"Weak tests: no assertion, skipped, focused, date-dependent, unclear names","position":4,"tag_id":"tests.admission"}
+{"description":"Real engines, doubles and fixtures","dimension_id":"concern","line":"Mocks, fakes, stubs, fixtures and test data","position":5,"tag_id":"tests.doubles"}
+{"description":"Reds, flakes and quarantine","dimension_id":"concern","line":"Flaky tests, reruns and quarantine","position":6,"tag_id":"tests.flakes"}
+{"description":"Fuzz, property and golden tests","dimension_id":"concern","line":"Fuzz, property and golden-file tests","position":7,"tag_id":"tests.generated"}
+{"description":"Budgets and measures of the suite","dimension_id":"concern","line":"Slow tests, time budgets and coverage","position":8,"tag_id":"tests.measures"}
+{"description":"Test runners and their configuration","dimension_id":"concern","line":"Test runner setup: parallel runs, race detector, sleeps, timeouts","position":9,"tag_id":"tests.runners"}
 {"description":"Gates and enforcement","dimension_id":"part","position":4,"tag_id":"gates"}
-{"description":"One gate command and its tiers","dimension_id":"concern","position":1,"tag_id":"gates.command"}
-{"description":"Git hooks","dimension_id":"concern","position":2,"tag_id":"gates.hooks"}
-{"description":"Every check proves it can fail","dimension_id":"concern","position":3,"tag_id":"gates.plants"}
-{"description":"Quality of checks","dimension_id":"concern","position":4,"tag_id":"gates.quality"}
-{"description":"The land check and verdicts","dimension_id":"concern","position":5,"tag_id":"gates.land"}
-{"description":"Ratchets, baselines and debt","dimension_id":"concern","position":6,"tag_id":"gates.ratchets"}
-{"description":"Suppressions and exemptions","dimension_id":"concern","position":7,"tag_id":"gates.exemptions"}
-{"description":"Protecting the gate","dimension_id":"concern","position":8,"tag_id":"gates.protection"}
-{"description":"Shared gates and toolchain","dimension_id":"concern","position":9,"tag_id":"gates.shared"}
-{"description":"Rules for the repo's own code","dimension_id":"concern","position":10,"tag_id":"gates.own-rules"}
-{"description":"The rule registry","dimension_id":"concern","position":11,"tag_id":"gates.registry"}
-{"description":"Measures","dimension_id":"concern","position":12,"tag_id":"gates.measures"}
-{"description":"Readers of the gate's files","dimension_id":"concern","position":13,"tag_id":"gates.readers"}
-{"description":"What the repository tracks","dimension_id":"concern","position":14,"tag_id":"gates.tracked"}
+{"description":"One gate command and its tiers","dimension_id":"concern","line":"what make check, the hooks and CI run, when, and for how long","position":1,"tag_id":"gates.command"}
+{"description":"Git hooks","dimension_id":"concern","line":"pre-commit and pre-push, and not skipping them","position":2,"tag_id":"gates.hooks"}
+{"description":"Every check proves it can fail","dimension_id":"concern","line":"proof that a test or lint can actually go red","position":3,"tag_id":"gates.plants"}
+{"description":"Quality of checks","dimension_id":"concern","line":"false alarms and keeping main green","position":4,"tag_id":"gates.quality"}
+{"description":"The land check and verdicts","dimension_id":"concern","line":"how a change gets merged into main and tagged","position":5,"tag_id":"gates.land"}
+{"description":"Ratchets, baselines and debt","dimension_id":"concern","line":"old violations frozen in a baseline that may only shrink","position":6,"tag_id":"gates.ratchets"}
+{"description":"Suppressions and exemptions","dimension_id":"concern","line":"nolint, eslint-disable and other ways to switch a check off","position":7,"tag_id":"gates.exemptions"}
+{"description":"Protecting the gate","dimension_id":"concern","line":"stopping an agent from loosening the checks on its own change","position":8,"tag_id":"gates.protection"}
+{"description":"Shared gates and toolchain","dimension_id":"concern","line":"one lint setup across projects, and replacing old checks","position":9,"tag_id":"gates.shared"}
+{"description":"Rules for the repo's own code","dimension_id":"concern","line":"generated files and the checks a project writes itself","position":10,"tag_id":"gates.own-rules"}
+{"description":"The rule registry","dimension_id":"concern","line":"rule ids, and no rule without a check behind it","position":11,"tag_id":"gates.registry"}
+{"description":"Measures","dimension_id":"concern","line":"test counts, timings and numbers that cannot be measured","position":12,"tag_id":"gates.measures"}
+{"description":"Readers of the gate's files","dimension_id":"concern","line":"duplicate keys in YAML","position":13,"tag_id":"gates.readers"}
+{"description":"What the repository tracks","dimension_id":"concern","line":"Tracked paths: symbolic links, names that differ only by case","position":14,"tag_id":"gates.tracked"}
 {"description":"Supply chain and release","dimension_id":"part","position":5,"tag_id":"supply"}
-{"description":"Dependency intake","dimension_id":"concern","position":1,"tag_id":"supply.intake"}
-{"description":"Install and build inputs","dimension_id":"concern","position":2,"tag_id":"supply.install"}
-{"description":"Release age and provenance","dimension_id":"concern","position":3,"tag_id":"supply.age"}
-{"description":"Dependency health","dimension_id":"concern","position":4,"tag_id":"supply.health"}
-{"description":"Vulnerability scans and security analysis","dimension_id":"concern","position":5,"tag_id":"supply.scans"}
-{"description":"Licences","dimension_id":"concern","position":6,"tag_id":"supply.licences"}
-{"description":"Secrets and credentials","dimension_id":"concern","position":7,"tag_id":"supply.secrets"}
-{"description":"Version bumps and shared releases","dimension_id":"concern","position":8,"tag_id":"supply.bumps"}
-{"description":"Releases","dimension_id":"concern","position":9,"tag_id":"supply.release"}
-{"description":"CI workflow hygiene","dimension_id":"concern","position":10,"tag_id":"supply.workflows"}
-{"description":"Provenance of copies and generated files","dimension_id":"concern","position":11,"tag_id":"supply.provenance"}
+{"description":"Dependency intake","dimension_id":"concern","line":"adding a library or package","position":1,"tag_id":"supply.intake"}
+{"description":"Install and build inputs","dimension_id":"concern","line":"exact versions, lockfiles, install scripts and tool pins","position":2,"tag_id":"supply.install"}
+{"description":"Release age and provenance","dimension_id":"concern","line":"signatures on the packages you install","position":3,"tag_id":"supply.age"}
+{"description":"Dependency health","dimension_id":"concern","line":"Dependency health: maintained modules, prereleases","position":4,"tag_id":"supply.health"}
+{"description":"Vulnerability scans and security analysis","dimension_id":"concern","line":"vulnerabilities, SQL injection, shell commands and random tokens","position":5,"tag_id":"supply.scans"}
+{"description":"Licences","dimension_id":"concern","line":"which open source licences are allowed, and the notices file","position":6,"tag_id":"supply.licences"}
+{"description":"Secrets and credentials","dimension_id":"concern","line":"passwords, API keys and private names kept out of git","position":7,"tag_id":"supply.secrets"}
+{"description":"Version bumps and shared releases","dimension_id":"concern","line":"upgrading a dependency or releasing a shared library","position":8,"tag_id":"supply.bumps"}
+{"description":"Releases","dimension_id":"concern","line":"tagging, changelog, building and publishing a version","position":9,"tag_id":"supply.release"}
+{"description":"CI workflow hygiene","dimension_id":"concern","line":"GitHub Actions pins and token permissions","position":10,"tag_id":"supply.workflows"}
+{"description":"Provenance of copies and generated files","dimension_id":"concern","line":"copied code, generated files and downloaded tools","position":11,"tag_id":"supply.provenance"}
 {"description":"Docs and vocabulary","dimension_id":"part","position":6,"tag_id":"docs"}
-{"description":"Glossary and retired words","dimension_id":"concern","position":1,"tag_id":"docs.glossary"}
-{"description":"Spelling and word lists","dimension_id":"concern","position":2,"tag_id":"docs.spelling"}
-{"description":"Voice","dimension_id":"concern","position":3,"tag_id":"docs.voice"}
-{"description":"Markdown structure","dimension_id":"concern","position":4,"tag_id":"docs.markdown"}
-{"description":"Typed, owned and dated docs","dimension_id":"concern","position":5,"tag_id":"docs.freshness"}
-{"description":"Links, citations and paths","dimension_id":"concern","position":6,"tag_id":"docs.links"}
-{"description":"Code in docs and the worked example","dimension_id":"concern","position":7,"tag_id":"docs.samples"}
+{"description":"Glossary and retired words","dimension_id":"concern","line":"Same word for the same thing, no internal jargon in user text","position":1,"tag_id":"docs.glossary"}
+{"description":"Spelling and word lists","dimension_id":"concern","line":"Spelling and the project word list","position":2,"tag_id":"docs.spelling"}
+{"description":"Voice","dimension_id":"concern","line":"Writing style: plain, point first, no em dashes or filler","position":3,"tag_id":"docs.voice"}
+{"description":"Markdown structure","dimension_id":"concern","line":"Markdown headings, lists and layout","position":4,"tag_id":"docs.markdown"}
+{"description":"Typed, owned and dated docs","dimension_id":"concern","line":"Stale docs: dates, status, superseded pages and decisions","position":5,"tag_id":"docs.freshness"}
+{"description":"Links, citations and paths","dimension_id":"concern","line":"Broken links, dead paths and ids cited in docs or comments","position":6,"tag_id":"docs.links"}
+{"description":"Code in docs and the worked example","dimension_id":"concern","line":"README shape, code examples that run, docs updated with behaviour","position":7,"tag_id":"docs.samples"}
 {"description":"Agents and review","dimension_id":"part","position":7,"tag_id":"agents"}
-{"description":"Agent instruction files","dimension_id":"concern","position":1,"tag_id":"agents.instructions"}
-{"description":"Finding what exists before writing","dimension_id":"concern","position":2,"tag_id":"agents.discovery"}
-{"description":"Hooks and deny rules that bind agents","dimension_id":"concern","position":3,"tag_id":"agents.guards"}
-{"description":"Reviewer lenses and verdicts","dimension_id":"concern","position":4,"tag_id":"agents.review"}
-{"description":"Tickets and changes","dimension_id":"concern","position":5,"tag_id":"agents.tickets"}
-{"description":"Delivery records and measuring guidance","dimension_id":"concern","position":6,"tag_id":"agents.delivery"}
+{"description":"Agent instruction files","dimension_id":"concern","line":"AGENTS.md and CLAUDE.md: what goes in them and what agents load","position":1,"tag_id":"agents.instructions"}
+{"description":"Finding what exists before writing","dimension_id":"concern","line":"Look for existing code before writing new; lookup tools","position":2,"tag_id":"agents.discovery"}
+{"description":"Hooks and deny rules that bind agents","dimension_id":"concern","line":"What an agent may touch, when it must stop, secrets and hooks","position":3,"tag_id":"agents.guards"}
+{"description":"Reviewer lenses and verdicts","dimension_id":"concern","line":"Code review before landing: who reviews and what blocks","position":4,"tag_id":"agents.review"}
+{"description":"Tickets and changes","dimension_id":"concern","line":"Writing, sizing and closing tickets and bugs","position":5,"tag_id":"agents.tickets"}
+{"description":"Delivery records and measuring guidance","dimension_id":"concern","line":"Commit messages","position":6,"tag_id":"agents.delivery"}
 {"description":"Language","dimension_id":"layer","position":2,"tag_id":"lang"}
 {"description":"Go","dimension_id":"part","position":1,"tag_id":"go"}
-{"description":"Module layout, build and dependencies","dimension_id":"concern","position":1,"tag_id":"go.layout"}
-{"description":"Errors, panics and exits","dimension_id":"concern","position":2,"tag_id":"go.errors"}
-{"description":"Logging in Go programs","dimension_id":"concern","position":3,"tag_id":"go.logging"}
-{"description":"Goroutines, locks, context and signals","dimension_id":"concern","position":4,"tag_id":"go.concurrency"}
-{"description":"Go style, types and resource linters","dimension_id":"concern","position":5,"tag_id":"go.style"}
-{"description":"Go in the development cycle","dimension_id":"concern","position":6,"tag_id":"go.cycle"}
+{"description":"Module layout, build and dependencies","dimension_id":"concern","line":"cmd and internal folders, go.mod, init functions, cgo","position":1,"tag_id":"go.layout"}
+{"description":"Errors, panics and exits","dimension_id":"concern","line":"Error handling, wrapping, exits","position":2,"tag_id":"go.errors"}
+{"description":"Logging in Go programs","dimension_id":"concern","line":"Logging with slog","position":3,"tag_id":"go.logging"}
+{"description":"Goroutines, locks, context and signals","dimension_id":"concern","line":"Goroutines, locks, races and shutting down on Ctrl-C","position":4,"tag_id":"go.concurrency"}
+{"description":"Go style, types and resource linters","dimension_id":"concern","line":"Interfaces, contexts, closing resources, Go test style","position":5,"tag_id":"go.style"}
+{"description":"Go in the development cycle","dimension_id":"concern","line":"Go checks at commit, push and tool setup","position":6,"tag_id":"go.cycle"}
 {"description":"TypeScript","dimension_id":"part","position":2,"tag_id":"ts"}
-{"description":"The strict compiler","dimension_id":"concern","position":1,"tag_id":"ts.compiler"}
-{"description":"Type escapes and type coverage","dimension_id":"concern","position":2,"tag_id":"ts.type-safety"}
-{"description":"The lint engine and its rules","dimension_id":"concern","position":3,"tag_id":"ts.lint"}
-{"description":"Error handling and logging in source","dimension_id":"concern","position":4,"tag_id":"ts.errors"}
-{"description":"Lint configuration and suppression ratchet","dimension_id":"concern","position":5,"tag_id":"ts.lint-config"}
-{"description":"Node runtime and test runner","dimension_id":"concern","position":6,"tag_id":"ts.runtime"}
-{"description":"Module hygiene","dimension_id":"concern","position":7,"tag_id":"ts.modules"}
-{"description":"Package surface","dimension_id":"concern","position":8,"tag_id":"ts.packages"}
-{"description":"The schema model as the one source","dimension_id":"concern","position":9,"tag_id":"ts.schema"}
-{"description":"Gates written in TypeScript","dimension_id":"concern","position":10,"tag_id":"ts.gates"}
-{"description":"TypeScript in the development cycle","dimension_id":"concern","position":11,"tag_id":"ts.cycle"}
+{"description":"The strict compiler","dimension_id":"concern","line":"TypeScript compiler settings and strictness","position":1,"tag_id":"ts.compiler"}
+{"description":"Type escapes and type coverage","dimension_id":"concern","line":"No any, no casts, branded ids and return types","position":2,"tag_id":"ts.type-safety"}
+{"description":"The lint engine and its rules","dimension_id":"concern","line":"Which linter runs and the type-aware checks","position":3,"tag_id":"ts.lint"}
+{"description":"Error handling and logging in source","dimension_id":"concern","line":"Catch blocks and console output","position":4,"tag_id":"ts.errors"}
+{"description":"Lint configuration and suppression ratchet","dimension_id":"concern","line":"Setting up ESLint: suppressions, caching and ignored files","position":5,"tag_id":"ts.lint-config"}
+{"description":"Node runtime and test runner","dimension_id":"concern","line":"Node version, core modules and the test runner","position":6,"tag_id":"ts.runtime"}
+{"description":"Module hygiene","dimension_id":"concern","line":"Imports, exports and module boundaries","position":7,"tag_id":"ts.modules"}
+{"description":"Package surface","dimension_id":"concern","line":"Publishing a package's entry points","position":8,"tag_id":"ts.packages"}
+{"description":"The schema model as the one source","dimension_id":"concern","line":"One schema library and what is generated from it","position":9,"tag_id":"ts.schema"}
+{"description":"Gates written in TypeScript","dimension_id":"concern","line":"Writing your own Node check scripts","position":10,"tag_id":"ts.gates"}
+{"description":"TypeScript in the development cycle","dimension_id":"concern","line":"What runs at commit and push in TypeScript projects","position":11,"tag_id":"ts.cycle"}
 {"description":"Python","dimension_id":"part","position":3,"tag_id":"py"}
-{"description":"Python in the development cycle","dimension_id":"concern","position":1,"tag_id":"py.cycle"}
+{"description":"Python in the development cycle","dimension_id":"concern","line":"Python gate: format, lint, pins, venv, types, tests, scans","position":1,"tag_id":"py.cycle"}
 {"description":"Program","dimension_id":"layer","position":3,"tag_id":"program"}
 {"description":"CLI","dimension_id":"part","position":1,"tag_id":"cli"}
-{"description":"Exit codes and version","dimension_id":"concern","position":1,"tag_id":"cli.exit"}
-{"description":"Machine output and the command contract","dimension_id":"concern","position":2,"tag_id":"cli.output"}
-{"description":"What a command does","dimension_id":"concern","position":3,"tag_id":"cli.commands"}
-{"description":"Settings, environment and paths","dimension_id":"concern","position":4,"tag_id":"cli.config"}
-{"description":"Errors and words that reach a person","dimension_id":"concern","position":5,"tag_id":"cli.errors"}
-{"description":"Behaviour in every terminal condition","dimension_id":"concern","position":6,"tag_id":"cli.environment"}
-{"description":"The shared terminal look","dimension_id":"concern","position":7,"tag_id":"cli.look"}
-{"description":"Running other programs","dimension_id":"concern","position":8,"tag_id":"cli.process"}
-{"description":"A screen in the development cycle","dimension_id":"concern","position":9,"tag_id":"cli.cycle"}
+{"description":"Exit codes and version","dimension_id":"concern","line":"exit codes and --version","position":1,"tag_id":"cli.exit"}
+{"description":"Machine output and the command contract","dimension_id":"concern","line":"--json, stdout and stderr, and unknown values","position":2,"tag_id":"cli.output"}
+{"description":"What a command does","dimension_id":"concern","line":"dry run and --apply, undo, help, and safe reruns","position":3,"tag_id":"cli.commands"}
+{"description":"Settings, environment and paths","dimension_id":"concern","line":"config files, environment variables, flags and where files live","position":4,"tag_id":"cli.config"}
+{"description":"Errors and words that reach a person","dimension_id":"concern","line":"error messages and refusals a person reads","position":5,"tag_id":"cli.errors"}
+{"description":"Behaviour in every terminal condition","dimension_id":"concern","line":"colour, terminal width, no TTY and prompts","position":6,"tag_id":"cli.environment"}
+{"description":"The shared terminal look","dimension_id":"concern","line":"shared colours, tables and closing words in the terminal","position":7,"tag_id":"cli.look"}
+{"description":"Running other programs","dimension_id":"concern","line":"running external programs from your code","position":8,"tag_id":"cli.process"}
+{"description":"A screen in the development cycle","dimension_id":"concern","line":"screen snapshots and pty tests","position":9,"tag_id":"cli.cycle"}
 {"description":"Daemon","dimension_id":"part","position":2,"tag_id":"daemon"}
-{"description":"Service-manager units","dimension_id":"concern","position":1,"tag_id":"daemon.units"}
-{"description":"Upgrade, revert and version pairing","dimension_id":"concern","position":2,"tag_id":"daemon.lifecycle"}
-{"description":"Health and readiness","dimension_id":"concern","position":3,"tag_id":"daemon.health"}
-{"description":"Daemon logs","dimension_id":"concern","position":4,"tag_id":"daemon.logging"}
-{"description":"The local server surface","dimension_id":"concern","position":5,"tag_id":"daemon.access"}
-{"description":"Bounds, retries and parked work","dimension_id":"concern","position":6,"tag_id":"daemon.resilience"}
-{"description":"Outbound calls","dimension_id":"concern","position":7,"tag_id":"daemon.outbound"}
-{"description":"Notifications","dimension_id":"concern","position":8,"tag_id":"daemon.notify"}
-{"description":"Stacks the program writes","dimension_id":"concern","position":9,"tag_id":"daemon.deploy"}
-{"description":"Backups of managed data","dimension_id":"concern","position":10,"tag_id":"daemon.backups"}
+{"description":"Service-manager units","dimension_id":"concern","line":"systemd units and launchd plists","position":1,"tag_id":"daemon.units"}
+{"description":"Upgrade, revert and version pairing","dimension_id":"concern","line":"upgrading, rolling back, idle exit and cleanup at start","position":2,"tag_id":"daemon.lifecycle"}
+{"description":"Health and readiness","dimension_id":"concern","line":"health endpoint and ready signal","position":3,"tag_id":"daemon.health"}
+{"description":"Daemon logs","dimension_id":"concern","line":"what a service writes to its logs and audit file","position":4,"tag_id":"daemon.logging"}
+{"description":"The local server surface","dimension_id":"concern","line":"who may call a local HTTP server, headers and timeouts","position":5,"tag_id":"daemon.access"}
+{"description":"Bounds, retries and parked work","dimension_id":"concern","line":"request limits, retries, polling and resource budgets","position":6,"tag_id":"daemon.resilience"}
+{"description":"Outbound calls","dimension_id":"concern","line":"calls to other services with tokens or webhooks","position":7,"tag_id":"daemon.outbound"}
+{"description":"Notifications","dimension_id":"concern","line":"events and notifications a service sends","position":8,"tag_id":"daemon.notify"}
+{"description":"Stacks the program writes","dimension_id":"concern","line":"compose stacks a program writes: images and ports","position":9,"tag_id":"daemon.deploy"}
+{"description":"Backups of managed data","dimension_id":"concern","line":"backups and testing a restore","position":10,"tag_id":"daemon.backups"}
 {"description":"Backend service","dimension_id":"part","position":3,"tag_id":"service"}
-{"description":"Job runs","dimension_id":"concern","position":1,"tag_id":"service.jobs"}
-{"description":"Bootstrap and pipeline","dimension_id":"concern","position":2,"tag_id":"service.bootstrap"}
-{"description":"API contract","dimension_id":"concern","position":3,"tag_id":"service.contract"}
-{"description":"Outbox and publishing","dimension_id":"concern","position":4,"tag_id":"service.outbox"}
-{"description":"Event definitions","dimension_id":"concern","position":5,"tag_id":"service.events"}
-{"description":"Event consumers","dimension_id":"concern","position":6,"tag_id":"service.consumers"}
-{"description":"Event evolution","dimension_id":"concern","position":7,"tag_id":"service.evolution"}
-{"description":"Authorisation","dimension_id":"concern","position":8,"tag_id":"service.authz"}
-{"description":"Outbound calls","dimension_id":"concern","position":9,"tag_id":"service.outbound"}
-{"description":"Errors","dimension_id":"concern","position":10,"tag_id":"service.errors"}
-{"description":"Structured logs","dimension_id":"concern","position":11,"tag_id":"service.logs"}
-{"description":"Configuration","dimension_id":"concern","position":12,"tag_id":"service.config"}
-{"description":"Health and alarms","dimension_id":"concern","position":13,"tag_id":"service.health"}
-{"description":"Services with containers in the development cycle","dimension_id":"concern","position":14,"tag_id":"service.cycle"}
+{"description":"Job runs","dimension_id":"concern","line":"Recording job runs","position":1,"tag_id":"service.jobs"}
+{"description":"Bootstrap and pipeline","dimension_id":"concern","line":"Setting up a service's entry points","position":2,"tag_id":"service.bootstrap"}
+{"description":"API contract","dimension_id":"concern","line":"The API contract: changes, names, status codes and retries","position":3,"tag_id":"service.contract"}
+{"description":"Outbox and publishing","dimension_id":"concern","line":"Publishing events through an outbox table","position":4,"tag_id":"service.outbox"}
+{"description":"Event definitions","dimension_id":"concern","line":"Designing event payloads and families","position":5,"tag_id":"service.events"}
+{"description":"Event consumers","dimension_id":"concern","line":"Handling queue messages and events received","position":6,"tag_id":"service.consumers"}
+{"description":"Event evolution","dimension_id":"concern","line":"Changing events without breaking readers","position":7,"tag_id":"service.evolution"}
+{"description":"Authorisation","dimension_id":"concern","line":"Who may call what, identity, tokens and permissions","position":8,"tag_id":"service.authz"}
+{"description":"Outbound calls","dimension_id":"concern","line":"Calling other services: timeouts, retries and hosts","position":9,"tag_id":"service.outbound"}
+{"description":"Errors","dimension_id":"concern","line":"Catching errors and reporting them to callers","position":10,"tag_id":"service.errors"}
+{"description":"Structured logs","dimension_id":"concern","line":"Structured logs and keeping secrets out of them","position":11,"tag_id":"service.logs"}
+{"description":"Configuration","dimension_id":"concern","line":"Reading environment variables","position":12,"tag_id":"service.config"}
+{"description":"Health and alarms","dimension_id":"concern","line":"Liveness and readiness checks","position":13,"tag_id":"service.health"}
+{"description":"Services with containers in the development cycle","dimension_id":"concern","line":"Integration tests, containers and release runs","position":14,"tag_id":"service.cycle"}
 {"description":"Web front end","dimension_id":"part","position":4,"tag_id":"web"}
-{"description":"Structure and boundaries","dimension_id":"concern","position":1,"tag_id":"web.structure"}
-{"description":"Tokens and styling","dimension_id":"concern","position":2,"tag_id":"web.tokens"}
-{"description":"Design parts and components","dimension_id":"concern","position":3,"tag_id":"web.parts"}
-{"description":"States and data on screen","dimension_id":"concern","position":4,"tag_id":"web.states"}
-{"description":"Layout, widths, engines and pictures","dimension_id":"concern","position":5,"tag_id":"web.layout"}
-{"description":"Accessibility","dimension_id":"concern","position":6,"tag_id":"web.accessibility"}
-{"description":"Forms and actions","dimension_id":"concern","position":7,"tag_id":"web.forms"}
-{"description":"Bytes and speed","dimension_id":"concern","position":8,"tag_id":"web.speed"}
-{"description":"Words and content","dimension_id":"concern","position":9,"tag_id":"web.content"}
-{"description":"Permissions in the UI","dimension_id":"concern","position":10,"tag_id":"web.permissions"}
-{"description":"Testing the screen","dimension_id":"concern","position":11,"tag_id":"web.testing"}
-{"description":"Delivery, review and supply","dimension_id":"concern","position":12,"tag_id":"web.delivery"}
-{"description":"Stories, tokens and browser journeys in the development cycle","dimension_id":"concern","position":13,"tag_id":"web.cycle"}
+{"description":"Structure and boundaries","dimension_id":"concern","line":"Where network, data and drawing code live in a page","position":1,"tag_id":"web.structure"}
+{"description":"Tokens and styling","dimension_id":"concern","line":"Design tokens, styling and colour contrast","position":2,"tag_id":"web.tokens"}
+{"description":"Design parts and components","dimension_id":"concern","line":"Named parts marked in the page","position":3,"tag_id":"web.parts"}
+{"description":"States and data on screen","dimension_id":"concern","line":"Unknown, stale and unchecked data on screen","position":4,"tag_id":"web.states"}
+{"description":"Layout, widths, engines and pictures","dimension_id":"concern","line":"Touch target sizes and viewport height","position":5,"tag_id":"web.layout"}
+{"description":"Accessibility","dimension_id":"concern","line":"Motion, text scaling and contrast of controls","position":6,"tag_id":"web.accessibility"}
+{"description":"Forms and actions","dimension_id":"concern","line":"Forms: fields, validation, errors, unsaved changes, confirms","position":7,"tag_id":"web.forms"}
+{"description":"Bytes and speed","dimension_id":"concern","line":"Web speed: bundle size, static first, security policy, Core Web Vitals","position":8,"tag_id":"web.speed"}
+{"description":"Words and content","dimension_id":"concern","line":"Where user-facing words and branding come from","position":9,"tag_id":"web.content"}
+{"description":"Permissions in the UI","dimension_id":"concern","line":"Programs with no sign-in","position":10,"tag_id":"web.permissions"}
+{"description":"Testing the screen","dimension_id":"concern","line":"How rendered pages are judged in tests","position":11,"tag_id":"web.testing"}
+{"description":"Delivery, review and supply","dimension_id":"concern","line":"Design review and sign-off","position":12,"tag_id":"web.delivery"}
+{"description":"Stories, tokens and browser journeys in the development cycle","dimension_id":"concern","line":"Story, browser and journey tests","position":13,"tag_id":"web.cycle"}
 {"description":"Static pages and docs-only repositories","dimension_id":"part","position":5,"tag_id":"pages"}
-{"description":"Static pages and docs-only repositories in the development cycle","dimension_id":"concern","position":1,"tag_id":"pages.cycle"}
+{"description":"Static pages and docs-only repositories in the development cycle","dimension_id":"concern","line":"Link, index and render checks for pages and docs sites","position":1,"tag_id":"pages.cycle"}
 {"description":"Framework","dimension_id":"layer","position":4,"tag_id":"framework"}
 {"description":"React","dimension_id":"part","position":1,"tag_id":"react"}
-{"description":"Routing and navigation","dimension_id":"concern","position":1,"tag_id":"react.routing"}
-{"description":"Server state and data fetching","dimension_id":"concern","position":2,"tag_id":"react.server-state"}
-{"description":"Client state and forms","dimension_id":"concern","position":3,"tag_id":"react.client-state"}
-{"description":"Components and the design system","dimension_id":"concern","position":4,"tag_id":"react.components"}
-{"description":"React lint set","dimension_id":"concern","position":5,"tag_id":"react.lint"}
-{"description":"React testing","dimension_id":"concern","position":6,"tag_id":"react.testing"}
-{"description":"Render cost and splitting","dimension_id":"concern","position":7,"tag_id":"react.performance"}
-{"description":"Configuration and environment","dimension_id":"concern","position":8,"tag_id":"react.config"}
-{"description":"React with Vite in the development cycle","dimension_id":"concern","position":9,"tag_id":"react.cycle"}
+{"description":"Routing and navigation","dimension_id":"concern","line":"Routes, links, search parameters and focus","position":1,"tag_id":"react.routing"}
+{"description":"Server state and data fetching","dimension_id":"concern","line":"Fetching and caching data from the server","position":2,"tag_id":"react.server-state"}
+{"description":"Client state and forms","dimension_id":"concern","line":"State, forms and derived values in the browser","position":3,"tag_id":"react.client-state"}
+{"description":"Components and the design system","dimension_id":"concern","line":"Building components, fetching in them and rendering HTML","position":4,"tag_id":"react.components"}
+{"description":"React lint set","dimension_id":"concern","line":"Hooks, React and accessibility lint rules","position":5,"tag_id":"react.lint"}
+{"description":"React testing","dimension_id":"concern","line":"Test harness and mocking the network","position":6,"tag_id":"react.testing"}
+{"description":"Render cost and splitting","dimension_id":"concern","line":"React performance: render cost, code splitting, production bundle","position":7,"tag_id":"react.performance"}
+{"description":"Configuration and environment","dimension_id":"concern","line":"Environment variables a page reads","position":8,"tag_id":"react.config"}
+{"description":"React with Vite in the development cycle","dimension_id":"concern","line":"Build size and test speed for React apps","position":9,"tag_id":"react.cycle"}
 {"description":"Astro","dimension_id":"part","position":2,"tag_id":"astro"}
-{"description":"Static build and script policy","dimension_id":"concern","position":1,"tag_id":"astro.build"}
-{"description":"Content collections","dimension_id":"concern","position":2,"tag_id":"astro.content"}
-{"description":"Template lint","dimension_id":"concern","position":3,"tag_id":"astro.lint"}
+{"description":"Static build and script policy","dimension_id":"concern","line":"What an Astro site may use when built static, and its script policy","position":1,"tag_id":"astro.build"}
+{"description":"Content collections","dimension_id":"concern","line":"Schemas for the content an Astro page reads at build time","position":2,"tag_id":"astro.content"}
+{"description":"Template lint","dimension_id":"concern","line":"Inline scripts and style blocks in Astro files","position":3,"tag_id":"astro.lint"}
 {"description":"Liquid themes","dimension_id":"part","position":3,"tag_id":"liquid"}
-{"description":"A Liquid theme in the development cycle","dimension_id":"concern","position":1,"tag_id":"liquid.cycle"}
+{"description":"A Liquid theme in the development cycle","dimension_id":"concern","line":"Theme checks: JSON, locales, references, linter, secrets, preview release","position":1,"tag_id":"liquid.cycle"}
 {"description":"Data","dimension_id":"layer","position":5,"tag_id":"data"}
 {"description":"Data, any store","dimension_id":"part","position":1,"tag_id":"store"}
-{"description":"Store seams and ownership","dimension_id":"concern","position":1,"tag_id":"store.seams"}
-{"description":"State files","dimension_id":"concern","position":2,"tag_id":"store.state-files"}
-{"description":"Schemas, versions and data files","dimension_id":"concern","position":3,"tag_id":"store.schemas"}
-{"description":"Locks, versions and effects","dimension_id":"concern","position":4,"tag_id":"store.consistency"}
-{"description":"Backup and crash recovery","dimension_id":"concern","position":5,"tag_id":"store.recovery"}
+{"description":"Store seams and ownership","dimension_id":"concern","line":"Which code may read and write a store","position":1,"tag_id":"store.seams"}
+{"description":"State files","dimension_id":"concern","line":"Writing state, config and secret files safely","position":2,"tag_id":"store.state-files"}
+{"description":"Schemas, versions and data files","dimension_id":"concern","line":"Status values and uniqueness in stored tables","position":3,"tag_id":"store.schemas"}
+{"description":"Locks, versions and effects","dimension_id":"concern","line":"Locks and recording intent before an effect","position":4,"tag_id":"store.consistency"}
+{"description":"Backup and crash recovery","dimension_id":"concern","line":"Backup, restore drills and crash recovery","position":5,"tag_id":"store.recovery"}
 {"description":"Postgres","dimension_id":"part","position":2,"tag_id":"postgres"}
-{"description":"Client, connections and transactions","dimension_id":"concern","position":1,"tag_id":"postgres.client"}
-{"description":"Typed queries and error mapping","dimension_id":"concern","position":2,"tag_id":"postgres.queries"}
-{"description":"Migrations","dimension_id":"concern","position":3,"tag_id":"postgres.migrations"}
-{"description":"The live schema","dimension_id":"concern","position":4,"tag_id":"postgres.schema"}
-{"description":"Indexes","dimension_id":"concern","position":5,"tag_id":"postgres.indexes"}
-{"description":"Engine version and contract","dimension_id":"concern","position":6,"tag_id":"postgres.engine"}
+{"description":"Client, connections and transactions","dimension_id":"concern","line":"Connections and transactions","position":1,"tag_id":"postgres.client"}
+{"description":"Typed queries and error mapping","dimension_id":"concern","line":"Typed queries built from one data model","position":2,"tag_id":"postgres.queries"}
+{"description":"Migrations","dimension_id":"concern","line":"Writing database migrations safely","position":3,"tag_id":"postgres.migrations"}
+{"description":"The live schema","dimension_id":"concern","line":"Table design, constraints and append-only tables","position":4,"tag_id":"postgres.schema"}
+{"description":"Indexes","dimension_id":"concern","line":"Adding and dropping indexes","position":5,"tag_id":"postgres.indexes"}
+{"description":"Engine version and contract","dimension_id":"concern","line":"Testing on the database version production runs","position":6,"tag_id":"postgres.engine"}
 {"description":"DynamoDB","dimension_id":"part","position":3,"tag_id":"dynamodb"}
-{"description":"Keys and access patterns","dimension_id":"concern","position":1,"tag_id":"dynamodb.keys"}
-{"description":"Changing what a table holds","dimension_id":"concern","position":2,"tag_id":"dynamodb.migrations"}
-{"description":"Queries","dimension_id":"concern","position":3,"tag_id":"dynamodb.queries"}
-{"description":"Writes, conditions and expiry","dimension_id":"concern","position":4,"tag_id":"dynamodb.writes"}
+{"description":"Keys and access patterns","dimension_id":"concern","line":"Keys, access patterns and hot partitions in DynamoDB tables","position":1,"tag_id":"dynamodb.keys"}
+{"description":"Changing what a table holds","dimension_id":"concern","line":"Changing what a DynamoDB table holds","position":2,"tag_id":"dynamodb.migrations"}
+{"description":"Queries","dimension_id":"concern","line":"Scans and filters in DynamoDB reads","position":3,"tag_id":"dynamodb.queries"}
+{"description":"Writes, conditions and expiry","dimension_id":"concern","line":"Conditional writes and expiring items in DynamoDB","position":4,"tag_id":"dynamodb.writes"}
 {"description":"Cloud","dimension_id":"layer","position":6,"tag_id":"cloud"}
 {"description":"AWS","dimension_id":"part","position":1,"tag_id":"aws"}
-{"description":"Identity and IAM grants","dimension_id":"concern","position":1,"tag_id":"aws.iam"}
-{"description":"Stored data and buckets","dimension_id":"concern","position":2,"tag_id":"aws.resources"}
-{"description":"Concurrency limits","dimension_id":"concern","position":3,"tag_id":"aws.limits"}
+{"description":"Identity and IAM grants","dimension_id":"concern","line":"IAM grants and permissions: policies, wildcards, roles, app clients","position":1,"tag_id":"aws.iam"}
+{"description":"Stored data and buckets","dimension_id":"concern","line":"AWS resources: buckets, tables, retention, deletion protection, encryption","position":2,"tag_id":"aws.resources"}
+{"description":"Concurrency limits","dimension_id":"concern","line":"AWS limits: concurrency, quotas, queue consumers","position":3,"tag_id":"aws.limits"}
 {"description":"AWS Lambda","dimension_id":"part","position":2,"tag_id":"lambda"}
-{"description":"Handlers and middleware","dimension_id":"concern","position":1,"tag_id":"lambda.runtime"}
-{"description":"Function identity and grants","dimension_id":"concern","position":2,"tag_id":"lambda.identity"}
-{"description":"Bundle size","dimension_id":"concern","position":3,"tag_id":"lambda.bundle"}
+{"description":"Handlers and middleware","dimension_id":"concern","line":"Lambda runtime plumbing: middleware libraries and who imports them","position":1,"tag_id":"lambda.runtime"}
+{"description":"Function identity and grants","dimension_id":"concern","line":"Lambda function roles and their attached policies","position":2,"tag_id":"lambda.identity"}
+{"description":"Bundle size","dimension_id":"concern","line":"Lambda bundle size budgets","position":3,"tag_id":"lambda.bundle"}
 {"description":"SST","dimension_id":"part","position":3,"tag_id":"sst"}
-{"description":"Tool pin and deploy guard","dimension_id":"concern","position":1,"tag_id":"sst.deploy"}
-{"description":"Shared constructs and names","dimension_id":"concern","position":2,"tag_id":"sst.constructs"}
-{"description":"Retaining state","dimension_id":"concern","position":3,"tag_id":"sst.state"}
-{"description":"Shared alarms","dimension_id":"concern","position":4,"tag_id":"sst.alarms"}
+{"description":"Tool pin and deploy guard","dimension_id":"concern","line":"SST deploys: pinned versions, deploy guard, state-bearing resources","position":1,"tag_id":"sst.deploy"}
+{"description":"Shared constructs and names","dimension_id":"concern","line":"SST infrastructure code: shared constructs, stages, logs","position":2,"tag_id":"sst.constructs"}
+{"description":"Retaining state","dimension_id":"concern","line":"SST state: imported resources and retain-on-delete","position":3,"tag_id":"sst.state"}
+{"description":"Shared alarms","dimension_id":"concern","line":"Alarms on errors, throttles and latency in SST","position":4,"tag_id":"sst.alarms"}
 {"description":"A program a person or an agent runs from a terminal, one command at a time.","dimension_id":"kind","name":"Command-line program","position":1,"tag_id":"kind.cli"}
 {"description":"A program that runs in the background under a service manager and is reached through a socket or a port.","dimension_id":"kind","name":"Long-running program","position":2,"tag_id":"kind.daemon"}
 {"description":"A program that answers requests over HTTP for other programs or for a page.","dimension_id":"kind","name":"Network service","position":3,"tag_id":"kind.service"}

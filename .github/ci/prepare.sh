@@ -38,7 +38,7 @@ umask 022
 mkdir -p "$HOME/.config/gragas"
 printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$HOME/.config/gragas/settings.yaml"
 
-if [ ! -f rulebook/rulebook.jsonl ] || [ -z "$(git ls-files -- rulebook/)" ]; then
+if [ ! -f rulebook/rulebook.json ] || [ -z "$(git ls-files -- rulebook/)" ]; then
 	echo "::error::rulebook/ holds no book, so there is nothing to check"
 	exit 1
 fi

@@ -156,12 +156,12 @@ planned_number() {
 	echo "${found##*/}"
 }
 
-# records_only <clone>: the changed files are history.jsonl and rulebook.jsonl, no more and no fewer. The pull
+# records_only <clone>: the changed files are history.jsonl and rulebook.json, no more and no fewer. The pull
 # request and the texts' sum cover only these.
 records_only() {
 	local changed
 	changed=$(git -C "$1" status --porcelain --untracked-files=all | cut -c4- | sort) || return 1
-	if [ "$changed" != $'rulebook/history.jsonl\nrulebook/rulebook.jsonl' ]; then
+	if [ "$changed" != $'rulebook/history.jsonl\nrulebook/rulebook.json' ]; then
 		echo "::error::unexpected set of changed files: ${changed//$'\n'/, }"
 		return 1
 	fi

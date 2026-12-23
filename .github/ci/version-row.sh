@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The version row of rulebook/rulebook.jsonl names the newest release: the highest v<x.y.z> tag of origin.
+# The version row of rulebook/rulebook.json names the newest release: the highest v<x.y.z> tag of origin.
 # gragas release writes that row and a line of history.jsonl into the book it releases from, and a pull
 # request lays them on main. This is red until it has: between a tag and that pull request every other run
 # is red here, and that pull request, whose own tree holds the new row, is not.
@@ -7,7 +7,7 @@
 # usage: bash .github/ci/version-row.sh, from the repository's root
 set -euo pipefail
 
-# row_is_newest <rulebook.jsonl> <file of ls-remote lines>: the row's version is the highest released tag's.
+# row_is_newest <rulebook.json> <file of ls-remote lines>: the row's version is the highest released tag's.
 # A tag of another shape, a plugin's or a pre-release, is not a release of the rulebook.
 row_is_newest() {
 	local row newest
@@ -19,7 +19,7 @@ row_is_newest() {
 		return 1
 	fi
 	if [ "$row" != "$newest" ]; then
-		echo "::error file=rulebook/rulebook.jsonl::the version row says '$row' and the newest release is v$newest: lay what gragas release wrote for it, the version row and its history line, on main"
+		echo "::error file=rulebook/rulebook.json::the version row says '$row' and the newest release is v$newest: lay what gragas release wrote for it, the version row and its history line, on main"
 		return 1
 	fi
 }
@@ -39,7 +39,7 @@ tag() { printf '%040d\trefs/tags/%s\n' 0 "$1"; }
 echo '{"version":"1.10.0"}' >"$plant/newest"
 echo '{"version":"1.9.0"}' >"$plant/behind"
 
-# held <words> <rulebook.jsonl> <tags>: red, saying those words.
+# held <words> <rulebook.json> <tags>: red, saying those words.
 held() {
 	local said
 	if said=$(row_is_newest "$2" "$3"); then
@@ -56,4 +56,4 @@ held "says '1.9.0' and the newest release is v1.10.0" "$plant/behind" "$plant/ta
 held "no released v* tag was read" "$plant/newest" "$plant/none"
 
 git ls-remote --tags origin 'v*' >"$plant/origin"
-row_is_newest rulebook/rulebook.jsonl "$plant/origin"
+row_is_newest rulebook/rulebook.json "$plant/origin"

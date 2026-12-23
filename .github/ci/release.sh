@@ -177,11 +177,11 @@ mkdir "$texts"
 tags=("refs/tags/v$version" "refs/tags/$gotag")
 git -C "$work/b1/clone" for-each-ref --format='%(refname)%0a%(taggername) %(taggeremail)%0a%(contents)' "${tags[@]}" >"$texts/tag.txt"
 git -C "$work/b1/clone" log -1 --format='%an <%ae>%n%cn <%ce>%n%B' "v$version^{commit}" >"$texts/commit.txt"
-cp "$work/b1/clone/rulebook/rulebook.jsonl" "$work/b1/package/package.json" "$texts/"
+cp "$work/b1/clone/rulebook/rulebook.json" "$work/b1/package/package.json" "$texts/"
 cp "$work/history1" "$texts/history.jsonl"
 git -C "$work/b1/clone" rev-parse "$sha:checkers/go-analyzers" >"$texts/go-tree.txt"
 pr_title .github/workflows/release.yml "$texts/pr-title.txt" || fail "release.yml needs exactly one pr-title line"
-textsum=$(cd "$texts" && sha256sum commit.txt go-tree.txt history.jsonl package.json pr-title.txt rulebook.jsonl tag.txt | sha256sum)
+textsum=$(cd "$texts" && sha256sum commit.txt go-tree.txt history.jsonl package.json pr-title.txt rulebook.json tag.txt | sha256sum)
 textsum=${textsum%% *}
 tagtree=$(git -C "$work/b1/clone" rev-parse "refs/tags/v$version^{tree}")
 printf 'source %s\nversion %s\nt2 %s\ntexts %s\ntree %s\ngragas %s\n' "$sha" "$version" "${t2#t2:}" "$textsum" "$tagtree" "$gsha" >"$work/out/release.txt"
@@ -215,5 +215,5 @@ esac
 for tag in "${tags[@]}"; do
 	git fetch -q "$work/b1/clone" "$tag:$tag"
 done
-cp "$work/b1/clone/rulebook/rulebook.jsonl" "$work/b1/clone/rulebook/history.jsonl" rulebook/
+cp "$work/b1/clone/rulebook/rulebook.json" "$work/b1/clone/rulebook/history.jsonl" rulebook/
 cp "$work/b1/package/package.json" packages/npm/package.json

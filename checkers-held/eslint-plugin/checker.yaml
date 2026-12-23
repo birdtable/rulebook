@@ -1,6 +1,0 @@
-format: 3
-name: eslint-plugin
-tool: eslint
-publisher: rulebook-owner
-tests: test
-licence: Apache-2.0

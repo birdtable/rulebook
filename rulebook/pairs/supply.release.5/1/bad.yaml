@@ -1,0 +1,10 @@
+version: 2
+
+archives:
+  - formats: [tar.gz]
+    files:
+      - LICENSE
+      - NOTICE
+
+changelog:
+  disable: true

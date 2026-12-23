@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The library registers, rulebook/lang/*/libraries.yaml, held to a strict YAML parse by the module in
+# The library registers, docs/registers/*/libraries.yaml, held to a strict YAML parse by the module in
 # .github/ci/registers: every register parses, a planted bad one is refused and a clean control is
 # accepted. gragas validate and check do not parse these files, and a release ships them as they are.
 # The same module counts what gragas validate does not on the book's tables: one tag of layer, part and

@@ -61,10 +61,12 @@ const CASES = [
   },
 ];
 
-const rows = (name) =>
+// bookLines is every rule of the book, one a line in rulebook/<layer>/<part>/rules/<concern>.jsonl.
+const bookLines = () =>
   fs
-    .readFileSync(path.join(root, "rulebook", name), "utf8")
-    .split("\n")
+    .globSync("*/*/rules/*.jsonl", { cwd: path.join(root, "rulebook") })
+    .sort()
+    .flatMap((file) => fs.readFileSync(path.join(root, "rulebook", file), "utf8").split("\n"))
     .filter(Boolean)
     .map((line) => JSON.parse(line));
 
@@ -205,9 +207,18 @@ const lint = async (binding, cwd, rule, at) => {
   return { entry, messages: results.flatMap((r) => r.messages) };
 };
 
-const rules = new Map(rows("rules.jsonl").map((r) => [r.rule_id, r]));
-const pairs = new Set(rows("example_pairs.jsonl").map((p) => `${p.rule_id} ${p.number}`));
-const bindings = rows("bindings.jsonl").filter((b) => b.tool_id === "eslint");
+const lines = bookLines();
+const rules = new Map(lines.map((r) => [r.id, r]));
+const pairs = new Set(lines.flatMap((r) => (r.pairs ?? []).map((p) => `${r.id} ${p.number}`)));
+const bindings = lines.flatMap((r) =>
+  (r.bindings ?? [])
+    .filter((b) => b.tool === "eslint")
+    .map(({ value, ...b }) => ({
+      ...b,
+      rule_id: r.id,
+      entry_value: value,
+    })),
+);
 
 const caseOf = (b) => CASES.find((c) => c.rule === b.rule_id && c.entry === b.entry);
 
@@ -219,7 +230,7 @@ const sides = (binding) => {
     return { bad: { at: named.bad, content: named.content }, good: { at: named.good, content: named.content } };
   }
   if (named !== undefined) throw new Error("the binding has a pair, so its case by name must go");
-  if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("example_pairs.jsonl has no row for it");
+  if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("the rule's line has no pair of that number");
   const from = path.join(root, "rulebook", "pairs", binding.rule_id, String(binding.pair));
   const files = fs.readdirSync(from);
   return Object.fromEntries(

@@ -131,14 +131,14 @@ rec=$(mktemp -d "$work/rec.XXXXXX")
 git -C "$rec" init -q
 mkdir "$rec/rulebook"
 echo '{"entry":"a"}' >"$rec/rulebook/history.jsonl"
-echo '{}' >"$rec/rulebook/rulebook.jsonl"
+echo '{}' >"$rec/rulebook/rulebook.json"
 git -C "$rec" add rulebook
 git -C "$rec" -c user.name=tester -c user.email=tester@example.org commit -q -m base
 plan=sha256:$(printf 'e%.0s' {1..64})
 # row <when> <plan>: the old line followed by a new one.
 row() { printf '{"entry":"a"}\n{"entry":"b","plan":"%s","when":"%s"}\n' "$2" "$1" >"$rec/rulebook/history.jsonl"; }
 row 2030-06-07T08:09:10Z "$plan"
-echo '{"changed":true}' >"$rec/rulebook/rulebook.jsonl"
+echo '{"changed":true}' >"$rec/rulebook/rulebook.json"
 expect 0 "exactly the record files changed" records_only "$rec"
 expect 0 "a well-formed new line" fixed_history "$rec" "$work/masked1"
 row 2031-06-07T08:09:10Z "sha256:$(printf 'f%.0s' {1..64})"
@@ -181,3 +181,17 @@ expect 1 "no plugin locked" pins '' "$(pin one@2.3.4 "$digest")"
 locked "$entry" "$(pin one@2.3.4 "$digest")"
 chmod 000 "$lk/plugins/lock.json"
 expect 1 "an unreadable lock" lock_pins "$lk"
+
+# Every path under rulebook/ that the release scripts name is in the tree. The cases above run on their own
+# plants, so without this a renamed file would show only in a real release.
+named_in_tree() {
+	local names path missing=0
+	names=$(grep -ohE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*' "$@") || return 1
+	for path in $(LC_ALL=C sort -u <<<"$names"); do
+		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
+	done
+	return "$missing"
+}
+expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/workflows/release.yml
+echo 'cp rulebook/gone.jsonl out/' >"$work/names"
+expect 1 "a named book path that is gone" named_in_tree "$work/names"
