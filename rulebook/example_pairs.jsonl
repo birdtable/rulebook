@@ -1,6 +1,8 @@
 {"number":1,"rule_id":"arch.layers.15","target":"source"}
 {"number":1,"rule_id":"arch.layers.16","target":"source"}
 {"number":1,"rule_id":"arch.ports.1","target":"source"}
+{"number":2,"rule_id":"arch.ports.1","target":"source"}
+{"number":3,"rule_id":"arch.ports.1","target":"source"}
 {"number":1,"rule_id":"arch.ports.10","target":"source"}
 {"number":1,"rule_id":"arch.ports.11","target":"source"}
 {"number":1,"rule_id":"arch.ports.12","target":"source"}
@@ -397,6 +399,7 @@
 {"number":10,"rule_id":"react.lint.3","target":"source"}
 {"number":11,"rule_id":"react.lint.3","target":"source"}
 {"number":1,"rule_id":"store.seams.7","target":"source"}
+{"number":2,"rule_id":"store.seams.7","target":"source"}
 {"number":1,"rule_id":"store.state-files.2","target":"source"}
 {"number":1,"rule_id":"store.state-files.5","target":"source"}
 {"number":1,"rule_id":"postgres.client.2","target":"source"}
@@ -437,6 +440,7 @@
 {"number":1,"rule_id":"tests.admission.3","target":"source"}
 {"number":1,"rule_id":"agents.guards.3","target":"source"}
 {"number":1,"rule_id":"service.bootstrap.2","target":"source"}
+{"number":2,"rule_id":"service.bootstrap.2","target":"source"}
 {"number":1,"rule_id":"service.bootstrap.4","target":"source"}
 {"number":1,"rule_id":"service.bootstrap.6","target":"source"}
 {"number":1,"rule_id":"service.contract.3","target":"source"}
@@ -450,6 +454,7 @@
 {"number":1,"rule_id":"service.outbound.5","target":"source"}
 {"number":1,"rule_id":"aws.iam.2","target":"source"}
 {"number":1,"rule_id":"dynamodb.writes.2","target":"source"}
+{"number":2,"rule_id":"dynamodb.writes.2","target":"source"}
 {"number":1,"rule_id":"postgres.client.6","target":"source"}
 {"number":1,"rule_id":"postgres.schema.2","target":"source"}
 {"number":1,"rule_id":"postgres.queries.2","target":"source"}
@@ -757,8 +762,17 @@
 {"number":2,"rule_id":"react.server-state.2","target":"source"}
 {"number":1,"rule_id":"agents.instructions.8","target":"prose"}
 {"number":2,"rule_id":"agents.instructions.8","target":"prose"}
+{"number":1,"rule_id":"arch.layers.1","target":"source"}
+{"number":2,"rule_id":"arch.layers.1","target":"source"}
+{"number":3,"rule_id":"arch.layers.1","target":"source"}
+{"number":4,"rule_id":"arch.layers.1","target":"source"}
+{"number":5,"rule_id":"arch.layers.1","target":"source"}
+{"number":6,"rule_id":"arch.layers.1","target":"source"}
+{"number":1,"rule_id":"arch.layers.10","target":"source"}
 {"number":2,"rule_id":"arch.ports.6","target":"source"}
 {"number":1,"rule_id":"daemon.access.2","target":"source"}
+{"number":1,"rule_id":"service.outbox.1","target":"source"}
+{"number":1,"rule_id":"web.structure.1","target":"source"}
 {"number":1,"rule_id":"service.logs.2","target":"source"}
 {"number":2,"rule_id":"aws.iam.2","target":"source"}
 {"number":3,"rule_id":"dynamodb.writes.2","target":"source"}
