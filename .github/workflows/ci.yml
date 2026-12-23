@@ -50,7 +50,7 @@ jobs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: timeout 20m .github/ci/prove-ast-grep.sh
+      validate: timeout 28m .github/ci/prove-ast-grep.sh
       links: false
       secrets-range: false
   verdict:

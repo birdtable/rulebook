@@ -578,6 +578,8 @@
 {"number":4,"rule_id":"web.accessibility.8","target":"source"}
 {"number":1,"rule_id":"web.accessibility.9","target":"source"}
 {"number":1,"rule_id":"react.testing.1","target":"source"}
+{"number":2,"rule_id":"react.testing.1","target":"source"}
+{"number":3,"rule_id":"react.testing.1","target":"source"}
 {"number":13,"rule_id":"react.lint.4","target":"source"}
 {"number":15,"rule_id":"react.lint.4","target":"source"}
 {"number":1,"rule_id":"ts.lint.7","target":"source"}
@@ -732,6 +734,8 @@
 {"number":3,"rule_id":"gates.command.34","target":"source"}
 {"number":4,"rule_id":"gates.command.34","target":"source"}
 {"number":9,"rule_id":"tests.admission.5","target":"source"}
+{"number":10,"rule_id":"tests.admission.5","target":"source"}
+{"number":11,"rule_id":"tests.admission.5","target":"source"}
 {"number":2,"rule_id":"service.authz.3","target":"source"}
 {"number":3,"rule_id":"tests.doubles.2","target":"source"}
 {"number":2,"rule_id":"tests.doubles.1","target":"source"}

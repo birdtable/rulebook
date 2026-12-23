@@ -77,7 +77,7 @@ files:
   - "**/cmd/**/*.go"
 language: go
 message: "arch.ports.6: a command package holds a store statement; the storage adapter owns it (rulebook base/arch, ports)"
-severity: warning
+severity: error
 ---
 id: aws-iam-1-wildcard-ts
 rule:
@@ -518,7 +518,7 @@ rule:
   regex: "^(/\\*|//)[\\s\\S]*(@(enum|yields?|template)[ \\t]*\\{[^@]|@(param|arg|argument|returns?|type|typedef|property|prop)\\{[^@])"
 language: typescript
 message: "code.comments.5: a doc comment restates a type the code already states (rulebook base/code, comments)"
-severity: warning
+severity: error
 ---
 id: code-comments-5-doc-type-more-tsx
 rule:
@@ -526,7 +526,7 @@ rule:
   regex: "^(/\\*|//)[\\s\\S]*(@(enum|yields?|template)[ \\t]*\\{[^@]|@(param|arg|argument|returns?|type|typedef|property|prop)\\{[^@])"
 language: tsx
 message: "code.comments.5: a doc comment restates a type the code already states (rulebook base/code, comments)"
-severity: warning
+severity: error
 ---
 id: code-comments-5-doc-type-tsx
 rule:
@@ -1388,7 +1388,7 @@ rule:
   regex: "(--fix|--write)([^-\\w]|$)|gofmt( -\\S+)* -w\\b|git add\\b"
 language: yaml
 message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
-severity: warning
+severity: error
 ---
 id: gates-hooks-3-stage-fixed
 rule:
@@ -1396,7 +1396,7 @@ rule:
   regex: "^stage_fixed:\\s*true"
 language: yaml
 message: "gates.hooks.3: the pre-commit hook rewrites a file; check only (rulebook base/gates, hooks)"
-severity: warning
+severity: error
 ---
 id: gates-hooks-5-lefthook-bypass
 rule:
@@ -2510,7 +2510,7 @@ rule:
   regex: "(?is)\\bupdate\\s+\\S+\\s+set\\s+([^,;]*,\\s*)*created_\\w+\\s*="
 language: typescript
 message: "postgres.schema.7: an update statement sets a created field (rulebook data/postgres, schema)"
-severity: warning
+severity: error
 ---
 id: postgres-schema-7-set-object
 rule:
@@ -2546,7 +2546,7 @@ rule:
   kind: call_expression
 language: typescript
 message: "postgres.schema.7: an update sets a created field (rulebook data/postgres, schema)"
-severity: warning
+severity: error
 ---
 id: react-server-state-2-literal
 rule:
@@ -2604,6 +2604,60 @@ rule:
   kind: pair
 language: tsx
 message: "react.server-state.2: a cache time written here; take it from the one policy file (rulebook framework/react, server-state)"
+severity: warning
+---
+id: react-testing-1-memory-router
+rule:
+  has:
+    field: name
+    regex: "^(MemoryRouter|createMemoryHistory|createMemoryRouter)$"
+  inside:
+    has:
+      field: source
+      regex: "^[\"'](@tanstack/(history|react-router)|react-router(-dom)?)[\"']$"
+    kind: import_statement
+    stopBy: end
+  kind: import_specifier
+files:
+  - "**/*.{ts,mts,cts}"
+language: typescript
+message: "react.testing.1: take the memory router from the test harness (rulebook framework/react, testing)"
+severity: warning
+---
+id: react-testing-1-memory-router-js
+rule:
+  has:
+    field: name
+    regex: "^(MemoryRouter|createMemoryHistory|createMemoryRouter)$"
+  inside:
+    has:
+      field: source
+      regex: "^[\"'](@tanstack/(history|react-router)|react-router(-dom)?)[\"']$"
+    kind: import_statement
+    stopBy: end
+  kind: import_specifier
+files:
+  - "**/*.{js,jsx,mjs,cjs}"
+language: javascript
+message: "react.testing.1: take the memory router from the test harness (rulebook framework/react, testing)"
+severity: warning
+---
+id: react-testing-1-memory-router-tsx
+rule:
+  has:
+    field: name
+    regex: "^(MemoryRouter|createMemoryHistory|createMemoryRouter)$"
+  inside:
+    has:
+      field: source
+      regex: "^[\"'](@tanstack/(history|react-router)|react-router(-dom)?)[\"']$"
+    kind: import_statement
+    stopBy: end
+  kind: import_specifier
+files:
+  - "**/*.tsx"
+language: tsx
+message: "react.testing.1: take the memory router from the test harness (rulebook framework/react, testing)"
 severity: warning
 ---
 id: service-authz-1-no-security
@@ -2942,6 +2996,14 @@ rule:
               regex: "^headers$"
             kind: block_mapping_pair
             stopBy: end
+      -
+        inside:
+          has:
+            field: key
+            regex: "^[\"']?application/([\\w.-]+\\+)?json(\\s*;[^\"']*)?[\"']?$"
+          kind: block_mapping_pair
+          stopBy:
+            kind: block_mapping_pair
     kind: block_mapping_pair
     stopBy:
       kind: block_mapping_pair
@@ -3985,6 +4047,37 @@ rule:
         has:
           field: value
           regex: "^[\"']?\\d+\\s+\\d+\\s+[*0-9,/-]+\\s+[*0-9A-Za-z,/-]+\\s+[*0-9A-Za-z,/-]+[\"']?$"
+    -
+      inside:
+        inside:
+          inside:
+            inside:
+              inside:
+                inside:
+                  has:
+                    field: key
+                    regex: "^schedule$"
+                  inside:
+                    inside:
+                      inside:
+                        has:
+                          field: key
+                          regex: "^on$"
+                        inside:
+                          inside:
+                            inside:
+                              kind: document
+                            kind: block_node
+                          kind: block_mapping
+                        kind: block_mapping_pair
+                      kind: block_node
+                    kind: block_mapping
+                  kind: block_mapping_pair
+                kind: block_node
+              kind: block_sequence
+            kind: block_sequence_item
+          kind: block_node
+        kind: block_mapping
   kind: block_mapping_pair
 files:
   - "**/.github/workflows/*.yml"
@@ -4015,7 +4108,14 @@ rule:
       not:
         has:
           field: value
-          regex: "^\\[?(\\s*-?\\s*[\"']?(pull_request|workflow_dispatch|workflow_call)[\"']?\\s*,?)+\\s*\\]?$"
+          regex: "^\\[?(\\s*-?\\s*[\"']?(pull_request|merge_group|workflow_dispatch|workflow_call)[\"']?\\s*,?)+\\s*\\]?$"
+    -
+      inside:
+        inside:
+          inside:
+            kind: document
+          kind: block_node
+        kind: block_mapping
   kind: block_mapping_pair
 files:
   - "**/.github/workflows/*.yml"
@@ -4031,40 +4131,48 @@ rule:
       not:
         has:
           field: key
-          regex: "^(pull_request|push|schedule|workflow_dispatch|workflow_call)$"
+          regex: "^[\"']?(pull_request|merge_group|push|schedule|workflow_dispatch|workflow_call)[\"']?$"
     -
       all:
         -
           has:
             field: key
-            regex: "^push$"
+            regex: "^[\"']?(push)[\"']?$"
         -
           not:
             has:
+              any:
+                -
+                  kind: block_mapping_pair
+                -
+                  kind: flow_pair
               has:
                 field: key
-                regex: "^(branches|tags)$"
-              kind: block_mapping_pair
+                regex: "^[\"']?(branches|tags)[\"']?$"
               stopBy: end
     -
       all:
         -
           has:
             field: key
-            regex: "^push$"
+            regex: "^[\"']?(push)[\"']?$"
         -
           has:
             all:
               -
                 has:
                   field: key
-                  regex: "^branches$"
+                  regex: "^[\"']?(branches)[\"']?$"
               -
                 not:
                   has:
                     field: value
-                    regex: "^(\\[\\s*[\"']?main[\"']?\\s*\\]|-\\s*[\"']?main[\"']?)$"
-            kind: block_mapping_pair
+                    regex: "^(\\[\\s*[\"']?main[\"']?\\s*\\]|-\\s*[\"']?main[\"']?|[\"']?main[\"']?)$"
+            any:
+              -
+                kind: block_mapping_pair
+              -
+                kind: flow_pair
             stopBy: end
   inside:
     inside:
@@ -4072,6 +4180,12 @@ rule:
         has:
           field: key
           regex: "^on$"
+        inside:
+          inside:
+            inside:
+              kind: document
+            kind: block_node
+          kind: block_mapping
         kind: block_mapping_pair
       kind: block_node
     kind: block_mapping
@@ -4155,6 +4269,14 @@ rule:
   kind: member_expression
   regex: "^(it|test|describe)\\.(skipIf|runIf)$"
 language: typescript
+message: "tests.admission.5: a test whose precondition is unmet reports not measured, never a pass or a silent skip (rulebook base/tests, admission)"
+severity: error
+---
+id: tests-admission-5-conditional-tsx
+rule:
+  kind: member_expression
+  regex: "^(it|test|describe)\\.(skipIf|runIf)$"
+language: tsx
 message: "tests.admission.5: a test whose precondition is unmet reports not measured, never a pass or a silent skip (rulebook base/tests, admission)"
 severity: error
 ---
