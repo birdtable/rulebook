@@ -3619,3 +3619,9 @@
 {"rule_id":"web.testing.20","tag_id":"web"}
 {"rule_id":"web.testing.20","tag_id":"web.testing"}
 {"rule_id":"web.testing.20","tag_id":"program"}
+{"rule_id":"web.parts.23","tag_id":"program"}
+{"rule_id":"web.parts.23","tag_id":"web"}
+{"rule_id":"web.parts.23","tag_id":"web.parts"}
+{"rule_id":"gates.command.36","tag_id":"gates"}
+{"rule_id":"gates.command.36","tag_id":"gates.command"}
+{"rule_id":"gates.command.36","tag_id":"base"}

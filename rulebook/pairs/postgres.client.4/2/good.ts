@@ -3,3 +3,4 @@ export async function move(db: Database) {
   indexed.transaction("rows", "readonly");
   span.begin(name);
 }
+const payment = ledger.transaction(transactionId);

@@ -186,6 +186,7 @@
 {"backs":"statement","n":1,"rule_id":"tests.measures.3","source_id":"decision-39"}
 {"backs":"statement","location":"chapter 9","n":1,"rule_id":"tests.measures.4","source_id":"tornhill-code-crime-scene"}
 {"backs":"statement","n":1,"rule_id":"tests.measures.5","source_id":"tests-reasons-stated"}
+{"backs":"check","n":2,"rule_id":"tests.measures.5","source_id":"vitest-coverage-guide"}
 {"backs":"statement","n":1,"rule_id":"tests.measures.9","source_id":"tests-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"tests.measures.10","source_id":"tests-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"tests.measures.11","source_id":"tests-reasons-stated"}
@@ -1072,3 +1073,5 @@
 {"backs":"statement","n":1,"rule_id":"web.testing.20","source_id":"own-book-rows-second"}
 {"backs":"statement","n":2,"rule_id":"web.testing.20","source_id":"storybook-lint-default-exports"}
 {"backs":"statement","n":3,"rule_id":"web.testing.20","source_id":"storybook-lint-story-exports"}
+{"backs":"statement","n":1,"rule_id":"web.parts.23","source_id":"react-dom-common-style"}
+{"backs":"statement","n":1,"rule_id":"gates.command.36","source_id":"own-gates-command-36"}

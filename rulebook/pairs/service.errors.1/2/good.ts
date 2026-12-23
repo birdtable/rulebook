@@ -8,3 +8,11 @@ export function load(text: string): unknown {
 }
 try { a(); } catch (e) { logger.error(e); throw e; }
 try { a(); } catch (e) { logger.error(e); return; }
+export function isJson(text: string): boolean {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

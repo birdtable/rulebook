@@ -14,9 +14,7 @@
       "Bash(*core.hooksPath*)",
       "Bash(*core.hookspath*)",
       "Bash(*LEFTHOOK=*)",
-      "Bash(*LEFTHOOK_EXCLUDE*)",
-      "Bash(*LEFTHOOK_BIN*)",
-      "Bash(*LEFTHOOK_CONFIG*)"
+      "Bash(*LEFTHOOK*)"
     ]
   }
 }

@@ -309,3 +309,5 @@
 {"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/prefer-pascal-case.md","source_id":"storybook-lint-prefer-pascal-case","title":"Storybook lint: prefer-pascal-case"}
 {"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/default-exports.md","source_id":"storybook-lint-default-exports","title":"Storybook lint: default-exports"}
 {"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/story-exports.md","source_id":"storybook-lint-story-exports","title":"Storybook lint: story-exports"}
+{"kind":"vendor-document","locator":"url:https://react.dev/reference/react-dom/components/common","source_id":"react-dom-common-style","title":"React: common components, the style prop"}
+{"kind":"own-decision","locator":"decide-gates-command-36","source_id":"own-gates-command-36","title":"Own decision: gate scripts leave the machine's caches alone"}
