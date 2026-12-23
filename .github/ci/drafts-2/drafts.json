@@ -935,7 +935,7 @@
    ]
   },
   "bad": {
-   "internal/ledger/ledger.go": "package ledger\n\nvar s = &http.Server{Addr: a, ReadTimeout: t}\nvar c = &http.Client{}\n"
+   "internal/ledger/ledger.go": "package ledger\n\nvar s = &http.Server{Addr: a, ReadTimeout: t}\n"
   },
   "good": {
    "internal/ledger/ledger.go": "package ledger\n\nvar s = &http.Server{Addr: a, ReadHeaderTimeout: t, ReadTimeout: t, IdleTimeout: t}\nvar c = &http.Client{Timeout: t}\n"
@@ -1062,10 +1062,10 @@
    ]
   },
   "bad": {
-   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tslog.Info(\"signed in\", \"token\", t)\n}\n"
+   "internal/ledger/ledger.go": "package ledger\n\nimport \"log/slog\"\n\nfunc run(t string) {\n\tslog.Info(\"signed in\", \"token\", t)\n}\n"
   },
   "good": {
-   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\tslog.Info(\"signed in\", \"user\", u)\n}\n"
+   "internal/ledger/ledger.go": "package ledger\n\nimport \"log/slog\"\n\nfunc run(u string) {\n\tslog.Info(\"signed in\", \"user\", u)\n}\n"
   }
  },
  {
@@ -1623,10 +1623,10 @@
   "severity": "error",
   "options": {},
   "bad": {
-   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\t_ = os.WriteFile(tokenPath, b, 0o644)\n}\n"
+   "internal/ledger/ledger.go": "package ledger\n\nimport \"os\"\n\nfunc save(tokenPath string, b []byte) error {\n\treturn os.WriteFile(tokenPath, b, 0o644)\n}\n"
   },
   "good": {
-   "internal/ledger/ledger.go": "package ledger\n\nfunc run() {\n\t_ = os.WriteFile(tokenPath, b, 0o600)\n}\n"
+   "internal/ledger/ledger.go": "package ledger\n\nimport \"os\"\n\nfunc save(tokenPath string, b []byte) error {\n\treturn os.WriteFile(tokenPath, b, 0o600)\n}\n"
   }
  }
 ]
