@@ -141,6 +141,18 @@ tar -xzf "$work/gitleaks.tar.gz" -C "$work" gitleaks
 	--report-format json --report-path "$work/leaks.json") || {
 	# Rule id, path and line alone: never a matched value.
 	jq -r '.[] | "\(.RuleID) \(.File):\(.StartLine)"' "$work/leaks.json"
+	# Where each stands: the line's field name, and the identifier fields before it. Never the line's value.
+	jq -r '.[] | select(.File == "bundle.json") | .StartLine' "$work/leaks.json" | sort -nu | while read -r n; do
+		awk -v n="$n" '
+			NR < n && /^ *"(entity|rule_id|id|rule|tool|tool_id|name|native_id)": *"[^"]*",?$/ { seen[++c] = $0 }
+			NR == n {
+				field = "an array element"
+				if (match($0, /^ *"[a-z_]+":/)) field = substr($0, RSTART, RLENGTH)
+				print "line " n ", field " field
+				for (i = c - 3; i <= c; i++) if (i > 0) print "  before it: " seen[i]
+				exit
+			}' "$work/read/bundle.json"
+	done
 	exit 1
 }
 summary "- v$version, $t2"
