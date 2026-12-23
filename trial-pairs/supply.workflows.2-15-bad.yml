@@ -1,0 +1,8 @@
+name: check
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: made-up-org/shared/.github/workflows/check.yml@0000000000000000000000000000000000000001
+    secrets: inherit

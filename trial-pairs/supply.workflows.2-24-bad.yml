@@ -1,0 +1,18 @@
+name: check
+on: 
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: pypa/gh-action-pypi-publish@0000000000000000000000000000000000000001
+        with:
+          password: ${{ secrets.PYPI_TOKEN }}

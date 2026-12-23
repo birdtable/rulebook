@@ -1,0 +1,86 @@
+# A trial, read once and never merged: three jobs, so that one red does not hide the others. It reads public
+# repositories, holds no token that could write, uploads nothing and approves no plugin.
+name: one-run
+on:
+  push:
+    branches: [trial/one-run]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  # The release folder installs by its tag, with the preset that no longer imports eslint-plugin-react and the
+  # whole list without it.
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: the list without eslint-plugin-react
+        run: cd .github/ci/pairs-tools && npm pkg delete devDependencies.eslint-plugin-react
+      - name: the release folder installs by its tag
+        run: bash .github/ci/npm-install.sh
+  # Each workflow audit over a bad and a good file.
+  audits:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor
+        run: |
+          ls -d /opt/hostedtoolcache/node/22.*/x64/bin | tail -n 1 >>"$GITHUB_PATH"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/z.tar.gz" https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          echo "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b  $RUNNER_TEMP/z.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/z.tar.gz" -C "$RUNNER_TEMP"
+      - name: the pairs
+        run: node .github/ci/audit-pairs.mjs "$RUNNER_TEMP/zizmor"
+  musts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The book that is judged: the published release, beside this branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ebf8d2a86af48ea764d39bc1312c2b229356eb82 # v2.0.0
+          path: book
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      # The linters and their plugins from this repository's lock, the three programs at the sums pinned in
+      # gragas's tools.yaml. No install script runs.
+      - name: the tools
+        run: |
+          ls -d /opt/hostedtoolcache/node/22.*/x64/bin | tail -n 1 >>"$GITHUB_PATH"
+          t=$RUNNER_TEMP/tools
+          mkdir -p "$t"
+          cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$t/"
+          npm ci --prefix "$t" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+          fetch() { curl -fsSL --retry 3 -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }
+          fetch "$RUNNER_TEMP/a.zip" https://github.com/ast-grep/ast-grep/releases/download/0.51.0/app-x86_64-unknown-linux-gnu.zip \
+            a7eead5552d3a8daad70f5d50d935da44bd0c138e946b5b0a96b1d38169fa639
+          unzip -q "$RUNNER_TEMP/a.zip" ast-grep -d "$t"
+          fetch "$RUNNER_TEMP/g.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz \
+            9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+          fetch "$RUNNER_TEMP/z.tar.gz" https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+            bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b
+          tar -xzf "$RUNNER_TEMP/z.tar.gz" -C "$t"
+          corepack enable
+      - name: the musts on trial
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: node .github/ci/musts-51.mjs "$GITHUB_WORKSPACE/book" "$RUNNER_TEMP/projects" "$RUNNER_TEMP/tools"

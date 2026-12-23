@@ -1,0 +1,10 @@
+name: check
+on: workflow_run
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "v=$(cat version)" >> "$GITHUB_OUTPUT"

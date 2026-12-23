@@ -8,7 +8,6 @@ import checkFile from "eslint-plugin-check-file";
 import i18next from "eslint-plugin-i18next";
 import importX from "eslint-plugin-import-x";
 import jsxA11yX from "eslint-plugin-jsx-a11y-x";
-import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import reactEffect from "eslint-plugin-react-you-might-not-need-an-effect";
@@ -918,84 +917,6 @@ export default [
         "error"
       ],
       "jsx-a11y-x/tabindex-no-positive": [
-        "error"
-      ]
-    }
-  },
-  {
-    "files": [
-      "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
-    ],
-    "plugins": {
-      "react": react
-    },
-    "rules": {
-      "react/display-name": [
-        "error"
-      ],
-      "react/forbid-dom-props": [
-        "error",
-        {
-          "forbid": [
-            "style"
-          ]
-        }
-      ],
-      "react/jsx-key": [
-        "error"
-      ],
-      "react/jsx-no-comment-textnodes": [
-        "error"
-      ],
-      "react/jsx-no-duplicate-props": [
-        "error"
-      ],
-      "react/jsx-no-target-blank": [
-        "error"
-      ],
-      "react/jsx-no-undef": [
-        "error"
-      ],
-      "react/no-children-prop": [
-        "error"
-      ],
-      "react/no-danger": [
-        "error"
-      ],
-      "react/no-danger-with-children": [
-        "error"
-      ],
-      "react/no-deprecated": [
-        "error"
-      ],
-      "react/no-direct-mutation-state": [
-        "error"
-      ],
-      "react/no-find-dom-node": [
-        "error"
-      ],
-      "react/no-is-mounted": [
-        "error"
-      ],
-      "react/no-render-return-value": [
-        "error"
-      ],
-      "react/no-string-refs": [
-        "error"
-      ],
-      "react/no-unescaped-entities": [
-        "error"
-      ],
-      "react/no-unknown-property": [
-        "error"
-      ],
-      "react/no-unstable-nested-components": [
-        "error"
-      ],
-      "react/prop-types": [
-        "error"
-      ],
-      "react/require-render-return": [
         "error"
       ]
     }
