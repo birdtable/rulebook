@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # gragas prove for every rule with a tsc binding and a pair. typescript comes from the lock file in
-# pairs-tools/ with no install script run. Run from the repository's root by pairs.yml, after prepare.sh, on
+# pairs-tools/ with no install script run. Run from the repository's root by pairs.yml, on
 # the node tools.yaml pins. Nothing from the event reaches this script.
 set -eo pipefail
 . .github/ci/pins.sh
@@ -17,4 +17,6 @@ read -r _ version < <(node "$bin" --version)
 echo "tsc $version"
 name_tool tsc "$version" "$bin"
 
+bash .github/ci/prepare.sh now
+PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 prove_tool tsc

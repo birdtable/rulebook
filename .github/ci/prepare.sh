@@ -16,7 +16,14 @@
 #   gragas plugin approve then refuses a bundle whose bytes are
 #   not the lock's digest and a digest that is not the bundle's, and records the grants the manifest
 #   declares. The same step is in gragas's own landing job.
+# - The shared workflow runs this before every extra check too, and most run no gragas: there it does
+#   nothing. An extra check that runs gragas calls it with "now" and puts $RUNNER_TEMP/gragas on its PATH.
 set -euo pipefail
+
+if [ "${GITHUB_JOB:-}" = extra-check ] && [ "${1:-}" != now ]; then
+	echo "an extra check that runs gragas builds it itself"
+	exit 0
+fi
 
 fail() {
 	echo "::error file=$1::$2"

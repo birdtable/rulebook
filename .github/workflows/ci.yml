@@ -55,7 +55,7 @@ jobs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} 4
+      validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} ${{ strategy.job-total }}
       validate-minutes: 60
       links: false
       secrets-range: false
