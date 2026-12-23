@@ -1,1 +1,1 @@
-export const label = (name: string | null) => name || 'none';
+export const rows = (limit: number | null) => limit || 20;

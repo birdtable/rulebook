@@ -7,10 +7,8 @@ registers the plugins the keys name, among them `check-file` (eslint-plugin-chec
 ## The recommended sets
 
 `ts.lint.5` has the config extend `@eslint/js` 10.0.1 recommended and typescript-eslint 8.66.0
-`strictTypeChecked`, every rule an error. The rule is new, so it is proposed, and `gragas` puts no entry of a
-proposed rule in the preset: until a release promotes it, `eslint.config.js` holds only the entries it took
-from other rules. A project that wants the two sets before then adds `js.configs.recommended` and
-`tseslint.configs.strictTypeChecked` to its own config, ahead of `preset`.
+`strictTypeChecked`, every rule an error except `@typescript-eslint/require-await`, which is off. The rule is on
+trial, so `eslint.config.js` holds its entries as warnings until a release promotes it.
 
 ## The lines around the entries
 

@@ -1,1 +1,1 @@
-export const f = (n: number): string => `n=${n}`;
+export const f = (n: string | undefined): string => `n=${n}`;

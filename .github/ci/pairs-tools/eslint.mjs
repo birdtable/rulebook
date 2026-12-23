@@ -10,6 +10,9 @@
 //
 // A rule's options are the preset's entry. A rule that is not yet active has no entry, and there the binding's own
 // severity and value are used, the data the preset is written from.
+//
+// A binding at severity off reports nothing, so no pair can prove it. Its proof is that the preset, as ESLint works
+// it out for a source file, holds its key at off. It has no pair and no case by name, and it gives its reason.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -118,6 +121,14 @@ if (settingHeld(bare?.linterOptions?.reportUnusedDisableDirectives, "error")) {
   throw new Error("a linter setting nobody wrote passes as held");
 }
 
+// offHeld says whether a worked-out entry is there and is off.
+const offHeld = (entry) => entry?.[0] === 0;
+
+// Its red cases: a key nobody wrote and a warning are not off.
+if (offHeld(bare?.rules?.["no-debugger"]) || offHeld([1]) || !offHeld([0])) {
+  throw new Error("an entry that is not off passes as off");
+}
+
 // marked is one named ban alone, written as the preset writes it, for a rule the preset does not hold it for.
 const marked = (binding) => {
   const mark = `[${binding.rule_id}${named(binding.entry).mark} `;
@@ -150,20 +161,22 @@ const lay = (dir, side, { at, content }) => {
   return cwd;
 };
 
+// shipped is ESLint over the preset as it ships, in one project.
+const shipped = (cwd) => ({
+  cwd,
+  overrideConfigFile: path.resolve(preset),
+  // Typed rules read the pair's own project.
+  overrideConfig: [
+    {
+      files: ["**/*.{ts,mts,cts,tsx}"],
+      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: cwd } },
+    },
+  ],
+});
+
 const lint = async (binding, cwd, rule, at) => {
   const { rule: key, mark } = named(binding.entry);
-  const options = {
-    cwd,
-    overrideConfigFile: path.resolve(preset),
-    // Typed rules read the pair's own project.
-    overrideConfig: [
-      {
-        files: ["**/*.{ts,mts,cts,tsx}"],
-        languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: cwd } },
-      },
-    ],
-    ruleFilter: ({ ruleId }) => ruleId === key,
-  };
+  const options = { ...shipped(cwd), ruleFilter: ({ ruleId }) => ruleId === key };
   // A linter setting is no rule: its finding carries no rule id, and every rule stays on so that a directive
   // for another rule is judged as it would be in a project.
   const setting = key.startsWith("linterOptions.") ? key.slice("linterOptions.".length) : undefined;
@@ -218,6 +231,18 @@ const sides = (binding) => {
   );
 };
 
+// off proves a binding at severity off, or throws why it is not proved.
+const off = async (binding, dir) => {
+  if (binding.pair !== undefined) throw new Error("the binding is off, so it can have no pair");
+  if (caseOf(binding) !== undefined) throw new Error("the binding is off, so its case by name must go");
+  if (!binding.reason) throw new Error("the binding is off and gives no reason");
+  const at = "src/index.ts";
+  const eslint = new ESLint(shipped(lay(dir, "off", { at, content: "export const size = 1;\n" })));
+  const entry = (await eslint.calculateConfigForFile(at))?.rules?.[binding.entry];
+  if (entry === undefined) throw new Error(`the preset has no entry for ${binding.entry} on ${at}`);
+  if (!offHeld(entry)) throw new Error(`the preset holds ${binding.entry} at ${JSON.stringify(entry)}, not at off`);
+};
+
 // The whole run: one process for each slice, and the checks that need every binding.
 if (first === undefined) {
   let failed = false;
@@ -239,6 +264,7 @@ if (first === undefined) {
 }
 
 let proved = 0;
+let spared = 0;
 const red = [];
 for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SLICE).entries()) {
   const index = Number(first) + offset;
@@ -248,6 +274,12 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
   try {
     const rule = rules.get(binding.rule_id);
     if (rule === undefined) throw new Error("the binding names no rule of the rulebook");
+    if (binding.severity === "off") {
+      await off(binding, path.join(work, String(index)));
+      console.log("  off, as the binding says");
+      spared++;
+      continue;
+    }
     const sided = sides(binding);
     const found = {};
     let entry;
@@ -268,6 +300,6 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
   }
 }
 
-console.log(`eslint pairs: ${proved} proved, ${red.length} red, of ${proved + red.length} bindings`);
+console.log(`eslint pairs: ${proved} proved, ${spared} off, ${red.length} red, of ${proved + spared + red.length} bindings`);
 for (const name of red) console.log(`::error::not proved: ${name}`);
-process.exit(red.length === 0 && proved > 0 ? 0 : 1);
+process.exit(red.length === 0 && proved + spared > 0 ? 0 : 1);

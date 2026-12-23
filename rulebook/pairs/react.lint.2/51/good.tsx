@@ -1,6 +1,11 @@
 import { useActionState } from 'react';
 
+function useFormState(): string {
+  return 'name';
+}
+
 export function Form() {
+  const label = useFormState();
   const [name] = useActionState(async () => '', '');
-  return <form>{name}</form>;
+  return <form aria-label={label}>{name}</form>;
 }

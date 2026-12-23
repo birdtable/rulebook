@@ -110,6 +110,7 @@
 {"number":2,"rule_id":"go.errors.4","target":"source"}
 {"number":1,"rule_id":"go.errors.5","target":"source"}
 {"number":1,"rule_id":"go.logging.1","target":"source"}
+{"number":2,"rule_id":"go.logging.1","target":"source"}
 {"number":1,"rule_id":"go.logging.2","target":"source"}
 {"number":1,"rule_id":"go.concurrency.1","target":"source"}
 {"number":2,"rule_id":"go.concurrency.1","target":"source"}
@@ -252,10 +253,8 @@
 {"number":91,"rule_id":"ts.lint.5","target":"source"}
 {"number":92,"rule_id":"ts.lint.5","target":"source"}
 {"number":93,"rule_id":"ts.lint.5","target":"source"}
-{"number":94,"rule_id":"ts.lint.5","target":"source"}
 {"number":95,"rule_id":"ts.lint.5","target":"source"}
 {"number":96,"rule_id":"ts.lint.5","target":"source"}
-{"number":97,"rule_id":"ts.lint.5","target":"source"}
 {"number":98,"rule_id":"ts.lint.5","target":"source"}
 {"number":99,"rule_id":"ts.lint.5","target":"source"}
 {"number":100,"rule_id":"ts.lint.5","target":"source"}
@@ -439,7 +438,6 @@
 {"number":1,"rule_id":"service.bootstrap.2","target":"source"}
 {"number":1,"rule_id":"service.bootstrap.4","target":"source"}
 {"number":1,"rule_id":"service.bootstrap.6","target":"source"}
-{"number":1,"rule_id":"service.contract.3","target":"source"}
 {"number":2,"rule_id":"service.contract.3","target":"api-spec"}
 {"number":1,"rule_id":"service.contract.4","target":"source"}
 {"number":1,"rule_id":"service.contract.7","target":"source"}
@@ -676,6 +674,7 @@
 {"number":1,"rule_id":"ts.lint.3","target":"source"}
 {"number":2,"rule_id":"ts.lint.3","target":"source"}
 {"number":3,"rule_id":"ts.lint.3","target":"source"}
+{"number":4,"rule_id":"ts.lint.3","target":"source"}
 {"number":6,"rule_id":"tests.admission.5","target":"source"}
 {"number":7,"rule_id":"tests.admission.5","target":"source"}
 {"number":1,"rule_id":"web.speed.4","target":"source"}
@@ -774,7 +773,6 @@
 {"number":2,"rule_id":"tests.generated.3","target":"source"}
 {"number":2,"rule_id":"postgres.queries.4","target":"source"}
 {"number":2,"rule_id":"service.contract.24","target":"source"}
-{"number":1,"rule_id":"lambda.identity.2","target":"source"}
 {"number":1,"rule_id":"postgres.migrations.2","target":"source"}
 {"number":2,"rule_id":"postgres.migrations.2","target":"source"}
 {"number":3,"rule_id":"postgres.migrations.2","target":"source"}
