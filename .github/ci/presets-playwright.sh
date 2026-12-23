@@ -35,7 +35,7 @@ system_packages() {
   echo "apt try $1: mirror $from, exit $status after $((SECONDS - start)) s"
   return "$status"
 }
-if ! system_packages 1 150; then
+if ! system_packages 1 12; then
   # A try cut while dpkg was unpacking leaves packages half set up.
   sudo timeout --kill-after=10 30 dpkg --configure -a || echo "dpkg --configure -a: exit $?"
   printf '%s\tpriority:%s\n' https://archive.ubuntu.com/ubuntu/ 1 https://security.ubuntu.com/ubuntu/ 2 |
