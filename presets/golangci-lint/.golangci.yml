@@ -271,7 +271,7 @@ linters:
         # no-std-log:
         #   files: ["$all"]
         #   deny:
-        #     - pkg: log
+        #     - pkg: log$
         #       desc: "go.logging.1: log through the shared slog logger"
         # per-project (arch.layers.2, arch.layers.5, arch.layers.7, arch.layers.9,
         # arch.ports.1, arch.ports.2, arch.ports.8): the layer and port rows are

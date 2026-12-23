@@ -62,7 +62,7 @@ These three keys are in `.golangci.yml` and not in `settings.json`: the plugin d
 no-std-log:
   files: ["$all"]
   deny:
-    - pkg: log
+    - pkg: log$
       desc: "go.logging.1: log through the shared slog logger"
 ```
 
