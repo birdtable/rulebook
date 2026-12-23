@@ -1,0 +1,205 @@
+#!/usr/bin/env bash
+# Shows that gragas check works over the rulebook's real presets/ast-grep/rules.yml in a user's project.
+#
+#   rule-file-check.sh self-test   the counting alone, over saved made-up answers: needs jq, runs no gragas
+#   rule-file-check.sh run         on a hosted runner alone, since it approves a plugin
+#
+# run reads from the environment: GRAGAS_VERSION and GRAGAS_SHA256 (the linux_amd64 archive),
+# AST_GREP_PLUGIN (a version the rulebook's plugins/ holds), BOOK (a checkout of the rulebook at the commit
+# under test) and KINDS (program kinds, space separated).
+#
+# For each kind it makes two projects, one with no rules of its own and one with .gragas/presets/ast-grep/project.json,
+# runs check over each twice and judges every answer by rule-file-check/judge.jq. A call's time is not in
+# check's output. Each read of a config is a journal run whose id holds its start in ns, so the gap to the
+# next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1 keeps reads from
+# overlapping. The plugin's merge is no read and is not timed here.
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+data=$here/rule-file-check
+
+fail() {
+	echo "::error::$1" >&2
+	exit 1
+}
+
+# judge <dir> <project> <bytes> <end_ns>: prints the lines of dir's answer, and fails where one is red.
+judge() {
+	local dir=$1 said
+	said=$(jq -n --slurpfile answer "$dir/answer.json" --slurpfile probe "$dir/probe.json" \
+		--slurpfile runs "$dir/runs.json" --rawfile bound "$dir/bound.txt" --rawfile placed "$dir/placed.txt" \
+		--arg project "$2" --argjson bytes "$3" --argjson end "$4" -f "$data/judge.jq")
+	jq -r '.lines[], (.red[] | "::error::" + .)' <<<"$said"
+	jq -e '.red == []' <<<"$said" >/dev/null
+}
+
+self_test() {
+	local n=0 name project want words got out
+	while IFS='|' read -r name project want words; do
+		[[ -n $name && $name != \#* ]] || continue
+		n=$((n + 1))
+		got=green
+		out=$(judge "$data/cases/$name" "$project" 100000 20000000000) || got=red
+		[ "$got" = "$want" ] || fail "self-test $name: $got, wanted $want: $out"
+		grep -q -F -- "$words" <<<"$out" || fail "self-test $name: it does not say '$words': $out"
+	done <"$data/cases/list"
+	[ "$n" -gt 0 ] || fail "self-test ran no case"
+	echo "self-test: $n cases, each as wanted"
+}
+
+# speed prints the ms of one fixed loop, so runs on unequal runners can be read beside each other.
+speed() {
+	local from i
+	from=$(date +%s%N)
+	for ((i = 0; i < 1000000; i++)); do :; done
+	echo $((($(date +%s%N) - from) / 1000000))
+}
+
+runs_of() {
+	gragas journal list --json | jq -c '.runs'
+}
+
+# one_check <out.json>: one check of the project in the working folder, from an empty cache. It sets began and
+# ended. Findings end check with a code of their own, so the document is what is judged, not the code.
+one_check() {
+	local code=0
+	began=$(date +%s%N)
+	GOMAXPROCS=1 XDG_CACHE_HOME=$(mktemp -d "$work/cache.XXXXXX") gragas check --json >"$1" || code=$?
+	ended=$(date +%s%N)
+	jq -e '.command == "check"' "$1" >/dev/null || fail "check ended $code with no document"
+}
+
+# parts_of <kind>: every part that binds ast-grep and is no program part, and the kind's own program parts.
+parts_of() {
+	local of
+	case $1 in
+	cli) of='cli' ;;
+	daemon) of='cli daemon' ;;
+	service) of='service' ;;
+	web-app) of='web' ;;
+	*) fail "no program parts are known for the kind $1" ;;
+	esac
+	echo "arch code tests gates supply go ts react store postgres dynamodb aws lambda sst $of"
+}
+
+# make_project <dir> <kind> <parts, comma separated>
+make_project() {
+	local rules=.gragas/presets/ast-grep
+	mkdir -p "$1/src" "$1/no-rules" "$1/.tools/bin"
+	cd "$1"
+	git init -q
+	echo 'export const made = 1;' >src/made.ts
+	printf 'package main\n\nfunc main() {}\n' >src/made.go
+	ln -s "$astgrep" .tools/bin/ast-grep
+	gragas plugin add "$BOOK/plugins/ast-grep/$AST_GREP_PLUGIN" --apply
+	gragas init --kind project --from "$work/releases" --content-hash "$hash" --rulebook "$book_name" \
+		--kinds "$2" --parts "$3" --tools ast-grep --apply
+	[ -f "$rules/rules.yml" ] || fail "the release placed no $rules/rules.yml"
+	cmp "$rules/rules.yml" "$work/releases/$book_version/presets/ast-grep/rules.yml" ||
+		fail "the placed rules.yml is not the release's"
+}
+
+run() {
+	[ "${GITHUB_ACTIONS:-}" = true ] || fail "run approves a plugin, so it runs on a hosted runner alone"
+	: "${GRAGAS_VERSION:?}" "${GRAGAS_SHA256:?}" "${AST_GREP_PLUGIN:?}" "${BOOK:?}" "${KINDS:?}" "${RUNNER_TEMP:?}"
+	work=$(mktemp -d "$RUNNER_TEMP/rule-file-check.XXXXXX")
+	self_test
+
+	local name="gragas_${GRAGAS_VERSION}_linux_amd64"
+	curl -fsSL --retry 3 -o "$work/gragas.tar.gz" \
+		"https://github.com/birdtable/gragas/releases/download/v$GRAGAS_VERSION/$name.tar.gz"
+	echo "$GRAGAS_SHA256  $work/gragas.tar.gz" | sha256sum -c - || fail "the gragas archive is not the one named"
+	mkdir "$work/bin"
+	tar -xzf "$work/gragas.tar.gz" -C "$work/bin" --strip-components=1 "$name/gragas"
+	PATH=$work/bin:$PATH
+	export XDG_STATE_HOME=$work/state
+	umask 022
+	mkdir -p "$HOME/.config/gragas"
+	printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$HOME/.config/gragas/settings.yaml"
+
+	mkdir "$work/tools"
+	cp "$here/prove-tools/package.json" "$here/prove-tools/package-lock.json" "$work/tools/"
+	npm ci --prefix "$work/tools" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+	astgrep=$work/tools/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
+	"$astgrep" --version
+
+	local digest
+	digest=$(jq -er --arg v "$AST_GREP_PLUGIN" '.plugins[] | select(.name == "ast-grep" and .version == $v) | .digest' \
+		"$BOOK/plugins/lock.json") || fail "the rulebook's lock holds no ast-grep $AST_GREP_PLUGIN"
+	book_name=$(jq -r .name "$BOOK/rulebook/rulebook.jsonl")
+	book_version=$(jq -r .version "$BOOK/rulebook/rulebook.jsonl")
+
+	# the release, as the rulebook's next one would be cut; its plugins are approved by the lock's digests
+	cd "$BOOK"
+	while read -r ref sum; do
+		gragas plugin approve "$ref" --digest "$sum" --apply
+	done < <(jq -r '.plugins[] | "\(.name)@\(.version) \(.digest)"' plugins/lock.json)
+	gragas release --releases "$work/releases" --apply | tee "$work/release.txt"
+	hash=$(cat "$work/release.txt" "$work/releases/$book_version/bundle.json" | grep -o -E 't2:[0-9a-f]{64}' | head -n 1) ||
+		fail "no content hash was found in what release wrote"
+
+	local reds=0 kind parts project dir t
+	for kind in $KINDS; do
+		parts=$(parts_of "$kind")
+		jq -n -r --slurpfile bindings "$BOOK/rulebook/bindings.jsonl" --slurpfile rules "$BOOK/rulebook/rules.jsonl" \
+			--slurpfile rule_scopes "$BOOK/rulebook/rule_scopes.jsonl" --slurpfile scope_tags "$BOOK/rulebook/scope_tags.jsonl" \
+			--slurpfile exemptions "$BOOK/rulebook/exemptions.jsonl" --arg kind "$kind" \
+			--argjson parts "$(jq -cn --arg p "$parts" '$p | split(" ")')" -f "$data/bound.jq" | sort -u >"$work/bound-$kind.txt"
+
+		for project in release own; do
+			dir=$work/$kind-$project
+			make_project "$dir" "$kind" "${parts// /,}"
+			if [ "$project" = own ]; then
+				jq -n '{rules: [{id: "made-up-own-rule", language: "go", severity: "warning",
+					message: "a made-up rule of the project", rule: {pattern: "panic($A)"}}]}' >.gragas/presets/ast-grep/project.json
+				gragas preset --apply
+			fi
+			grep -E '^id:' .gragas/presets/ast-grep/rules.yml | awk '{print $2}' | tr -d "\"'" >"$work/placed.txt"
+			cp "$work/bound-$kind.txt" "$work/bound.txt"
+
+			printf 'ruleDirs:\n  - no-rules\n' >sgconfig.yml
+			one_check "$work/probe.json"
+			printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >sgconfig.yml
+
+			for t in 1 2; do
+				echo "== $kind, $project rules, run $t; speed loop $(speed) ms"
+				runs_of >"$work/before.json"
+				one_check "$work/answer.json"
+				runs_of | jq -c --slurpfile was "$work/before.json" \
+					'($was[0] | map(.run)) as $ids | map(select(.run as $r | $ids | index($r) | not))' >"$work/runs.json"
+				echo "check took $(((ended - began) / 1000000)) ms"
+				judge "$work" "$project" "$(stat -c %s .gragas/presets/ast-grep/rules.yml)" "$ended" || reds=$((reds + 1))
+			done
+
+			if [ "$project" = release ]; then
+				planted || reds=$((reds + 1))
+			fi
+		done
+	done
+	[ "$reds" = 0 ] || fail "$reds judged answer(s) are red"
+}
+
+# planted: with the first rule taken out of the placed file, check has to say so.
+planted() {
+	local rules=.gragas/presets/ast-grep/rules.yml
+	cp "$rules" "$work/whole.yml"
+	awk 'seen == 0 && /^id:/ {drop = 1; seen = 1} drop && /^---/ {drop = 0} !drop' "$work/whole.yml" >"$rules"
+	if cmp -s "$rules" "$work/whole.yml"; then
+		echo "::error::the planted case took no rule out"
+		return 1
+	fi
+	one_check "$work/planted.json"
+	cp "$work/whole.yml" "$rules"
+	if ! jq -e '[.findings[] | ((.file // "") + " " + (.msg // "")) | select(test("presets/ast-grep/rules\\.yml"))] != []' \
+		"$work/planted.json" >/dev/null; then
+		echo "::error::a rule taken out of the placed file was not found missing"
+		return 1
+	fi
+	echo "planted: a rule taken out of the placed file is found"
+}
+
+case ${1:-} in
+self-test) self_test ;;
+run) run ;;
+*) fail "usage: rule-file-check.sh self-test | run" ;;
+esac

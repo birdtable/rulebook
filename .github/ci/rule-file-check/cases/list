@@ -1,0 +1,14 @@
+# case|project|result|words it has to say
+green|own|green|bound 2, held by the placed file 2
+green|release|green|held by the file's bytes alone
+not-checked|release|red|not-checked row(s) of ast-grep
+not-held|own|red|not-checked row(s) of ast-grep
+absent|release|red|bound but not in the placed file: made-b
+none|release|red|no rule was counted
+missing|release|red|no rule file with the id of: made-a
+differs|release|red|placed rules.yml differing
+slow|release|red|over 15 s
+bad-id|release|red|does not parse
+one-read|own|red|each a read
+own-unread|own|red|not listed
+no-document|release|red|no check document

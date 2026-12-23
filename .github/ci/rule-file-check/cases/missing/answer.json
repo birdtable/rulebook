@@ -1,0 +1,1 @@
+{"command":"check","findings":[{"kind":"tool-config","msg":"made.rule.1 (ast-grep made-a): no rule file has the id made-a"}],"exempt":[],"not_checked":[],"own":[{"key":"made-up-own-rule"}]}

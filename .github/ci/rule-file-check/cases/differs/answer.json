@@ -1,0 +1,1 @@
+{"command":"check","findings":[{"file":".gragas/presets/ast-grep/rules.yml","msg":"made-up: it differs"}],"exempt":[],"not_checked":[],"own":[{"key":"made-up-own-rule"}]}
