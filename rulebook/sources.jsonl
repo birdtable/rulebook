@@ -18,7 +18,7 @@
 {"kind":"vendor-document","locator":"repo:cargo/src/bin/cargo/commands/mod.rs","source_id":"cargo-commands-mod","title":"cargo: the command join, src/bin/cargo/commands/mod.rs"}
 {"kind":"vendor-document","locator":"url:https://github.com/changesets/changesets","source_id":"changesets-fragments","title":"changesets: one markdown file per change under .changeset"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/cli-reasons-stated.md","source_id":"cli-reasons-stated","title":"cli-reasons-stated: the reasons of the 23 cli rules, stated in public","verified":"2026-11-16"}
-{"kind":"guide","locator":"url:https://alistair.cockburn.us/hexagonal-architecture/","source_id":"cockburn-hexagonal","title":"Hexagonal Architecture (Alistair Cockburn)"}
+{"kind":"guide","locator":"url:https://alistair.cockburn.us/hexagonal-architecture/","source_id":"cockburn-hexagonal","title":"Hexagonal Architecture (Alistair Cockburn)","verified":"2026-12-23"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/daemon-reasons-stated.md","source_id":"daemon-reasons-stated","title":"daemon-reasons-stated: the reasons of the 7 daemon rules, stated in public"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/code-reasons-stated.md","source_id":"code-reasons-stated","title":"code-reasons-stated: the reasons of the 7 code rules, stated in public","verified":"2026-11-16"}
 {"kind":"guide","locator":"url:https://www.dynamodbbook.com/","source_id":"debrie-dynamodb-book","title":"The DynamoDB Book (Alex DeBrie), self-published"}
@@ -81,6 +81,7 @@
 {"kind":"vendor-document","locator":"repo:docker-cli/cli/command/commands","source_id":"docker-commands-register","title":"docker CLI: commands that register themselves from init functions, cli/command/commands"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/docs-reasons-stated.md","source_id":"docs-reasons-stated","title":"docs-reasons-stated: the reasons of the 2 docs rules, stated in public","verified":"2026-11-16"}
 {"kind":"study","locator":"url:https://www.usenix.org/conference/atc22/presentation/elhemali","source_id":"dynamodb-atc22","title":"Amazon DynamoDB: A Scalable, Predictably Performant, and Fully Managed NoSQL Database Service (Elhemali et al.), USENIX ATC 2022"}
+{"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/use/configure/rules","source_id":"eslint-configure-rules","title":"ESLint: Configure Rules, configuration comments","verified":"2026-12-23"}
 {"kind":"vendor-document","locator":"url:https://eslint.org/docs/latest/","source_id":"eslint-docs","title":"ESLint documentation"}
 {"kind":"vendor-document","locator":"url:https://github.com/jsx-eslint/eslint-plugin-jsx-a11y","source_id":"eslint-plugin-jsx-a11y","title":"eslint-plugin-jsx-a11y documentation"}
 {"kind":"guide","locator":"isbn:9781492097549","source_id":"ford-bea","title":"Building Evolutionary Architectures: Automated Software Governance, 2nd edition (Neal Ford, Rebecca Parsons, Patrick Kua, Pramod Sadalage), O'Reilly 2022"}
@@ -103,13 +104,13 @@
 {"kind":"vendor-document","locator":"repo:go/doc/README.md","source_id":"go-doc-next","title":"Go: doc/next, release-note fragments joined at the end of the cycle"}
 {"kind":"vendor-document","locator":"url:https://go.dev/doc/security/fuzz/","source_id":"go-fuzzing","title":"Go: Fuzzing, native fuzz tests with a checked-in seed corpus"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/go-reasons-stated.md","source_id":"go-reasons-stated","title":"go-reasons-stated: the reasons of the 8 Go rules, stated in public","verified":"2026-11-16"}
-{"kind":"vendor-document","locator":"url:https://pkg.go.dev/testing/synctest","source_id":"go-synctest","title":"Go: package testing/synctest, tests of concurrent code on a fake clock"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/testing/synctest","source_id":"go-synctest","title":"Go: package testing/synctest, tests of concurrent code on a fake clock","verified":"2026-12-23"}
 {"kind":"vendor-document","locator":"url:https://go.dev/doc/go1.23#linker","source_id":"go-1-23-release-notes","title":"Go 1.23 release notes: the linker disallows //go:linkname references to standard library internals","verified":"2026-11-13"}
 {"kind":"vendor-document","locator":"url:https://go.dev/doc/articles/race_detector","source_id":"go-race-detector","title":"Go: Data Race Detector, its cost in memory and time"}
 {"kind":"vendor-document","locator":"url:https://pkg.go.dev/testing","source_id":"go-testing-package","title":"Go: package testing, T.Parallel, TestMain and subtests"}
 {"kind":"vendor-document","locator":"url:https://github.com/golangci/golangci-lint/blob/v2.14.0/internal/go/cache/cache.go","source_id":"golangci-lint-cache-source","title":"golangci-lint: internal/go/cache/cache.go, the disk cache shared by processes on one machine (read at v2.14.0)"}
 {"kind":"vendor-document","locator":"url:https://golangci-lint.run/docs/configuration/cli/","source_id":"golangci-lint-cli","title":"golangci-lint: command line flags, the run lock and the two ways around it"}
-{"kind":"vendor-document","locator":"url:https://golangci-lint.run/docs/configuration/file/","source_id":"golangci-lint-config-file","title":"golangci-lint: one configuration file, no include or extends"}
+{"kind":"vendor-document","locator":"url:https://golangci-lint.run/docs/configuration/file/","source_id":"golangci-lint-config-file","title":"golangci-lint: one configuration file, no include or extends","verified":"2026-12-23"}
 {"kind":"vendor-document","locator":"url:https://golangci-lint.run/usage/linters/","source_id":"golangci-lint-linters","title":"golangci-lint linters (gochecknoinits and the others)"}
 {"kind":"guide","locator":"isbn:9781491929124","source_id":"google-sre-book","title":"Site Reliability Engineering: How Google Runs Production Systems (Beyer, Jones, Petoff, Murphy), O'Reilly 2016"}
 {"kind":"vendor-document","locator":"url:https://github.com/gotestyourself/gotestsum","source_id":"gotestsum","title":"gotestsum (gotestyourself)"}
@@ -179,15 +180,16 @@
 {"kind":"vendor-document","locator":"url:https://docs.prow.k8s.io/docs/components/core/tide/","source_id":"tide-batches","title":"Tide: batch tests and merges of several changes together"}
 {"kind":"guide","locator":"isbn:9781680500387","source_id":"tornhill-code-crime-scene","title":"Your Code as a Crime Scene, 1st edition (Adam Tornhill), Pragmatic Bookshelf 2015"}
 {"kind":"vendor-document","locator":"url:https://towncrier.readthedocs.io/en/stable/","source_id":"towncrier-fragments","title":"towncrier: news fragments against one file all developers write to"}
+{"kind":"standard","locator":"url:https://www.w3.org/TR/trusted-types/","source_id":"trusted-types","title":"Trusted Types (W3C)","verified":"2026-12-23"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/ts-reasons-stated.md","source_id":"ts-reasons-stated","title":"ts-reasons-stated: the reasons of the 4 TypeScript rules, stated in public","verified":"2026-11-16"}
 {"kind":"vendor-document","locator":"url:https://github.com/tsconfig/bases","source_id":"tsconfig-strictest","title":"@tsconfig/strictest (tsconfig/bases)"}
 {"kind":"vendor-document","locator":"url:https://github.com/plantain-00/type-coverage","source_id":"type-coverage","title":"type-coverage"}
 {"kind":"vendor-document","locator":"url:https://typescript-eslint.io/","source_id":"typescript-eslint-docs","title":"typescript-eslint documentation"}
 {"kind":"vendor-document","locator":"url:https://www.typescriptlang.org/docs/","source_id":"typescript-handbook","title":"TypeScript documentation (handbook and TSConfig reference)"}
 {"kind":"guide","locator":"url:https://devblogs.microsoft.com/typescript/typescript-native-port/","source_id":"typescript-native-port","title":"A 10x Faster TypeScript (Anders Hejlsberg, TypeScript blog, March 2025)"}
-{"kind":"standard","locator":"url:https://www.w3.org/TR/CSP3/","source_id":"w3c-csp3","title":"Content Security Policy Level 3 (W3C)"}
+{"kind":"standard","locator":"url:https://www.w3.org/TR/CSP3/","source_id":"w3c-csp3","title":"Content Security Policy Level 3 (W3C)","verified":"2026-12-23"}
 {"kind":"standard","locator":"url:https://www.w3.org/TR/trusted-types/","source_id":"w3c-trusted-types","title":"Trusted Types (W3C)"}
-{"kind":"standard","locator":"url:https://www.w3.org/TR/WCAG22/","source_id":"wcag-22","title":"Web Content Accessibility Guidelines (WCAG) 2.2 (W3C)"}
+{"kind":"standard","locator":"url:https://www.w3.org/TR/WCAG22/","source_id":"wcag-22","title":"Web Content Accessibility Guidelines (WCAG) 2.2 (W3C)","verified":"2026-12-23"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/web-reasons-stated.md","source_id":"web-reasons-stated","title":"web-reasons-stated: the reasons of the 6 web rules, stated in public","verified":"2026-11-16"}
 {"kind":"guide","locator":"isbn:9783950307825","source_id":"winand-sql-performance-explained","title":"SQL Performance Explained (Markus Winand), 2012"}
 {"kind":"guide","locator":"isbn:9781680502541","source_id":"wlaschin-dmmf","title":"Domain Modeling Made Functional (Scott Wlaschin), Pragmatic Bookshelf 2018"}
@@ -309,5 +311,14 @@
 {"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/prefer-pascal-case.md","source_id":"storybook-lint-prefer-pascal-case","title":"Storybook lint: prefer-pascal-case"}
 {"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/default-exports.md","source_id":"storybook-lint-default-exports","title":"Storybook lint: default-exports"}
 {"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/story-exports.md","source_id":"storybook-lint-story-exports","title":"Storybook lint: story-exports"}
+{"kind":"vendor-document","locator":"url:https://github.com/storybookjs/storybook/blob/next/code/lib/eslint-plugin/docs/rules/no-uninstalled-addons.md","source_id":"storybook-lint-no-uninstalled-addons","title":"Storybook lint: no-uninstalled-addons"}
 {"kind":"vendor-document","locator":"url:https://react.dev/reference/react-dom/components/common","source_id":"react-dom-common-style","title":"React: common components, the style prop"}
 {"kind":"own-decision","locator":"decide-gates-command-36","source_id":"own-gates-command-36","title":"Own decision: gate scripts leave the machine's caches alone"}
+{"kind":"vendor-document","locator":"url:https://bazel.build/reference/test-encyclopedia","source_id":"bazel-test-encyclopedia","title":"Test Encyclopedia, initial conditions (Bazel)","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://google.github.io/styleguide/go/decisions","source_id":"google-go-style-decisions","title":"Go Style Decisions: flags, goroutine lifetimes (Google)","verified":"2026-12-23"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/context","source_id":"go-context-package","title":"Package context: Background and TODO","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://github.com/uber-go/guide/blob/master/style.md","source_id":"uber-go-style-guide","title":"Uber Go Style Guide: don't panic, type assertion failures","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://go.dev/wiki/CodeReviewComments","source_id":"go-code-review-comments","title":"Go Code Review Comments: Indent Error Flow, Error Strings","verified":"2026-12-23"}
+{"kind":"guide","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html","source_id":"owasp-sql-injection","title":"OWASP: SQL Injection Prevention Cheat Sheet","verified":"2026-12-23"}
+{"kind":"vendor-document","locator":"url:https://github.com/jsx-eslint/eslint-plugin-react","source_id":"eslint-plugin-react-docs","title":"eslint-plugin-react documentation","verified":"2026-12-23"}
+{"kind":"vendor-document","locator":"url:https://react.dev/blog/2024/04/25/react-19-upgrade-guide","source_id":"react-19-upgrade-guide","title":"React 19 upgrade guide","verified":"2026-12-23"}

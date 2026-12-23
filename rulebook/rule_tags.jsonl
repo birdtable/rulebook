@@ -343,6 +343,9 @@
 {"rule_id":"code.config.1","tag_id":"code"}
 {"rule_id":"code.config.1","tag_id":"code.config"}
 {"rule_id":"code.config.1","tag_id":"base"}
+{"rule_id":"gates.exemptions.10","tag_id":"gates"}
+{"rule_id":"gates.exemptions.10","tag_id":"gates.exemptions"}
+{"rule_id":"gates.exemptions.10","tag_id":"base"}
 {"rule_id":"tests.isolation.1","tag_id":"tests"}
 {"rule_id":"tests.isolation.1","tag_id":"tests.isolation"}
 {"rule_id":"tests.isolation.1","tag_id":"base"}
@@ -361,6 +364,9 @@
 {"rule_id":"tests.isolation.6","tag_id":"tests"}
 {"rule_id":"tests.isolation.6","tag_id":"tests.isolation"}
 {"rule_id":"tests.isolation.6","tag_id":"base"}
+{"rule_id":"gates.plants.10","tag_id":"gates"}
+{"rule_id":"gates.plants.10","tag_id":"gates.plants"}
+{"rule_id":"gates.plants.10","tag_id":"base"}
 {"rule_id":"tests.isolation.7","tag_id":"tests"}
 {"rule_id":"tests.isolation.7","tag_id":"tests.isolation"}
 {"rule_id":"tests.isolation.7","tag_id":"base"}
@@ -793,9 +799,6 @@
 {"rule_id":"gates.plants.9","tag_id":"gates"}
 {"rule_id":"gates.plants.9","tag_id":"gates.plants"}
 {"rule_id":"gates.plants.9","tag_id":"base"}
-{"rule_id":"gates.plants.10","tag_id":"gates"}
-{"rule_id":"gates.plants.10","tag_id":"gates.plants"}
-{"rule_id":"gates.plants.10","tag_id":"base"}
 {"rule_id":"gates.plants.11","tag_id":"gates"}
 {"rule_id":"gates.plants.11","tag_id":"gates.plants"}
 {"rule_id":"gates.plants.11","tag_id":"base"}
@@ -1219,6 +1222,9 @@
 {"rule_id":"supply.secrets.4","tag_id":"supply"}
 {"rule_id":"supply.secrets.4","tag_id":"supply.secrets"}
 {"rule_id":"supply.secrets.4","tag_id":"base"}
+{"rule_id":"supply.secrets.5","tag_id":"supply"}
+{"rule_id":"supply.secrets.5","tag_id":"supply.secrets"}
+{"rule_id":"supply.secrets.5","tag_id":"base"}
 {"rule_id":"supply.bumps.1","tag_id":"supply"}
 {"rule_id":"supply.bumps.1","tag_id":"supply.bumps"}
 {"rule_id":"supply.bumps.1","tag_id":"base"}
@@ -1747,6 +1753,9 @@
 {"rule_id":"ts.runtime.3","tag_id":"ts"}
 {"rule_id":"ts.runtime.3","tag_id":"ts.runtime"}
 {"rule_id":"ts.runtime.3","tag_id":"lang"}
+{"rule_id":"ts.runtime.4","tag_id":"ts"}
+{"rule_id":"ts.runtime.4","tag_id":"ts.runtime"}
+{"rule_id":"ts.runtime.4","tag_id":"lang"}
 {"rule_id":"ts.modules.1","tag_id":"ts"}
 {"rule_id":"ts.modules.1","tag_id":"ts.modules"}
 {"rule_id":"ts.modules.1","tag_id":"lang"}
@@ -3619,9 +3628,15 @@
 {"rule_id":"web.testing.20","tag_id":"web"}
 {"rule_id":"web.testing.20","tag_id":"web.testing"}
 {"rule_id":"web.testing.20","tag_id":"program"}
+{"rule_id":"web.testing.21","tag_id":"web"}
+{"rule_id":"web.testing.21","tag_id":"web.testing"}
+{"rule_id":"web.testing.21","tag_id":"program"}
 {"rule_id":"web.parts.23","tag_id":"program"}
 {"rule_id":"web.parts.23","tag_id":"web"}
 {"rule_id":"web.parts.23","tag_id":"web.parts"}
 {"rule_id":"gates.command.36","tag_id":"gates"}
 {"rule_id":"gates.command.36","tag_id":"gates.command"}
 {"rule_id":"gates.command.36","tag_id":"base"}
+{"rule_id":"react.lint.6","tag_id":"react"}
+{"rule_id":"react.lint.6","tag_id":"react.lint"}
+{"rule_id":"react.lint.6","tag_id":"framework"}

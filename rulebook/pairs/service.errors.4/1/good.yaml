@@ -1,0 +1,6 @@
+responses:
+  "404":
+    description: not found
+    content:
+      application/json:
+        schema: {$ref: "#/components/schemas/Error"}

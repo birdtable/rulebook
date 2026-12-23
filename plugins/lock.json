@@ -2,16 +2,22 @@
   "contract": 3,
   "plugins": [
     {
-      "digest": "sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255",
+      "digest": "sha256:a9b08d6eb963e2daccc64fd1b4a0c5dd93da07b54cb218604bc2d746b3e8129f",
       "name": "ast-grep",
       "source": "local",
-      "version": "3.1.0"
+      "version": "3.1.1"
     },
     {
-      "digest": "sha256:02ddcb523df38bc2c7651665d47b4f8eae84b3bef055b90be070c6bc1d53f570",
+      "digest": "sha256:43579585dd53874b79120824f9831f7e2759a55f0e9cd3c56b166c5078713cdb",
+      "name": "conftest",
+      "source": "local",
+      "version": "3.0.3"
+    },
+    {
+      "digest": "sha256:5b718682800f981ce175655bf04b082c2da11fb5109b5a94bfff89fb3ad5401a",
       "name": "eslint",
       "source": "local",
-      "version": "3.2.0"
+      "version": "3.2.1"
     },
     {
       "digest": "sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234",

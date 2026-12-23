@@ -17,6 +17,7 @@
 {"backs":"statement","n":2,"rule_id":"arch.layers.14","says":"The linter reads one configuration file and has no include or extends, so the import rows it needs are generated from the layer table rather than split by the tool.","source_id":"golangci-lint-config-file"}
 {"backs":"statement","n":1,"rule_id":"arch.layers.15","source_id":"own-book-rows-base"}
 {"backs":"statement","n":1,"rule_id":"arch.layers.16","source_id":"own-book-rows-base"}
+{"backs":"statement","n":1,"rule_id":"arch.layers.6","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"arch.ports.1","source_id":"cockburn-hexagonal"}
 {"backs":"statement","n":1,"rule_id":"arch.ports.2","source_id":"decision-65-arch"}
 {"backs":"statement","n":1,"rule_id":"arch.ports.4","source_id":"decision-65-arch"}
@@ -80,8 +81,10 @@
 {"backs":"statement","location":"chapter 4","n":1,"rule_id":"arch.measures.4","source_id":"ousterhout-aposd"}
 {"backs":"statement","location":"chapter 8","n":1,"rule_id":"arch.measures.5","source_id":"ford-sathp"}
 {"backs":"statement","location":"chapter 16","n":1,"rule_id":"arch.measures.6","source_id":"stopford-designing-event-driven-systems"}
+{"backs":"statement","location":"Common libraries, Flags","n":1,"rule_id":"cli.config.7","source_id":"google-go-style-decisions"}
 {"backs":"statement","n":1,"rule_id":"code.format.1","source_id":"code-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"code.format.2","source_id":"code-reasons-stated"}
+{"backs":"statement","n":1,"rule_id":"code.idioms.1","source_id":"go-code-review-comments"}
 {"backs":"statement","location":"chapter 9","n":1,"rule_id":"code.size.1","source_id":"ousterhout-aposd"}
 {"backs":"statement","location":"chapters 4 and 9","n":1,"rule_id":"code.size.2","source_id":"ousterhout-aposd"}
 {"backs":"statement","location":"chapter 18","n":1,"rule_id":"code.size.3","source_id":"ousterhout-aposd"}
@@ -113,6 +116,19 @@
 {"backs":"statement","location":"exhaustive","n":1,"rule_id":"code.idioms.3","says":"Check exhaustiveness of enum switch statements.","source_id":"golangci-lint-linters"}
 {"backs":"statement","location":"gocyclo","n":1,"rule_id":"code.idioms.4","says":"Computes and checks the cyclomatic complexity of functions.","source_id":"golangci-lint-linters"}
 {"backs":"statement","n":1,"rule_id":"code.config.1","source_id":"decision-65-code"}
+{"backs":"statement","n":1,"rule_id":"dynamodb.writes.1","source_id":"cockburn-hexagonal"}
+{"backs":"statement","n":1,"rule_id":"gates.exemptions.10","source_id":"eslint-configure-rules"}
+{"backs":"statement","n":2,"rule_id":"gates.exemptions.10","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"go.concurrency.1","source_id":"go-context-package"}
+{"backs":"statement","location":"Goroutine lifetimes","n":1,"rule_id":"go.concurrency.2","source_id":"google-go-style-decisions"}
+{"backs":"statement","n":1,"rule_id":"go.errors.3","source_id":"uber-go-style-guide"}
+{"backs":"statement","n":1,"rule_id":"go.errors.5","source_id":"go-code-review-comments"}
+{"backs":"statement","n":1,"rule_id":"lambda.runtime.1","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"postgres.client.1","source_id":"cockburn-hexagonal"}
+{"backs":"statement","n":1,"rule_id":"sst.constructs.4","source_id":"own-book-rows-second"}
+{"backs":"statement","n":2,"rule_id":"supply.scans.4","source_id":"owasp-sql-injection"}
+{"backs":"statement","n":1,"rule_id":"tests.isolation.1","source_id":"bazel-test-encyclopedia"}
+{"backs":"statement","n":1,"rule_id":"tests.isolation.10","source_id":"go-cmd-go"}
 {"backs":"statement","n":1,"rule_id":"tests.isolation.2","source_id":"decision-27"}
 {"backs":"statement","n":1,"rule_id":"tests.isolation.5","source_id":"tests-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"tests.isolation.7","source_id":"tests-reasons-stated"}
@@ -120,6 +136,7 @@
 {"backs":"statement","n":1,"rule_id":"tests.isolation.11","source_id":"tests-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"tests.isolation.13","source_id":"decision-65-tests"}
 {"backs":"statement","n":1,"rule_id":"tests.isolation.14","source_id":"tests-reasons-stated"}
+{"backs":"statement","n":1,"rule_id":"tests.runners.2","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"tests.selection.1","source_id":"decision-18"}
 {"backs":"statement","n":2,"rule_id":"tests.selection.1","source_id":"decision-27"}
 {"backs":"statement","n":3,"rule_id":"tests.selection.1","source_id":"decision-65-tests"}
@@ -337,6 +354,7 @@
 {"backs":"statement","n":1,"rule_id":"supply.secrets.1","source_id":"decision-65-supply"}
 {"backs":"statement","n":1,"rule_id":"supply.secrets.2","source_id":"supply-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"supply.secrets.4","source_id":"decision-65-supply"}
+{"backs":"statement","n":1,"rule_id":"supply.secrets.5","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"supply.bumps.1","source_id":"decision-16"}
 {"backs":"statement","location":"ch. 8 shared library","n":1,"rule_id":"supply.bumps.2","source_id":"ford-sathp"}
 {"backs":"statement","location":"ch. 16","n":2,"rule_id":"supply.bumps.2","source_id":"bellemare-bedm"}
@@ -528,6 +546,7 @@
 {"backs":"statement","n":2,"rule_id":"ts.runtime.2","source_id":"decision-65-ts"}
 {"backs":"statement","n":1,"rule_id":"ts.runtime.3","source_id":"decision-10"}
 {"backs":"statement","n":2,"rule_id":"ts.runtime.3","source_id":"decision-65-ts"}
+{"backs":"statement","n":1,"rule_id":"ts.runtime.4","source_id":"own-book-rows-second"}
 {"backs":"statement","n":1,"rule_id":"ts.modules.1","source_id":"decision-65-ts"}
 {"backs":"statement","location":"erasableSyntaxOnly","n":1,"rule_id":"ts.modules.2","source_id":"typescript-handbook"}
 {"backs":"statement","n":2,"rule_id":"ts.modules.2","source_id":"decision-65-ts"}
@@ -775,11 +794,20 @@
 {"backs":"statement","n":1,"rule_id":"service.cycle.3","source_id":"service-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"service.cycle.4","source_id":"service-reasons-stated"}
 {"backs":"statement","n":1,"rule_id":"service.cycle.5","source_id":"service-reasons-stated"}
+{"backs":"statement","n":1,"rule_id":"web.accessibility.1","source_id":"wcag-22"}
+{"backs":"statement","n":2,"rule_id":"web.accessibility.1","source_id":"axe-core-readme"}
+{"backs":"statement","n":3,"rule_id":"web.accessibility.1","source_id":"storybook-accessibility-testing"}
+{"backs":"statement","location":"success criteria 2.1.1, 2.1.2, 2.4.7 and 2.4.11","n":1,"rule_id":"web.accessibility.13","source_id":"wcag-22"}
+{"backs":"statement","location":"Content Security Policy Directives, 'unsafe-inline'","n":1,"rule_id":"web.speed.4","source_id":"w3c-csp3"}
+{"backs":"statement","location":"the require-trusted-types-for directive","n":2,"rule_id":"web.speed.4","source_id":"trusted-types"}
+{"backs":"statement","n":1,"rule_id":"web.states.4","source_id":"own-book-rows-second"}
 {"backs":"statement","location":"ch. 14 on server-side request forgery","n":1,"rule_id":"web.structure.1","source_id":"mcdonald-grokking-web-app-security"}
 {"backs":"statement","n":1,"rule_id":"web.structure.4","source_id":"decision-65-web"}
 {"backs":"statement","location":"ch. 6.3 to 6.5 and 7.1 to 7.5","n":1,"rule_id":"web.structure.5","source_id":"khorikov-unit-testing"}
 {"backs":"statement","location":"ch. 5 contracts and ch. 7 Postel's law","n":1,"rule_id":"web.structure.11","source_id":"ford-bea"}
 {"backs":"statement","location":"ch. 13 contracts","n":2,"rule_id":"web.structure.11","source_id":"ford-sathp"}
+{"backs":"statement","n":1,"rule_id":"web.testing.1","source_id":"own-book-rows-second"}
+{"backs":"statement","n":1,"rule_id":"web.testing.10","source_id":"own-book-rows-second"}
 {"backs":"statement","location":"success criteria 1.4.3 and 1.4.11","n":1,"rule_id":"web.tokens.8","source_id":"wcag-22"}
 {"backs":"statement","n":1,"rule_id":"web.tokens.15","source_id":"decision-65-web"}
 {"backs":"statement","n":2,"rule_id":"web.tokens.15","source_id":"decision-9"}
@@ -1073,5 +1101,10 @@
 {"backs":"statement","n":1,"rule_id":"web.testing.20","source_id":"own-book-rows-second"}
 {"backs":"statement","n":2,"rule_id":"web.testing.20","source_id":"storybook-lint-default-exports"}
 {"backs":"statement","n":3,"rule_id":"web.testing.20","source_id":"storybook-lint-story-exports"}
+{"backs":"statement","n":1,"rule_id":"web.testing.21","source_id":"storybook-lint-no-uninstalled-addons"}
 {"backs":"statement","n":1,"rule_id":"web.parts.23","source_id":"react-dom-common-style"}
 {"backs":"statement","n":1,"rule_id":"gates.command.36","source_id":"own-gates-command-36"}
+{"backs":"statement","location":"jsx-no-script-url","n":1,"rule_id":"react.lint.6","source_id":"eslint-plugin-react-docs"}
+{"backs":"statement","location":"other-breaking-changes","n":2,"rule_id":"react.lint.6","source_id":"react-19-upgrade-guide"}
+{"backs":"statement","n":1,"rule_id":"service.outbound.3","source_id":"own-book-rows-services"}
+{"backs":"statement","n":1,"rule_id":"web.tokens.3","source_id":"own-book-rows-second"}
