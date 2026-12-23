@@ -1,4 +1,4 @@
-package sales
+package ledger
 
 // Source is the port an adapter fills.
 type Source interface {

@@ -1,3 +1,3 @@
 package main
 
-const list = "SELECT id FROM sales"
+const list = "SELECT id FROM ledger"
