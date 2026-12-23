@@ -15,8 +15,9 @@
 #            64 KiB that one request may hold, so check does not read it entry by entry. That one row is the result
 #            "known limit", never counted as held, and it has to come. A limit by time is red.
 # Then, for the first kind alone, one project with its own rule in a folder of its own, named beside the placed
-# one under ruleDirs. The run prints "OWN FOLDER: yes" or "no": does check hold the release's rules with nothing
-# "not checked", and does ast-grep run both. The answer is no part of the proof and reds nothing.
+# one under ruleDirs. The run prints three answers, each "OWN FOLDER, ...: yes" or "no": does check pass with
+# nothing "not checked", does ast-grep run both, is a changed byte of the placed file still found; then
+# "OWN FOLDER: yes" where all three are. They are no part of the proof and red nothing.
 # A call's time is not in check's output. Each read of a config is a journal run whose id holds its start in
 # ns, so the gap to the next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1
 # keeps reads from overlapping. The plugin's merge is no read and is not timed here.
@@ -330,10 +331,11 @@ run() {
 }
 
 # own_folder <kind>: the project's own rule in a folder of its own, beside the placed one under ruleDirs, with no
-# project.json and the placed file untouched. Prints "OWN FOLDER: yes" where check's answer passes the judge as
-# "beside" and ast-grep reports both the own rule and one of the release over the same line, else "OWN FOLDER: no".
+# project.json and the placed file untouched. Prints the three answers apart: check's answer passes the judge as
+# "beside"; ast-grep reports both the own rule and one of the release over the same line; a changed byte of the
+# placed file is found.
 own_folder() {
-	local kind=$1 dir parts said=yes ran
+	local kind=$1 dir parts held=yes both=yes byte=yes said=no ran
 	dir=$work/$kind-beside
 	parts=$(parts_of "$kind")
 	make_project "$dir" "$kind" "${parts// /,}"
@@ -356,14 +358,20 @@ own_folder() {
 		'($was[0] | map(.run)) as $ids | map(select(.run as $r | $ids | index($r) | not))' >"$work/runs.json"
 	echo "check took $(((ended - began) / 1000000)) ms"
 	if ! judge "$work" beside "$book_version" "$found" "$ended" "$AST_GREP_PLUGIN"; then
-		said=no
+		held=no
 		jq -c . "$work/answer.json"
 	fi
 	# a match of severity error ends scan with a code of its own, and its report is still what is read
 	ran=$({ "$astgrep" scan --json=compact src/made.go || true; } | jq -c '[.[].ruleId] | unique') || ran='[]'
 	echo "ast-grep reports over src/made.go: $ran"
 	jq -e 'index("made-up-own-rule") != null and index("cli-commands-9-not-implemented") != null' \
-		<<<"$ran" >/dev/null || said=no
+		<<<"$ran" >/dev/null || both=no
+	# last, as it runs a check of its own; its "::error::" is taken off, since this case reds nothing
+	planted | sed 's/^::error:://' || byte=no
+	[ "$held$both$byte" != yesyesyes ] || said=yes
+	echo "OWN FOLDER, check passes with nothing not checked: $held"
+	echo "OWN FOLDER, ast-grep runs both folders: $both"
+	echo "OWN FOLDER, a changed byte of the placed file is found: $byte"
 	echo "OWN FOLDER: $said"
 }
 
