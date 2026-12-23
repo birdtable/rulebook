@@ -309,7 +309,7 @@ linters:
         - pattern: ^context\.(Background|TODO)$
           msg: "go.concurrency.1: take the context from the caller"
         - pattern: ^os\.(Getenv|LookupEnv|Environ)$
-          msg: "cli.config.3: read the environment in the config package"
+          msg: "cli.config.3, service.config.1: read the environment in the config package"
         - pattern: ^os\.(UserConfigDir|UserCacheDir|UserHomeDir)$
           msg: "cli.config.5: folders come from the paths helper"
         - pattern: ^fmt\.(Print|Printf|Println)$
