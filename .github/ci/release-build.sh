@@ -137,7 +137,12 @@ curl -fsSL --retry 3 -o "$work/gitleaks.tar.gz" \
 	"https://github.com/gitleaks/gitleaks/releases/download/v$gitleaks_version/gitleaks_${gitleaks_version}_linux_x64.tar.gz"
 echo "$gitleaks_sha256  $work/gitleaks.tar.gz" | sha256sum -c -
 tar -xzf "$work/gitleaks.tar.gz" -C "$work" gitleaks
-(cd "$work/read" && "$work/gitleaks" dir . --config "$src/.gitleaks.toml" --redact --no-banner)
+(cd "$work/read" && "$work/gitleaks" dir . --config "$src/.gitleaks.toml" --redact --no-banner \
+	--report-format json --report-path "$work/leaks.json") || {
+	# Rule id, path and line alone: never a matched value.
+	jq -r '.[] | "\(.RuleID) \(.File):\(.StartLine)"' "$work/leaks.json"
+	exit 1
+}
 summary "- v$version, $t2"
 while read -r sum file; do
 	summary "- sha256 $sum $file"
