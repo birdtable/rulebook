@@ -427,6 +427,9 @@ export default [
           "esmodule": true
         }
       ],
+      "import-x/no-extraneous-dependencies": [
+        "error"
+      ],
       "import-x/order": [
         "error"
       ]
@@ -660,8 +663,14 @@ export default [
       "react-hooks/globals": [
         "warn"
       ],
+      "react-hooks/immutability": [
+        "warn"
+      ],
       "react-hooks/incompatible-library": [
         "error"
+      ],
+      "react-hooks/preserve-manual-memoization": [
+        "warn"
       ],
       "react-hooks/purity": [
         "warn"

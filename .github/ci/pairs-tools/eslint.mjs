@@ -93,6 +93,13 @@ const lay = (dir, side, { at, content }) => {
     include: ["**/*.ts", "**/*.tsx"],
   };
   fs.writeFileSync(path.join(cwd, "tsconfig.json"), JSON.stringify(tsconfig));
+  // import-x/no-extraneous-dependencies reads nothing without a package.json, and reports only a package it can
+  // resolve: each side is a project that declares no dependency and has one installed.
+  fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "pair", private: true }));
+  const unlisted = path.join(cwd, "node_modules", "unlisted-package");
+  fs.mkdirSync(unlisted, { recursive: true });
+  fs.writeFileSync(path.join(unlisted, "package.json"), JSON.stringify({ name: "unlisted-package", version: "1.0.0" }));
+  fs.writeFileSync(path.join(unlisted, "index.js"), "export const size = 1;\n");
   return cwd;
 };
 
