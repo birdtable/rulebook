@@ -7,3 +7,7 @@ const snake_case = 1; // a_b
 /**
  * #### Usage
  */
+/**
+ * -----BEGIN PUBLIC KEY-----
+ * -----END PUBLIC KEY-----
+ */

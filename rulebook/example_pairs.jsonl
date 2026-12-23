@@ -659,3 +659,12 @@
 {"number":1,"rule_id":"gates.command.34","target":"source"}
 {"number":2,"rule_id":"gates.command.34","target":"source"}
 {"number":1,"rule_id":"gates.command.36","target":"source"}
+{"number":9,"rule_id":"tests.admission.5","target":"source"}
+{"number":2,"rule_id":"service.authz.3","target":"source"}
+{"number":3,"rule_id":"tests.doubles.2","target":"source"}
+{"number":2,"rule_id":"tests.doubles.1","target":"source"}
+{"number":2,"rule_id":"service.bootstrap.7","target":"source"}
+{"number":5,"rule_id":"code.comments.5","target":"source"}
+{"number":6,"rule_id":"code.comments.5","target":"source"}
+{"number":7,"rule_id":"code.comments.5","target":"source"}
+{"number":8,"rule_id":"code.comments.5","target":"source"}
