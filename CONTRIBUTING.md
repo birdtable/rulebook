@@ -69,6 +69,12 @@ GRAGAS_BASE_REF=origin/main gragas check
 Both must end `done`. `gragas check` also needs to know which git to run: `programs.git` in gragas's
 settings file, or `GRAGAS_GIT`.
 
+## Releases
+
+`gragas release` writes the new version row in `rulebook.jsonl` and a line of `history.jsonl`. A release is
+finished when a pull request has laid both on `main`, as the release wrote them and never by hand.
+`.github/ci/version-row.sh` is red in CI while the row is not the newest released `v*` tag's version.
+
 ## Pull requests
 
 - Keep a pull request to one change, and say in its description what it changes and why.
