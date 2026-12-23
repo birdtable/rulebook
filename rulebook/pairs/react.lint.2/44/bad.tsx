@@ -1,3 +1,3 @@
 export function Price({ amount }: { amount: number }) {
-  return <span>${amount}</span>;
+  return <span>Total: ${amount}</span>;
 }
