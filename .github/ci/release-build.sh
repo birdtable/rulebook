@@ -66,6 +66,11 @@ build() {
 	git -C "$work/clone$n" config user.name 'github-actions[bot]'
 	git -C "$work/clone$n" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 	mkdir "$work/home$n" "$work/releases$n"
+	# This run takes the records of a release whose tag is already out, and gragas makes no tag that is there:
+	# the copy of it in this throwaway clone goes. Nothing is pushed, and the bundle made here is never taken.
+	if git -C "$work/clone$n" rev-parse -q --verify "refs/tags/v$next_version" >/dev/null; then
+		git -C "$work/clone$n" tag -d "v$next_version"
+	fi
 	# gragas release opens every plugin of the lock, and this home has approved none: exactly those are approved
 	# here, each by version and digest, once tools.yaml is seen to pin every one of them.
 	local pins ref digest
