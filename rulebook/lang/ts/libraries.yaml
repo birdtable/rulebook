@@ -1,7 +1,7 @@
 part: ts
 # The register of npm packages a TypeScript program of the rulebook installs (supply.intake.6), in the shape of
 # rulebook/lang/go/libraries.yaml. Beside tools.yaml, which says which tool a rule's check uses. gragas reads only the
-# Go register for now. This file is held by the rulebook's own test, checkers-held/eslint-plugin/test/register.test.ts,
+# Go register for now. This file is held by the rulebook's own test, checkers/eslint-plugin/test/register.test.ts,
 # which CI's checkers-node job runs.
 #
 # A row: key, job, use (module, the npm package's name; version, one exact release; released, the UTC day it was

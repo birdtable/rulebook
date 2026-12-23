@@ -14,7 +14,7 @@ At commit and at land:
 ```sh
 pnpm install --frozen-lockfile --lockfile-only --ignore-scripts   # the lockfile matches the manifests
 pnpm config list --json > "$config"
-node checkers-held/package-pins/check.mjs --config "$config" --node-version .node-version \
+node checkers/package-pins/check.mjs --config "$config" --node-version .node-version \
   --installs install-scripts.json --deploy sst.config.ts package.json web/package.json
 ```
 

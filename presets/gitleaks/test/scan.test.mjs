@@ -249,7 +249,7 @@ test("real lock files pass whole", () => {
   const { commit, run } = project();
   for (const [name, from] of [
     ["a", "../../astro/package-lock.json"],
-    ["b", "../../../checkers-held/eslint-plugin/package-lock.json"],
+    ["b", "../../../checkers/eslint-plugin/package-lock.json"],
     ["c", "../../../.github/ci/pairs-tools/package-lock.json"],
     ["d", "../../../.github/ci/prove-tools/package-lock.json"],
   ]) {

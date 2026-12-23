@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const tsc = fileURLToPath(new URL("../../../checkers-held/eslint-plugin/node_modules/typescript/bin/tsc", import.meta.url));
+const tsc = fileURLToPath(new URL("../../../checkers/eslint-plugin/node_modules/typescript/bin/tsc", import.meta.url));
 
 const clean = {
   "src/first.ts": `export function first(values: readonly number[]): number {

@@ -1,8 +1,7 @@
-# Checker code held out of the release
+# Checker code
 
-The checkers in this folder are built and tested here, and they are not part of a release. A release carries
-checker code only with a publisher the rulebook's governance names, and gragas cannot yet write that name. They
-come back under `rulebook/checkers/` once it can.
+The rulebook's own checkers, for what no existing linter rule can say. Each folder holds its source, its tests
+and its declaration, `checker.yaml`. A release carries them under `checkers/`.
 
 | Folder | What it holds |
 |---|---|
@@ -13,4 +12,4 @@ come back under `rulebook/checkers/` once it can.
 | `tsconfig-overlay` | the check of what a project compiler file sets |
 | `package-pins` | the check of a pnpm repository's manifest pins, install allowlist and Node major |
 
-The Go module path of `go-analyzers` still names `checkers/go-analyzers`, the place it is released from.
+The Go module path of `go-analyzers` names `checkers/go-analyzers`, its place in a release.

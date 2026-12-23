@@ -118,7 +118,7 @@ object a line, and a few files beside them:
 
 Beside it, at the repository's root, `presets/` holds the tool configs made from the book,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
-every tool the repository's own CI steps run, pinned. `checkers-held/` holds the book's own
+every tool the repository's own CI steps run, pinned. `checkers/` holds the book's own
 checkers, which are not part of a release yet. The shared checks its CI calls from
 birdtable/ci (links and the secret scan) pin their own tools there.
 

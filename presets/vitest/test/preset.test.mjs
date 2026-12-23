@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const modules = fileURLToPath(new URL("../../../checkers-held/eslint-plugin/node_modules", import.meta.url));
+const modules = fileURLToPath(new URL("../../../checkers/eslint-plugin/node_modules", import.meta.url));
 const preset = new URL("../shared.mjs", import.meta.url).href;
 
 // run runs vitest once in a new project that holds files and the preset.

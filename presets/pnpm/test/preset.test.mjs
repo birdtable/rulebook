@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { check } from "../../../checkers-held/package-pins/check.mjs";
+import { check } from "../../../checkers/package-pins/check.mjs";
 
 const pnpm = fileURLToPath(new URL("../node_modules/@pnpm/exe.linux-x64/pnpm", import.meta.url));
 const preset = readFileSync(new URL("../pnpm-workspace.yaml", import.meta.url), "utf8");

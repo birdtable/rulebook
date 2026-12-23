@@ -1,7 +1,7 @@
 # Licence check
 
 The allowed licences of `supply.licences.1` and `supply.licences.2`, and the form of a dated exception
-(`supply.licences.3`). The check is `checkers-held/licence-exceptions` in the rulebook's repository, which reads
+(`supply.licences.3`). The check is `checkers/licence-exceptions` in the rulebook's repository, which reads
 the package manager's own licence list. A release does not carry it.
 
 ```sh
