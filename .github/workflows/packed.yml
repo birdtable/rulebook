@@ -1,0 +1,73 @@
+# What npm and pnpm drop, add or rewrite when they install a package from a git tag and from a packed
+# archive, on Linux and Windows. .github/ci/packed.mjs makes the package up, and its git tag, on the
+# runner; the tag is pushed nowhere. No action, no secret and no cache is used, no script of a package
+# is run, and nothing is uploaded: the answer is the log. For one run of this branch, never merged.
+name: packed
+on:
+  push:
+    branches: [trial/packed]
+permissions:
+  contents: read
+jobs:
+  packed:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: node-v24.22.3-linux-x64.tar.gz
+            node-sha256: 061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2
+            node-bin: node-v24.22.3-linux-x64/bin
+            pnpm: pnpm-linux-x64.tar.gz
+            pnpm-sha256: 55b5ed0092bd11176c1669598e231ae52e7cedac59de6efd0d415730f37d0598
+          - os: windows-latest
+            node: node-v24.22.3-win-x64.zip
+            node-sha256: e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f
+            node-bin: node-v24.22.3-win-x64
+            pnpm: pnpm-win32-x64.zip
+            pnpm-sha256: 84cf69db1be19e95bb4e5bef329291a046f2821b390d87e00f5690809d8a2ed7
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: install the made-up package by each way and compare its files
+        shell: bash
+        env:
+          NODE_ARCHIVE: ${{ matrix.node }}
+          NODE_SHA256: ${{ matrix.node-sha256 }}
+          NODE_BIN: ${{ matrix.node-bin }}
+          PNPM_ARCHIVE: ${{ matrix.pnpm }}
+          PNPM_SHA256: ${{ matrix.pnpm-sha256 }}
+          SCRIPT_SHA256: f43d2ab2067274f3b16c141ed554e8fcc86e4ee30c4a2f72921a4b7a3829f973
+          # scripts are off for every call of either program, a pack too
+          npm_config_ignore_scripts: "true"
+          pnpm_config_ignore_scripts: "true"
+          npm_config_update_notifier: "false"
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir tools
+          tools=$PWD/tools
+
+          # each archive is refused unless its sha256 is the pinned one
+          fetch() {
+            curl -fsSL --retry 3 -o "$2" "$1/$2"
+            echo "$3  $2" | sha256sum --check -
+            case "$2" in
+            *.zip) unzip -q "$2" -d "$4" ;;
+            *) mkdir -p "$4" && tar -xzf "$2" -C "$4" ;;
+            esac
+          }
+          fetch https://nodejs.org/dist/v24.22.3 "$NODE_ARCHIVE" "$NODE_SHA256" "$tools/node"
+          fetch https://github.com/pnpm/pnpm/releases/download/v12.15.0 "$PNPM_ARCHIVE" "$PNPM_SHA256" "$tools/pnpm"
+          export PATH="$tools/node/$NODE_BIN:$tools/pnpm:$PATH"
+
+          # the script as the commit holds it, with no line end changed
+          git init --quiet src
+          git -C src fetch --quiet --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          # Git Bash on Windows may take rev:path for a list of paths, so it is told to leave it
+          MSYS_NO_PATHCONV=1 git -C src show FETCH_HEAD:.github/ci/packed.mjs >packed.mjs
+          echo "$SCRIPT_SHA256  packed.mjs" | sha256sum --check -
+
+          git --version
+          echo "core.autocrlf: $(git config --get core.autocrlf || echo unset)"
+          export TMPDIR="$RUNNER_TEMP" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP"
+          node packed.mjs
