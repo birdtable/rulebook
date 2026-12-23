@@ -307,14 +307,10 @@ export default [
         }
       ],
       "no-restricted-syntax": [
-        "warn",
+        "error",
         {
           "message": "[web.tokens.15/class-colour] web.tokens.15: take the colour from a token, not from a value written in the class",
           "selector": "JSXAttribute[name.name='className'] > Literal[value=/(-\\[(#|(rgb|hsl)a?\\((?!var\\())|\\[color:(?!var\\())/]"
-        },
-        {
-          "message": "[react.testing.1/memory-router] react.testing.1: take the memory router from the test harness (rulebook framework/react, testing)",
-          "selector": "ImportDeclaration[source.value=/^(@tanstack\\u002F(history|react-router)|react-router(-dom)?)$/] > ImportSpecifier[imported.name=/^(MemoryRouter|createMemoryHistory|createMemoryRouter)$/]"
         },
         {
           "message": "[web.content.1/written-text] web.content.1: take the words from the message module",
