@@ -16,7 +16,7 @@ import { spawnSync } from "node:child_process";
 import { ESLint } from "eslint";
 
 const [preset, work, root, first] = process.argv.slice(2);
-const SLICE = 50;
+const SLICE = 25;
 
 // The plugin a key's prefix names. The preset registers the same modules, so registering one again is no clash.
 const PLUGINS = {
