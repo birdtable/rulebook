@@ -44,6 +44,24 @@ function filesUnder(dir, base = dir) {
   });
 }
 
+// The ESLint preset cut to the blocks the tried rules need: the core rules' and the eslint-comments plugin's,
+// with the imports those still use. The install rows then don't hang on a plugin no tried rule comes from; the
+// full list has a row of its own.
+function cut(text) {
+  const blocks = text.match(/^  \{\n[\s\S]*?^  \},?\n/gm);
+  assert.ok(blocks, "the ESLint preset holds no blocks of the known form");
+  const ours = "@eslint-community/eslint-comments";
+  const kept = blocks.filter((block) => {
+    const others = [...block.matchAll(/^      "([^"]+\/[^"]+)": (?:\[|[A-Za-z])/gm)].filter((m) => !m[1].startsWith(`${ours}/`) && m[1] !== ours);
+    return others.length === 0;
+  });
+  const body = `export default [\n${kept.join("").replace(/,?\n$/, "\n")}];\n`;
+  // Strings hold words like a plugin's import name, so the names are looked for outside them.
+  const code = body.replace(/"(?:\\.|[^"\\\n])*"/g, '""');
+  const imports = [...text.matchAll(/^import (\w+) from "[^"]+";$/gm)].filter((m) => new RegExp(`\\b${m[1]}\\b`).test(code)).map((m) => m[0]);
+  return `${imports.join("\n")}\n\n${body}`;
+}
+
 // A release folder as `gragas release` lays the presets out, for a run that has no release folder to read.
 function madeFolder() {
   const folder = join(work, "made");
@@ -51,6 +69,8 @@ function madeFolder() {
     mkdirSync(dirname(join(folder, "presets", preset)), { recursive: true });
     copyFileSync(join(root, "presets", preset), join(folder, "presets", preset));
   }
+  const eslint = join(folder, "presets/eslint/eslint.config.js");
+  writeFileSync(eslint, cut(readFileSync(eslint, "utf8")));
   copyFileSync(join(here, "package.json"), join(folder, "package.json"));
   copyFileSync(join(root, "LICENSE"), join(folder, "LICENSE"));
   return folder;
@@ -76,19 +96,26 @@ const { tagged, from } = tagRepo(folder, "repo");
 // The lint plugins, ESLint and TypeScript are the project's own, at the versions named beside the pairs' tools.
 const tools = JSON.parse(readFileSync(join(root, ".github/ci/pairs-tools/package.json"), "utf8")).devDependencies;
 
+// What a project installs for the folder's preset: the packages it imports, ESLint and TypeScript.
+const imported = [...readFileSync(join(folder, "presets/eslint/eslint.config.js"), "utf8").matchAll(/^import \w+ from "([^"]+)";$/gm)].map((m) => m[1]);
+const needed = Object.fromEntries([...imported, "eslint", "typescript"].map((n) => {
+  assert.ok(tools[n], `no version is named for ${n}`);
+  return [n, tools[n]];
+}));
+
 const installers = {
-  npm: (dir, extra = []) => must("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...extra], dir),
+  npm: (dir) => must("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund"], dir),
   pnpm: (dir) => must(pnpm, ["install", "--ignore-scripts", "--no-frozen-lockfile", "--store-dir", join(work, "store")], dir),
 };
 
-function project(label, installer, devDependencies, files, extra) {
+function project(label, installer, devDependencies, files) {
   const dir = join(work, label);
   write(dir, {
     "package.json": { name: label, version: "0.0.0", private: true, type: "module", devDependencies: { ...devDependencies, [name]: from } },
     "pnpm-workspace.yaml": "packages: []\n",
     ...files,
   });
-  installers[installer](dir, extra);
+  installers[installer](dir);
   return dir;
 }
 
@@ -193,7 +220,7 @@ function peersFetchNothing() {
   write(space, {
     "package.json": { name: "workspace", version: "0.0.0", private: true },
     "pnpm-workspace.yaml": 'packages:\n  - "inner"\n',
-    "inner/package.json": { name: "inner", version: "0.0.0", private: true, type: "module", devDependencies: { ...tools, [name]: peers.from } },
+    "inner/package.json": { name: "inner", version: "0.0.0", private: true, type: "module", devDependencies: { ...needed, [name]: peers.from } },
     ...Object.fromEntries(Object.entries(eslintFiles).map(([path, text]) => [`inner/${path}`, text])),
   });
   installers.pnpm(space);
@@ -203,7 +230,7 @@ function peersFetchNothing() {
 
 try {
   for (const installer of Object.keys(installers)) {
-    const es = project(`eslint-${installer}`, installer, tools, eslintFiles);
+    const es = project(`eslint-${installer}`, installer, needed, eslintFiles);
     sameAsTagged(es);
     const bad = lint(es, "src/bad.ts");
     assert.equal(bad.status, 1, `${installer}, the bad file:\n${bad.said}`);
@@ -233,7 +260,7 @@ try {
   }
 
   // An ESLint too old for the preset ends in ESLint's own crash, status 2, on the good file too: never green.
-  const old = project("eslint-old", "npm", { ...tools, eslint: "8.57.1" }, eslintFiles, ["--legacy-peer-deps"]);
+  const old = project("eslint-old", "npm", { ...needed, eslint: "8.57.1" }, eslintFiles);
   const crashed = lint(old, "src/good.ts");
   assert.equal(crashed.status, 2, `ESLint 8.57.1, the good file:\n${crashed.said}`);
   assert.match(crashed.said, /ESLint: 8\.57\.1/, crashed.said);
@@ -246,7 +273,7 @@ try {
   write(space, {
     "package.json": { name: "workspace", version: "0.0.0", private: true },
     "pnpm-workspace.yaml": 'packages:\n  - "inner"\n',
-    "inner/package.json": { name: "inner", version: "0.0.0", private: true, type: "module", devDependencies: { ...tools, [name]: from } },
+    "inner/package.json": { name: "inner", version: "0.0.0", private: true, type: "module", devDependencies: { ...needed, [name]: from } },
     ...Object.fromEntries(Object.entries(eslintFiles).map(([path, text]) => [`inner/${path}`, text])),
   });
   installers.pnpm(space);
@@ -260,6 +287,24 @@ try {
   assert.deepEqual([...new Set(seen)].sort(), redRules, `pnpm workspace, the bad file:\n${there.said}`);
   assert.equal(lint(inner, "src/good.ts").status, 0, "pnpm workspace: the good file is red");
   console.log("ok pnpm workspace: the preset finds the inner package's plugins");
+
+  // The whole list a project is told to install, with npm and pnpm, no flag told. npm itself judges each
+  // package beside ESLint, so every one that refuses is named; red as long as npm refuses the list.
+  const listed = { ...tools, [name]: from };
+  const whole = (label) => {
+    const dir = join(work, label);
+    write(dir, { "package.json": { name: label, version: "0.0.0", private: true, type: "module", devDependencies: listed }, "pnpm-workspace.yaml": "packages: []\n" });
+    return dir;
+  };
+  console.log(`the full list, pnpm:\n${installers.pnpm(whole("full-pnpm"))}`);
+  for (const [plugin, at] of Object.entries(tools)) {
+    const dir = join(work, "one", plugin.replace("/", "+"));
+    write(dir, { "package.json": { name: "one", version: "0.0.0", private: true, devDependencies: { eslint: tools.eslint, typescript: tools.typescript, [plugin]: at } } });
+    const out = run("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], dir);
+    if (out.status !== 0) console.log(`refuses ESLint ${tools.eslint}: ${plugin}@${at}\n${out.said.split("\n").filter((line) => /peer|ERESOLVE/.test(line)).join("\n")}`);
+  }
+  installers.npm(whole("full-npm"));
+  console.log("ok npm and pnpm install the full list");
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
