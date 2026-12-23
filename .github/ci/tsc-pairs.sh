@@ -30,15 +30,23 @@ while read -r rule pair entry value path; do
   if [ ! -s "$src/bad.ts" ] || [ ! -s "$src/good.ts" ]; then
     echo "$head NO PAIR FILE"; failed=1; continue
   fi
-  run_side "$dir/bad" "$src/bad.ts" "$path" '{}'
+  # verbatimModuleSyntax reports the faults isolatedModules does, so that one pair is proven with it off on
+  # both sides, and its line says so.
+  base='{}'
+  note=
+  if [ "$entry" = isolatedModules ]; then
+    base='{"verbatimModuleSyntax": false}'
+    note=', verbatimModuleSyntax off on both sides'
+  fi
+  run_side "$dir/bad" "$src/bad.ts" "$path" "$base"
   bad=$code
   codes=$(awk -v p="$path(" 'index($0, p) == 1 && match($0, /error TS[0-9]+/) { print substr($0, RSTART + 6, RLENGTH - 6) }' "$dir/bad/out.txt" | sort -u | tr '\n' ' ')
-  run_side "$dir/good" "$src/good.ts" "$path" '{}'
+  run_side "$dir/good" "$src/good.ts" "$path" "$base"
   good=$code
   # The preset's exactOptionalPropertyTypes is an error without strictNullChecks, so that one stays on when
   # strict is the option switched.
-  run_side "$dir/switched" "$src/bad.ts" "$path" "$(jq -nc --arg k "$entry" --argjson v "$value" \
-    '{($k): ($v | not)} + (if $k == "strict" then {strictNullChecks: true} else {} end)')"
+  run_side "$dir/switched" "$src/bad.ts" "$path" "$(jq -nc --arg k "$entry" --argjson v "$value" --argjson b "$base" \
+    '$b + {($k): ($v | not)} + (if $k == "strict" then {strictNullChecks: true} else {} end)')"
   switched=$code
   if [ "$bad" != 0 ] && [ -z "$codes" ]; then
     echo "$head DID NOT RUN, bad side exit $bad with no error in $path"; cat "$dir/bad/out.txt"; failed=1
@@ -49,7 +57,7 @@ while read -r rule pair entry value path; do
   elif [ "$switched" != 0 ]; then
     echo "$head NOT TOLD APART, bad side ${codes}still ends $switched with $entry switched"; failed=1
   else
-    echo "$head green, bad side ${codes}good side 0, $entry switched 0"
+    echo "$head green, bad side ${codes}good side 0, $entry switched 0$note"
   fi
 done < <(jq -rn --slurpfile r rulebook/rules.jsonl --slurpfile b rulebook/bindings.jsonl \
   '($r | map(select(.status == "active" or .status == "trial") | .rule_id)) as $on
