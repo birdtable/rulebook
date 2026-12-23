@@ -20,6 +20,11 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
 fi
 git fetch --quiet --tags origin
 
+# gragas names who made a change in rulebook/history.jsonl, and a runner's git names no one. This is the
+# identity the history and the commits already carry.
+git config user.name 'Marcus Yavorskyy'
+git config user.email '22815456+MarcusYami@users.noreply.github.com'
+
 # A rule is here only when each of its pairs has a green line in a hosted run. The decision is the one for a
 # rule whose check reports the bad example and passes the good one.
 for rule in gates.hooks.3 postgres.schema.7 tests.admission.11; do
