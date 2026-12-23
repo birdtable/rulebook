@@ -32,11 +32,11 @@ gragas init --kind project --from https://github.com/birdtable/rulebook \
 It writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
 
 ```json
-{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:arch"],"version":"1.5.0"}
+{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:arch"],"version":"2.0.0"}
 ```
 
 If you pinned an earlier tag by hand or copied presets, first take out `.gragas/pin.yaml` with the
-`lock.yaml` and `state.yaml` beside it, and replace your copies with 1.5.0's.
+`lock.yaml` and `state.yaml` beside it, and replace your copies with 2.0.0's.
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.jsonl`. Pin a tag, not a branch.
 
