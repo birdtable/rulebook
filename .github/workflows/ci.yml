@@ -43,19 +43,16 @@ jobs:
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
       extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers-held/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers-held/eslint-plugin/**", "checkers-held/licence-exceptions/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers-held/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers-held/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "presets/licences/**", "presets/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "presets/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers-held/package-pins/**", "presets/pnpm/**", "presets/astro/**", "presets/tsc/**","presets/prettier/**", "presets/size-limit/**", "presets/eslint-suppressions/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["presets/playwright/**", ".github/ci/presets-playwright.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/pairs-tools.sh", "paths":["rulebook/pairs/**", "rulebook/bindings.jsonl", "rulebook/example_pairs.jsonl", "rulebook/rules.jsonl", "presets/eslint/**", "presets/golangci-lint/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/preset-diff.sh", "paths":["rulebook/**", "plugins/**", "presets/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/gragas-user.sh"}]'
-  # gragas prove over every rule with a paired ast-grep binding, which takes longer than an extra check may:
-  # it is the validate step of a call of its own, in four parts side by side, each with its own share of the
-  # rules (.github/ci/prove.sh). The verdict needs every part green.
+  # gragas prove over every rule with a paired ast-grep binding, which runs all of that tool's cases in one
+  # pass and takes longer than an extra check may: it is the validate step of a call of its own, with a limit
+  # of 60 minutes for that step's job.
   proof:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3, 4]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: timeout 15m .github/ci/prove-ast-grep.sh ${{ matrix.part }} ${{ strategy.job-total }}
+      validate: timeout 55m .github/ci/prove-ast-grep.sh
+      validate-minutes: 60
       links: false
       secrets-range: false
   verdict:
