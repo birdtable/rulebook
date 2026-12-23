@@ -37,6 +37,12 @@ jobs:
           ref: 8a19aba4ef84e97ee1b3e14007f8bebdae462b85
           path: old
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: birdtable/gragas-plugins
+          ref: d4038eaebeef3760e9064d37937d5b9a5c714e27
+          path: plugins-repo
+          persist-credentials: false
       - name: the released gragas ${{ matrix.gragas }} and node 24.23.0
         run: |
           w="$RUNNER_TEMP/w"
@@ -62,11 +68,40 @@ jobs:
           "$g" plugin approve ast-grep@3.1.0 --digest sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255 --apply
           "$g" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
           "$g" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
-      - name: a new project on 1.5.0
+      - name: a project that adds no plugin, on 1.5.0 and upgraded
         run: |
           w="$RUNNER_TEMP/w"
           g="$w/bin/gragas"
+          mkdir -p "$w/bare/src"
+          cd "$w/bare"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          "$g" init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 1.5.0 --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+          git add -A
+          git commit -q -m "a project on 1.5.0"
+          git update-ref refs/remotes/origin/main HEAD
+          "$g" check
+          "$g" upgrade --to 2.0.0 --apply
+          git add -A
+          git commit -q -m "on 2.0.0"
+          git update-ref refs/remotes/origin/main HEAD
+          "$g" check
+          "$g" preset --check
+          "$g" status >"$w/bare-status.log"
+      - name: a new project on 1.5.0 that holds the four tools
+        run: |
+          w="$RUNNER_TEMP/w"
+          g="$w/bin/gragas"
+          . .github/ci/golangci-lint.sh
+          golangci_lint "$w"
+          echo "$w" >>"$GITHUB_PATH"
+          export PATH="$w:$PATH"
           mkdir -p "$w/project/src"
+          cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$w/project/"
           cd "$w/project"
           git init -q
           git config user.name proof
@@ -74,17 +109,38 @@ jobs:
           printf 'module example.test/small\n\ngo 1.27\n' >go.mod
           printf 'package main\n\nfunc main() {}\n' >main.go
           printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          printf '{"compilerOptions":{"strict":true,"noEmit":true,"module":"nodenext"},"include":["src"]}\n' >tsconfig.json
+          printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >sgconfig.yml
+          echo node_modules/ >.gitignore
+          npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+          npm install --save-dev --save-exact --ignore-scripts=false --legacy-peer-deps --no-audit --no-fund @ast-grep/cli@0.51.0
           set -- init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 1.5.0 --parts code,tests,go,ts,cli,gates,supply --kinds cli
-          code=0; "$g" "$@" >"$w/init-plan.log" 2>&1 || code=$?
-          cat "$w/init-plan.log"; echo "init plan: exit $code"
-          code=0; "$g" "$@" --apply || code=$?; echo "init apply: exit $code"
-          [ "$code" = 0 ]
+          "$g" "$@" --apply
+          if [ -f .gragas/presets/eslint/eslint.config.js ]; then
+            echo 'export { default } from "./.gragas/presets/eslint/eslint.config.js";' >eslint.config.js
+          else
+            echo "init placed no ESLint preset: the project copies 1.5.0's"
+            git -C "$GITHUB_WORKSPACE" show v1.5.0:presets/eslint/eslint.config.js >eslint.config.js
+          fi
+          cp .gragas/presets/golangci-lint/golangci.json .golangci.json
+          for p in eslint/3.1.0 ast-grep/3.1.0 golangci-lint/3.1.0 tsc/3.0.0; do
+            "$g" plugin add "$GITHUB_WORKSPACE/old/plugins/$p" --apply
+          done
+          "$g" plugin approve eslint@3.1.0 --digest sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897 --apply
+          "$g" plugin approve ast-grep@3.1.0 --digest sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255 --apply
+          "$g" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
+          "$g" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+          "$g" plugin list
           git add -A
           git commit -q -m "a project on 1.5.0"
           git update-ref refs/remotes/origin/main HEAD
-          code=0; "$g" check || code=$?; echo "check on 1.5.0: exit $code"
           git ls-files
-      - name: the plan and apply of 2.0.0, then the approvals
+          code=0; time "$g" check >"$w/check-150.log" 2>&1 || code=$?
+          cat "$w/check-150.log"; echo "check on 1.5.0: exit $code"
+          if grep -E 'no plugin is installed|not held to|not approved|was not read|not found on' "$w/check-150.log"; then
+            echo "A TOOL WAS NOT READ: the walk stops here"; exit 1
+          fi
+      - name: the upgrade to 2.0.0, by the release page's words
         run: |
           w="$RUNNER_TEMP/w"
           g="$w/bin/gragas"
@@ -92,21 +148,38 @@ jobs:
           code=0; "$g" upgrade --to 2.0.0 >"$w/plan.log" 2>&1 || code=$?
           cat "$w/plan.log"; echo "upgrade plan: exit $code"
           code=0; "$g" upgrade --to 2.0.0 --apply >"$w/apply.log" 2>&1 || code=$?
-          cat "$w/apply.log"; echo "upgrade apply before the approvals: exit $code"
-          (cd "$GITHUB_WORKSPACE" && "$g" plugin approve eslint@3.2.1 --digest sha256:5b718682800f981ce175655bf04b082c2da11fb5109b5a94bfff89fb3ad5401a --apply)
-          (cd "$GITHUB_WORKSPACE" && "$g" plugin approve ast-grep@3.1.3 --digest sha256:5e6160fbba5acd7652697a5378a9a53fa9ea2f61b565c311b0bd7d79501e8f6a --apply)
-          if [ "$code" != 0 ]; then
-            code=0; "$g" upgrade --to 2.0.0 --apply || code=$?; echo "upgrade apply after the approvals: exit $code"
-            [ "$code" = 0 ]
+          cat "$w/apply.log"; echo "upgrade apply: exit $code"
+          [ "$code" = 0 ]
+          echo "== the project's plugins after the upgrade"
+          "$g" plugin list
+          code=0; "$g" check || code=$?; echo "check on 2.0.0 with the plugins as they were: exit $code"
+          # the plugins this release pins in a newer version than 1.5.0 did
+          for p in eslint@3.2.1:5b718682800f981ce175655bf04b082c2da11fb5109b5a94bfff89fb3ad5401a ast-grep@3.1.3:5e6160fbba5acd7652697a5378a9a53fa9ea2f61b565c311b0bd7d79501e8f6a; do
+            id=${p%:*}; digest=sha256:${p#*:}; name=${id%@*}
+            "$g" plugin upgrade "$GITHUB_WORKSPACE/plugins-repo/plugins" "$id" --apply
+            code=0; "$g" check || code=$?; echo "check after plugin upgrade $id, before its approval: exit $code"
+            code=0; "$g" plugin approve "$name" || code=$?; echo "plugin approve $name, the look: exit $code"
+            "$g" plugin approve "$id" --digest "$digest" --apply
+          done
+          "$g" plugin list
+          # the page: replace copied presets with this release's
+          cp .gragas/presets/golangci-lint/golangci.json .golangci.json
+          if [ ! -f .gragas/presets/eslint/eslint.config.js ]; then
+            git -C "$GITHUB_WORKSPACE" show v2.0.0:presets/eslint/eslint.config.js >eslint.config.js
           fi
           git add -A
           git diff --cached --stat
-          git diff --cached -- .gragas/pin.json
           git commit -q -m "on 2.0.0"
           git update-ref refs/remotes/origin/main HEAD
-          code=0; time "$g" check || code=$?; echo "check on 2.0.0: exit $code"
+          code=0; time "$g" check >"$w/check-200.log" 2>&1 || code=$?
+          cat "$w/check-200.log"; echo "check on 2.0.0: exit $code"
+          [ "$code" = 0 ]
+          if grep -E 'no plugin is installed|not held to|not approved|was not read|not found on' "$w/check-200.log"; then
+            echo "A TOOL WAS NOT READ"; exit 1
+          fi
           code=0; "$g" preset --check || code=$?; echo "preset --check: exit $code"
-          code=0; "$g" status || code=$?; echo "status: exit $code"
+          [ "$code" = 0 ]
+          code=0; "$g" status >"$w/status.log" 2>&1 || code=$?; tail -5 "$w/status.log"; echo "status: exit $code"
           git ls-files
       - name: ESLint without and with the three new packages
         if: ${{ !cancelled() }}
@@ -132,8 +205,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           w="$RUNNER_TEMP/w"
-          . .github/ci/golangci-lint.sh
-          golangci_lint "$w"
           mkdir -p "$w/gop/internal/daemon"
           cp presets/golangci-lint/.golangci.yml "$w/gop/"
           cd "$w/gop"
@@ -150,18 +221,12 @@ jobs:
           w="$RUNNER_TEMP/w"
           g="$w/bin/gragas"
           cd "$w/project"
-          code=0; "$g" plugin add "$GITHUB_WORKSPACE/plugins/ast-grep/3.1.3" --apply || code=$?; echo "plugin add: exit $code"
-          [ "$code" = 0 ]
-          printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >sgconfig.yml
-          git add -A
-          git commit -q -m "ast-grep wired"
-          git update-ref refs/remotes/origin/main HEAD
+          "$g" plugin list
           code=0; time "$g" check || code=$?; echo "check, no own rules: exit $code"
           cp -a "$w/project" "$w/own-merged"
           cp -a "$w/project" "$w/own-folder"
 
           cd "$w/own-merged"
-          npm install --save-dev --save-exact --ignore-scripts=false @ast-grep/cli@0.51.0
           printf '{"rules": [{"id": "own-no-debugger", "language": "TypeScript", "severity": "error", "message": "own rule", "rule": {"pattern": "debugger"}}]}\n' >.gragas/presets/ast-grep/project.json
           code=0; "$g" preset || code=$?; echo "preset plan: exit $code"
           code=0; "$g" preset --apply || code=$?; echo "preset apply: exit $code"
@@ -169,7 +234,6 @@ jobs:
           code=0; time "$g" check || code=$?; echo "check, own rule in project.json: exit $code"
 
           cd "$w/own-folder"
-          npm install --save-dev --save-exact --ignore-scripts=false @ast-grep/cli@0.51.0
           mkdir own-rules
           printf 'id: own-no-debugger\nlanguage: TypeScript\nseverity: error\nmessage: own rule\nrule:\n  pattern: debugger\n' >own-rules/own-no-debugger.yml
           printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n  - own-rules\n' >sgconfig.yml
