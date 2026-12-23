@@ -20,7 +20,8 @@
 # this script expects ends it before that pair runs.
 # Run from the repository's root by pairs.yml, after prepare.sh, with the gragas tools.yaml pins. Each gragas run
 # gets an empty environment and a home of this script's own, so it has no approved plugin and needs none. The log
-# gets rule, pair, check, file and result alone, never an answer of gragas. Nothing from the event reaches this script.
+# gets rule, pair, check, file and result, and what gragas wrote only when a run of it did not end as this script
+# expects. Nothing from the event reaches this script.
 set -euo pipefail
 export LC_ALL=C
 
@@ -122,6 +123,7 @@ words() {
 }
 
 # project <folder> <rule> <pair_path>: an empty project that pins the release, of the kind the rule is for, if it is for one.
+# gragas reads a pin only as one line with no space outside its strings and its members in byte order.
 # A platform library spares its own folders in the two depguard lists of .golangci.yml, and os-boundary has a finding
 # of its own when a list is left at $all. Without the file here, both sides would have that finding, and the good side
 # would never be clean.
@@ -130,7 +132,7 @@ project() {
   kind=$(jq -r --arg rule "$2" '.rules[] | select(.id == $rule) | .scope.kinds[0] // empty' "$work/bundle.json")
   mkdir -p "$dir/.gragas"
   git -C "$dir" init -q
-  jq -n --arg hash "$hash" --arg source "$source" --arg version "$version" --arg kind "$kind" '
+  jq -nc --arg hash "$hash" --arg source "$source" --arg version "$version" --arg kind "$kind" '
     {content_hash: $hash, format: 1, rulebook: "gragas-rules", source: $source,
      tags: (["part:arch"] + if $kind == "" then [] else ["kind:" + $kind] end), version: $version}' >"$dir/.gragas/pin.json"
   if [ "$kind" = platform-library ]; then
@@ -148,15 +150,26 @@ run_gragas() {
   (cd "$dir" && env -i HOME="$work/home" PATH=/usr/bin:/bin GRAGAS_GIT="$git_path" "$gragas" "$@")
 }
 
+# show <name> <file>: the start of what gragas wrote, without control characters, each line after the name, so that
+# the runner reads no line of it as a command.
+show() {
+  { head -c 4000 "$2"; echo; } | tr -d '\000-\010\013-\037\177' | sed -e '/^$/d' -e 's/##\[/## [/g' -e "s/^/    $1: /"
+}
+
 # ask <folder>: fetches the pinned release and checks the project. Sets code; the answer is <folder>.json. Returns
-# 1 when there is no answer, or when it says a check of gragas's own was not made.
+# 1 when there is no answer, or when it says a check of gragas's own was not made. What gragas wrote is shown then,
+# and when check ends on another code than 0, 1 or 4: 4 is its end when a tool with bindings could not be asked, and
+# with no approved plugin none can.
 ask() {
+  local answered=0
   code=0
   run_gragas "$1" fetch --apply >"$1.fetch" 2>&1 || code=$?
-  if [ "$code" != 0 ]; then code="$code at fetch"; return 1; fi
+  if [ "$code" != 0 ]; then show fetch "$1.fetch"; code="$code at fetch"; return 1; fi
   run_gragas "$1" check --json >"$1.json" 2>"$1.err" || code=$?
   jq -e '.command == "check" and (.findings | type == "array") and (.not_checked | type == "array")
-    and all(.not_checked[]; .tool != "gragas")' "$1.json" >/dev/null 2>&1
+    and all(.not_checked[]; .tool != "gragas")' "$1.json" >/dev/null 2>&1 || answered=1
+  if [ "$answered" != 0 ] || [[ $code != [014] ]]; then show check "$1.err"; show 'check --json' "$1.json"; fi
+  return "$answered"
 }
 
 # own <answer> <rule> <check>: the messages of this check's findings for this rule, each without the rule and check
