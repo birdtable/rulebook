@@ -55,6 +55,41 @@ go_pair() {
   ran=$((ran + 1))
 }
 
+# go_slot_pair <rule> <pair> <pair_path> <linter> <expected message> <slot> <text>: the same for a row that reads no
+# file until a project fills its slot. The sides run with <text> in the slot, and the bad side runs once more over the
+# preset as shipped, where it must be clean: the shipped entry names no file.
+go_slot_pair() {
+  local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 slot=$6 text=$7 run side dir
+  echo "$rule pair $pair, golangci-lint $linter, slot $slot"
+  for run in bad good unfilled; do
+    side=$run
+    if [ "$run" = unfilled ]; then side=bad; fi
+    dir=$work/go/$rule/$pair/$run
+    mkdir -p "$dir/$(dirname "$path")"
+    printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
+    if [ "$run" = unfilled ]; then
+      cp presets/golangci-lint/.golangci.yml "$dir/.golangci.yml"
+    elif ! awk -v slot="$slot" -v text="$text" '
+      $0 ~ "# slot " slot " begin$" { print; match($0, /^ */); print substr($0, 1, RLENGTH) text; skip = 1; found = 1; next }
+      $0 ~ "# slot " slot " end$" { skip = 0 }
+      !skip { print }
+      END { if (!found || skip) exit 1 }
+    ' presets/golangci-lint/.golangci.yml >"$dir/.golangci.yml"; then
+      echo "  $run: NO SLOT $slot"; failed=1; return
+    fi
+    if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
+      echo "  $run: NO PAIR FILE"; failed=1; return
+    fi
+    if [ "$run" = unfilled ]; then
+      echo "  the bad side over the preset as shipped:"
+      lint_side "$dir" good "$linter" "$expected"
+    else
+      lint_side "$dir" "$run" "$linter" "$expected"
+    fi
+  done
+  ran=$((ran + 1))
+}
+
 # lint_side <module folder> <bad|good> <linter> <expected message>
 lint_side() {
   local dir=$1 side=$2 linter=$3 expected=$4 code=0 found
@@ -142,7 +177,7 @@ go_cap_pair() {
 
 # The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
 # ends: a pair that stops it would hide every pair after it.
-given=$(grep -cE '^go_(mod_|cap_)?pair ' "$0")
+given=$(grep -cE '^go_(mod_|cap_|slot_)?pair ' "$0")
 tally() {
   local code=$?
   echo "golangci-lint pairs: $ran of $given ran"
@@ -169,6 +204,7 @@ go_pair go.concurrency.2 1 internal/ledger/ledger.go revive "WaitGroup"
 go_pair go.concurrency.2 2 internal/ledger/ledger.go govet "WaitGroup.Add"
 go_pair go.errors.3 1 internal/ledger/ledger.go forbidigo "go.errors.3: panic is for programmer errors"
 go_pair go.errors.3 2 internal/ledger/ledger.go errcheck "is not checked"
+go_slot_pair go.logging.1 2 internal/daemon/daemon.go depguard "go.logging.1: log through log/slog" no-std-log 'files: ["**/internal/daemon/**"]'
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1

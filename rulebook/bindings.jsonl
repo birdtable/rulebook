@@ -116,6 +116,7 @@
 {"entry":"revive","n":2,"pair":2,"pair_path":"internal/ledger/ledger.go","rule_id":"go.errors.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"staticcheck","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"go.errors.5","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"sloglint","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"go.logging.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
+{"entry":"depguard","n":2,"pair":2,"pair_path":"internal/daemon/daemon.go","rule_id":"go.logging.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"sloglint","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"go.logging.2","run_point":"push","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"forbidigo","n":1,"pair":1,"pair_path":"internal/ledger/ledger.go","rule_id":"go.concurrency.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}
 {"entry":"contextcheck","n":2,"pair":2,"pair_path":"internal/ledger/ledger.go","rule_id":"go.concurrency.1","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"golangci-lint"}

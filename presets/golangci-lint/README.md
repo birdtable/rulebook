@@ -56,15 +56,7 @@ These three keys are in `.golangci.yml` and not in `settings.json`: the plugin d
 
 `rules.lib-yaml`: supply.intake.6: the register of libraries (rulebook/lang/go/libraries.yaml) names one library a job. Each chosen row whose ban names depguard is a rule here, lib-<row>, written by hand: each import the row denies, with the why of the module it replaces (or the row's ban.note where it replaces none) and the row's library. These rules follow the register. A project spares the package a row allows in that row's slot, for example "!**/<the one editing package>/**".
 
-`rules`: per-project (go.logging.1, daemon kind only):
-
-```yaml
-no-std-log:
-  files: ["$all"]
-  deny:
-    - pkg: log$
-      desc: "go.logging.1: log through the shared slog logger"
-```
+`rules.no-std-log`: go.logging.1, daemon kind only: the standard `log` package is denied in the daemon folders. A project names them in the `no-std-log` slot, for example `files: ["**/internal/daemon/**"]`. The entry shipped there, `no-daemon-folder-named`, is no Go file's path, so the row reads no file until the slot is filled: a daemon whose project never fills the slot is unchecked. The denied name is `log$`, the package alone, because depguard reads `log` as a prefix that `log/slog` has too.
 
 `rules`: per-project (arch.layers.2, arch.layers.5, arch.layers.7, arch.layers.9, arch.ports.1, arch.ports.2, arch.ports.8): the layer and port rows are rendered from the project's layer table, never written here. arch.shared.8: the ban on each shared primitive's import outside its owner is rendered from the project's shared registry, never written here.
 

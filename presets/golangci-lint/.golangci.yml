@@ -267,12 +267,16 @@ linters:
               desc: "supply.intake.6: row file-owner-and-mode: it parses a garbled group id as 0, so a trust decision cannot rest on it; instead: github.com/birdtable/go-files"
             - pkg: github.com/hectane/go-acl
               desc: "supply.intake.6: row file-owner-and-mode: go-files write options (Mode, Shared) give a written file its owner-only or its folder's access list with no new dependency; instead: github.com/birdtable/go-files"
-        # per-project (go.logging.1, daemon kind only):
-        # no-std-log:
-        #   files: ["$all"]
-        #   deny:
-        #     - pkg: log$
-        #       desc: "go.logging.1: log through the shared slog logger"
+        # go.logging.1, daemon kind only: the standard log package is denied in the folders a project names in
+        # the slot, as "**/<daemon folder>/**". The entry shipped there names no Go file, so a daemon whose
+        # project never fills the slot is unchecked. "log$" is that package alone: "log" would deny log/slog too.
+        no-std-log:
+          # slot no-std-log begin
+          files: [no-daemon-folder-named]
+          # slot no-std-log end
+          deny:
+            - pkg: log$
+              desc: "go.logging.1: log through log/slog or a handler of it"
         # per-project (arch.layers.2, arch.layers.5, arch.layers.7, arch.layers.9,
         # arch.ports.1, arch.ports.2, arch.ports.8): the layer and port rows are
         # rendered from the project's layer table, never written here.

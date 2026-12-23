@@ -110,6 +110,7 @@
 {"number":2,"rule_id":"go.errors.4","target":"source"}
 {"number":1,"rule_id":"go.errors.5","target":"source"}
 {"number":1,"rule_id":"go.logging.1","target":"source"}
+{"number":2,"rule_id":"go.logging.1","target":"source"}
 {"number":1,"rule_id":"go.logging.2","target":"source"}
 {"number":1,"rule_id":"go.concurrency.1","target":"source"}
 {"number":2,"rule_id":"go.concurrency.1","target":"source"}
