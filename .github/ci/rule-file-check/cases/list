@@ -34,3 +34,6 @@ other-version|release|red|found ast-grep 0.0.1
 names-twice|release|red|not checked: names: no list named
 names-second-word|release|red|no names list was named
 kinds|release|red|not checked: kinds:
+key-other-rule|release|red|not checked: gragas os-files
+key-twice|release|red|not checked: gragas os-files
+empty-list|release|red|empty list of tracked files

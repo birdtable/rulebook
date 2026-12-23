@@ -160,12 +160,15 @@ parts_of() {
 # make_project <dir> <kind> <parts, comma separated>
 make_project() {
 	local rules=.gragas/presets/ast-grep
-	mkdir -p "$1/src" "$1/.tools/bin"
+	mkdir -p "$1/src"
 	cd "$1"
 	git init -q
 	echo 'export const made = 1;' >src/made.ts
 	printf 'package main\n\nfunc main() {}\n' >src/made.go
-	ln -s "$astgrep" .tools/bin/ast-grep
+	# gragas runs no program from inside a project for a plugin's read or merge: the settings name ast-grep for
+	# this project, by its root with no link in it
+	printf "version: 1\nprograms:\n  git: %s\ntool-paths:\n  '%s':\n    ast-grep@%s: '%s'\n" \
+		"$(command -v git)" "$(pwd -P)" "${found#ast-grep }" "$astgrep" >"$HOME/.config/gragas/settings.yaml"
 	gragas plugin add "$BOOK/plugins/ast-grep/$AST_GREP_PLUGIN" --apply
 	gragas init --kind project --from "$work/releases" --content-hash "$hash" --rulebook "$book_name" \
 		--kinds "$2" --parts "$3" --tools ast-grep --apply
@@ -242,6 +245,11 @@ run() {
 			cp "$work/bound-$kind.txt" "$work/bound.txt"
 
 			printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >sgconfig.yml
+			# check reads a repository's tracked files and holds its counts to a base: without both it writes
+			# rows for what it could not judge
+			git add -A
+			git -c user.name=made -c user.email=made@example.invalid commit -q -m made
+			git update-ref refs/remotes/origin/main HEAD
 
 			for t in 1 2; do
 				echo "== $kind, $project rules, run $t; speed loop $(speed) ms"

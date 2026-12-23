@@ -18,7 +18,8 @@ def passing: [
   "names: no list named, so the names check did not run",
   "gragas names rules were not checked: no names list was given: set the names-file key or GRAGAS_NAMES_FILE",
   "archived: not checked on this machine: no later release of the rulebook is read here",
-  "tool versions: not checked against the tested set, in which the release names no tool: found " + $found
+  "tool versions: not checked against the tested set, in which the release names no tool: found " + $found,
+  "gragas os-files rules were not checked: arch.ports.24 binds the os-files key, which no check below a pin judges"
 ];
 # The known limit: a project with rules of its own has a rule file too large to be read entry by entry. It is
 # the whole row, in which the size in bytes alone is not fixed.
