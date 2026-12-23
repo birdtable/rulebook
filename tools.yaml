@@ -17,7 +17,7 @@ node: 24.23.0
 # golangci-lint: the release .github/ci/pairs-tools.sh runs, the version the golangci-lint preset names,
 #   and the sha256 of its linux_amd64 archive.
 golangci-lint: {version: 2.15.0, linux_amd64: "sha256:9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea"}
-gragas: {version: 0.2.0, linux_amd64: "sha256:888c393048b72cf866a59d0dbac83302de9f6e47c94a3eaf2e413985c4c8733c"}
+gragas: {version: 0.3.0, linux_amd64: "sha256:ea4e8cb4e5e1ab8c59bbb1e49d6bbd40ecb0c7f30b0f45cf410a6eece86e5968"}
 # gragas-user: the released gragas .github/ci/gragas-user.sh runs as a user of the newest release tag would,
 #   read and checked as the gragas line is.
 gragas-user: {version: 0.1.1, linux_amd64: "sha256:26f1a21d3327013df9a460147b86f79dd8dd1735566b6c0899738ee74487a839"}
