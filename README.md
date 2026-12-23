@@ -26,8 +26,8 @@ Without `--apply` it only shows the plan. Tell gragas which git to run first: `p
 settings file, or `GRAGAS_GIT`.
 
 ```sh
-gragas init --kind project --from https://github.com/birdtable/rulebook \
-  --rulebook gragas-rules --version 2.0.0 \
+gragas init --kind project --rulebook gragas-rules \
+  --from https://github.com/birdtable/rulebook --version 2.0.0 \
   --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
 ```
 
