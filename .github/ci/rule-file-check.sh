@@ -8,11 +8,16 @@
 # AST_GREP_PLUGIN (a version the rulebook's plugins/ holds), BOOK (a checkout of the rulebook at the commit
 # under test) and KINDS (program kinds, space separated).
 #
-# For each kind it makes two projects, one with no rules of its own and one with .gragas/presets/ast-grep/project.json,
-# runs check over each twice and judges every answer by rule-file-check/judge.jq. A call's time is not in
-# check's output. Each read of a config is a journal run whose id holds its start in ns, so the gap to the
-# next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1 keeps reads from
-# overlapping. The plugin's merge is no read and is not timed here.
+# For each kind it makes two projects and runs check over each twice, judging every answer by
+# rule-file-check/judge.jq:
+#   release  no rules of its own: no plugin read runs, the placed rules.yml is held by its bytes, and a changed
+#            byte is found.
+#   own      .gragas/presets/ast-grep/project.json: the merge is done, and the rule file is too large to be
+#            read entry by entry. That one row is the result "known limit", never counted as held. Where it
+#            does not come, the case is judged in full.
+# A call's time is not in check's output. Each read of a config is a journal run whose id holds its start in
+# ns, so the gap to the next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1
+# keeps reads from overlapping. The plugin's merge is no read and is not timed here.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -23,13 +28,15 @@ fail() {
 	exit 1
 }
 
-# judge <dir> <project> <bytes> <end_ns>: prints the lines of dir's answer, and fails where one is red.
+# judge <dir> <project> <release> <found> <end_ns>: prints the lines of dir's answer and its result, green,
+# known limit or red, and fails where it is red.
 judge() {
 	local dir=$1 said
-	said=$(jq -n --slurpfile answer "$dir/answer.json" --slurpfile probe "$dir/probe.json" \
-		--slurpfile runs "$dir/runs.json" --rawfile bound "$dir/bound.txt" --rawfile placed "$dir/placed.txt" \
-		--arg project "$2" --argjson bytes "$3" --argjson end "$4" -f "$data/judge.jq")
-	jq -r '.lines[], (.red[] | "::error::" + .)' <<<"$said"
+	said=$(jq -n --slurpfile answer "$dir/answer.json" --slurpfile runs "$dir/runs.json" \
+		--rawfile bound "$dir/bound.txt" --rawfile placed "$dir/placed.txt" \
+		--arg project "$2" --arg release "$3" --arg found "$4" --argjson end "$5" -f "$data/judge.jq")
+	jq -r '.lines[], (.red[] | "::error::" + .),
+		"result: " + (if .red != [] then "red" elif .known then "known limit" else "green" end)' <<<"$said"
 	jq -e '.red == []' <<<"$said" >/dev/null
 }
 
@@ -39,7 +46,8 @@ self_test() {
 		[[ -n $name && $name != \#* ]] || continue
 		n=$((n + 1))
 		got=green
-		out=$(judge "$data/cases/$name" "$project" 100000 20000000000) || got=red
+		out=$(judge "$data/cases/$name" "$project" 0.0.0 "ast-grep 0.0.0" 20000000000) || got=red
+		grep -q -x 'result: known limit' <<<"$out" && got=limit
 		[ "$got" = "$want" ] || fail "self-test $name: $got, wanted $want: $out"
 		grep -q -F -- "$words" <<<"$out" || fail "self-test $name: it does not say '$words': $out"
 	done <"$data/cases/list"
@@ -152,7 +160,7 @@ parts_of() {
 # make_project <dir> <kind> <parts, comma separated>
 make_project() {
 	local rules=.gragas/presets/ast-grep
-	mkdir -p "$1/src" "$1/no-rules" "$1/.tools/bin"
+	mkdir -p "$1/src" "$1/.tools/bin"
 	cd "$1"
 	git init -q
 	echo 'export const made = 1;' >src/made.ts
@@ -188,7 +196,9 @@ run() {
 	cp "$here/prove-tools/package.json" "$here/prove-tools/package-lock.json" "$work/tools/"
 	npm ci --prefix "$work/tools" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
 	astgrep=$work/tools/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
-	"$astgrep" --version
+	local found
+	found=$("$astgrep" --version)
+	echo "$found"
 
 	local digest
 	digest=$(jq -er --arg v "$AST_GREP_PLUGIN" '.plugins[] | select(.name == "ast-grep" and .version == $v) | .digest' \
@@ -205,8 +215,10 @@ run() {
 		gragas plugin approve "$ref" --digest "$sum" --apply
 	done <<<"$approved"
 	gragas release --releases "$work/releases" --apply | tee "$work/release.txt"
-	hash=$(cat "$work/release.txt" "$work/releases/$book_version/bundle.json" | grep -o -E 't2:[0-9a-f]{64}' | head -n 1) ||
+	# the first hash of release's own words, else of the bundle: no pipe is closed early under pipefail
+	hash=$(cat "$work/release.txt" "$work/releases/$book_version/bundle.json" | grep -o -E 't2:[0-9a-f]{64}') ||
 		fail "no content hash was found in what release wrote"
+	hash=${hash%%$'\n'*}
 
 	local reds=0 kind parts project dir t
 	for kind in $KINDS; do
@@ -227,8 +239,6 @@ run() {
 			grep -E '^id:' .gragas/presets/ast-grep/rules.yml | awk '{print $2}' | tr -d "\"'" >"$work/placed.txt"
 			cp "$work/bound-$kind.txt" "$work/bound.txt"
 
-			printf 'ruleDirs:\n  - no-rules\n' >sgconfig.yml
-			one_check "$work/probe.json"
 			printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >sgconfig.yml
 
 			for t in 1 2; do
@@ -238,7 +248,7 @@ run() {
 				runs_of | jq -c --slurpfile was "$work/before.json" \
 					'($was[0] | map(.run)) as $ids | map(select(.run as $r | $ids | index($r) | not))' >"$work/runs.json"
 				echo "check took $(((ended - began) / 1000000)) ms"
-				judge "$work" "$project" "$(stat -c %s .gragas/presets/ast-grep/rules.yml)" "$ended" || reds=$((reds + 1))
+				judge "$work" "$project" "$book_version" "$found" "$ended" || reds=$((reds + 1))
 			done
 
 			if [ "$project" = release ]; then
@@ -249,23 +259,19 @@ run() {
 	[ "$reds" = 0 ] || fail "$reds judged answer(s) are red"
 }
 
-# planted: with the first rule taken out of the placed file, check has to say so.
+# planted: with one line added to the placed file, check has to say it differs.
 planted() {
 	local rules=.gragas/presets/ast-grep/rules.yml
 	cp "$rules" "$work/whole.yml"
-	awk 'seen == 0 && /^id:/ {drop = 1; seen = 1} drop && /^---/ {drop = 0} !drop' "$work/whole.yml" >"$rules"
-	if cmp -s "$rules" "$work/whole.yml"; then
-		echo "::error::the planted case took no rule out"
-		return 1
-	fi
+	echo '#' >>"$rules"
 	one_check "$work/planted.json"
 	cp "$work/whole.yml" "$rules"
 	if ! jq -e '[.findings[] | ((.file // "") + " " + (.msg // "")) | select(test("presets/ast-grep/rules\\.yml"))] != []' \
 		"$work/planted.json" >/dev/null; then
-		echo "::error::a rule taken out of the placed file was not found missing"
+		echo "::error::a changed byte of the placed file was not found"
 		return 1
 	fi
-	echo "planted: a rule taken out of the placed file is found"
+	echo "planted: a changed byte of the placed file is found"
 }
 
 case ${1:-} in

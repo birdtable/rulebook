@@ -1,0 +1,1 @@
+{"command":"check","findings":[],"exempt":[],"not_checked":[{"msg":"kinds: .gragas/pin.json declares no kinds, so 2 rule(s) scoped or exempted by kind were not narrowed by kind"}]}

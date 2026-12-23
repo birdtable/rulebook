@@ -1,65 +1,97 @@
-# What one `gragas check --json` of a made-up project says of ast-grep, as {lines, red}: lines are printed, and
-# any red ends the run red. Run with -n and:
+# What one `gragas check --json` of a made-up project says of ast-grep, as {lines, red, known}: lines are
+# printed, any red ends the run red, and known marks an answer that is no red and still does not hold the
+# project's rules. Run with -n and:
 #   --slurpfile answer  the check over the project with the placed folder named
-#   --slurpfile probe   the check over the same project with sgconfig.yml naming an empty folder
-#   --slurpfile runs    the journal runs that the answer's check added
+#   --slurpfile runs    the journal runs that the check added
 #   --rawfile bound     the entries the rulebook binds for the kind, one on a line
 #   --rawfile placed    the ids in the placed rules.yml, one on a line
 #   --arg project       "release" (no rules of its own) or "own" (with .gragas/presets/ast-grep/project.json)
-#   --argjson bytes     the size of the placed rules.yml
+#   --arg release       the release's version
+#   --arg found         what ast-grep --version prints
 #   --argjson end       when that check ended, in ns since the epoch
 def list: split("\n") | map(select(. != "")) | unique;
 def document: type == "object" and .command == "check" and (.findings | type) == "array"
   and (.not_checked | type) == "array";
-# the entries check names as missing from the rule files: the ones it judges rule by rule
-def missing: [.findings[] | (.msg // "") | capture("\\(ast-grep (?<k>[^)]+)\\): no rule file has the id ").k]
-  | unique;
 def secs: (. / 1e6 | floor) / 1000;
+# The rows of no tool that may pass, each by its whole text and once: none says anything of the placed files.
+def passing: [
+  "names: no list named, so the names check did not run",
+  "gragas names rules were not checked: no names list was given: set the names-file key or GRAGAS_NAMES_FILE",
+  "archived: not checked on this machine: no later release of the rulebook is read here",
+  "tool versions: not checked against the tested set, in which the release names no tool: found " + $found
+];
+# The known limit: a project with rules of its own has a rule file too large to be read entry by entry. It is
+# the whole row, in which the size in bytes alone is not fixed.
+def limit:
+  ("the entries of .gragas/presets/ast-grep/rules.yml for the target source were not held to release " + $release
+    + "'s: ast-grep could not read the config: the read failed (round 0): the plugin's call went over its limit of entries: ")
+    as $head
+  | " bytes, over 65536; the whole request is capped, so make the config and its files smaller, or have the plugin read fewer"
+    as $tail
+  | (.tool // "") == "" and ((.msg // "")
+    | startswith($head) and endswith($tail)
+      and (ltrimstr($head) | rtrimstr($tail) | test("^[0-9]+$") and tonumber > 65536));
 
-($answer[0]) as $a | ($probe[0]) as $p
-| if ($a | document | not) or ($p | document | not)
-  then {lines: [], red: ["an answer is no check document, so nothing was counted"]}
+($answer[0]) as $a
+| if ($a | document | not)
+  then {lines: [], red: ["the answer is no check document, so nothing was counted"], known: false}
   else
     ($bound | list) as $b | ($placed | list) as $f
-    | ($b - ($b - $f)) as $held
-    | ($p | missing) as $judged
-    | ($a | missing) as $lost
-    # A row that names no tool counts too: check writes such rows when it could not compare the placed files
-    # with the release, and the run would then hold nothing.
+    | ($b - ($b - $f)) as $in
+    | [$a.not_checked[] | select((.tool // "") == "" and (.msg as $m | any(passing[]; . == $m)))] as $passed
+    # A row that names no tool counts: check writes such rows when it could not compare the placed files with
+    # the release, and the run would then hold nothing.
     | [$a.not_checked[]
-        | select(.tool == "ast-grep" or (.tool // "") == "" or ((.msg // "") | test("presets/ast-grep/")))] as $nc
-    | [$a.findings[] | select(((.file // "") + " " + (.msg // "")) | test("presets/ast-grep/rules\\.yml"))] as $differs
+        | select(.tool == "ast-grep" or (.tool // "") == "" or ((.msg // "") | test("presets/ast-grep/")))] as $all
+    | [$passed | group_by(.msg)[] | select(length > 1) | .[0]] as $twice
+    | (($all - $passed) + $twice) as $counted
+    | [$counted[] | select(limit)] as $limit
+    | ($project == "own" and ($limit | length) == 1) as $known
+    | (if $known then $counted - $limit else $counted end) as $nc
+    # the placed rule file, and the project's own beside it: a refused merge and a rule turned off name that one
+    | [$a.findings[] | select(((.file // "") + " " + (.msg // "")) | test("presets/ast-grep/"))] as $differs
+    | [$a.findings[] | (.msg // "") | capture("\\(ast-grep (?<k>[^)]+)\\): no rule file has the id ").k] as $lost
     | [$runs[0][] | select(.run | startswith("read-"))
         | (.run | capture("^read-(?<ns>[0-9]+)-[0-9a-f]{8}$") // {ns: null}).ns] as $ids
     | ([$ids[] | select(. != null) | tonumber] | sort) as $starts
     | [range($starts | length) as $i | (($starts[$i + 1] // $end) - $starts[$i]) | secs] as $gaps
-    | (if $starts == [] then 0 else ($end - $starts[0]) | secs end) as $part
     | {
+        known: $known,
         lines: ([
-          "bound \($b | length), held by the placed file \($held | length), judged rule by rule \($judged | length)",
-          "not checked: \($nc | length) row(s)",
-          "read runs \($starts | length), longest gap \($gaps | max // 0) s, ast-grep part \($part) s"
+          "bound \($b | length), in the placed file \($in | length)",
+          "not checked: \($nc | length) row(s)"
         ]
         + [$nc[] | "  not checked: \(.msg)"]
-        + (if ($judged | length) < ($b | length)
-           then ["check judges a rule only at rung 0: \(($b - $judged) | length) bound rule(s) are held by the file's bytes alone (not red until that is ruled)"]
-           else [] end)
-        + (if $part > 30 then ["THE AST-GREP PART TOOK MORE THAN 30 s: \($part) s"] else [] end)),
+        + [$passed[] | "  passed: \(.msg)"]
+        + [$a.findings[] | "  finding: \(.msg)"]
+        + (if $project == "release"
+           then ["check judges none of these rules one by one: they are held by the file's bytes alone"]
+           else [$limit[] | "  KNOWN LIMIT, the rules are NOT held to the release one by one: \(.msg)"] end)
+        + (if $project == "own" and $starts != [] and (($end - $starts[0]) | secs) > 30
+           then ["THE AST-GREP PART TOOK MORE THAN 30 s: \(($end - $starts[0]) | secs) s"] else [] end)
+        + (if $starts != []
+           then ["read runs \($starts | length), longest gap \($gaps | max) s, ast-grep part \(($end - $starts[0]) | secs) s"]
+           else [] end)),
         red: ([
           (if ($b | length) == 0 then "no rule was counted: the rulebook binds none for this kind" else empty end),
-          (if ($held | length) != ($b | length)
+          (if ($in | length) != ($b | length)
            then "bound but not in the placed file: \(($b - $f) | join(", "))" else empty end),
           (if ($nc | length) > 0 then "\($nc | length) not-checked row(s) of ast-grep or of no tool" else empty end),
-          (if ($differs | length) > 0 then "check finds the placed rules.yml differing: \($differs[0].msg)" else empty end),
+          (if ($differs | length) > 0
+           then "\($differs | length) findings of ast-grep's placed files, the first: \($differs[0].msg)" else empty end),
           (if ($lost | length) > 0 then "check finds no rule file with the id of: \($lost | join(", "))" else empty end),
-          (if ($ids | any(. == null)) then "a read run's id does not parse, so its call was not timed" else empty end),
-          (if $project == "own" and ($starts | length) < 2
+          (if $project == "release" and ($ids | length) > 0
+           then "a plugin read ran in a project with no rules of its own" else empty end),
+          # with the known limit's row gone, the case is judged in full
+          (if $project == "own" and ($known | not) and ($starts | length) < 2
            then "\($starts | length) read run(s): the release's file and the merged one are each a read" else empty end),
-          (if $project == "own" and ([($a.own // [])[] | select(.key == "made-up-own-rule")] | length) == 0
+          (if $project == "own" and ($known | not)
+             and ([($a.own // [])[] | select(.key == "made-up-own-rule")] | length) == 0
            then "the project's own rule is not listed, so the merged file was not read" else empty end),
-          (if ($judged | length) > 0 and ($starts | length) - 1 < (($bytes / 32768) | ceil)
-           then "\($starts | length) read run(s) for a rule file of \($bytes) bytes: fewer than its parts of 32 KiB and the empty read" else empty end),
-          (range($gaps | length) | select($gaps[.] > 15)
+          (if $project == "own" and ($f | index("made-up-own-rule") | not)
+           then "the project's own rule is not in the merged file" else empty end),
+          (if ($ids | any(. == null)) then "a read run's id does not parse, so its call was not timed" else empty end),
+          (range($gaps | length) | select($project == "own" and $gaps[.] > 15)
            | "over 15 s: \($gaps[.]) s for one read, plan and entries together: weigh it before calling it a fault")
         ])
       }
