@@ -86,20 +86,45 @@ green=0
 total=0
 notes=()
 
+# named <rule> <pair>: for a pair of a linter that holds several rules and puts no rule in its message, the
+# line of its bad side and the words that name this rule's fault there, written from the rule's statement:
+# "<line> <linters run beside it, or -> <regex>".
+named() {
+  case "$1 $2" in
+    # A directive that names no linter or gives no reason.
+    "gates.exemptions.1 1") echo '6 - should (mention specific linter|provide explanation)' ;;
+    # An unused directive: nolintlint reports one only when the linter it names runs.
+    "gates.exemptions.2 1") echo '6 errcheck is unused$' ;;
+    # An error dropped; an unchecked type assertion (go.errors.3) has no "of".
+    "go.errors.1 1") echo '6 - ^Error return value of ' ;;
+  esac
+}
+
 # side <module folder> <bad|good> <linter> <jq test>: prints the side's line; returns 0 when it is as it should be.
 side() {
-  local dir=$1 side=$2 linter=$3 test=$4 code=0 found
+  local dir=$1 side=$2 linter=$3 test=$4 line=$5 words=$6 beside=$7 code=0 found
   (cd "$dir" && GOLANGCI_LINT_CACHE="$work/lint-cache" \
-    "$lint" run --config .golangci.yml --enable-only "$linter" --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+    "$lint" run --config .golangci.yml --enable-only "$linter${beside:+,$beside}" --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
   if { [ "$code" != 0 ] && [ "$code" != 1 ]; } || ! found=$(jq -er '.Issues // [] | map("\(.FromLinter) at \(.Pos.Filename):\(.Pos.Line): \(.Text)") | join(" | ")' "$dir/out.json" 2>/dev/null); then
     echo "  $side: DID NOT RUN, exit $code"; cat "$dir/out.txt"; return 1
   fi
   if [ "$side" = good ]; then
     if [ "$code" = 0 ] && [ -z "$found" ]; then echo "  good: clean"; return 0; fi
-  elif [ "$code" = 1 ] && jq -e --arg linter "$linter" ".Issues // [] | length > 0 and all(.FromLinter == \$linter and (${test:-true}))" "$dir/out.json" >/dev/null; then
+  elif [ "$code" = 1 ] && jq -e --arg linter "$linter" --arg words "$words" --argjson line "${line:-0}" \
+    ".Issues // [] | length > 0 and all(.FromLinter == \$linter and (${test:-true}))
+      and (\$line == 0 or any(.Pos.Line == \$line and (.Text | test(\$words))))" "$dir/out.json" >/dev/null; then
     echo "  bad:  red $found"; return 0
   fi
   echo "  $side: NOT AS EXPECTED, exit $code: ${found:-no issue}"; cat "$dir/out.txt"; return 1
+}
+
+# stub_exp <module folder>: golang.org/x/exp/slices as far as a pair calls it, under vendor/: nothing is fetched.
+stub_exp() {
+  mkdir -p "$1/vendor/golang.org/x/exp/slices"
+  printf 'package slices\n\nfunc Contains[E comparable](s []E, v E) bool {\n\tfor _, x := range s {\n\t\tif x == v {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n' \
+    >"$1/vendor/golang.org/x/exp/slices/slices.go"
+  printf '\nrequire golang.org/x/exp v0.0.0\n' >>"$1/go.mod"
+  printf '# golang.org/x/exp v0.0.0\n## explicit; go %s\ngolang.org/x/exp/slices\n' "$want" >"$1/vendor/modules.txt"
 }
 
 # module <folder> <rule> <pair> <bad|good> <pair_path>: the module that holds one side. A side that is a go.mod
@@ -111,10 +136,11 @@ module() {
   if [ "$path" != go.mod ]; then
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
     cp "$from.go" "$dir/$path"
+    if grep -q '"golang.org/x/exp/slices"' "$from.go"; then stub_exp "$dir"; fi
     return
   fi
   mkdir -p "$dir/internal/ledger" "$dir/vendor"
-  sed -e "s/^go .*/go $want/" -e "s/^toolchain .*/toolchain go$want/" "$from.mod" >"$dir/go.mod" || return 1
+  sed -e "s/^go .*/go $want/" -e '/^toolchain /d' "$from.mod" >"$dir/go.mod" || return 1
   : >"$dir/vendor/modules.txt"
   printf '// Package ledger imports what go.mod requires.\npackage ledger\n\n' >"$dir/internal/ledger/ledger.go"
   while read -r name version; do
@@ -129,15 +155,18 @@ module() {
 
 # run <rule> <pair> <linter> <pair_path>
 run() {
-  local rule=$1 pair=$2 linter=$3 path=$4 test one dir ok=1
+  local rule=$1 pair=$2 linter=$3 path=$4 test one dir ok=1 line='' beside='' words=''
   total=$((total + 1))
   echo "$rule pair $pair, golangci-lint $linter"
   test=$(told "$rule" "$linter")
+  read -r line beside words <<<"$(named "$rule" "$pair")"
+  if [ -n "$line" ]; then test=true; fi
+  if [ "$beside" = - ]; then beside=''; fi
   for one in bad good; do
     dir=$work/go/$rule/$pair/$one
     if ! module "$dir" "$rule" "$pair" "$one" "$path"; then
       echo "  $one: DID NOT RUN, no module could be made"; ok=0
-    elif ! side "$dir" "$one" "$linter" "$test"; then
+    elif ! side "$dir" "$one" "$linter" "$test" "$line" "$words" "$beside"; then
       ok=0
     fi
   done
