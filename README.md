@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-Release 2.0.0 of this rulebook is for gragas 0.3.0.
+Release 2.0.0 of this rulebook is for gragas 0.4.0.
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
@@ -17,7 +17,7 @@ The rules a project's code, tests and delivery are held to, written once and che
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.3.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.4.0
 ```
 
 Then run this in the project, naming the parts you follow.

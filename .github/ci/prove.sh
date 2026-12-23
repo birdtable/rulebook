@@ -11,6 +11,12 @@ name_tool() {
 # cells. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
 # decides nothing here: it returns 0 only when there is a rule to prove, each has a cell of <tool> and all
 # of those cells pass. The grid is written into the job's checkout and never committed.
+#
+# For ast-grep it names one rule, not all of them. A named rule with a case placed at a path widens the run to
+# every placed case of each tool that rule has a pair of, so one rule whose pairs are all ast-grep's runs every
+# ast-grep case and no other tool's. Every rule is still judged: when gragas stops widening, the missing cells
+# turn this red, and then all rules are to be named again. That run goes without --json, so its progress reaches
+# the log, and is cut at 50 minutes, under the job's 60, so the script still says how it ended.
 prove_tool() {
   local tool=$1 grid=rulebook/proof/grid.json report code=0 failed=0 rule list
   local -a rules
@@ -32,14 +38,36 @@ prove_tool() {
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
   fi
   echo "${#rules[@]} rules with a $tool binding and a pair: ${rules[*]}"
+  local -a named=("${rules[@]}") how=(--json)
+  local limit=0 one=
+  if [ "$tool" = ast-grep ]; then
+    for rule in "${rules[@]}"; do
+      if jq -se --arg r "$rule" --arg t "$tool" '[.[] | select(.rule_id == $r and .pair != null)]
+        | all(.tool_id == $t) and any(.pair_path != null)' rulebook/bindings.jsonl >/dev/null; then
+        one=$rule; break
+      fi
+    done
+    if [ -z "$one" ]; then
+      echo "no rule has placed $tool pairs alone, so no one name runs them all"; return 1
+    fi
+    named=("$one") how=() limit=50m
+  fi
   set -- "${rules[@]}"
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"
   gragas version
-  gragas prove "$@" --level isolated --apply --json >"$report" || code=$?
-  echo "gragas prove $* --level isolated --apply --json: exit $code"
-  cat "$report"
-  echo
+  # A grid left by an earlier run must never stand for this one.
+  rm -f "$grid"
+  echo "gragas prove ${named[*]} --level isolated --apply ${how[*]}"
+  if [ "${#how[@]}" = 0 ]; then
+    timeout -k 10s "$limit" gragas prove "${named[@]}" --level isolated --apply 2>&1 || code=$?
+  else
+    gragas prove "${named[@]}" --level isolated --apply "${how[@]}" >"$report" || code=$?
+    cat "$report"
+    echo
+  fi
+  echo "gragas prove: exit $code"
+  if [ "$code" = 124 ] || [ "$code" = 137 ]; then echo "TIMED OUT at $limit, or killed"; fi
   if [ ! -s "$grid" ]; then
     echo "no grid was written"; return 1
   fi
