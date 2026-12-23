@@ -1,0 +1,152 @@
+# A throwaway workflow for one trial branch: it writes the presets on a runner, prints the patch and
+# runs the example pairs over the new presets. It never goes further than that branch.
+name: trial-presets
+on:
+  push:
+    branches: [trial-presets]
+permissions:
+  contents: read
+jobs:
+  # ci.yml's preset-diff extra check. Red where presets/ differs, with the patch and its sum in the log.
+  # It stands alone, so a red pair below never holds the patch back.
+  presets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gragas and the plugins
+        run: bash .github/ci/prepare.sh
+      - name: the presets
+        run: bash .github/ci/preset-diff.sh
+
+  # pairs-tools.sh over the presets as generated here, not as committed. The sum printed must equal the
+  # presets job's: that shows the pairs ran over the patch that will be laid.
+  pairs-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: the pinned versions
+        id: pins
+        shell: bash
+        run: |
+          . .github/ci/pins.sh
+          go=$(pin go)
+          node=$(pin node)
+          echo "go=$go" >>"$GITHUB_OUTPUT"
+          echo "node=$node" >>"$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ steps.pins.outputs.go }}
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+          package-manager-cache: false
+      - name: gragas and the plugins
+        run: bash .github/ci/prepare.sh
+      - name: the new presets
+        shell: bash
+        run: |
+          gragas preset --apply
+          git add -A -- presets
+          sum=$(git diff --cached --binary --no-renames --no-ext-diff --no-textconv -- presets | sha256sum)
+          echo "sha256 ${sum%% *}"
+      - name: the pairs through ESLint and golangci-lint
+        run: bash .github/ci/pairs-tools.sh
+      # What the two checks of react.components.3 report on two forms. It is read, not judged; the plain
+      # element shows that both run. The packages are the ones pairs-tools.sh just installed.
+      - name: dangerouslySetInnerHTML on a component and through a spread
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          dirs=("$RUNNER_TEMP"/pairs.*/node)
+          node_dir=${dirs[0]}
+          cat >"$node_dir/forms.mjs" <<'EOF'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { ESLint } from "eslint";
+          import ts from "typescript-eslint";
+
+          const [preset, cwd] = process.argv.slice(2);
+          const keys = ["@eslint-react/dom-no-dangerously-set-innerhtml", "react/no-danger"];
+          const forms = {
+            plain: 'export const A = () => <p dangerouslySetInnerHTML={{ __html: "x" }} />;\n',
+            component:
+              'import { Html } from "./html";\nconst x = { __html: "x" };\nexport const A = () => <Html dangerouslySetInnerHTML={x} />;\n',
+            spread: 'const props = { dangerouslySetInnerHTML: { __html: "x" } };\nexport const A = () => <p {...props} />;\n',
+          };
+          fs.mkdirSync(path.join(cwd, "src"), { recursive: true });
+          const tsconfig = {
+            compilerOptions: { strict: true, jsx: "preserve", target: "es2022", module: "preserve" },
+            include: ["**/*.ts", "**/*.tsx"],
+          };
+          fs.writeFileSync(path.join(cwd, "tsconfig.json"), JSON.stringify(tsconfig));
+          const eslint = new ESLint({
+            cwd,
+            overrideConfigFile: path.resolve(preset),
+            overrideConfig: [{ files: ["**/*.tsx"], languageOptions: { parser: ts.parser, parserOptions: { projectService: true, tsconfigRootDir: cwd } } }],
+            ruleFilter: ({ ruleId }) => keys.includes(ruleId),
+          });
+          for (const [name, content] of Object.entries(forms)) {
+            fs.writeFileSync(path.join(cwd, "src", "index.tsx"), content);
+            const [result] = await eslint.lintFiles(["src/index.tsx"]);
+            const found = result.messages.map((m) => `${m.ruleId ?? "no rule"}: ${m.message}`);
+            console.log(`${name}: ${found.length} findings`);
+            for (const line of found) console.log(`  ${line}`);
+          }
+          EOF
+          cwd=$(mktemp -d "${RUNNER_TEMP:?}/forms.XXXXXX")
+          node "$node_dir/forms.mjs" "$node_dir/eslint.config.js" "$cwd"
+      # What the new ast-grep preset's ts.lint.3 check reports on the new ESLint preset, in its place.
+      # It is read, not judged. Our preset is scanned as a project's copy, at presets/eslint.config.js, the one
+      # place exempted: nothing is expected there, and one finding in the planted file, which shows that the
+      # check runs at all. The preset's place in this repository needs no exemption and is not scanned.
+      - name: ts.lint.3 over our own ESLint preset
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          work=$(mktemp -d "${RUNNER_TEMP:?}/own.XXXXXX")
+          cp .github/ci/prove-tools/package.json .github/ci/prove-tools/package-lock.json "$work/"
+          npm ci --prefix "$work" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          bin=$work/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
+          rules=$PWD/presets/ast-grep/rules.yml
+          found() {
+            local code=0
+            "$bin" scan -r "$rules" --json=compact "$1" >"$work/out.json" || code=$?
+            echo "ast-grep exit $code over $1"
+            jq -r '.[] | select(.ruleId | startswith("ts-lint-3-warn")) | "  \(.ruleId) line \(.range.start.line + 1): \(.text)"' "$work/out.json"
+            jq -r '"  ts.lint.3 findings: \([.[] | select(.ruleId | startswith("ts-lint-3-warn"))] | length)"' "$work/out.json"
+          }
+          mkdir "$work/planted"
+          printf 'export default [{ rules: { "no-debugger": "warn" } }];\n' >"$work/planted/eslint.config.js"
+          echo "planted: one finding expected"
+          (cd "$work/planted" && found eslint.config.js)
+          echo "our preset as a project's copy: no finding expected"
+          mkdir "$work/planted/presets"
+          cp presets/eslint/eslint.config.js "$work/planted/presets/eslint.config.js"
+          (cd "$work/planted" && found presets/eslint.config.js)
+          echo "the planted file elsewhere under presets/: one finding expected"
+          mkdir "$work/planted/presets/other"
+          cp "$work/planted/eslint.config.js" "$work/planted/presets/other/eslint.config.js"
+          (cd "$work/planted" && found presets/other/eslint.config.js)
+
+  # ci.yml's proof job: gragas prove over every rule with a paired ast-grep binding, in one pass.
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gragas and the plugins
+        run: bash .github/ci/prepare.sh
+      - name: the ast-grep pairs
+        run: timeout 55m .github/ci/prove-ast-grep.sh
