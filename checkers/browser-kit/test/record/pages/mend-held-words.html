@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+button, input { min-width: 44px; min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<button type="button" id="copy">Copy number</button><div role="status"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const words = document.createTextNode("Ready");
+$("[role=status]").append(words);
+$("#copy").addEventListener("click", () => {
+  navigator.clipboard.writeText("A-1").then(
+    () => (words.data = "Copied"),
+    () => (words.data = "Copy failed"),
+  );
+});
+</script>
+</body>
+</html>

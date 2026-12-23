@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orders</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; padding: 1rem; font: 1rem/1.5 sans-serif; }
+      button { min-width: 44px; min-height: 44px; }
+      .wide { overflow-x: auto; }
+      .wide table { min-width: 60rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Orders</h1>
+      <p>Read <a href="#terms">the terms</a> before an order.</p>
+      <div class="wide" tabindex="0" role="region" aria-label="Orders">
+        <table>
+          <tr><th>Order</th><th>State</th></tr>
+          <tr><td>1</td><td>sent</td></tr>
+        </table>
+      </div>
+      <button type="button">Save</button>
+    </main>
+  </body>
+</html>

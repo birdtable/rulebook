@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcels</title>
+<style>body { margin: 0; font: 16px/1.2 monospace; }</style>
+</head>
+<body>
+<main>
+<h1>Parcels</h1>
+<depot-bar><template shadowrootmode="open">
+<style>
+header { height: 48px; }
+button { min-width: 44px; min-height: 44px; width: 6rem; }
+.card { width: 12rem; min-height: 2.5rem; overflow: hidden; }
+[role=option] { width: 44px; height: 44px; }
+</style>
+<header data-part="topbar">Depot</header>
+<div class="card">Three parcels wait for a signature today</div>
+<button type="button" data-part="send">Go</button>
+<div role="listbox"><div role="option" tabindex="0"></div></div>
+<div><input type="text" aria-label="x" id="n"><label for="n">Number</label></div>
+<div><span id="open">Open</span></div>
+<script></script>
+</template></depot-bar>
+</main>
+</body>
+</html>

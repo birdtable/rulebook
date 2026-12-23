@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+button, input { min-width: 44px; min-height: 44px; }
+.card { width: 12rem; height: 2.5rem; overflow: hidden; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<div role="tablist"><button type="button" role="tab">Waiting</button><button type="button" role="tab" id="sent">Sent</button></div>
+<div role="tabpanel" id="waiting"><div class="card">Three parcels wait for a signature today</div></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#sent").addEventListener("mousedown", () => { $("#waiting").hidden = true; });
+</script>
+</body>
+</html>

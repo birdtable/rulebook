@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orders</title>
+    <style>
+      button { width: 12px; height: 12px; padding: 0; border: 0; }
+    </style>
+  </head>
+  <body>
+    <main></main>
+    <script>
+      // Drawn after the load event, as a client-rendered page is.
+      addEventListener("load", () => {
+        setTimeout(() => {
+          document.querySelector("main").innerHTML =
+            '<h1>Orders</h1><button type="button" aria-label="Save"></button>';
+        }, 500);
+      });
+    </script>
+  </body>
+</html>

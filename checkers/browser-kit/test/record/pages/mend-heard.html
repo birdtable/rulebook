@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+button, input { min-width: 44px; min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<div id="card" tabindex="-1">Open card</div>
+<div id="root"><div id="shelf" role="button" tabindex="0">Open shelf</div></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#card").addEventListener("click", () => {});
+$("#card").addEventListener("keydown", () => {});
+$("#root")._reactListening1 = true;
+$("#root").addEventListener("click", () => {});
+$("#shelf")["__reactProps$1"] = {};
+$("#shelf").onclick = function noop$1() {};
+</script>
+</body>
+</html>
