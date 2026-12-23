@@ -1,0 +1,37 @@
+# A trial, read once and never merged: build the checkers, list what comes out, and see the plant go red.
+name: checkers-try
+
+on:
+  push:
+    branches: ['checkers-try']
+
+permissions:
+  contents: read
+
+jobs:
+  try:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: build the checkers
+        run: |
+          bash .github/ci/checkers-build.sh "$RUNNER_TEMP/out"
+          if find "$RUNNER_TEMP/out" -type f | grep -E '/(test|tests|testdata|node_modules|src)/|\.test\.|_test\.go'; then
+            echo "::error::a test or a source file in the result"
+            exit 1
+          fi
+      - name: a folder with no checker.yaml is red
+        run: |
+          mkdir checkers/plant
+          if bash .github/ci/checkers-build.sh "$RUNNER_TEMP/planted" >"$RUNNER_TEMP/planted.log" 2>&1; then
+            echo "::error::the plant passed"
+            exit 1
+          fi
+          grep 'holds no checker.yaml' "$RUNNER_TEMP/planted.log"
