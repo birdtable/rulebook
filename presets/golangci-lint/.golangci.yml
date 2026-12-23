@@ -344,7 +344,7 @@ linters:
           msg: "arch.ports.24, go.concurrency.4: no syscall name: syscall.SIGTERM only as a value of signal.Notify, signal.NotifyContext or signal.Ignore; anything else through go-proc and go-files"
         - pattern: ^runtime\.(GOOS|GOARCH)$
           msg: "arch.ports.1, arch.ports.24: platform checks belong to the platform libraries"
-        - pattern: ^testing\.(T|B|F)\.(Skip|Skipf|SkipNow)$
+        - pattern: ^testing\.(T|B|F|TB)\.(Skip|Skipf|SkipNow)$
           msg: "tests.admission.5: a skip needs an allow-list entry and a reason"
         - pattern: ^time\.Sleep$
           msg: "tests.isolation.6: no sleep in a test; wait on a signal"

@@ -398,7 +398,7 @@
             "msg": "arch.ports.1, arch.ports.24: platform checks belong to the platform libraries"
           },
           {
-            "pattern": "^testing\\.(T|B|F)\\.(Skip|Skipf|SkipNow)$",
+            "pattern": "^testing\\.(T|B|F|TB)\\.(Skip|Skipf|SkipNow)$",
             "msg": "tests.admission.5: a skip needs an allow-list entry and a reason"
           },
           {

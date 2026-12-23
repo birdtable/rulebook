@@ -270,7 +270,12 @@
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"supply.workflows.9","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"go.style.7","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"ts.compiler.5","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"react.testing.1","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"react.testing.1","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"react.testing.1","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":2,"name":"files","rule_id":"react.testing.1","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"react.testing.1","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":2,"name":"message","rule_id":"react.testing.1","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"supply.workflows.9","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"gates.command.33","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"gates.command.33","stricter":"none","value_type":"string"}
@@ -444,6 +449,8 @@
 {"config_key":"language","is_required":false,"n":4,"name":"language","rule_id":"gates.command.34","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":4,"name":"message","rule_id":"gates.command.34","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":9,"name":"message","rule_id":"tests.admission.5","stricter":"none","value_type":"string"}
+{"config_key":"language","is_required":false,"n":10,"name":"language","rule_id":"tests.admission.5","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":10,"name":"message","rule_id":"tests.admission.5","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":2,"name":"language","rule_id":"service.authz.3","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":2,"name":"message","rule_id":"service.authz.3","stricter":"none","value_type":"string"}
 {"config_key":"language","is_required":false,"n":3,"name":"language","rule_id":"tests.doubles.2","stricter":"none","value_type":"string"}
@@ -463,7 +470,9 @@
 {"config_key":"files","is_required":false,"n":1,"name":"files","rule_id":"lambda.runtime.1","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":1,"name":"language","rule_id":"lambda.runtime.1","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":1,"name":"message","rule_id":"lambda.runtime.1","stricter":"none","value_type":"string"}
-{"config_key":"selector","is_required":false,"n":1,"name":"selector","rule_id":"react.testing.1","stricter":"none","value_type":"string"}
+{"config_key":"files","is_required":false,"n":3,"name":"files","rule_id":"react.testing.1","stricter":"none","value_type":"list"}
+{"config_key":"language","is_required":false,"n":3,"name":"language","rule_id":"react.testing.1","stricter":"none","value_type":"string"}
+{"config_key":"message","is_required":false,"n":3,"name":"message","rule_id":"react.testing.1","stricter":"none","value_type":"string"}
 {"config_key":"files","is_required":false,"n":3,"name":"files","rule_id":"web.accessibility.1","stricter":"none","value_type":"list"}
 {"config_key":"language","is_required":false,"n":3,"name":"language","rule_id":"web.accessibility.1","stricter":"none","value_type":"string"}
 {"config_key":"message","is_required":false,"n":3,"name":"message","rule_id":"web.accessibility.1","stricter":"none","value_type":"string"}
