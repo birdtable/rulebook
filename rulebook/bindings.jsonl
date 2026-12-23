@@ -546,7 +546,7 @@
 {"entry":"@typescript-eslint/prefer-for-of","n":13,"pair":13,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@typescript-eslint/prefer-function-type","n":14,"pair":14,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@typescript-eslint/prefer-includes","n":15,"pair":15,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"land","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
-{"entry":"@typescript-eslint/prefer-nullish-coalescing","n":16,"pair":16,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"land","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"@typescript-eslint/prefer-nullish-coalescing","n":16,"options":{"ignorePrimitives":{"string":true}},"pair":16,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"land","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@typescript-eslint/prefer-optional-chain","n":17,"pair":17,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"land","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@typescript-eslint/prefer-regexp-exec","n":18,"pair":18,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"land","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@typescript-eslint/prefer-string-starts-ends-with","n":19,"pair":19,"pair_path":"src/index.ts","rule_id":"ts.lint.7","run_point":"land","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
