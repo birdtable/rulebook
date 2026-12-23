@@ -1,0 +1,274 @@
+# The walk from 1.5.0 to 2.0.0 with the released gragas 0.4.0 and 0.5.0, in a new project.
+# On a branch that is never merged. It takes no secret and reads public
+# releases and public registries alone.
+name: proofs-walk
+on:
+  push:
+    branches: [proofs-walk-v2.0.0-b]
+permissions:
+  contents: read
+jobs:
+  walk:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - gragas: 0.4.0
+            sha256: 36febeafc3c56724a7bebcad839d873f3431f5e630dd6bc7e0b2fffea2251402
+          - gragas: 0.5.0
+            sha256: 76e1f1cb1641fd700abf667ffce2644c611c3f1542cc2272d86103538f4998a7
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GOTOOLCHAIN: go1.27.5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: bcf247ad9e792937ba5ddb9524109979c3c11097
+          fetch-depth: 0
+          persist-credentials: false
+      - name: the released gragas ${{ matrix.gragas }} and node 24.23.0
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/node-dist"
+          mkdir "$w/bin"
+          g=gragas_${{ matrix.gragas }}_linux_amd64
+          curl -fsSL --retry 3 -o "$w/bin/gragas.tar.gz" "https://github.com/birdtable/gragas/releases/download/v${{ matrix.gragas }}/$g.tar.gz"
+          echo "${{ matrix.sha256 }}  $w/bin/gragas.tar.gz" | sha256sum -c -
+          tar -xzf "$w/bin/gragas.tar.gz" -C "$w/bin" --strip-components=1 "$g/gragas"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          "$w/bin/gragas" version
+          a=node-v24.23.0-linux-x64
+          curl -fsSL --retry 3 -o "$w/node-dist/$a.tar.xz" "https://nodejs.org/dist/v24.23.0/$a.tar.xz"
+          curl -fsSL --retry 3 https://nodejs.org/dist/v24.23.0/SHASUMS256.txt | grep " $a.tar.xz\$" >"$w/node-dist/sum"
+          (cd "$w/node-dist" && sha256sum -c sum && tar -xJf "$a.tar.xz")
+          echo "$w/node-dist/$a/bin" >>"$GITHUB_PATH"
+      - name: approve the four plugins 1.5.0 locks
+        run: |
+          g="$RUNNER_TEMP/w/bin/gragas"
+          "$g" plugin approve eslint@3.1.0 --digest sha256:101d20d6027d9f51aa8f8695406d38ba9550cfb8fbec3e1bd4ea438c75098897 --apply
+          "$g" plugin approve ast-grep@3.1.0 --digest sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255 --apply
+          "$g" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
+          "$g" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+      - name: a new project on 1.5.0
+        run: |
+          w="$RUNNER_TEMP/w"
+          g="$w/bin/gragas"
+          mkdir -p "$w/project/src"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          set -- init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 1.5.0 --parts code,tests,go,ts,cli,gates,supply --kinds cli
+          code=0; "$g" "$@" >"$w/init-plan.log" 2>&1 || code=$?
+          cat "$w/init-plan.log"; echo "init plan: exit $code"
+          code=0; "$g" "$@" --apply || code=$?; echo "init apply: exit $code"
+          [ "$code" = 0 ]
+          git add -A
+          git commit -q -m "a project on 1.5.0"
+          git update-ref refs/remotes/origin/main HEAD
+          code=0; "$g" check || code=$?; echo "check on 1.5.0: exit $code"
+          git ls-files
+      - name: the plan and apply of 2.0.0, then the approvals
+        run: |
+          w="$RUNNER_TEMP/w"
+          g="$w/bin/gragas"
+          cd "$w/project"
+          code=0; "$g" upgrade --to 2.0.0 >"$w/plan.log" 2>&1 || code=$?
+          cat "$w/plan.log"; echo "upgrade plan: exit $code"
+          code=0; "$g" upgrade --to 2.0.0 --apply >"$w/apply.log" 2>&1 || code=$?
+          cat "$w/apply.log"; echo "upgrade apply before the approvals: exit $code"
+          "$g" plugin approve eslint@3.2.1 --digest sha256:5b718682800f981ce175655bf04b082c2da11fb5109b5a94bfff89fb3ad5401a --apply
+          "$g" plugin approve ast-grep@3.1.3 --digest sha256:5e6160fbba5acd7652697a5378a9a53fa9ea2f61b565c311b0bd7d79501e8f6a --apply
+          if [ "$code" != 0 ]; then
+            code=0; "$g" upgrade --to 2.0.0 --apply || code=$?; echo "upgrade apply after the approvals: exit $code"
+            [ "$code" = 0 ]
+          fi
+          git add -A
+          git diff --cached --stat
+          git diff --cached -- .gragas/pin.json
+          git commit -q -m "on 2.0.0"
+          git update-ref refs/remotes/origin/main HEAD
+          code=0; time "$g" check || code=$?; echo "check on 2.0.0: exit $code"
+          code=0; "$g" preset --check || code=$?; echo "preset --check: exit $code"
+          code=0; "$g" status || code=$?; echo "status: exit $code"
+          git ls-files
+      - name: ESLint without and with the three new packages
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/node/src"
+          cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$w/node/"
+          cp "$w/project/.gragas/presets/eslint/eslint.config.js" "$w/node/"
+          cp "$w/project/src/greet.ts" "$w/node/src/"
+          printf '// eslint-disable-next-line no-console\nexport const unused = 1;\n' >"$w/node/src/unused.ts"
+          printf '{"compilerOptions":{"strict":true,"noEmit":true,"module":"nodenext"},"include":["src"]}\n' >"$w/node/tsconfig.json"
+          cd "$w/node"
+          npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+          mkdir ../aside
+          mkdir ../aside/@eslint-react
+          mv node_modules/@eslint-react/eslint-plugin ../aside/@eslint-react/
+          mv node_modules/eslint-plugin-react-refresh node_modules/eslint-plugin-storybook ../aside/
+          code=0; npx --no-install eslint src || code=$?; echo "eslint without the three: exit $code"
+          mv ../aside/@eslint-react/eslint-plugin node_modules/@eslint-react/
+          mv ../aside/eslint-plugin-react-refresh ../aside/eslint-plugin-storybook node_modules/
+          code=0; npx --no-install eslint src || code=$?; echo "eslint with the three: exit $code"
+      - name: one golangci-lint slot, unfilled and filled
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          . .github/ci/golangci-lint.sh
+          golangci_lint "$w"
+          mkdir -p "$w/gop/internal/daemon"
+          cp presets/golangci-lint/.golangci.yml "$w/gop/"
+          cd "$w/gop"
+          printf 'module example.test/daemon\n\ngo 1.27\n' >go.mod
+          printf '// Package daemon logs.\npackage daemon\n\nimport "log"\n\n// Run logs one line.\nfunc Run() { log.Println("up") }\n' >internal/daemon/daemon.go
+          code=0; "$w/golangci-lint" run --enable-only depguard ./... || code=$?; echo "slot unfilled: exit $code"
+          sed 's#files: \[no-daemon-folder-named\]#files: ["**/internal/daemon/**"]#' .golangci.yml >filled.yml
+          mv filled.yml .golangci.yml
+          grep -A2 'slot no-std-log begin' .golangci.yml
+          code=0; "$w/golangci-lint" run --enable-only depguard ./... || code=$?; echo "slot filled: exit $code"
+      - name: ast-grep rules of its own, in project.json and in a folder of its own
+        if: ${{ !cancelled() }}
+        run: |
+          w="$RUNNER_TEMP/w"
+          g="$w/bin/gragas"
+          cp -a "$w/project" "$w/own-merged"
+          cp -a "$w/project" "$w/own-folder"
+
+          cd "$w/own-merged"
+          npm install --save-dev --save-exact --ignore-scripts=false @ast-grep/cli@0.51.0
+          printf '{"rules": [{"id": "own-no-debugger", "language": "TypeScript", "severity": "error", "message": "own rule", "rule": {"pattern": "debugger"}}]}\n' >.gragas/presets/ast-grep/project.json
+          code=0; "$g" preset || code=$?; echo "preset plan: exit $code"
+          code=0; "$g" preset --apply || code=$?; echo "preset apply: exit $code"
+          git status --short | grep -v node_modules
+          code=0; time "$g" check || code=$?; echo "check, own rule in project.json: exit $code"
+
+          cd "$w/own-folder"
+          npm install --save-dev --save-exact --ignore-scripts=false @ast-grep/cli@0.51.0
+          mkdir own-rules
+          printf 'id: own-no-debugger\nlanguage: TypeScript\nseverity: error\nmessage: own rule\nrule:\n  pattern: debugger\n' >own-rules/own-no-debugger.yml
+          echo "== sgconfig.yml as placed"; cat sgconfig.yml
+          sed '/^ruleDirs:/,/^ *- /{/^ *- /{p;s#- .*#- own-rules#}}' sgconfig.yml >sgconfig.new
+          mv sgconfig.new sgconfig.yml
+          echo "== sgconfig.yml with the folder named second"; cat sgconfig.yml
+          printf 'debugger;\n' >src/own.ts
+          code=0; "$g" preset --check || code=$?; echo "preset --check: exit $code"
+          code=0; time "$g" check || code=$?; echo "check, own folder: exit $code"
+          code=0; npx --no-install ast-grep scan --rule .gragas/presets/ast-grep/rules.yml --no-ignore hidden src || code=$?; echo "the release's rules: exit $code"
+          code=0; npx --no-install ast-grep scan src || code=$?; echo "the configured folders: exit $code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: walk-${{ matrix.gragas }}
+          path: ${{ runner.temp }}/w/*.log
+          retention-days: 7
+          if-no-files-found: ignore
+  # Not part of the walk's verdict: a check killed hard while a tool's config is
+  # read, the next check, `gragas journal recover --apply`, the check again.
+  killed-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - gragas: 0.4.0
+            sha256: 36febeafc3c56724a7bebcad839d873f3431f5e630dd6bc7e0b2fffea2251402
+          - gragas: 0.5.0
+            sha256: 76e1f1cb1641fd700abf667ffce2644c611c3f1542cc2272d86103538f4998a7
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: bcf247ad9e792937ba5ddb9524109979c3c11097
+          persist-credentials: false
+      - name: the released gragas ${{ matrix.gragas }}, node, and a project on 2.0.0
+        run: |
+          w="$RUNNER_TEMP/w"
+          mkdir -p "$w/node-dist" "$w/bin" "$w/project/src"
+          a=gragas_${{ matrix.gragas }}_linux_amd64
+          curl -fsSL --retry 3 -o "$w/g.tar.gz" "https://github.com/birdtable/gragas/releases/download/v${{ matrix.gragas }}/$a.tar.gz"
+          echo "${{ matrix.sha256 }}  $w/g.tar.gz" | sha256sum -c -
+          tar -xzf "$w/g.tar.gz" -C "$w/bin" --strip-components=1 "$a/gragas"
+          printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$w/settings.yaml"
+          echo "GRAGAS_CONFIG=$w/settings.yaml" >>"$GITHUB_ENV"
+          export GRAGAS_CONFIG="$w/settings.yaml"
+          n=node-v24.23.0-linux-x64
+          curl -fsSL --retry 3 -o "$w/node-dist/$n.tar.xz" "https://nodejs.org/dist/v24.23.0/$n.tar.xz"
+          curl -fsSL --retry 3 https://nodejs.org/dist/v24.23.0/SHASUMS256.txt | grep " $n.tar.xz\$" >"$w/node-dist/sum"
+          (cd "$w/node-dist" && sha256sum -c sum && tar -xJf "$n.tar.xz")
+          export PATH="$w/node-dist/$n/bin:$PATH"
+          echo "$w/node-dist/$n/bin" >>"$GITHUB_PATH"
+          g="$w/bin/gragas"
+          "$g" version
+          "$g" plugin approve eslint@3.2.1 --digest sha256:5b718682800f981ce175655bf04b082c2da11fb5109b5a94bfff89fb3ad5401a --apply
+          "$g" plugin approve ast-grep@3.1.3 --digest sha256:5e6160fbba5acd7652697a5378a9a53fa9ea2f61b565c311b0bd7d79501e8f6a --apply
+          "$g" plugin approve golangci-lint@3.1.0 --digest sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234 --apply
+          "$g" plugin approve tsc@3.0.0 --digest sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac --apply
+          cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$w/project/"
+          cd "$w/project"
+          git init -q
+          git config user.name proof
+          git config user.email proof@example.invalid
+          printf 'module example.test/small\n\ngo 1.27\n' >go.mod
+          printf 'package main\n\nfunc main() {}\n' >main.go
+          printf 'export function greet(name: string): string {\n  return `hello ${name}`;\n}\n' >src/greet.ts
+          echo node_modules/ >.gitignore
+          "$g" init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 2.0.0 --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+          npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+          {
+            echo 'import { existsSync } from "node:fs";'
+            echo "if (existsSync(\"$w/slow\")) await new Promise((done) => setTimeout(done, 120000));"
+            echo 'export { default } from "./.gragas/presets/eslint/eslint.config.js";'
+          } >eslint.config.js
+          git add -A
+          git commit -q -m "a project on 2.0.0"
+          git update-ref refs/remotes/origin/main HEAD
+      - name: kill a check, then recover
+        run: |
+          w="$RUNNER_TEMP/w"
+          g="$w/bin/gragas"
+          cd "$w/project"
+          sums() { git ls-files -co --exclude-standard -z | xargs -0 sha256sum; }
+          code=0; "$g" check >"$w/base.log" 2>&1 || code=$?; cat "$w/base.log"; echo "check before: exit $code"
+          base=$code
+          sums >"$w/before.sums"
+          touch "$w/slow"
+          hit=0
+          for wait in 5 10 20 30; do
+            setsid "$g" check >"$w/killed.log" 2>&1 &
+            pid=$!
+            sleep "$wait"
+            if ! kill -0 "$pid" 2>/dev/null; then echo "try $wait s: the check had ended"; cat "$w/killed.log"; continue; fi
+            echo "try $wait s: the check's processes"; ps -o pid,ppid,pgid,args --forest -g "$pid" || ps -ef --forest
+            kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid"
+            pkill -KILL -f "$w/project" || true
+            wait "$pid" || true
+            hit=1
+            break
+          done
+          rm -f "$w/slow"
+          echo "killed while running: $hit"
+          code=0; "$g" check >"$w/next.log" 2>&1 || code=$?; cat "$w/next.log"; echo "next check: exit $code (before: $base)"
+          code=0; "$g" journal recover --apply >"$w/recover.log" 2>&1 || code=$?; cat "$w/recover.log"; echo "recover: exit $code"
+          code=0; "$g" check >"$w/after.log" 2>&1 || code=$?; cat "$w/after.log"; echo "check after recover: exit $code (before: $base)"
+          sums >"$w/after.sums"
+          if diff "$w/before.sums" "$w/after.sums"; then echo "no file of the project changed"; else echo "FILES CHANGED"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: killed-${{ matrix.gragas }}
+          path: ${{ runner.temp }}/w/*.log
+          retention-days: 7
+          if-no-files-found: ignore
