@@ -125,6 +125,9 @@
 {"config_key":"allowNullish","is_required":false,"n":95,"name":"allowNullish","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowNumberAndString","is_required":false,"n":95,"name":"allowNumberAndString","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowRegExp","is_required":false,"n":95,"name":"allowRegExp","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
+{"config_key":"ignoreArrowShorthand","is_required":false,"n":51,"name":"ignoreArrowShorthand","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
+{"config_key":"argsIgnorePattern","is_required":false,"n":83,"name":"argsIgnorePattern","rule_id":"ts.lint.5","stricter":"none","value_type":"string"}
+{"config_key":"ignoreRestSiblings","is_required":false,"n":83,"name":"ignoreRestSiblings","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowAny","is_required":false,"n":96,"name":"allowAny","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowBoolean","is_required":false,"n":96,"name":"allowBoolean","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
 {"config_key":"allowNever","is_required":false,"n":96,"name":"allowNever","rule_id":"ts.lint.5","stricter":"none","value_type":"boolean"}
