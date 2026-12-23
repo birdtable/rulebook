@@ -1,9 +1,12 @@
-# gitleaks' own rules, and one allowance.
+# gitleaks' own rules, and two allowances.
 #
 # The golangci-lint plugin's recorded entries list holds linter names as
 # {"key":"<linter>"}, and generic-api-key reads the long one, exhaustruct_v5, as
 # a key. It holds only where all three are so: that rule, that one recorded
 # response.json, and that one name, written out.
+#
+# The second is for the built release bundle: ten ast-grep entry names, each
+# written out whole, under that rule and in the root bundle.json alone.
 title = "rulebook"
 
 [extend]
@@ -14,5 +17,24 @@ description = "A linter's name in the golangci-lint plugin's recorded entries, r
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "match"
-paths = ['''^plugins/golangci-lint/(1\.0\.2|3\.0\.0|3\.1\.0)/testdata/cases/1-entries/response\.json$''']
+paths = ['''^plugins/golangci-lint/(1\.0\.2|3\.0\.0|3\.1\.0|4\.0\.0)/testdata/cases/1-entries/response\.json$''']
 regexes = ['''^key":"exhaustruct_v5"$''']
+
+[[allowlists]]
+description = "Ten ast-grep entry names in the built release bundle, read as generic API keys"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "match"
+paths = ['''^bundle\.json$''']
+regexes = [
+  '''^key":[ ]"aws-iam-2-publish-to-any"$''',
+  '''^key":[ ]"dynamodb-keys-1-parts"$''',
+  '''^key":[ ]"dynamodb-keys-1-parts-tsx"$''',
+  '''^key":[ ]"tests-admission-5-conditional"$''',
+  '''^key":[ ]"tests-admission-5-conditional-tsx"$''',
+  '''^key":[ ]"tests-admission-5-early-return"$''',
+  '''^key":[ ]"tests-generated-3-anti-vacuity"$''',
+  '''^key":[ ]"tests-isolation-1-whole-environ"$''',
+  '''^key":[ ]"tests-isolation-10-shuffle"$''',
+  '''^key":[ ]"ts-lint-3-warn-biome"$''',
+]
