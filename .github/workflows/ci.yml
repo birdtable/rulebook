@@ -1,7 +1,7 @@
 # .github/workflows/ci.yml: the content preset, written by birdtable/ci tools/callers from this file's
 # earlier jobs. What each job does and every setting: birdtable/ci docs/content.md
 #
-# validate runs the book's checks (.github/ci/prepare.sh installs the gragas release tools.yaml pins), links and
+# validate runs the book's checks (.github/ci/prepare.sh builds the gragas tools.yaml pins), links and
 # secrets run over the tree and the commits the run brings, and the extra-checks are the rulebook's own
 # scripts: the two checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of
 # its paths changes and on every push to main, and the library registers' strict parse (registers.sh),
@@ -42,22 +42,34 @@ jobs:
       # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers-held/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers-held/eslint-plugin/**", "checkers-held/licence-exceptions/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers-held/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers-held/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "presets/licences/**", "presets/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "presets/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers-held/package-pins/**", "presets/pnpm/**", "presets/astro/**", "presets/tsc/**","presets/prettier/**", "presets/size-limit/**", "presets/eslint-suppressions/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["presets/playwright/**", ".github/ci/presets-playwright.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/pairs-tools.sh", "paths":["rulebook/pairs/**", "rulebook/bindings.jsonl", "rulebook/example_pairs.jsonl", "rulebook/rules.jsonl", "presets/eslint/**", "presets/golangci-lint/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/preset-diff.sh", "paths":["rulebook/**", "plugins/**", "presets/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/gragas-user.sh"}]'
-  # gragas prove over every rule with a paired ast-grep binding, which runs all of that tool's cases in one
-  # pass and takes longer than an extra check may: it is the validate step of a call of its own, with a limit
-  # of 60 minutes for that step's job.
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers-held/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers-held/eslint-plugin/**", "checkers-held/licence-exceptions/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers-held/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers-held/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "presets/licences/**", "presets/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "presets/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers-held/package-pins/**", "presets/pnpm/**", "presets/astro/**", "presets/tsc/**","presets/prettier/**", "presets/size-limit/**", "presets/eslint-suppressions/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["presets/playwright/**", ".github/ci/presets-playwright.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/pairs-tools.sh", "paths":["rulebook/pairs/**", "rulebook/bindings.jsonl", "rulebook/example_pairs.jsonl", "rulebook/rules.jsonl", "presets/eslint/**", "presets/golangci-lint/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/preset-diff.sh", "paths":["rulebook/**", "plugins/**", "presets/**", "tools.yaml", ".github/**"]}]'
+  # gragas prove over every rule with a paired ast-grep binding, in shards of those rules: each shard is a
+  # call of its own, and prove-ast-grep.sh says how a shard runs its own cases alone. proof-whole is green
+  # only when every shard ran and passed and their cases add up to the whole list's.
   proof:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: timeout 55m .github/ci/prove-ast-grep.sh
+      validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} ${{ strategy.job-total }}
       validate-minutes: 60
+      links: false
+      secrets-range: false
+  proof-whole:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [proof]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/prove-ast-grep.sh whole 4 ${{ needs.proof.result }}
       links: false
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof]
+    needs: [ci, proof, proof-whole]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

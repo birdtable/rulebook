@@ -17,27 +17,72 @@ name_tool() {
 # ast-grep case and no other tool's. Every rule is still judged: when gragas stops widening, the missing cells
 # turn this red, and then all rules are to be named again. That run goes without --json, so its progress reaches
 # the log, and is cut at 50 minutes, under the job's 60, so the script still says how it ended.
+# bound <tool> <jq test on a rule's status>: each rule that test holds for and that has a binding of <tool>
+# with a pair, as "<id> <status>".
+bound() {
+  jq -rn --arg t "$1" --slurpfile r rulebook/rules.jsonl --slurpfile b rulebook/bindings.jsonl \
+    '([$b[] | select(.tool_id == $t and .pair != null) | .rule_id] | unique) as $ids
+    | $r[] | select(.rule_id as $id | $ids | index($id)) | select('"$2"') | "\(.rule_id) \(.status)"'
+}
+# provable <tool>: the rules prove judges, one a line, in one order for every shard.
+provable() { bound "$1" '.status == "active" or .status == "trial"' | cut -d' ' -f1 | LC_ALL=C sort -u; }
+# shard_of <shard> <shards>: of the lines read, every <shards>th one, from the <shard>th.
+shard_of() { awk -v k="$1" -v n="$2" '(NR - 1) % n == k - 1'; }
+# cases <tool> <rule>...: how many bindings of <tool> with a pair those rules hold.
+cases() {
+  local tool=$1
+  shift
+  jq -s --arg t "$tool" '[.[] | select(.tool_id == $t and .pair != null and (.rule_id as $id | $ARGS.positional | index($id)))]
+    | length' rulebook/bindings.jsonl --args "$@"
+}
+
+# whole_list <tool> <shards> <the shards' result> <workflow>: green only when the workflow runs the shards
+# 1 to <shards>, all of them passed, and their cases add up to the whole list's.
+whole_list() {
+  local tool=$1 shards=$2 result=$3 workflow=$4 all sum=0 k n want
+  local -a rules part
+  [ "$result" = success ] || { echo "::error::the shards ended $result, not success"; return 1; }
+  want=$(seq -s ', ' 1 "$shards")
+  grep -q -x -F -- "        shard: [$want]" "$workflow" || { echo "::error file=$workflow::the shards run are not [$want]"; return 1; }
+  mapfile -t rules < <(provable "$tool")
+  all=$(cases "$tool" "${rules[@]}")
+  for ((k = 1; k <= shards; k++)); do
+    mapfile -t part < <(provable "$tool" | shard_of "$k" "$shards")
+    n=$(cases "$tool" "${part[@]}")
+    echo "shard $k: ${#part[@]} rules, $n cases"
+    sum=$((sum + n))
+  done
+  echo "the whole list: ${#rules[@]} rules, $all cases; the shards: $sum"
+  [ "$all" -gt 0 ] && [ "$sum" = "$all" ]
+}
+
+# prove_tool <tool> [<shard> <shards>]: with a shard, only its rules are proven: the other bindings of <tool>
+# lose their pair number in the job's checkout, which leaves them out of the run, and the run is green only
+# when as many cells pass as the shard holds cases.
 prove_tool() {
-  local tool=$1 grid=rulebook/proof/grid.json report code=0 failed=0 rule list
+  local tool=$1 shard=${2:-1} shards=${3:-1} grid=rulebook/proof/grid.json report code=0 failed=0 rule list
   local -a rules
-  # bound <jq test on a rule's status>: each rule that test holds for and that has a binding of $tool with a pair
-  bound() {
-    jq -rn --arg t "$tool" --slurpfile r rulebook/rules.jsonl --slurpfile b rulebook/bindings.jsonl \
-      '([$b[] | select(.tool_id == $t and .pair != null) | .rule_id] | unique) as $ids
-      | $r[] | select(.rule_id as $id | $ids | index($id)) | select('"$1"') | "\(.rule_id) \(.status)"'
-  }
   # gragas writes only an active or a trial rule into a tool's config, so prove cannot run another rule's
   # binding over its pair: those are named here and not proven.
-  list=$(bound '.status != "active" and .status != "trial"')
+  list=$(bound "$tool" '.status != "active" and .status != "trial"')
   if [ -n "$list" ]; then
     echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
   fi
-  list=$(bound '.status == "active" or .status == "trial"' | cut -d' ' -f1)
-  mapfile -t rules < <(printf '%s' "$list" | sort -u)
+  mapfile -t rules < <(provable "$tool" | shard_of "$shard" "$shards")
   if [ "${#rules[@]}" = 0 ]; then
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
   fi
   echo "${#rules[@]} rules with a $tool binding and a pair: ${rules[*]}"
+  local want
+  want=$(cases "$tool" "${rules[@]}")
+  if [ "$shards" != 1 ]; then
+    local -a whole
+    mapfile -t whole < <(provable "$tool")
+    echo "shard $shard of $shards: $want of the list's $(cases "$tool" "${whole[@]}") cases"
+    jq -c --arg t "$tool" 'if .tool_id == $t and (.rule_id as $id | $ARGS.positional | index($id) | not) then del(.pair) else . end' \
+      rulebook/bindings.jsonl --args "${rules[@]}" >"${RUNNER_TEMP:?}/bindings.jsonl"
+    cp "$RUNNER_TEMP/bindings.jsonl" rulebook/bindings.jsonl
+  fi
   local -a named=("${rules[@]}") how=(--json)
   local limit=0 one=
   if [ "$tool" = ast-grep ]; then
@@ -82,5 +127,11 @@ prove_tool() {
       echo "NOT PROVEN: $rule under $tool"; failed=1
     fi
   done
+  local passed
+  passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass")] | length' "$grid")
+  echo "cells that pass: $passed, cases: $want"
+  if [ "$passed" != "$want" ]; then
+    echo "NOT PROVEN: $passed cells pass, not the $want cases"; failed=1
+  fi
   return "$failed"
 }
