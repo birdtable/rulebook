@@ -97,6 +97,8 @@ named() {
     "gates.exemptions.2 1") echo '6 errcheck is unused( for linter "errcheck")?$' ;;
     # An error dropped; an unchecked type assertion (go.errors.3) has no "of".
     "go.errors.1 1") echo '6 - ^Error return value of ' ;;
+    # A call that is not given its caller's context.
+    "go.style.4 3") echo '21 - context' ;;
   esac
 }
 

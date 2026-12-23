@@ -21,7 +21,8 @@
 # Run from the repository's root by pairs.yml, after prepare.sh, with the gragas tools.yaml pins. Each gragas run
 # gets an empty environment and a home of this script's own, so it has no approved plugin and needs none. The log
 # gets rule, pair, check, file and result, and what gragas wrote only when a run of it did not end as this script
-# expects. Nothing from the event reaches this script.
+# expects, or, of two sides that differ in more than the check's message, what each has alone. Nothing from the
+# event reaches this script.
 set -euo pipefail
 export LC_ALL=C
 
@@ -150,10 +151,10 @@ run_gragas() {
   (cd "$dir" && env -i HOME="$work/home" PATH=/usr/bin:/bin GRAGAS_GIT="$git_path" "$gragas" "$@")
 }
 
-# show <name> <file>: the start of what gragas wrote, without control characters, each line after the name, so that
-# the runner reads no line of it as a command.
+# show <name> <file> <bytes, or 4000>: the start of what gragas wrote, without control characters, each line after
+# the name, so that the runner reads no line of it as a command.
 show() {
-  { head -c 4000 "$2"; echo; } | tr -d '\000-\010\013-\037\177' | sed -e '/^$/d' -e 's/##\[/## [/g' -e "s/^/    $1: /"
+  { head -c "${3:-4000}" "$2"; echo; } | tr -d '\000-\010\013-\037\177' | sed -e '/^$/d' -e 's/##\[/## [/g' -e "s/^/    $1: /"
 }
 
 # ask <folder>: fetches the pinned release and checks the project. Sets code; the answer is <folder>.json. Returns
@@ -180,6 +181,20 @@ own() {
 # rest <answer> <rule> <check>: everything else the answer says, but the word it ends on.
 rest() {
   jq -cS --arg start "$2 (gragas $3): " 'del(.word) | .findings |= map(select((.kind == "tool-config" and (.msg | startswith($start))) | not))' "$1"
+}
+# alone <folder> <side> <other side> <rule> <check>: prints what the rest of one side's answer has and the other's
+# has not: how many rows, and each on a line after its field's name. A row is one of a list, such as a finding, or a
+# field that is no list. 0 rows for both sides means the same rows in another number or order.
+alone() {
+  local file=$1/$2.alone
+  rest "$1/$2.json" "$4" "$5" >"$1/$2.rest"
+  rest "$1/$3.json" "$4" "$5" >"$1/$3.rest"
+  jq -rn --slurpfile a "$1/$2.rest" --slurpfile b "$1/$3.rest" '
+    $a[0] | to_entries[] | .key as $key | .value as $one | $b[0][$key] as $two
+    | if ($one | type) == "array" and ($two | type) == "array" then ($one - $two)[] else select($one != $two) | $one end
+    | "\($key): \(tojson)"' >"$file"
+  echo "  $2 alone: $(wc -l <"$file") rows"
+  show "$2 alone" "$file" 20000
 }
 # names <list> <words> <other file>: whether the list is one message that begins with the words and does not name
 # the other file.
@@ -225,7 +240,10 @@ judge() {
     esac
   done
   if [ "$(rest "$dir/bad.json" "$rule" "$check")" != "$(rest "$dir/good.json" "$rule" "$check")" ]; then
-    result='not told apart'; echo "  the two sides differ in more than this check's message"; return
+    result='not told apart'; echo "  the two sides differ in more than this check's message"
+    alone "$dir" bad good "$rule" "$check"
+    alone "$dir" good bad "$rule" "$check"
+    return
   fi
   result=green
 }
