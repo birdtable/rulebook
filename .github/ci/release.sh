@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# usage, from the repository's root: bash .github/ci/release.sh [again|push]
+# usage, from the repository's root: bash .github/ci/release.sh [again|push|folder <new folder>]
+#
+# With folder, the release is built once, its folder is copied to the one given, and the script ends: no tag,
+# no output folder and nothing to publish. Where nothing changed since the previous release, the folder copied
+# is that release's. pairs-tools.sh reads its presets from it.
 #
 # Without an argument, and with again, nothing is pushed and the release is built once. release-out/ gets
 # release.txt (the source commit, the version, the t2 of the release's folder, one sha256 over the published
@@ -30,12 +34,19 @@ fail() {
 }
 
 mode=dry
-[ "$#" -le 1 ] || fail "one argument at most: again or push"
+into=
+if [ "${1:-}" = folder ]; then
+	[ "$#" = 2 ] && [ -n "$2" ] && [ ! -e "$2" ] || fail "give folder one path that does not exist yet"
+	mode=folder into=$2
+	set -- folder
+fi
+[ "$#" -le 1 ] || fail "one argument at most: again or push, or folder and a path"
 case ${1:-} in
+folder) ;;
 "") ;;
 again) mode=again ;;
 push) mode=push ;;
-*) fail "the argument is again or push" ;;
+*) fail "the argument is again, push or folder" ;;
 esac
 if [ "$mode" = push ]; then
 	[ "${GITHUB_REF:-}" = refs/heads/main ] || fail "releases are made from main, not from ${GITHUB_REF:-an unnamed ref}"
@@ -60,16 +71,7 @@ summary() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:?}"; }
 
 # Compile the checkers once, with the pinned Node, for both builds to take.
 . .github/ci/pins.sh
-node_want=$(pin node)
-if [ "$(node --version 2>/dev/null || true)" != "v$node_want" ]; then
-	node_sum=$(sed -n -E 's#^node-linux-x64: "sha256:([0-9a-f]{64})"$#\1#p' tools.yaml)
-	[ -n "$node_sum" ] || fail "no checksum for Node $node_want in tools.yaml"
-	curl -fsSL --retry 3 -o "$work/node.tar.xz" "https://nodejs.org/dist/v$node_want/node-v$node_want-linux-x64.tar.xz"
-	echo "$node_sum  $work/node.tar.xz" | sha256sum -c -
-	mkdir "$work/node"
-	tar -xJf "$work/node.tar.xz" -C "$work/node" --strip-components=1
-	export PATH="$work/node/bin:$PATH"
-fi
+pinned_node "$work"
 bash .github/ci/checkers-build.sh "$work/checkers"
 
 gsha=$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)
@@ -116,6 +118,11 @@ build() {
 	echo "$plan"
 	if grep -q -F -- "nothing to release: " <<<"$plan"; then
 		[ "$mode" != push ] || fail "gragas finds no change since the previous release"
+		if [ "$mode" = folder ]; then
+			echo "nothing changed since $(previous_tag "$src"): the folder given is that release's"
+			cp -r "$work/b$n/previous" "$into"
+			exit 0
+		fi
 		mkdir release-out
 		echo "no change to release at $sha" >release-out/release.txt
 		summary "- no change to release at $sha"
@@ -133,6 +140,10 @@ build() {
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/bundle.json" ] || fail "expected a single release folder holding bundle.json"
 	version=${made[0]##*/}
 	[ "$version" = "$number" ] || fail "planned $number but made $version"
+	if [ "$mode" = folder ]; then
+		cp -r "${made[0]}" "$into"
+		exit 0
+	fi
 	records_only "$work/b$n/clone" || fail "only the two record files may change"
 	fixed_history "$work/b$n/clone" "$work/history$n" || fail "could not mask the new history line"
 	gragas "$n" release tag "../releases/$version" --apply

@@ -4,12 +4,28 @@
 # to run: the golangci-lint pairs named below, and every ESLint binding's pair, which pairs-tools/eslint.mjs
 # reads from the rulebook. The ESLint packages come from the lock
 # file in pairs-tools/ with no install script run, and golangci-lint from its release, checked against the
-# sha256 tools.yaml pins. Run from the repository's root by ci.yml, on the go and node tools.yaml pins.
+# sha256 tools.yaml pins. Run from the repository's root by ci.yml, on the go and node tools.yaml pins, which it
+# sets up itself: the job it runs in sets up neither.
 set -eo pipefail
-# The configs gragas makes from the book are read from a built release, the folder RELEASE_DIR names.
-made=${RELEASE_DIR:?names no built release}/presets
+# The configs gragas makes from the book are read from a built release: the folder RELEASE_DIR names, and where
+# it names none, one release.sh builds here. Nothing is tagged or published, and the build reads no secret.
+release=${RELEASE_DIR:-}
+if [ -z "$release" ]; then
+  release=$(mktemp -d "${RUNNER_TEMP:?}/pairs-release.XXXXXX")/release
+  bash .github/ci/release.sh folder "$release"
+fi
+made=$release/presets
+for config in golangci-lint/golangci.yml eslint/eslint.config.js; do
+  if [ ! -f "$made/$config" ]; then
+    echo "::error::$made/$config is not there, so no pair can run"; exit 1
+  fi
+done
 . .github/ci/pins.sh
 . .github/ci/golangci-lint.sh
+tools=$(mktemp -d "${RUNNER_TEMP:?}/pairs-tools.XXXXXX")
+pinned_node "$tools"
+root=$(GOTOOLCHAIN="go$(pin go)" go env GOROOT)
+export PATH="$root/bin:$PATH" GOTOOLCHAIN=local
 want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
@@ -48,7 +64,7 @@ go_pair() {
     dir=$work/go/$rule/$pair/$side
     mkdir -p "$dir/$(dirname "$path")"
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-    cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+    cp "$made/golangci-lint/golangci.yml" "$dir/.golangci.yml"
     if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
@@ -93,7 +109,7 @@ go_mod_pair() {
     if ! sed "s/^go .*/go $want/" "rulebook/pairs/$rule/$pair/$side.mod" >"$dir/go.mod"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
-    cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+    cp "$made/golangci-lint/golangci.yml" "$dir/.golangci.yml"
     : >"$dir/vendor/modules.txt"
     printf '// Package ledger imports what go.mod requires.\npackage ledger\n\n' >"$dir/internal/ledger/ledger.go"
     while read -r module version; do
