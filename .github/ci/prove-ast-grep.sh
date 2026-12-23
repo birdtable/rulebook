@@ -2,7 +2,7 @@
 # gragas prove for every rule with an ast-grep binding and a pair. ast-grep comes from the lock file in prove-tools/ with no
 # install script run: the package's script only puts the platform package's binary in place, and this takes
 # that binary itself, whose package npm checks against the lock's digest. Run from the repository's root by
-# ci.yml as the validate command of its own call, after prepare.sh. That job sets up no node: the runner's npm
+# ci.yml's proof job, after prepare.sh. That job sets up no node: the runner's npm
 # only fetches, and checks what it fetched against the lock, and node runs nothing of the proof. Nothing from
 # the event reaches this script.
 set -eo pipefail

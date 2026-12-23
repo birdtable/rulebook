@@ -16,7 +16,7 @@ name_tool() {
 # every placed case of each tool that rule has a pair of, so one rule whose pairs are all ast-grep's runs every
 # ast-grep case and no other tool's. Every rule is still judged: when gragas stops widening, the missing cells
 # turn this red, and then all rules are to be named again. That run goes without --json, so its progress reaches
-# the log, and is cut at 27 minutes, under the job's 30, so the script still says how it ended.
+# the log, and is cut at 50 minutes, under the job's 60, so the script still says how it ended.
 prove_tool() {
   local tool=$1 grid=rulebook/proof/grid.json report code=0 failed=0 rule list
   local -a rules
@@ -50,7 +50,7 @@ prove_tool() {
     if [ -z "$one" ]; then
       echo "no rule has placed $tool pairs alone, so no one name runs them all"; return 1
     fi
-    named=("$one") how=() limit=27m
+    named=("$one") how=() limit=50m
   fi
   set -- "${rules[@]}"
   report=${RUNNER_TEMP:?}/prove-$tool.json

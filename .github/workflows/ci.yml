@@ -44,15 +44,28 @@ jobs:
       tools-file: tools.yaml
       extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers-held/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers-held/eslint-plugin/**", "checkers-held/licence-exceptions/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers-held/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers-held/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "presets/licences/**", "presets/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "presets/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers-held/package-pins/**", "presets/pnpm/**", "presets/astro/**", "presets/tsc/**","presets/prettier/**", "presets/size-limit/**", "presets/eslint-suppressions/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["presets/playwright/**", ".github/ci/presets-playwright.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/pairs-tools.sh", "paths":["rulebook/pairs/**", "rulebook/bindings.jsonl", "rulebook/example_pairs.jsonl", "rulebook/rules.jsonl", "presets/eslint/**", "presets/golangci-lint/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/preset-diff.sh", "paths":["rulebook/**", "plugins/**", "presets/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/gragas-user.sh"}]'
   # gragas prove over every rule with a paired ast-grep binding, which runs all of that tool's cases in one
-  # pass and takes longer than an extra check may: it is the validate step of a call of its own.
+  # pass. It takes longer than the 30 minutes a job of the shared content workflow may, so it is a job of
+  # its own: the same checkout and prepare script, with a limit of 60 minutes. The shared job's refusals of
+  # a prepare path have nothing to catch here, where the path is written below.
   proof:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
-    uses: birdtable/ci/.github/workflows/content.yml@main
-    with:
-      prepare: .github/ci/prepare.sh
-      validate: timeout 28m .github/ci/prove-ast-grep.sh
-      links: false
-      secrets-range: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: prepare
+        run: bash .github/ci/prepare.sh
+      - name: prove
+        run: timeout 55m .github/ci/prove-ast-grep.sh
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
     needs: [ci, proof]
