@@ -1,0 +1,31 @@
+# A trial, never merged: makes the release bundle from this commit on a hosted runner and scans it for
+# secrets (.github/ci/scan-bundle.sh). Its token reads the repository and nothing else, it holds no secret,
+# uploads nothing and pushes nothing.
+name: bundle-scan
+
+on:
+  push:
+    branches: [start/bundle]
+
+concurrency:
+  group: bundle-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: install the pinned gragas and approve the lock's plugins
+        run: bash .github/ci/prepare.sh
+      - name: make the bundle and scan it
+        run: bash .github/ci/scan-bundle.sh
