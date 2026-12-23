@@ -18,7 +18,9 @@
 # A call's time is not in check's output. Each read of a config is a journal run whose id holds its start in
 # ns, so the gap to the next one (for the last, to check's end) is never shorter than the call. GOMAXPROCS=1
 # keeps reads from overlapping. The plugin's merge is no read and is not timed here.
-set -euo pipefail
+set -Eeuo pipefail
+# a command that ends the run says where: a red with no message cannot be read
+trap 'echo "::error::line $LINENO: $BASH_COMMAND ended $?" >&2' ERR
 
 here=$(cd "$(dirname "$0")" && pwd)
 data=$here/rule-file-check
@@ -54,6 +56,29 @@ self_test() {
 	[ "$n" -gt 0 ] || fail "self-test ran no case"
 	echo "self-test: $n cases, each as wanted"
 	approvals_test
+	ids_test
+}
+
+# ids <rules.yml>: the id of each rule, one on a line. A release's file is YAML; a merged one holds each
+# rule as JSON.
+ids() {
+	if grep -q '^{' "$1"; then
+		grep -v -e '^#' -e '^---$' "$1" | jq -r .id
+	else
+		grep -E '^id:' "$1" | awk '{print $2}' | tr -d "\"'"
+	fi
+}
+
+# ids_test: ids over a made-up file of each form.
+ids_test() {
+	local dir got
+	dir=$(mktemp -d)
+	printf '%s\n' '# made up' '---' 'id: made-a' 'language: go' '---' 'id: "made-b"' >"$dir/release.yml"
+	printf '%s\n' '# made up' '---' '{"id":"made-a","language":"go"}' '---' '{"language":"go","id":"made-b"}' >"$dir/merged.yml"
+	for got in release merged; do
+		[ "$(ids "$dir/$got.yml")" = $'made-a\nmade-b' ] || fail "self-test ids: not the two ids of the $got file"
+	done
+	echo "self-test: the ids of a release's rule file and of a merged one are read"
 }
 
 # approvals <book>: prints "name@version digest" for each plugin of the book's lock, and prints none unless the
@@ -134,12 +159,16 @@ runs_of() {
 	gragas journal list --json | jq -c '.runs'
 }
 
-# one_check <out.json>: one check of the project in the working folder, from an empty cache. It sets began and
+# one_check <out.json>: one check of the project in the working folder, from a cache that holds the fetched
+# releases and nothing else: check never fetches, and reads a pinned release from there. It sets began and
 # ended. Findings end check with a code of their own, so the document is what is judged, not the code.
 one_check() {
-	local code=0
+	local code=0 cache
+	cache=$(mktemp -d "$work/cache.XXXXXX")
+	mkdir "$cache/gragas"
+	cp -R "${XDG_CACHE_HOME:-$HOME/.cache}/gragas/releases" "$cache/gragas/"
 	began=$(date +%s%N)
-	GOMAXPROCS=1 XDG_CACHE_HOME=$(mktemp -d "$work/cache.XXXXXX") gragas check --json >"$1" || code=$?
+	GOMAXPROCS=1 XDG_CACHE_HOME=$cache gragas check --json >"$1" || code=$?
 	ended=$(date +%s%N)
 	jq -e '.command == "check"' "$1" >/dev/null || fail "check ended $code with no document"
 }
@@ -241,7 +270,7 @@ run() {
 					message: "a made-up rule of the project", rule: {pattern: "panic($A)"}}]}' >.gragas/presets/ast-grep/project.json
 				gragas preset --apply
 			fi
-			grep -E '^id:' .gragas/presets/ast-grep/rules.yml | awk '{print $2}' | tr -d "\"'" >"$work/placed.txt"
+			ids .gragas/presets/ast-grep/rules.yml >"$work/placed.txt"
 			cp "$work/bound-$kind.txt" "$work/bound.txt"
 
 			printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >sgconfig.yml
@@ -258,7 +287,10 @@ run() {
 				runs_of | jq -c --slurpfile was "$work/before.json" \
 					'($was[0] | map(.run)) as $ids | map(select(.run as $r | $ids | index($r) | not))' >"$work/runs.json"
 				echo "check took $(((ended - began) / 1000000)) ms"
-				judge "$work" "$project" "$book_version" "$found" "$ended" || reds=$((reds + 1))
+				if ! judge "$work" "$project" "$book_version" "$found" "$ended"; then
+					reds=$((reds + 1))
+					jq -c . "$work/answer.json"
+				fi
 			done
 
 			if [ "$project" = release ]; then
@@ -276,9 +308,10 @@ planted() {
 	echo '#' >>"$rules"
 	one_check "$work/planted.json"
 	cp "$work/whole.yml" "$rules"
-	if ! jq -e '[.findings[] | ((.file // "") + " " + (.msg // "")) | select(test("presets/ast-grep/rules\\.yml"))] != []' \
+	if ! jq -e '[.findings[] | ((.entity // "") + " " + (.msg // "")) | select(test("presets/ast-grep/rules\\.yml"))] != []' \
 		"$work/planted.json" >/dev/null; then
 		echo "::error::a changed byte of the placed file was not found"
+		jq -c . "$work/planted.json"
 		return 1
 	fi
 	echo "planted: a changed byte of the placed file is found"

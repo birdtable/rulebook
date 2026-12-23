@@ -50,7 +50,7 @@ def limit:
     | ($project == "own" and ($limit | length) == 1) as $known
     | (if $known then $counted - $limit else $counted end) as $nc
     # the placed rule file, and the project's own beside it: a refused merge and a rule turned off name that one
-    | [$a.findings[] | select(((.file // "") + " " + (.msg // "")) | test("presets/ast-grep/"))] as $differs
+    | [$a.findings[] | select(((.entity // "") + " " + (.msg // "")) | test("presets/ast-grep/"))] as $differs
     | [$a.findings[] | (.msg // "") | capture("\\(ast-grep (?<k>[^)]+)\\): no rule file has the id ").k] as $lost
     | [$runs[0][] | select(.run | startswith("read-"))
         | (.run | capture("^read-(?<ns>[0-9]+)-[0-9a-f]{8}$") // {ns: null}).ns] as $ids
