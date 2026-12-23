@@ -74,8 +74,11 @@ const plugin = async (key) => {
   return { [prefix]: prefix === "@typescript-eslint" ? module.plugin : module };
 };
 
+// A binding says "warning" where ESLint says "warn".
+const level = (severity) => (severity === "warning" ? "warn" : severity);
+
 const bindingEntry = (binding) => [
-  binding.severity,
+  level(binding.severity),
   ...(binding.entry_value === undefined ? [] : [binding.entry_value]),
   ...(binding.options === undefined ? [] : [binding.options]),
 ];
@@ -120,8 +123,8 @@ const marked = (binding) => {
   const mark = `[${binding.rule_id}${named(binding.entry).mark} `;
   const say = (ban) => ({ ...ban, message: mark + (ban.message ?? "") });
   const { paths, patterns, ...syntax } = binding.options;
-  if (paths === undefined && patterns === undefined) return [binding.severity, say(syntax)];
-  return [binding.severity, { ...(paths && { paths: paths.map(say) }), ...(patterns && { patterns: patterns.map(say) }) }];
+  if (paths === undefined && patterns === undefined) return [level(binding.severity), say(syntax)];
+  return [level(binding.severity), { ...(paths && { paths: paths.map(say) }), ...(patterns && { patterns: patterns.map(say) }) }];
 };
 
 const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
