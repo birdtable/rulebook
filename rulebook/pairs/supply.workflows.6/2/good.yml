@@ -1,6 +1,9 @@
-on: [pull_request, workflow_dispatch]
+on: [pull_request, merge_group, workflow_dispatch]
 jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
       - run: make test
+      - uses: ./.github/actions/report
+        with:
+          on: failure

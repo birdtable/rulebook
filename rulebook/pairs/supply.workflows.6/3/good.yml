@@ -6,3 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: make test
+      - uses: ./.github/actions/sweep
+        with:
+          cron: "*/15 * * * *"
