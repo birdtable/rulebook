@@ -195,4 +195,9 @@ go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide e
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1
 
+# Each tsc module mode's file, compiled against the release's strict core by the typescript the ESLint checker
+# locks.
+npm ci --prefix checkers/eslint-plugin --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+RELEASE_DIR=$release node --test held/tsc/test/modes.test.mjs || failed=1
+
 exit "$failed"

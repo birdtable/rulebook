@@ -16,15 +16,15 @@ import (
 
 const (
 	repository = "github.com/birdtable/rulebook"
-	module     = repository + "/checkers/go-analyzers"
+	module     = repository + "/checkers/go-analyzers/v3"
 	command    = module + "/cmd/go-analyzers"
 )
 
 // released is the version tagged as a module of a subfolder is, and plain the
 // one tagged as if the module sat at the repository's root.
 const (
-	released = "v0.1.0"
-	plain    = "v0.2.0"
+	released = "v3.0.0"
+	plain    = "v3.1.0"
 )
 
 func TestAProjectInstallsTheReleasedModuleAndGoVetRunsIt(t *testing.T) {
