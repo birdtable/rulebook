@@ -3,7 +3,7 @@
 # The golangci-lint plugin's recorded entries list holds linter names as
 # {"key":"<linter>"}, and generic-api-key reads the long one, exhaustruct_v5, as
 # a key. It holds only where all three are so: that rule, that one recorded
-# response.json, and that one name, written out.
+# response.json in any version of the plugin, and that one name, written out.
 #
 # The second is for the built release bundle: ten ast-grep entry names, each
 # written out whole, under that rule and in two places alone: bundle.json at the
@@ -18,7 +18,7 @@ description = "A linter's name in the golangci-lint plugin's recorded entries, r
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "match"
-paths = ['''^plugins/golangci-lint/(1\.0\.2|3\.0\.0|3\.1\.0|4\.0\.0)/testdata/cases/1-entries/response\.json$''']
+paths = ['''^plugins/golangci-lint/[0-9]+\.[0-9]+\.[0-9]+/testdata/cases/1-entries/response\.json$''']
 regexes = ['''^key":"exhaustruct_v5"$''']
 
 [[allowlists]]
