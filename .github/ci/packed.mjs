@@ -1,6 +1,8 @@
 // What a package manager drops, adds or rewrites when it installs a git tag or
 // a packed archive. Builds a made-up package, tags it, installs it by each
-// way, and compares the files by digest. Nothing of the package is run.
+// way, and compares the files by digest. Nothing of the package is run. Two
+// packages of the repository itself, a public tag and the commit of this run,
+// are installed from github: and held to a clone with no line end changed.
 //
 //   node packed.mjs            every way (npm, pnpm; git tag, packed archive)
 //   node packed.mjs --self     the comparison alone, with no package manager
@@ -56,12 +58,21 @@ const files = {
 };
 const executable = "pairs/a/bad/run.sh";
 
+// The names that npm's documents say are always left out, and names like them,
+// one file each: in a folder, in another letter case, and at the root.
+const leftOut = ["._x", ".hg/x", ".svn/x", "CVS/x", ".wafpickle-1", ".lock-wscript", "config.gypi", "build/config.gypi", "archived-packages/x.txt", "bun.lockb", "bun.lock", "npm-shrinkwrap.json"];
+const below = (folder, names) => Object.fromEntries(names.map((n) => [folder + n, "{}\n"]));
+const otherCase = ["cvs/x", ".ds_store", "File.ORIG", "NPM-debug.log", ".NPMRC"];
+const locks = { "pnpm-lock.yaml": "lockfileVersion: '9.0'\n", "yarn.lock": "\n" };
+
 const manifest = (extra) => `${JSON.stringify({ name, version: "1.0.0", license: "MIT", ...extra }, null, 2)}\n`;
 const shapes = {
   "plain package.json": { "package.json": manifest({}) },
   'files: ["**"]': { "package.json": manifest({ files: ["**"] }) },
   "files: a list that names some folders alone": { "package.json": manifest({ files: ["*.json", "*.jsonl", "pairs", "plugins", "presets"] }) },
   "plain, .gitattributes * -text": { "package.json": manifest({}), ".gitattributes": "* -text\n" },
+  "names left out, in a folder": { "package.json": manifest({}), ...below("pairs/b/good/", leftOut), ...below("pairs/c/good/", otherCase), "pairs/b/good/.gitattributes": "* -text\n" },
+  "names left out, at the root": { "package.json": manifest({}), ...below("", leftOut.filter((n) => n !== "npm-shrinkwrap.json")), ...locks },
 };
 
 const run = (cmd, args, cwd) =>
@@ -77,10 +88,10 @@ const lay = (at, tree) => {
   }
 };
 
-const listing = (at, below = "") => {
+const listing = (at, under = "") => {
   const out = new Map();
-  for (const e of fs.readdirSync(path.join(at, below), { withFileTypes: true })) {
-    const p = below ? `${below}/${e.name}` : e.name;
+  for (const e of fs.readdirSync(path.join(at, under), { withFileTypes: true })) {
+    const p = under ? `${under}/${e.name}` : e.name;
     if (p === ".git") continue;
     if (e.isDirectory()) for (const [k, v] of listing(at, p)) out.set(k, v);
     else if (e.isSymbolicLink()) out.set(p, "link");
@@ -151,11 +162,38 @@ if (process.argv.includes("--self")) {
         project(to);
         try {
           run(pm, [...add, from()], to);
-          say(title, compare(want, listing(fs.realpathSync(path.join(to, "node_modules", name)))));
+          const got = fs.realpathSync(path.join(to, "node_modules", name));
+          say(title, compare(want, listing(got)));
+          if (process.platform !== "win32" && fs.existsSync(path.join(got, executable))) console.log(`  mode\t${executable}\t${(fs.statSync(path.join(got, executable)).mode & 0o777).toString(8)}`);
         } catch (e) {
           console.log(`\n${title}: NOT INSTALLED\n${String(e.stderr || e.stdout || e.message).slice(0, 1500)}`);
           process.exitCode = 1;
         }
+      }
+    }
+  }
+
+  // The words a page gives, for a public tag and for this run's own commit. A
+  // tag with no package.json may be refused: that is an answer too.
+  const repo = process.env.PACKED_REPO;
+  for (const [what, ref, sha] of [["public tag", process.env.PACKED_TAG, false], ["this commit", process.env.PACKED_SHA, true]]) {
+    const at = path.join(dir, `clone-${n++}`);
+    fs.mkdirSync(at);
+    const git = (...a) => run("git", ["-c", "core.autocrlf=false", "-c", "core.eol=lf", ...a], at);
+    git("init", "--quiet");
+    git("fetch", "--quiet", "--depth", "1", `https://github.com/${repo}`, sha ? ref : `refs/tags/${ref}`);
+    git("checkout", "--quiet", "--detach", "FETCH_HEAD");
+    const want = listing(at);
+    for (const pm of ["npm", "pnpm"]) {
+      const title = `github:${repo}#${ref} (${what}, ${want.size} files) | ${pm}`;
+      const to = path.join(dir, `project-${n++}`);
+      project(to);
+      try {
+        run(pm, [...(pm === "npm" ? ["install", "--ignore-scripts", "--no-audit", "--no-fund"] : ["add", "--ignore-scripts"]), `github:${repo}#${ref}`], to);
+        const deps = Object.keys(JSON.parse(fs.readFileSync(path.join(to, "package.json"), "utf8")).dependencies ?? {});
+        say(`${title} as ${deps.join(", ")}`, compare(want, listing(fs.realpathSync(path.join(to, "node_modules", deps[0])))));
+      } catch (e) {
+        console.log(`\n${title}: NOT INSTALLED\n${String(e.stderr || e.stdout || e.message).slice(0, 1500)}`);
       }
     }
   }

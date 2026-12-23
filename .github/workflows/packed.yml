@@ -1,6 +1,8 @@
 # What npm and pnpm drop, add or rewrite when they install a package from a git tag and from a packed
 # archive, on Linux and Windows. .github/ci/packed.mjs makes the package up, and its git tag, on the
-# runner; the tag is pushed nowhere. No action, no secret and no cache is used, no script of a package
+# runner; the tag is pushed nowhere. A public tag of this repository and this commit are installed
+# too, from github:, and the package.json at the root of this branch is there for that alone.
+# No action, no secret and no cache is used, no script of a package
 # is run, and nothing is uploaded: the answer is the log. For one run of this branch, never merged.
 name: packed
 on:
@@ -37,11 +39,15 @@ jobs:
           NODE_BIN: ${{ matrix.node-bin }}
           PNPM_ARCHIVE: ${{ matrix.pnpm }}
           PNPM_SHA256: ${{ matrix.pnpm-sha256 }}
-          SCRIPT_SHA256: f43d2ab2067274f3b16c141ed554e8fcc86e4ee30c4a2f72921a4b7a3829f973
+          SCRIPT_SHA256: 49e295b2e9f84c31d79133958d59d35f20316cf75805aedc731a8ba198f48853
           # scripts are off for every call of either program, a pack too
           npm_config_ignore_scripts: "true"
           pnpm_config_ignore_scripts: "true"
           npm_config_update_notifier: "false"
+          GIT_TERMINAL_PROMPT: "0"
+          PACKED_REPO: ${{ github.repository }}
+          PACKED_TAG: v2.0.0
+          PACKED_SHA: ${{ github.sha }}
         run: |
           cd "$RUNNER_TEMP"
           mkdir tools
@@ -52,7 +58,8 @@ jobs:
             curl -fsSL --retry 3 -o "$2" "$1/$2"
             echo "$3  $2" | sha256sum --check -
             case "$2" in
-            *.zip) unzip -q "$2" -d "$4" ;;
+            # Git Bash has no unzip; the tar of Windows itself reads a zip
+            *.zip) mkdir -p "$4" && /c/Windows/System32/tar.exe -xf "$2" -C "$4" ;;
             *) mkdir -p "$4" && tar -xzf "$2" -C "$4" ;;
             esac
           }
