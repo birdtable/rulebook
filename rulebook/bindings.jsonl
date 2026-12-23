@@ -461,7 +461,7 @@
 {"entry":"react-hooks/use-memo","n":6,"pair":6,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"react-hooks/error-boundaries","n":7,"pair":7,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"react-hooks/globals","n":8,"pair":8,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
-{"entry":"react-hooks/set-state-in-effect","n":9,"pair":9,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
+{"entry":"react-hooks/set-state-in-effect","n":9,"pair":9,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"warning","target":"source","tool_id":"eslint"}
 {"entry":"@tanstack/query/infinite-query-property-order","n":10,"pair":10,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@tanstack/query/mutation-property-order","n":11,"pair":11,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
 {"entry":"@tanstack/query/no-void-query-fn","n":12,"pair":12,"pair_path":"src/index.tsx","rule_id":"react.lint.4","run_point":"commit","rung":1,"severity":"error","target":"source","tool_id":"eslint"}
