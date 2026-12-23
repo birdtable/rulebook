@@ -669,9 +669,6 @@ export default [
       "react-hooks/incompatible-library": [
         "error"
       ],
-      "react-hooks/preserve-manual-memoization": [
-        "warn"
-      ],
       "react-hooks/purity": [
         "warn"
       ],
