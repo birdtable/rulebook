@@ -214,6 +214,8 @@ run() {
 	while read -r ref sum; do
 		gragas plugin approve "$ref" --digest "$sum" --apply
 	done <<<"$approved"
+	# release writes into a folder that is there already, and makes none
+	mkdir "$work/releases"
 	gragas release --releases "$work/releases" --apply | tee "$work/release.txt"
 	# the first hash of release's own words, else of the bundle: no pipe is closed early under pipefail
 	hash=$(cat "$work/release.txt" "$work/releases/$book_version/bundle.json" | grep -o -E 't2:[0-9a-f]{64}') ||

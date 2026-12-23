@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 env:
-  # The three inputs, none of them released yet: set them before the run.
+  # What the run is over: set these before it.
   GRAGAS_VERSION: "0.4.0"
   GRAGAS_SHA256: "36febeafc3c56724a7bebcad839d873f3431f5e630dd6bc7e0b2fffea2251402"
   AST_GREP_PLUGIN: "3.1.1"
