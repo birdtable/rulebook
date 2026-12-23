@@ -11,9 +11,10 @@ jobs:
       fail-fast: false
       matrix:
         gragas: ["0.3.0", "0.4.0"]
+        part: [one, five]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: timeout 26m .github/ci/prove-trial.sh ${{ matrix.gragas }}
+      validate: timeout 14m .github/ci/prove-trial.sh ${{ matrix.gragas }} ${{ matrix.part }}
       links: false
       secrets-range: false
