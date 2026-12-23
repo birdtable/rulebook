@@ -18,5 +18,10 @@ bin=$work/node_modules/typescript/bin/tsc
 read -r _ version < <(node "$bin" --version)
 echo "tsc $version"
 name_tool tsc "$version" "$bin"
+# The tsc command runs on node, and the PATH that gragas hands to a run does not reach the folder that
+# setup-node installs into. Copy node into the work folder and put that first.
+mkdir "$work/bin"
+install -m 755 "$(command -v node)" "$work/bin/node"
+PATH="$work/bin:$PATH"
 
 prove_tool tsc

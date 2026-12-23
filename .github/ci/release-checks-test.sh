@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Tries every function of release-checks.sh with input it must accept and input it must reject.
+# release.sh runs this first. Run from the repository's root.
+set -euo pipefail
+. .github/ci/release-checks.sh
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/release-checks.XXXXXX")
+
+# expect <0 or 1> <case> <command...>
+expect() {
+	local want=$1 name=$2 got=0
+	shift 2
+	"$@" >"$work/said" 2>&1 || got=1
+	if [ "$got" != "$want" ]; then
+		cat "$work/said"
+		echo "::error::release-checks: case '$name' returned $got instead of $want"
+		exit 1
+	fi
+	echo "release-checks: ok: $name"
+}
+
+# Versions are ordered as numbers, not by when or how their tags were written.
+before=$work/before
+git init -q "$before"
+b() { git -C "$before" -c user.name=tester -c user.email=tester@example.org "$@"; }
+printf '{}\n' >"$before/bundle.json"
+b add bundle.json
+b commit -q -m first
+expect 1 "without any version tag" previous_folder "$before" "$work/none"
+b tag -a -m x v3.12.0
+b rm -q bundle.json
+b commit -q -m second
+b tag -a -m x v3.8.0
+b tag -a -m x v4.0.0-rc1
+taken() { previous_folder "$before" "$work/$1" && [ -f "$work/$1/bundle.json" ]; }
+expect 0 "picks the largest version" taken largest
+b tag -a -m x v3.13.0
+expect 1 "a larger version lacking bundle.json" taken larger
+
+repo=$work/repo
+git init -q "$repo"
+g() { git -C "$repo" -c user.name=tester -c user.email=tester@example.org "$@"; }
+g commit -q --allow-empty -m base
+source=$(g rev-parse HEAD)
+g commit -q --allow-empty -m next
+later=$(g rev-parse HEAD)
+tree=$(g rev-parse 'HEAD^{tree}')
+g tag -a -m x direct "$(g commit-tree "$tree" -p "$source" -m x)"
+g tag -a -m x ahead "$(g commit-tree "$tree" -p "$later" -m x)"
+g tag -a -m x joined "$(g commit-tree "$tree" -p "$source" -p "$later" -m x)"
+g tag -a -m x orphan "$(g commit-tree "$tree" -m x)"
+expect 0 "the source as sole parent" one_parent "$repo" direct "$source"
+expect 1 "another commit as parent" one_parent "$repo" ahead "$source"
+expect 1 "two parents" one_parent "$repo" joined "$source"
+expect 1 "an orphan commit" one_parent "$repo" orphan "$source"
+
+again() { no_change "$1" 5.2.0; }
+expect 0 "no change since this version" again 'done: nothing to release: nothing changed since 5.2.0'
+expect 1 "a further release planned" again 'declined: nothing was changed: would make 5.3.0'
+expect 1 "no change since some other version" again 'done: nothing to release: nothing changed since 5.1.0'
+expect 1 "empty output" again ''
+
+# tip <commit> <answer>: on_main's answer when $source stands for main.
+tip() { [ "$(on_main "$repo" "$1" "$source")" = "$2" ]; }
+expect 0 "main itself counts" tip "$source" yes
+expect 0 "a commit beyond main does not" tip "$later" no
+expect 0 "a missing commit does not" tip 1111111111111111111111111111111111111111 no
+expect 0 "refuse accepts yes" main_ok refuse thing yes
+expect 1 "refuse rejects no" main_ok refuse thing no
+expect 1 "an empty mode rejects no" main_ok '' thing no
+expect 0 "report accepts no" main_ok report thing no
+
+# built <commit> <mode>: source_of's answer for HEAD when $source stands for main.
+built() { [ "$(source_of "$repo" "$source" "$2")" = "$1" ]; }
+add() {
+	mkdir -p "$repo/$(dirname "$1")"
+	echo sample >"$repo/$1"
+	g add "$1"
+	g commit -q -m "add $1"
+}
+g checkout -q --detach "$source"
+expect 0 "HEAD on main" built "$source" refuse
+add .github/workflows/sample.yml
+add .github/ci/sample.sh
+expect 0 "only .github differs" built "$source" refuse
+add rulebook/sample
+expect 1 "a difference outside .github" source_of "$repo" "$source" refuse
+expect 0 "report falls back to HEAD" built "$(g rev-parse HEAD)" report
+expect 1 "an unknown ref for main" source_of "$repo" refs/remotes/origin/absent refuse
+
+# Searching a folder for the machine's paths.
+mkdir "$work/built"
+echo 'text' >"$work/built/plain"
+expect 0 "no path inside" clean_of "$work/built" /srv/one /srv/two
+echo 'see /srv/two/file' >"$work/built/leak"
+expect 1 "a path inside" clean_of "$work/built" /srv/one /srv/two
+expect 1 "an empty search string" clean_of "$work/built" ''
+
+# The analyzers' tag against the module path.
+mods=$work/mods
+git init -q "$mods"
+git -C "$mods" config user.name tester
+git -C "$mods" config user.email tester@example.org
+git -C "$mods" commit -q --allow-empty -m base
+mkdir -p "$mods/checkers/go-analyzers"
+# tagged <module path> <version>
+tagged() {
+	printf 'module %s\n' "$1" >"$mods/checkers/go-analyzers/go.mod"
+	go_tag "$mods" HEAD "$2" && git -C "$mods" rev-parse -q --verify "refs/tags/checkers/go-analyzers/v$2" >/dev/null
+}
+expect 0 "version 1 on a bare path" tagged example.org/m/checkers/go-analyzers 1.6.0
+expect 1 "version 1 on a /v2 path" tagged example.org/m/checkers/go-analyzers/v2 1.7.0
+expect 0 "version 5 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
+expect 1 "version 5 on a bare path" tagged example.org/m/checkers/go-analyzers 5.1.0
+expect 1 "version 6 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 6.0.0
+expect 1 "the same tag twice" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
+
+# Folders the search cannot vouch for.
+mkdir "$work/empty" "$work/locked"
+echo "$work/needle" >"$work/locked/file"
+chmod 000 "$work/locked/file"
+expect 1 "a missing folder" clean_of "$work/nowhere" "$work/needle"
+expect 1 "an empty folder" clean_of "$work/empty" "$work/needle"
+expect 1 "an unreadable file" clean_of "$work/locked" "$work/needle"
+
+# Reading the version, the changed files, the history line and the title.
+expect 0 "one version named" planned_number 'would make ../releases/7.4.0'
+expect 1 "no version named" planned_number 'nothing was changed'
+expect 1 "two versions named" planned_number $'../releases/7.4.0\n../releases/7.5.0'
+rec=$(mktemp -d "$work/rec.XXXXXX")
+git -C "$rec" init -q
+mkdir "$rec/rulebook"
+echo '{"entry":"a"}' >"$rec/rulebook/history.jsonl"
+echo '{}' >"$rec/rulebook/rulebook.jsonl"
+git -C "$rec" add rulebook
+git -C "$rec" -c user.name=tester -c user.email=tester@example.org commit -q -m base
+plan=sha256:$(printf 'e%.0s' {1..64})
+# row <when> <plan>: the old line followed by a new one.
+row() { printf '{"entry":"a"}\n{"entry":"b","plan":"%s","when":"%s"}\n' "$2" "$1" >"$rec/rulebook/history.jsonl"; }
+row 2030-06-07T08:09:10Z "$plan"
+echo '{"changed":true}' >"$rec/rulebook/rulebook.jsonl"
+expect 0 "exactly the record files changed" records_only "$rec"
+expect 0 "a well-formed new line" fixed_history "$rec" "$work/masked1"
+row 2031-06-07T08:09:10Z "sha256:$(printf 'f%.0s' {1..64})"
+expect 0 "a different time and hash" fixed_history "$rec" "$work/masked2"
+expect 0 "both mask to the same bytes" cmp "$work/masked1" "$work/masked2"
+echo '{"entry":"c"}' >>"$rec/rulebook/history.jsonl"
+expect 1 "two added lines" fixed_history "$rec" "$work/masked3"
+row yesterday "$plan"
+expect 1 "a malformed time" fixed_history "$rec" "$work/masked3"
+row 2030-06-07T08:09:10Z unset
+expect 1 "a malformed hash" fixed_history "$rec" "$work/masked3"
+echo '{}' >"$rec/rulebook/tested_tools.jsonl"
+expect 1 "an extra changed file" records_only "$rec"
+printf '      pr-title: A title\n' >"$work/title.yml"
+expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
+echo 'name: sample' >"$work/title.yml"
+expect 1 "no title line" pr_title "$work/title.yml" "$work/title"
+
+# Plugins from the lock, checked against tools.yaml.
+digest=sha256:$(printf '7%.0s' {1..64})
+other=sha256:$(printf '8%.0s' {1..64})
+object=$(printf '9%.0s' {1..40})
+# pin <ref> <digest>: a tools.yaml line.
+pin() { printf '  %s: {tag: x, object: %s, commit: %s, digest: "%s"}\n' "$1" "$object" "$object" "$2"; }
+# locked <lock entries> <tools.yaml lines>
+locked() {
+	lk=$(mktemp -d "$work/lock.XXXXXX")
+	mkdir "$lk/plugins"
+	printf '{"contract":3,"plugins":[%s]}\n' "$1" >"$lk/plugins/lock.json"
+	printf 'plugins:\n%s\n' "$2" >"$lk/tools.yaml"
+}
+pins() { locked "$@" && lock_pins "$lk"; }
+entry="{\"name\":\"one\",\"version\":\"2.3.4\",\"digest\":\"$digest\"}"
+second="{\"name\":\"two\",\"version\":\"2.3.4\",\"digest\":\"$digest\"}"
+expect 0 "a pinned plugin" pins "$entry" "$(pin one@2.3.4 "$digest")"
+expect 1 "a different digest pinned" pins "$entry" "$(pin one@2.3.4 "$other")"
+expect 1 "one of two unpinned" pins "$entry,$second" "$(pin one@2.3.4 "$digest")"
+expect 1 "two lines for one plugin" pins "$entry" "$(pin one@2.3.4 "$digest" && pin one@2.3.4 "$digest")"
+expect 1 "no plugin locked" pins '' "$(pin one@2.3.4 "$digest")"
+locked "$entry" "$(pin one@2.3.4 "$digest")"
+chmod 000 "$lk/plugins/lock.json"
+expect 1 "an unreadable lock" lock_pins "$lk"
