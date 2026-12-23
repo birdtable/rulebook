@@ -111,6 +111,12 @@ jobs:
           echo "$w" >>"$GITHUB_PATH"
           export PATH="$w:$w/sg/node_modules/.bin:$PATH"
           ast-grep --version
+          # the settings file names that ast-grep for each project that runs it
+          ag="$(realpath "$w/sg/node_modules/.bin/ast-grep")"
+          echo "tool-paths:" >>"$w/settings.yaml"
+          for r in project own-merged own-folder; do
+            printf '  %s:\n    ast-grep@0.51.0: %s\n' "$(realpath -m "$w/$r")" "$ag" >>"$w/settings.yaml"
+          done
           mkdir -p "$w/project/src"
           cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$w/project/"
           cd "$w/project"
