@@ -24,7 +24,10 @@ def secs: (. / 1e6 | floor) / 1000;
     | ($b - ($b - $f)) as $held
     | ($p | missing) as $judged
     | ($a | missing) as $lost
-    | [$a.not_checked[] | select(.tool == "ast-grep" or ((.msg // "") | test("presets/ast-grep/")))] as $nc
+    # A row that names no tool counts too: check writes such rows when it could not compare the placed files
+    # with the release, and the run would then hold nothing.
+    | [$a.not_checked[]
+        | select(.tool == "ast-grep" or (.tool // "") == "" or ((.msg // "") | test("presets/ast-grep/")))] as $nc
     | [$a.findings[] | select(((.file // "") + " " + (.msg // "")) | test("presets/ast-grep/rules\\.yml"))] as $differs
     | [$runs[0][] | select(.run | startswith("read-"))
         | (.run | capture("^read-(?<ns>[0-9]+)-[0-9a-f]{8}$") // {ns: null}).ns] as $ids
@@ -46,7 +49,7 @@ def secs: (. / 1e6 | floor) / 1000;
           (if ($b | length) == 0 then "no rule was counted: the rulebook binds none for this kind" else empty end),
           (if ($held | length) != ($b | length)
            then "bound but not in the placed file: \(($b - $f) | join(", "))" else empty end),
-          (if ($nc | length) > 0 then "\($nc | length) not-checked row(s) of ast-grep" else empty end),
+          (if ($nc | length) > 0 then "\($nc | length) not-checked row(s) of ast-grep or of no tool" else empty end),
           (if ($differs | length) > 0 then "check finds the placed rules.yml differing: \($differs[0].msg)" else empty end),
           (if ($lost | length) > 0 then "check finds no rule file with the id of: \($lost | join(", "))" else empty end),
           (if ($ids | any(. == null)) then "a read run's id does not parse, so its call was not timed" else empty end),

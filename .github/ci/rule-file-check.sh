@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Shows that gragas check works over the rulebook's real presets/ast-grep/rules.yml in a user's project.
 #
-#   rule-file-check.sh self-test   the counting alone, over saved made-up answers: needs jq, runs no gragas
+#   rule-file-check.sh self-test   the counting and the pin rule, over made-up input: needs jq, runs no gragas
 #   rule-file-check.sh run         on a hosted runner alone, since it approves a plugin
 #
 # run reads from the environment: GRAGAS_VERSION and GRAGAS_SHA256 (the linux_amd64 archive),
@@ -45,6 +45,73 @@ self_test() {
 	done <"$data/cases/list"
 	[ "$n" -gt 0 ] || fail "self-test ran no case"
 	echo "self-test: $n cases, each as wanted"
+	approvals_test
+}
+
+# approvals <book>: prints "name@version digest" for each plugin of the book's lock, and prints none unless the
+# book's tools.yaml pins every one of them once, at that digest: the lock does not vouch for itself. This is
+# the rule of prepare.sh, held here while the check is a trial.
+approvals() {
+	local lock=$1/plugins/lock.json pins=$1/tools.yaml entries name version digest n k
+	local re_name='^[a-z0-9]+(-[a-z0-9]+)*$'
+	local re_version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+	local re_digest='^sha256:[0-9a-f]{64}$'
+	local refs=() digests=()
+	entries=$(jq -er 'select(.contract == 3) | .plugins | select(type == "array" and length > 0)
+		| .[] | [.name, .version, .digest] | if all(type == "string" and test("^[^ \n]+$")) then join(" ") else error("an entry") end' "$lock") ||
+		fail "$lock is not a plugin lock this script reads, so no plugin is approved"
+	while read -r name version digest; do
+		[[ $name =~ $re_name && $version =~ $re_version && $digest =~ $re_digest ]] ||
+			fail "an entry of $lock has a name, version or digest of another form, so no plugin is approved"
+		refs+=("$name@$version") digests+=("$digest")
+	done <<<"$entries"
+	for k in "${!refs[@]}"; do
+		n=$(grep -c -E -- "^  ${refs[$k]//./\\.}:" "$pins") || true
+		[ "$n" = 1 ] || fail "${refs[$k]} has $n pins in tools.yaml, not one, so no plugin is approved"
+		grep -q -E -- "^  ${refs[$k]//./\\.}: \{tag: [^,]+, object: [0-9a-f]{40}, commit: [0-9a-f]{40}, digest: \"${digests[$k]}\"\}$" "$pins" ||
+			fail "${refs[$k]} at ${digests[$k]} is not the digest tools.yaml pins, so no plugin is approved"
+	done
+	for k in "${!refs[@]}"; do
+		echo "${refs[$k]} ${digests[$k]}"
+	done
+}
+
+# approvals_test: approvals over made-up books. A refused book has to print no plugin at all.
+approvals_test() {
+	local root dir name want words lock pins out got n=0
+	local one two zero pin other
+	one=sha256:$(printf '1%.0s' {1..64})
+	two=sha256:$(printf '2%.0s' {1..64})
+	zero=$(printf '0%.0s' {1..40})
+	pin="  made-a@1.0.0: {tag: made-a/v1.0.0, object: $zero, commit: $zero, digest: \"$one\"}"
+	other="  made-b@1.0.0: {tag: made-b/v1.0.0, object: $zero, commit: $zero, digest: \"$two\"}"
+	lock=$(jq -cn --arg a "$one" --arg b "$two" '{contract: 3, plugins: [
+		{name: "made-a", version: "1.0.0", digest: $a}, {name: "made-b", version: "1.0.0", digest: $b}]}')
+	root=$(mktemp -d)
+	# book <name> <want> <words> <lock> <pin line>...
+	book() {
+		name=$1 want=$2 words=$3
+		dir=$root/$name
+		mkdir -p "$dir/plugins"
+		printf '%s\n' "$4" >"$dir/plugins/lock.json"
+		shift 4
+		printf '%s\n' 'plugins:' "$@" >"$dir/tools.yaml"
+		got=green
+		out=$(approvals "$dir" 2>"$dir/said") || got=red
+		[ "$got" = "$want" ] || fail "self-test $name: $got, wanted $want"
+		if [ "$want" = red ]; then
+			[ -z "$out" ] || fail "self-test $name: it is refused and still prints a plugin"
+			out=$(cat "$dir/said")
+		fi
+		grep -q -F -- "$words" <<<"$out" || fail "self-test $name: it does not say '$words': $out"
+		n=$((n + 1))
+	}
+	book held green "made-b@1.0.0 $two" "$lock" "$pin" "$other"
+	book unpinned red "made-b@1.0.0 has 0 pins" "$lock" "$pin"
+	book twice red "made-b@1.0.0 has 2 pins" "$lock" "$pin" "$other" "$other"
+	book other-digest red "not the digest tools.yaml pins" "$lock" "$pin" "${other//$two/$one}"
+	book other-lock red "not a plugin lock" '{"contract": 2, "plugins": []}' "$pin"
+	echo "self-test: $n books, each approved or refused as wanted"
 }
 
 # speed prints the ms of one fixed loop, so runs on unequal runners can be read beside each other.
@@ -129,11 +196,14 @@ run() {
 	book_name=$(jq -r .name "$BOOK/rulebook/rulebook.jsonl")
 	book_version=$(jq -r .version "$BOOK/rulebook/rulebook.jsonl")
 
-	# the release, as the rulebook's next one would be cut; its plugins are approved by the lock's digests
+	# the release, as the rulebook's next one would be cut; its plugins are approved only where tools.yaml pins
+	# the lock's digests
+	local approved
+	approved=$(approvals "$BOOK") || fail "no plugin was approved"
 	cd "$BOOK"
 	while read -r ref sum; do
 		gragas plugin approve "$ref" --digest "$sum" --apply
-	done < <(jq -r '.plugins[] | "\(.name)@\(.version) \(.digest)"' plugins/lock.json)
+	done <<<"$approved"
 	gragas release --releases "$work/releases" --apply | tee "$work/release.txt"
 	hash=$(cat "$work/release.txt" "$work/releases/$book_version/bundle.json" | grep -o -E 't2:[0-9a-f]{64}' | head -n 1) ||
 		fail "no content hash was found in what release wrote"

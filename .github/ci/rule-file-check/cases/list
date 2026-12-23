@@ -12,3 +12,6 @@ bad-id|release|red|does not parse
 one-read|own|red|each a read
 own-unread|own|red|not listed
 no-document|release|red|no check document
+no-merge|release|red|not checked: the files placed for ast-grep were not held
+no-release|release|red|not checked: the placed files were not held to release 0.0.0
+other-tool|release|green|not checked: 0 row(s)
