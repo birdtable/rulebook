@@ -11,7 +11,7 @@
 # removed after. No variable opens this, and no v* tag is deleted.
 # Armed once per clone: git config core.hooksPath hooks
 set -eu
-hatch=c7b8c73cd716efd884f6a6557e319172b77fd3ff # v0.25.2
+hatch=54a11f197cadd0ce1591433685ade76d5d44bd24 # v0.26.0
 zero=0000000000000000000000000000000000000000
 
 refuse() { echo "pre-push: refused: $*" >&2; exit 1; }
