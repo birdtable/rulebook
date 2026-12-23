@@ -7,8 +7,8 @@
 # whichever mirror serves. What was fetched by a cut try stays in apt's cache for the next one.
 #
 # The job has 600 s. The worst case here is 545 s: 30 before this script, 5 for npm, 160 for the first try
-# (150 and 10 to kill it), 40 to mend dpkg (30 and 10), 180 for the second try (170 and 10), 70 for the
-# browsers (60 and 10) and 60 for the test.
+# (150 and 10 to kill it), 10 to wait for dpkg's lock, 40 to mend it (30 and 10), 170 for the second try
+# (160 and 10), 70 for the browsers (60 and 10) and 60 for the test.
 set -eo pipefail
 . .github/ci/pins.sh
 want=$(pin node)
@@ -36,11 +36,19 @@ system_packages() {
   return "$status"
 }
 if ! system_packages 1 12; then
-  # A try cut while dpkg was unpacking leaves packages half set up.
-  sudo timeout --kill-after=10 30 dpkg --configure -a || echo "dpkg --configure -a: exit $?"
+  # A try cut while dpkg was unpacking leaves packages half set up. dpkg can outlive the cut for a moment and
+  # hold its lock: exit 2 then, and it is tried again for 9 s. Any other end goes on to the second try.
+  start=$SECONDS
+  while :; do
+    status=0
+    sudo timeout --kill-after=10 30 dpkg --configure -a || status=$?
+    if [ "$status" != 2 ] || [ $((SECONDS - start)) -ge 9 ]; then break; fi
+    sleep 1
+  done
+  echo "dpkg --configure -a: exit $status after $((SECONDS - start)) s"
   printf '%s\tpriority:%s\n' https://archive.ubuntu.com/ubuntu/ 1 https://security.ubuntu.com/ubuntu/ 2 |
     sudo tee "$mirrors" >/dev/null
-  if ! system_packages 2 170; then
+  if ! system_packages 2 160; then
     echo "::error title=presets-playwright::the package mirrors did not deliver the browsers' system packages in either try, so the preset's test did not run"; exit 1
   fi
 fi
