@@ -94,7 +94,7 @@ named() {
     # A directive that names no linter or gives no reason.
     "gates.exemptions.1 1") echo '6 - should (mention specific linter|provide explanation)' ;;
     # An unused directive: nolintlint reports one only when the linter it names runs.
-    "gates.exemptions.2 1") echo '6 errcheck is unused$' ;;
+    "gates.exemptions.2 1") echo '6 errcheck is unused( for linter "errcheck")?$' ;;
     # An error dropped; an unchecked type assertion (go.errors.3) has no "of".
     "go.errors.1 1") echo '6 - ^Error return value of ' ;;
   esac
