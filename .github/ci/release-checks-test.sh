@@ -178,6 +178,12 @@ expect 1 "a different digest pinned" pins "$entry" "$(pin one@2.3.4 "$other")"
 expect 1 "one of two unpinned" pins "$entry,$second" "$(pin one@2.3.4 "$digest")"
 expect 1 "two lines for one plugin" pins "$entry" "$(pin one@2.3.4 "$digest" && pin one@2.3.4 "$digest")"
 expect 1 "no plugin locked" pins '' "$(pin one@2.3.4 "$digest")"
+# A bundle not tagged yet: folder alone takes its pin, and a release refuses it.
+untagged=$(printf '  one@2.3.4: {tag: x, object: untagged, commit: %s, digest: "%s"}\n' "$object" "$digest")
+moded() { locked "$entry" "$untagged" && lock_pins "$lk" "$@"; }
+expect 1 "an untagged pin, no mode" moded
+expect 1 "an untagged pin, push" moded push
+expect 0 "an untagged pin, folder" moded folder
 locked "$entry" "$(pin one@2.3.4 "$digest")"
 chmod 000 "$lk/plugins/lock.json"
 expect 1 "an unreadable lock" lock_pins "$lk"
