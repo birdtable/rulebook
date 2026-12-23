@@ -9,6 +9,8 @@ want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
+bash .github/ci/prepare.sh now
+PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$work/"
 npm ci --prefix "$work" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
@@ -17,6 +19,4 @@ read -r _ version < <(node "$bin" --version)
 echo "tsc $version"
 name_tool tsc "$version" "$bin"
 
-bash .github/ci/prepare.sh now
-PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 prove_tool tsc
