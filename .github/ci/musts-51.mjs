@@ -1,7 +1,7 @@
 // Runs the musts on trial of the published release v2.0.0 over four of our own public projects, with that
 // release's preset files. A finding is given to a rule by the entry of the rule's binding, never by the look
 // of its name; what no binding claims, or no preset can ask, is printed as such and never as 0. The log gets
-// rule ids and counts; a file and line only for SHOWN. No tool's own output is printed or kept.
+// rule ids and counts; a project, file and line only for SHOWN. No tool's own output is printed or kept.
 //
 //   node musts-51.mjs <checkout of v2.0.0> <work> <tools>
 //
@@ -13,14 +13,15 @@ import { pathToFileURL } from "node:url";
 
 const [book, work, tools] = process.argv.slice(2).map((p) => path.resolve(p));
 
-// Rules that say nothing about a secret or a security hole. Every other rule shows its id and count alone.
+// Rules that say nothing about a secret or a security hole. Every other rule shows its id and one sum over
+// all projects.
 const SHOWN = new Set([
   "arch.layers.6", "cli.config.7", "code.deadcode.2", "code.deadcode.4", "code.idioms.1", "code.size.4",
   "go.concurrency.2", "go.errors.5", "tests.isolation.10", "tests.runners.2", "ts.lint.5", "ts.lint.6", "web.parts.22",
   "web.states.4", "web.testing.1",
 ]);
 const PLACES = 40;
-// A finding of a secret or a hole says no project and no place: the log gets a sum.
+// What may never stand in SHOWN or PLACED.
 const SECRET_TOOLS = new Set(["zizmor", "gitleaks", "gosec"]);
 const SECRET_IDS = /^(supply\.|daemon\.|postgres\.queries\.|agents\.guards\.)/;
 const total = (list) => list.reduce((sum, n) => sum + n, 0);
@@ -257,34 +258,36 @@ for (const rule of musts.toSorted()) {
   if (broken.has("install") && mine.some((b) => b.tool_id === "eslint")) notes.push("eslint: an install failed, typed checks may be short");
   const hits = found.get(rule) ?? [];
   if (!hits.length) console.log(`${rule}\t${notes.length ? "not judged in full" : "0"}`);
-  else if (secret(rule)) console.log(`${rule}\t${hits.length}`);
-  for (const { name } of secret(rule) ? [] : projects) {
+  else if (!SHOWN.has(rule)) console.log(`${rule}\t${hits.length}`);
+  for (const { name } of SHOWN.has(rule) ? projects : []) {
     const here = hits.filter((h) => h.project === name);
     if (!here.length) continue;
     console.log(`${rule}\t${name}\t${here.length}`);
-    if (SHOWN.has(rule)) places(here);
+    places(here);
   }
   for (const note of new Set(notes)) console.log(`  ${rule}: ${note}`);
 }
-console.log(`\n== linters that several rules share: linter, check, project, count (no rule is named by the release)`);
+console.log(`\n== linters that several rules share: linter, check, project where its places show, count (no rule is named by the release)`);
+const sums = new Map(); // "linter, check" or "tool, name" -> count over all projects
+const sum = (key, count) => sums.set(key, (sums.get(key) ?? 0) + count);
+const flush = () => {
+  for (const [key, count] of [...sums].toSorted()) console.log(`${key}\t${count}`);
+  sums.clear();
+};
 for (const [key, hits] of [...byCheck].toSorted()) {
-  if (SECRET_TOOLS.has(key.split("\t")[0])) continue;
-  console.log(`${key}\t${hits.length}`);
-  if (PLACED.has(key.split("\t")[0])) places(hits);
+  const [linter, check] = key.split("\t");
+  if (PLACED.has(linter)) {
+    console.log(`${key}\t${hits.length}`);
+    places(hits);
+  } else sum(SECRET_TOOLS.has(linter) ? linter : `${linter}\t${check}`, hits.length);
 }
-for (const tool of SECRET_TOOLS) {
-  const mine = [...byCheck].filter(([key]) => key.split("\t")[0] === tool);
-  if (mine.length) console.log(`${tool}\t${total(mine.map(([, hits]) => hits.length))}`);
-}
-console.log(`\n== findings no binding claims: tool, project, name, count`);
-const held_back = new Map(); // tool of secrets or holes -> one sum
-for (const [key, count] of [...unclaimed].toSorted()) {
+flush();
+console.log(`\n== findings no binding claims: tool, name, count`);
+for (const [key, count] of unclaimed) {
   const [tool, , name] = key.split("\t");
-  const which = [tool, name].find((n) => SECRET_TOOLS.has(n));
-  if (which) held_back.set(which, (held_back.get(which) ?? 0) + count);
-  else console.log(`${key}\t${count}`);
+  sum([tool, name].find((n) => SECRET_TOOLS.has(n)) ?? `${tool}\t${name}`, count);
 }
-for (const [tool, sum] of held_back) console.log(`${tool}\t${sum}`);
+flush();
 console.log(`\n== not judged: ${notJudged.length}`);
 for (const line of notJudged) console.log(line);
 // Red means a tool could not be asked, never that a rule found something.
