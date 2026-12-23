@@ -14,6 +14,12 @@
       "version": "3.0.3"
     },
     {
+      "digest": "sha256:517e941440c50e417a73930ba8b0f5f0697ab0b308aea31282fe4303cf8bcd1a",
+      "name": "dependency-cruiser",
+      "source": "local",
+      "version": "3.0.1"
+    },
+    {
       "digest": "sha256:5b718682800f981ce175655bf04b082c2da11fb5109b5a94bfff89fb3ad5401a",
       "name": "eslint",
       "source": "local",
