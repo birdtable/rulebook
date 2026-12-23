@@ -1,0 +1,9 @@
+on: push
+env:
+  GOFLAGS: -shuffle=on
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: go test ./...
+      - run: go test -c ./cmd/app

@@ -74,11 +74,58 @@ const plugin = async (key) => {
   return { [prefix]: prefix === "@typescript-eslint" ? module.plugin : module };
 };
 
+// A binding says "warning" where ESLint says "warn".
+const level = (severity) => (severity === "warning" ? "warn" : severity);
+
 const bindingEntry = (binding) => [
-  binding.severity,
+  level(binding.severity),
   ...(binding.entry_value === undefined ? [] : [binding.entry_value]),
   ...(binding.options === undefined ? [] : [binding.options]),
 ];
+
+// A key with a colon is one named ban under a rule that holds one setting: ESLint knows the part before the colon,
+// and the preset opens each of the ban's messages with the rules behind it and the name, "[a.b.1/name] ".
+const named = (key) => {
+  const [rule, name] = key.split(":");
+  return { rule, mark: name === undefined ? undefined : `/${name}]` };
+};
+
+// fires says whether the bad side is proved: something is found, and all of it is this binding's own. Another ban's
+// finding under the same rule is not, and neither is a file ESLint cannot read. A linter setting's finding
+// carries no rule id.
+const fires = (messages, key) => {
+  const { rule, mark } = named(key);
+  const id = rule.startsWith("linterOptions.") ? null : rule;
+  const own = (m) => m.ruleId === id && !m.fatal && (mark === undefined || m.message.includes(mark));
+  return messages.length > 0 && messages.every(own);
+};
+
+// The red case of fires, before any pair: it stops the run if another ban's finding would pass as a proof.
+const other = { ruleId: "no-restricted-syntax", message: "[a.b.1/theirs] not this one" };
+const own = { ruleId: "no-restricted-syntax", message: "[a.b.2/mine] this one" };
+if (fires([other], "no-restricted-syntax:mine") || fires([own, other], "no-restricted-syntax:mine")) {
+  throw new Error("another ban's finding passes as a named ban's proof");
+}
+if (!fires([own], "no-restricted-syntax:mine")) throw new Error("a named ban's own finding does not prove it");
+
+// settingHeld says whether the preset holds a linter setting at the binding's severity. ESLint's own default for
+// the setting is warning, so only error shows that the preset wrote it.
+const settingHeld = (value, severity) => severity === "error" && value === 2;
+
+// Its red case: a config that does not write the setting holds nothing.
+const bare = await new ESLint({ overrideConfigFile: true }).calculateConfigForFile("a.js");
+if (settingHeld(bare?.linterOptions?.reportUnusedDisableDirectives, "error")) {
+  throw new Error("a linter setting nobody wrote passes as held");
+}
+
+// marked is one named ban alone, written as the preset writes it, for a rule the preset does not hold it for.
+const marked = (binding) => {
+  const mark = `[${binding.rule_id}${named(binding.entry).mark} `;
+  const say = (ban) => ({ ...ban, message: mark + (ban.message ?? "") });
+  const { paths, patterns, ...syntax } = binding.options;
+  if (paths === undefined && patterns === undefined) return [level(binding.severity), say(syntax)];
+  return [level(binding.severity), { ...(paths && { paths: paths.map(say) }), ...(patterns && { patterns: patterns.map(say) }) }];
+};
 
 const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
 
@@ -104,7 +151,7 @@ const lay = (dir, side, { at, content }) => {
 };
 
 const lint = async (binding, cwd, rule, at) => {
-  const key = binding.entry;
+  const { rule: key, mark } = named(binding.entry);
   const options = {
     cwd,
     overrideConfigFile: path.resolve(preset),
@@ -117,16 +164,30 @@ const lint = async (binding, cwd, rule, at) => {
     ],
     ruleFilter: ({ ruleId }) => ruleId === key,
   };
-  if (rule.status === "proposed") {
+  // A linter setting is no rule: its finding carries no rule id, and every rule stays on so that a directive
+  // for another rule is judged as it would be in a project.
+  const setting = key.startsWith("linterOptions.") ? key.slice("linterOptions.".length) : undefined;
+  if (setting !== undefined) delete options.ruleFilter;
+  const held = async (eslint) => {
+    const config = await eslint.calculateConfigForFile(at);
+    return setting === undefined ? config?.rules?.[key] : config?.linterOptions?.[setting];
+  };
+  const holds = (entry) => {
+    if (setting !== undefined) return settingHeld(entry, binding.severity);
+    return entry !== undefined && (mark === undefined || JSON.stringify(entry).includes(mark));
+  };
+  // A rule on trial has its plain key in the preset, but a named ban of one is not written beside enforced bans.
+  const unwritten = mark !== undefined && rule.status !== "active" && !holds(await held(new ESLint(options)));
+  if (setting === undefined && (rule.status === "proposed" || unwritten)) {
     options.overrideConfig.push({
       files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
       plugins: await plugin(key),
-      rules: { [key]: bindingEntry(binding) },
+      rules: { [key]: mark === undefined ? bindingEntry(binding) : marked(binding) },
     });
   }
   const eslint = new ESLint(options);
-  const entry = (await eslint.calculateConfigForFile(at))?.rules?.[key];
-  if (entry === undefined) throw new Error(`the preset has no entry for ${key} on ${at}`);
+  const entry = await held(eslint);
+  if (!holds(entry)) throw new Error(`the preset has no entry for ${binding.entry} on ${at}`);
   const results = await eslint.lintFiles([at]);
   return { entry, messages: results.flatMap((r) => r.messages) };
 };
@@ -195,11 +256,11 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
       ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at));
     }
     const { bad, good } = found;
-    const fires = bad.length > 0 && bad.every((m) => m.ruleId === binding.entry);
+    const shown = fires(bad, binding.entry);
     console.log(`  options: ${JSON.stringify(entry)}`);
-    console.log(`  bad:  ${fires ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
+    console.log(`  bad:  ${shown ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
     console.log(`  good: ${good.length === 0 ? "clean" : `NOT CLEAN ${good.map(show).join(" | ")}`}`);
-    if (fires && good.length === 0) proved++;
+    if (shown && good.length === 0) proved++;
     else red.push(name);
   } catch (error) {
     console.log(`  NOT PROVED: ${error.message}`);

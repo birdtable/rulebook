@@ -30,7 +30,8 @@ gragas-user: {version: 0.1.1, linux_amd64: "sha256:26f1a21d3327013df9a460147b86f
 # RELEASES, gragas plugin add the bundle from the tag's commit, and change its
 # line here.
 plugins:
-  ast-grep@3.1.0: {tag: ast-grep/v3.1.0, object: 2c2d2f4035fa8efa4a8f6db01d44426563c35822, commit: 727cb0d72c889cde270d32b24d282161578ae4d0, digest: "sha256:929e050d30dec5da1fdcb329f1bb96bf8fd276cf78db651ff7823e5b04c56255"}
-  eslint@3.2.0: {tag: eslint/v3.2.0, object: e595b5f22ca577cc4d6b83bb63a5d0843b11590e, commit: 8ffeb35e06d02c33fef5e2bc6f738d5986cffbd1, digest: "sha256:02ddcb523df38bc2c7651665d47b4f8eae84b3bef055b90be070c6bc1d53f570"}
+  ast-grep@3.1.1: {tag: ast-grep/v3.1.1, object: b0aaefeeaeb2e7c497fc54c5b42a30e65e308a14, commit: df3deb669ef55b2caffdafa5a4d5288dcfa56761, digest: "sha256:a9b08d6eb963e2daccc64fd1b4a0c5dd93da07b54cb218604bc2d746b3e8129f"}
+  conftest@3.0.3: {tag: conftest/v3.0.3, object: 2acd03e3f7c73b14d312dd27f61630b49e178c2a, commit: 0103005de70e04c12cfbdd357250f19b462ec8bd, digest: "sha256:43579585dd53874b79120824f9831f7e2759a55f0e9cd3c56b166c5078713cdb"}
+  eslint@3.2.1: {tag: eslint/v3.2.1, object: 3a1e4e5230ed0a6992203deff5cf7e2f8f5497b8, commit: 0103005de70e04c12cfbdd357250f19b462ec8bd, digest: "sha256:5b718682800f981ce175655bf04b082c2da11fb5109b5a94bfff89fb3ad5401a"}
   golangci-lint@3.1.0: {tag: golangci-lint/v3.1.0, object: c0e71e7690e1278eb1da928c0395b6695caa4c5e, commit: 727cb0d72c889cde270d32b24d282161578ae4d0, digest: "sha256:c09278069b40e3e76d8d956ce0a5e51660f0ce01cde6cefe6176cc07fea85234"}
   tsc@3.0.0: {tag: tsc/v3.0.0, object: af2315f0317b6a5ae61bdad5091249cfcb308d99, commit: 5d85d5f628482ff585b2b0ce1aa2e86d8cddb044, digest: "sha256:a3c7b0d1de3771dcc65379e7505d177a8ca9e41a755c0f88d6aecc199b7a8fac"}

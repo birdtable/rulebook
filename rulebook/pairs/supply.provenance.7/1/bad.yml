@@ -1,0 +1,6 @@
+jobs:
+  build:
+    steps:
+      - uses: example/setup-tool@0000000000000000000000000000000000000000
+        with:
+          version: latest

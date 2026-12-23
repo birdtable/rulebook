@@ -138,3 +138,71 @@ func TestAPlantedRepeatedPairNumberIsNamed(t *testing.T) {
 		t.Errorf("a number written twice: got %q, want 1 finding", got)
 	}
 }
+
+// ban is a binding with all it holds its ESLint rule to.
+type ban struct {
+	Rule    string          `json:"rule_id"`
+	Tool    string          `json:"tool_id"`
+	Entry   string          `json:"entry"`
+	Value   json.RawMessage `json:"entry_value"`
+	Options json.RawMessage `json:"options"`
+}
+
+// clashingBans names each ESLint binding that cannot reach the preset beside
+// another: ESLint holds one setting for a rule, so a plain key may not stand
+// beside named bans of it, and two plain bindings of a no-restricted rule may
+// not differ in what they hold it to.
+func clashingBans(bans []ban) []string {
+	named := map[string]bool{}
+	for _, b := range bans {
+		if rule, _, ok := strings.Cut(b.Entry, ":"); ok && b.Tool == "eslint" {
+			named[rule] = true
+		}
+	}
+	first := map[string]string{}
+	var out []string
+	for _, b := range bans {
+		if b.Tool != "eslint" || !strings.HasPrefix(b.Entry[strings.LastIndex(b.Entry, "/")+1:], "no-restricted-") || strings.Contains(b.Entry, ":") {
+			continue
+		}
+		if named[b.Entry] {
+			out = append(out, fmt.Sprintf("%s: binds %s with no ban's name, beside named bans of it", b.Rule, b.Entry))
+		}
+		held := string(b.Value) + " " + string(b.Options)
+		was, seen := first[b.Entry]
+		if !seen {
+			first[b.Entry] = held
+		} else if was != held {
+			out = append(out, fmt.Sprintf("%s: binds %s with other options than another rule's binding of it", b.Rule, b.Entry))
+		}
+	}
+	return out
+}
+
+func TestNoTwoBansOfAnESLintRuleClash(t *testing.T) {
+	for _, finding := range clashingBans(table[ban](t, "bindings")) {
+		t.Error(finding)
+	}
+}
+
+func TestPlantedClashingBansAreNamed(t *testing.T) {
+	plain := func(rule, entry, options string) ban {
+		return ban{Rule: rule, Tool: "eslint", Entry: entry, Options: json.RawMessage(options)}
+	}
+	control := []ban{
+		plain("arch.ports.1", "no-restricted-syntax:one", `{"selector":"a"}`),
+		plain("arch.ports.2", "no-restricted-imports", `{"paths":[]}`),
+		plain("arch.ports.3", "no-restricted-imports", `{"paths":[]}`),
+	}
+	if got := clashingBans(control); len(got) != 0 {
+		t.Errorf("the control is named: %q", got)
+	}
+	for name, plant := range map[string]ban{
+		"a plain key beside a named one": plain("arch.ports.4", "no-restricted-syntax", `{"selector":"b"}`),
+		"two plain keys, options differ": plain("arch.ports.4", "no-restricted-imports", `{"paths":["a"]}`),
+	} {
+		if got := clashingBans(append(slices.Clone(control), plant)); len(got) != 1 {
+			t.Errorf("%s: got %q, want 1 finding", name, got)
+		}
+	}
+}

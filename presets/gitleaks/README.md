@@ -12,6 +12,13 @@ node scan.mjs --config .gitleaks.toml history              # push gate, and a la
 node scan.mjs --config .gitleaks.toml range <base> <head>  # the commits a pull request brings
 ```
 
+`range` is for a job that has commits to scan, and ends 2 on a range that holds none: a job that asked for a
+range and got nothing has not scanned. A push gate calls `history`. A hook that calls `range` for each pushed
+ref instead passes over a deleted ref, whose pushed sha is all zeros. For any other ref it first counts what
+the ref brings (`git rev-list --count <pushed> --not --remotes=<remote>`): at 0, as for a tag or a new branch
+on a commit the remote already has, it says "no new commit, nothing to scan" and does not call the script. A
+line of its input that it cannot read stays red.
+
 The project's `.gitleaks.toml` extends the preset and adds its own allowances, such as reviewed path allowlists.
 The path is relative to the repository's root:
 
@@ -65,7 +72,7 @@ in the working tree also needs the entry `gitleaks dir` reports for it. A `.gitl
 run, because gitleaks reads it wherever it is pointed.
 
 It exits 0 with no finding, 1 with findings and 2 when the scan could not run whole: a range end that is no
-commit, a shallow clone for `history`, a git older than 2.36, a config that does not load, a file it may not
+commit, a range that holds no commit, a shallow clone for `history`, a git older than 2.36, a config that does not load, a file it may not
 read, or any error gitleaks logs. gitleaks alone
 ends 0 on a range it cannot resolve.
 

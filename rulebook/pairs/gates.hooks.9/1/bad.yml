@@ -1,0 +1,4 @@
+pre-push:
+  jobs:
+    - name: gate
+      run: for f in packages/*; do npm run gate --prefix "$f" || exit 1; done

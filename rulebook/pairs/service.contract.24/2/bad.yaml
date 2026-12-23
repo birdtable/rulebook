@@ -1,0 +1,17 @@
+openapi: 3.1.0
+paths:
+  /orders:
+    get:
+      responses:
+        "200":
+          description: The orders.
+          headers:
+            X-Trace:
+              schema:
+                type: array
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string

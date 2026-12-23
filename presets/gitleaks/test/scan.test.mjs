@@ -40,7 +40,8 @@ function project() {
 }
 
 test("a clean project passes each scan", () => {
-  const { run, first } = project();
+  const { commit, run, first } = project();
+  commit("more.txt", "clean");
   for (const mode of [["staged"], ["history"], ["range", first, "HEAD"]]) {
     assert.equal(run(mode).status, 0, mode[0]);
   }
@@ -166,7 +167,8 @@ test("a value of an entry starts no line of its own", () => {
 });
 
 test("a git too old for the merge diff ends 2 and says which it needs", () => {
-  const { dir, first } = project();
+  const { dir, commit, first } = project();
+  commit("more.txt", "clean");
   const shim = mkdtempSync(join(tmpdir(), "old-git-"));
   const real = execFileSync("sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
   writeFileSync(join(shim, "git"), `#!/bin/sh\n[ "$1" = version ] && echo "git version 2.35.0" && exit 0\nexec ${real} "$@"\n`);
@@ -264,6 +266,13 @@ test("a range that cannot be resolved fails closed", () => {
     assert.equal(run(["range", base, head]).status, 2, base);
   }
   assert.equal(run(["range", first]).status, 2);
+});
+
+test("a range that holds no commit fails closed", () => {
+  const { run, first } = project();
+  assert.equal(run(["range", first, first]).status, 2);
+  // The ends the wrong way round hold no commit either.
+  assert.equal(run(["range", "HEAD", first]).status, 2);
 });
 
 test("a shallow clone cannot pass the history scan", () => {

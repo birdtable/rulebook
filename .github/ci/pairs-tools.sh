@@ -18,6 +18,7 @@ if [ "$(go env GOVERSION)" != "go$want" ]; then
 fi
 work=$(mktemp -d "${RUNNER_TEMP:?}/pairs.XXXXXX")
 failed=0
+ran=0
 
 # golangci-lint, from its release.
 golangci_lint "$work"
@@ -46,9 +47,12 @@ go_pair() {
     mkdir -p "$dir/$(dirname "$path")"
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
     cp presets/golangci-lint/.golangci.yml "$dir/.golangci.yml"
-    cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
+    if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
+      echo "  $side: NO PAIR FILE"; failed=1; return
+    fi
     lint_side "$dir" "$side" "$linter" "$expected"
   done
+  ran=$((ran + 1))
 }
 
 # lint_side <module folder> <bad|good> <linter> <expected message>
@@ -56,10 +60,12 @@ lint_side() {
   local dir=$1 side=$2 linter=$3 expected=$4 code=0 found
   (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
     "$lint" run --config .golangci.yml --enable-only "$linter" --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
-  if [ ! -s "$dir/out.json" ]; then
+  if ! jq -es 'length == 1' "$dir/out.json" >/dev/null 2>&1; then
     echo "  $side: NO REPORT, exit $code"; cat "$dir/out.txt"; failed=1; return
   fi
-  found=$(jq -r '.Issues // [] | map("\(.FromLinter) at \(.Pos.Filename):\(.Pos.Line): \(.Text)") | join(" | ")' "$dir/out.json")
+  found=$(jq -r '.Issues // [] | map("\(.FromLinter) at \(.Pos.Filename):\(.Pos.Line): \(.Text)") | join(" | ")' "$dir/out.json") || {
+    echo "  $side: NO REPORT, exit $code"; cat "$dir/out.json"; failed=1; return
+  }
   if [ "$side" = bad ]; then
     if [ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" '.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null; then
       echo "  bad:  red $found"
@@ -82,7 +88,9 @@ go_mod_pair() {
   for side in bad good; do
     dir=$work/go/$rule/$pair/$side
     mkdir -p "$dir/internal/ledger" "$dir/vendor"
-    sed "s/^go .*/go $want/" "rulebook/pairs/$rule/$pair/$side.mod" >"$dir/go.mod"
+    if ! sed "s/^go .*/go $want/" "rulebook/pairs/$rule/$pair/$side.mod" >"$dir/go.mod"; then
+      echo "  $side: NO PAIR FILE"; failed=1; return
+    fi
     cp presets/golangci-lint/.golangci.yml "$dir/.golangci.yml"
     : >"$dir/vendor/modules.txt"
     printf '// Package ledger imports what go.mod requires.\npackage ledger\n\n' >"$dir/internal/ledger/ledger.go"
@@ -94,19 +102,71 @@ go_mod_pair() {
     done < <(awk '$1 == "require" && NF == 3 { print $2, $3 }' "$dir/go.mod")
     lint_side "$dir" "$side" "$linter" "$expected"
   done
+  ran=$((ran + 1))
 }
 
+# go_cap_pair <rule> <pair>: the sides are golangci-lint configs. Each lints a file with 51 findings; the bad config
+# keeps the default cap and must report fewer of them, the good one all.
+go_cap_pair() {
+  local rule=$1 pair=$2 side dir n code found want_found
+  echo "$rule pair $pair, golangci-lint issue cap"
+  for side in bad good; do
+    dir=$work/go/$rule/$pair/$side
+    mkdir -p "$dir/internal/ledger"
+    printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
+    if ! cp "rulebook/pairs/$rule/$pair/$side.yml" "$dir/.golangci.yml"; then
+      echo "  $side: NO PAIR FILE"; failed=1; return
+    fi
+    {
+      printf 'package ledger\n\n// Post panics 51 times over.\nfunc Post(n int) {\n'
+      for n in $(seq 51); do printf '\tif n == %s {\n\t\tpanic("n")\n\t}\n' "$n"; done
+      printf '}\n'
+    } >"$dir/internal/ledger/ledger.go"
+    code=0
+    (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
+      "$lint" run --config .golangci.yml --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+    if ! jq -es 'length == 1' "$dir/out.json" >/dev/null 2>&1; then
+      echo "  $side: NO REPORT, exit $code"; cat "$dir/out.txt"; failed=1; continue
+    fi
+    found=$(jq -r '.Issues // [] | length' "$dir/out.json")
+    want_found=51
+    if [ "$side" = bad ]; then want_found=50; fi
+    if [ "$code" = 1 ] && [ "$found" = "$want_found" ]; then
+      echo "  $side: $found of 51 reported"
+    else
+      echo "  $side: NOT AS EXPECTED, exit $code: $found of 51 reported"; cat "$dir/out.txt"; failed=1
+    fi
+  done
+  ran=$((ran + 1))
+}
+
+# The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
+# ends: a pair that stops it would hide every pair after it.
+given=$(grep -cE '^go_(mod_|cap_)?pair ' "$0")
+tally() {
+  local code=$?
+  echo "golangci-lint pairs: $ran of $given ran"
+  if [ "$ran" != "$given" ] && [ "$code" = 0 ]; then exit 1; fi
+}
+trap tally EXIT
+
+go_pair tests.isolation.6 1 internal/ledger/ledger_test.go forbidigo "tests.isolation.6: no sleep in a test"
 go_mod_pair supply.intake.1 1 gomodguard_v2 "github.com/spf13/cobra"
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
 go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
 go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"
-go_pair tests.isolation.6 1 internal/ledger/ledger_test.go forbidigo "tests.isolation.6: no sleep in a test"
 go_pair tests.runners.4 1 internal/ledger/ledger_test.go paralleltest "missing the call to method parallel"
 go_pair tests.runners.4 2 internal/ledger/ledger_test.go tparallel "subtests should call t.Parallel"
 go_pair go.style.4 3 internal/ledger/ledger.go contextcheck 'context'
 go_pair go.concurrency.1 2 internal/ledger/ledger.go contextcheck 'context'
 go_pair code.size.4 1 internal/ledger/ledger.go revive "maximum number of arguments per function exceeded"
 go_pair service.config.1 2 internal/ledger/ledger.go forbidigo "read the environment in the config package"
+go_pair cli.config.7 1 internal/ledger/ledger.go depguard "cli.config.7: flags are parsed in cmd/ only"
+go_pair go.concurrency.1 1 internal/ledger/ledger.go forbidigo "go.concurrency.1: take the context from the caller"
+go_pair go.concurrency.2 1 internal/ledger/ledger.go revive "WaitGroup"
+go_pair go.concurrency.2 2 internal/ledger/ledger.go govet "WaitGroup.Add"
+go_pair go.errors.3 1 internal/ledger/ledger.go forbidigo "go.errors.3: panic is for programmer errors"
+go_pair go.errors.3 2 internal/ledger/ledger.go errcheck "is not checked"
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1

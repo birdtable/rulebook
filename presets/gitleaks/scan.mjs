@@ -57,7 +57,11 @@ function scans(mode, ends) {
     return [...logs("--full-history --all"), ["dir", "."]];
   }
   if (mode === "range" && ends.length === 2) {
-    return logs(`${commit(ends[0])}..${commit(ends[1])}`);
+    const range = `${commit(ends[0])}..${commit(ends[1])}`;
+    if (git(["rev-list", "--count", range]) === "0") {
+      throw new Error("the range holds no commit, so nothing would be scanned");
+    }
+    return logs(range);
   }
   throw new Error("name one of: staged, history, range <base> <head>");
 }

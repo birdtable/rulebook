@@ -1,0 +1,2 @@
+responses:
+  "404": {description: not found}

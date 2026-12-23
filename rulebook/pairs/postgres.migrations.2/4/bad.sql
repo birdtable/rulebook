@@ -1,0 +1,1 @@
+TRUNCATE parcels CASCADE;

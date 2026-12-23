@@ -2,6 +2,7 @@
 
 import tseslint from "typescript-eslint";
 import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
+import eslintReact from "@eslint-react/eslint-plugin";
 import tanstackQuery from "@tanstack/eslint-plugin-query";
 import checkFile from "eslint-plugin-check-file";
 import i18next from "eslint-plugin-i18next";
@@ -10,6 +11,7 @@ import jsxA11yX from "eslint-plugin-jsx-a11y-x";
 import react from "eslint-plugin-react";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactEffect from "eslint-plugin-react-you-might-not-need-an-effect";
+import storybook from "eslint-plugin-storybook";
 import vitest from "@vitest/eslint-plugin";
 import zod from "eslint-plugin-zod";
 
@@ -32,6 +34,14 @@ export default [
           "jsx": true
         }
       }
+    }
+  },
+  {
+    "files": [
+      "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
+    ],
+    "linterOptions": {
+      "reportUnusedDisableDirectives": "error"
     }
   },
   {
@@ -132,6 +142,163 @@ export default [
       "no-regex-spaces": [
         "warn"
       ],
+      "no-restricted-imports": [
+        "warn",
+        {
+          "paths": [
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "openid-client"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "jsonwebtoken"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "jose"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "jwks-rsa"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "aws-jwt-verify"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "passport"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "bcrypt"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "bcryptjs"
+            },
+            {
+              "message": "[service.authz.7/auth-library] the identity owner alone signs and verifies tokens and passwords; only the identity owner imports this",
+              "name": "argon2"
+            },
+            {
+              "message": "[react.client-state.2/form-library] TanStack Form is the one form library",
+              "name": "formik"
+            },
+            {
+              "message": "[react.client-state.2/form-library] TanStack Form is the one form library",
+              "name": "final-form"
+            },
+            {
+              "message": "[react.client-state.2/form-library] TanStack Form is the one form library",
+              "name": "react-final-form"
+            },
+            {
+              "message": "[react.client-state.2/form-library] TanStack Form is the one form library",
+              "name": "react-hook-form"
+            },
+            {
+              "message": "[react.client-state.2/form-library] TanStack Form is the one form library",
+              "name": "@hookform/resolvers"
+            },
+            {
+              "message": "[service.authz.9/identity-admin-sdk] the identity owner alone touches the identity provider; only the identity owner imports this",
+              "name": "@aws-sdk/client-cognito-identity-provider"
+            },
+            {
+              "message": "[service.authz.9/identity-admin-sdk] the identity owner alone touches the identity provider; only the identity owner imports this",
+              "name": "auth0"
+            },
+            {
+              "message": "[service.authz.9/identity-admin-sdk] the identity owner alone touches the identity provider; only the identity owner imports this",
+              "name": "firebase-admin/auth"
+            },
+            {
+              "message": "[service.authz.9/identity-admin-sdk] the identity owner alone touches the identity provider; only the identity owner imports this",
+              "name": "@okta/okta-sdk-nodejs"
+            },
+            {
+              "message": "[service.authz.9/identity-admin-sdk] the identity owner alone touches the identity provider; only the identity owner imports this",
+              "name": "@keycloak/keycloak-admin-client"
+            },
+            {
+              "message": "[service.outbound.7/retry-library] retry lives in the shared client constructor; only that constructor imports this",
+              "name": "p-retry"
+            },
+            {
+              "message": "[service.outbound.7/retry-library] retry lives in the shared client constructor; only that constructor imports this",
+              "name": "async-retry"
+            },
+            {
+              "message": "[service.outbound.7/retry-library] retry lives in the shared client constructor; only that constructor imports this",
+              "name": "retry"
+            },
+            {
+              "message": "[service.outbound.7/retry-library] retry lives in the shared client constructor; only that constructor imports this",
+              "name": "axios-retry"
+            },
+            {
+              "message": "[service.outbound.7/retry-library] retry lives in the shared client constructor; only that constructor imports this",
+              "name": "exponential-backoff"
+            },
+            {
+              "message": "[supply.secrets.2/secret-store-sdk] read secrets through the one configuration schema; only the configuration schema imports this",
+              "name": "@aws-sdk/client-secrets-manager"
+            },
+            {
+              "message": "[supply.secrets.2/secret-store-sdk] read secrets through the one configuration schema; only the configuration schema imports this",
+              "name": "@google-cloud/secret-manager"
+            },
+            {
+              "message": "[supply.secrets.2/secret-store-sdk] read secrets through the one configuration schema; only the configuration schema imports this",
+              "name": "@azure/keyvault-secrets"
+            },
+            {
+              "message": "[supply.secrets.2/secret-store-sdk] read secrets through the one configuration schema; only the configuration schema imports this",
+              "name": "node-vault"
+            },
+            {
+              "message": "[react.server-state.1/server-state-library] TanStack Query is the one server-state cache",
+              "name": "swr"
+            },
+            {
+              "message": "[react.server-state.1/server-state-library] TanStack Query is the one server-state cache",
+              "name": "@apollo/client"
+            },
+            {
+              "message": "[react.server-state.1/server-state-library] TanStack Query is the one server-state cache",
+              "name": "@reduxjs/toolkit/query"
+            },
+            {
+              "message": "[react.server-state.1/server-state-library] TanStack Query is the one server-state cache",
+              "name": "@reduxjs/toolkit/query/react"
+            }
+          ],
+          "patterns": [
+            {
+              "group": [
+                "../../../*"
+              ],
+              "message": "[arch.layers.5/deep-climb] arch.layers.5: import a module by its public entry, not by a path that climbs three folders"
+            },
+            {
+              "group": [
+                "@conform-to/*",
+                "@hookform/resolvers/*"
+              ],
+              "message": "[react.client-state.2/form-library] TanStack Form is the one form library"
+            },
+            {
+              "group": [
+                "swr/*",
+                "@apollo/client/*"
+              ],
+              "message": "[react.server-state.1/server-state-library] TanStack Query is the one server-state cache"
+            }
+          ]
+        }
+      ],
       "no-restricted-properties": [
         "error",
         {
@@ -142,8 +309,16 @@ export default [
       "no-restricted-syntax": [
         "warn",
         {
-          "message": "web.parts.22: import each icon by name (rulebook program/web, parts)",
-          "selector": "ImportDeclaration[source.value=/^(lucide-react|@tabler\\u002Ficons-react)$/] > ImportNamespaceSpecifier"
+          "message": "[web.tokens.15/class-colour] web.tokens.15: take the colour from a token, not from a value written in the class",
+          "selector": "JSXAttribute[name.name='className'] > Literal[value=/(-\\[(#|(rgb|hsl)a?\\((?!var\\())|\\[color:(?!var\\())/]"
+        },
+        {
+          "message": "[react.testing.1/memory-router] react.testing.1: take the memory router from the test harness (rulebook framework/react, testing)",
+          "selector": "ImportDeclaration[source.value=/^(@tanstack\\u002F(history|react-router)|react-router(-dom)?)$/] > ImportSpecifier[imported.name=/^(MemoryRouter|createMemoryHistory|createMemoryRouter)$/]"
+        },
+        {
+          "message": "[web.content.1/written-text] web.content.1: take the words from the message module",
+          "selector": "AssignmentExpression[left.property.name=/^(textContent|innerText|placeholder)$/] > Literal.right[value=/[A-Za-z]/], JSXOpeningElement[name.type='JSXIdentifier'][name.name=/^[a-z]/] > JSXAttribute[name.name=/^(aria-label|placeholder|title|alt)$/] > Literal[value=/[A-Za-z]/]"
         }
       ],
       "no-self-assign": [
@@ -226,6 +401,148 @@ export default [
         "error"
       ],
       "@eslint-community/eslint-comments/require-description": [
+        "error"
+      ]
+    }
+  },
+  {
+    "files": [
+      "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
+    ],
+    "plugins": {
+      "@eslint-react": eslintReact
+    },
+    "rules": {
+      "@eslint-react/dom-no-dangerously-set-innerhtml": [
+        "warn"
+      ],
+      "@eslint-react/dom-no-find-dom-node": [
+        "error"
+      ],
+      "@eslint-react/dom-no-flush-sync": [
+        "warn"
+      ],
+      "@eslint-react/dom-no-render-return-value": [
+        "error"
+      ],
+      "@eslint-react/dom-no-unsafe-iframe-sandbox": [
+        "error"
+      ],
+      "@eslint-react/dom-no-unsafe-target-blank": [
+        "error"
+      ],
+      "@eslint-react/dom-no-use-form-state": [
+        "warn"
+      ],
+      "@eslint-react/dom-no-void-elements-with-children": [
+        "error"
+      ],
+      "@eslint-react/jsx-no-comment-textnodes": [
+        "error"
+      ],
+      "@eslint-react/jsx-no-key-after-spread": [
+        "error"
+      ],
+      "@eslint-react/jsx-no-leaked-dollar": [
+        "warn"
+      ],
+      "@eslint-react/jsx-no-leaked-semicolon": [
+        "error"
+      ],
+      "@eslint-react/jsx-no-namespace": [
+        "error"
+      ],
+      "@eslint-react/no-access-state-in-setstate": [
+        "error"
+      ],
+      "@eslint-react/no-array-index-key": [
+        "warn"
+      ],
+      "@eslint-react/no-children-count": [
+        "warn"
+      ],
+      "@eslint-react/no-children-for-each": [
+        "warn"
+      ],
+      "@eslint-react/no-children-map": [
+        "warn"
+      ],
+      "@eslint-react/no-children-only": [
+        "warn"
+      ],
+      "@eslint-react/no-children-to-array": [
+        "warn"
+      ],
+      "@eslint-react/no-clone-element": [
+        "warn"
+      ],
+      "@eslint-react/no-context-provider": [
+        "warn"
+      ],
+      "@eslint-react/no-create-ref": [
+        "error"
+      ],
+      "@eslint-react/no-direct-mutation-state": [
+        "error"
+      ],
+      "@eslint-react/no-forward-ref": [
+        "warn"
+      ],
+      "@eslint-react/no-missing-key": [
+        "error"
+      ],
+      "@eslint-react/no-nested-component-definitions": [
+        "error"
+      ],
+      "@eslint-react/no-nested-lazy-component-declarations": [
+        "error"
+      ],
+      "@eslint-react/no-set-state-in-component-did-mount": [
+        "warn"
+      ],
+      "@eslint-react/no-set-state-in-component-did-update": [
+        "error"
+      ],
+      "@eslint-react/no-set-state-in-component-will-update": [
+        "error"
+      ],
+      "@eslint-react/no-unnecessary-use-prefix": [
+        "warn"
+      ],
+      "@eslint-react/no-unsafe-component-will-mount": [
+        "error"
+      ],
+      "@eslint-react/no-unsafe-component-will-receive-props": [
+        "error"
+      ],
+      "@eslint-react/no-unsafe-component-will-update": [
+        "error"
+      ],
+      "@eslint-react/no-unused-class-component-members": [
+        "error"
+      ],
+      "@eslint-react/no-use-context": [
+        "warn"
+      ],
+      "@eslint-react/rsc-function-definition": [
+        "error"
+      ],
+      "@eslint-react/web-api-no-leaked-event-listener": [
+        "warn"
+      ],
+      "@eslint-react/web-api-no-leaked-fetch": [
+        "error"
+      ],
+      "@eslint-react/web-api-no-leaked-intersection-observer": [
+        "error"
+      ],
+      "@eslint-react/web-api-no-leaked-interval": [
+        "error"
+      ],
+      "@eslint-react/web-api-no-leaked-resize-observer": [
+        "error"
+      ],
+      "@eslint-react/web-api-no-leaked-timeout": [
         "error"
       ]
     }
@@ -719,6 +1036,19 @@ export default [
       "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
     ],
     "plugins": {
+      "storybook": storybook
+    },
+    "rules": {
+      "storybook/no-renderer-packages": [
+        "warn"
+      ]
+    }
+  },
+  {
+    "files": [
+      "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
+    ],
+    "plugins": {
       "vitest": vitest
     },
     "rules": {
@@ -783,6 +1113,24 @@ export default [
       ],
       "@typescript-eslint/no-require-imports": [
         "warn"
+      ]
+    }
+  },
+  {
+    "files": [
+      "**/*.{ts,mts,cts,tsx}"
+    ],
+    "languageOptions": {
+      "parserOptions": {
+        "projectService": true
+      }
+    },
+    "plugins": {
+      "@eslint-react": eslintReact
+    },
+    "rules": {
+      "@eslint-react/no-leaked-conditional-rendering": [
+        "error"
       ]
     }
   },
