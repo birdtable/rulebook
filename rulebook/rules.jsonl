@@ -164,7 +164,7 @@
 {"origin":"migrated","rule_id":"tests.admission.8","statement":"A change that alters behaviour (a command, flag, exit code or UI behaviour) adds or updates a test, or says why not.","status":"proposed","strength":"may"}
 {"origin":"migrated","rule_id":"tests.admission.9","statement":"A boolean switch (an exported flag, a boolean config key or a build constant) is tested for the value it does not ship, or carries a reasoned and ticketed exemption.","status":"active","strength":"may"}
 {"origin":"migrated","rule_id":"tests.admission.10","statement":"A test name is a claim in plain English, and a table test names every case.","status":"active","strength":"may"}
-{"origin":"authored","replaced_by_rule_id":null,"rule_id":"tests.admission.11","statement":"Keep every assertion of a test out of a conditional that can skip it.","status":"active","strength":"must"}
+{"origin":"authored","replaced_by_rule_id":null,"rule_id":"tests.admission.11","statement":"Keep every assertion of a test out of a conditional that can skip it.","status":"trial","strength":"must"}
 {"origin":"authored","replaced_by_rule_id":null,"rule_id":"tests.admission.12","statement":"Set a date that a test compares with the current time relative to that time, never as a literal calendar date.","status":"active","strength":"must"}
 {"origin":"authored","rule_id":"tests.admission.13","statement":"Keep the mutation score on the changed lines of core logic and shared parts from falling.","status":"trial","strength":"should"}
 {"origin":"migrated","rule_id":"tests.doubles.1","statement":"A managed store (one our own services own) is tested against the real engine, not a fake.","status":"active","strength":"must"}
