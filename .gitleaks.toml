@@ -5,7 +5,7 @@
 # a key. It holds only where all three are so: that rule, that one recorded
 # response.json, and that one name, written out.
 #
-# The second is for the built release bundle: nine ast-grep entry names, each
+# The second is for the built release bundle: ten ast-grep entry names, each
 # written out whole, under that rule and in the root bundle.json alone.
 title = "rulebook"
 
@@ -21,7 +21,7 @@ paths = ['''^plugins/golangci-lint/(1\.0\.2|3\.0\.0|3\.1\.0|4\.0\.0)/testdata/ca
 regexes = ['''^key":"exhaustruct_v5"$''']
 
 [[allowlists]]
-description = "Nine ast-grep entry names in the built release bundle, read as generic API keys"
+description = "Ten ast-grep entry names in the built release bundle, read as generic API keys"
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "match"
@@ -31,6 +31,7 @@ regexes = [
   '''^key":[ ]"dynamodb-keys-1-parts"$''',
   '''^key":[ ]"dynamodb-keys-1-parts-tsx"$''',
   '''^key":[ ]"tests-admission-5-conditional"$''',
+  '''^key":[ ]"tests-admission-5-conditional-tsx"$''',
   '''^key":[ ]"tests-admission-5-early-return"$''',
   '''^key":[ ]"tests-generated-3-anti-vacuity"$''',
   '''^key":[ ]"tests-isolation-1-whole-environ"$''',
