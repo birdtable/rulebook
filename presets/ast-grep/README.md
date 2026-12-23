@@ -16,8 +16,10 @@ so these are never read: `.claude/settings.json` (`gates.hooks.5`), the hidden l
 and others) and the files under `.storybook/`.
 
 In a project `gragas check` neither makes this run nor compares these rules with the project's config: it holds the
-placed `rules.yml` to the release by its digest. The project's own gate runs the command above. The proof of an
-example pair names its files, so a green pair does not show that a project's run reads them.
+placed `rules.yml` to the release by its digest. In a project with ast-grep rules of its own, check also says that
+the rule file's entries were not held to the release, since the file is too large; it still compares the file's
+bytes. The project's own gate runs the command above. The proof of an example pair names its files, so a green pair
+does not show that a project's run reads them.
 
 ## Waivers and what stays unread
 
