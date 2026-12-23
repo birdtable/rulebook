@@ -249,7 +249,8 @@ jobs:
           git status --short | grep -v node_modules
           code=0; time "$g" check >"$w/own-merged.log" 2>&1 || code=$?; cat "$w/own-merged.log"; echo "check, own rule in project.json: exit $code"
           . "$w/guard.sh"
-          tools_read "$w/own-merged.log"
+          # the page's "A step back": this row is expected here, and here alone
+          grep -F "were not held to release 2.0.0's" "$w/own-merged.log"
 
           cd "$w/own-folder"
           mkdir own-rules
