@@ -1,0 +1,76 @@
+# .github/workflows/release-build.yml: build the rulebook's release from one commit, twice, upload the
+# release tag as a git bundle with its sha256 (.github/ci/release-build.sh), and build it again on a fresh
+# runner, which has to give the same release (.github/ci/release-again.sh). Push the commit to a branch
+# release-build/<name>, or dispatch it. Its token reads the repository and nothing else, it holds no
+# secret, and it pushes nothing: a person reads the result and pushes that tag.
+#
+# This file sits on top of the commit of main that is released, with nothing but files under .github between:
+# the script builds the newest commit of main under the one pushed. The branch is never merged.
+#
+# A commit that is not on its main is refused. A trial says it instead: a branch release-build/trial/<name>,
+# or a dispatch with off-main: report. A trial's tag is not one to push.
+name: release-build
+
+on:
+  push:
+    branches: ['release-build/**']
+  workflow_dispatch:
+    inputs:
+      off-main:
+        description: a source or gragas commit that is not on its main
+        type: choice
+        options: [refuse, report]
+        default: refuse
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: build the release twice and compare
+        env:
+          OUT: ${{ runner.temp }}/release
+          OFF_MAIN: ${{ inputs.off-main || (startsWith(github.ref, 'refs/heads/release-build/trial/') && 'report') || 'refuse' }}
+        run: bash .github/ci/release-build.sh "$OUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          retention-days: 7
+
+  # bundle-take.sh asks for this job by its name.
+  rebuild:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ github.sha }}
+          path: ${{ runner.temp }}/taken
+      - name: build the release again and compare
+        env:
+          TAKEN: ${{ runner.temp }}/taken
+          OUT: ${{ runner.temp }}/release
+          OFF_MAIN: ${{ inputs.off-main || (startsWith(github.ref, 'refs/heads/release-build/trial/') && 'report') || 'refuse' }}
+        run: bash .github/ci/release-again.sh "$TAKEN" "$OUT"
