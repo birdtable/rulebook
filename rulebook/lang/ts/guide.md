@@ -24,7 +24,7 @@ Ids may be branded, so that one kind cannot be passed for another, and types may
 
 ## 3. Lint and errors
 
-There must be one lint configuration for the project's chosen engine, with every rule an error and never a warning, and a new rule must arrive as an error too. Type-aware correctness rules must run as errors where they are cheap: no floating promise, no misused promise and no unsafe `any` flow. Type imports must be written explicitly and are free across layers. Schema declarations must pass the schema library's lint rules: no schema of any or unknown, strict objects, no throw inside a refinement and no schema built inside a function.
+There must be one lint configuration for the project's chosen engine, with every rule an error, and a warning only where the rulebook itself ships one, and a rule a project adds must arrive as an error. Type-aware correctness rules must run as errors where they are cheap: no floating promise, no misused promise and no unsafe `any` flow. Type imports must be written explicitly and are free across layers. Schema declarations must pass the schema library's lint rules: no schema of any or unknown, strict objects, no throw inside a refinement and no schema built inside a function.
 
 Page code must hold no empty block, empty catch or swallowed rejection: a catch must rethrow, return a typed result or show the user a state. A rethrown error must keep the original as its cause, a catch must not only rethrow, and shipped code must have no console output.
 
