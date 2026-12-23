@@ -10,6 +10,7 @@
   "licence_rules": "Apache-2.0",
   "min_engine": "0.7.0",
   "name": "gragas-rules",
+  "presets_in_tree": false,
   "reasoning_words": 0,
   "review_days": 90,
   "rule_file_dimensions": [
