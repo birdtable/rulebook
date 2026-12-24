@@ -14,6 +14,10 @@ PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$work/"
 npm ci --prefix "$work" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+# The plugin keys a proof by the packages it pins, read below the checkout's node_modules, so they stand there
+# too. tsc still runs from outside the checkout, as a pinned find asks.
+mkdir -p node_modules
+cp -R "$work/node_modules/." node_modules/
 bin=$work/node_modules/typescript/bin/tsc
 read -r _ version < <(node "$bin" --version)
 echo "tsc $version"
