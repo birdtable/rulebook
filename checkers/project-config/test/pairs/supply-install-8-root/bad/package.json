@@ -1,0 +1,5 @@
+{
+  "name": "root",
+  "type": "module",
+  "dependencies": {"left": "1.0.0"}
+}

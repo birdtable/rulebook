@@ -1,0 +1,6 @@
+[
+	{"entry":"allowed-list-shrinks","pair":"gates.protection.3/1","path":"allowed-console.json","places":{"lists":["allowed-console.json"]}},
+	{"entry":"byte-budget-shrinks","pair":"web.speed.5/1","path":".size-limit.json","places":{"limits":".size-limit.json","manifest":"package.json","banned":"banned.json"}},
+	{"entry":"dependency-count-shrinks","pair":"web.speed.5/2","path":"package.json","places":{"limits":".size-limit.json","manifest":"package.json","banned":"banned.json"}},
+	{"entry":"banned-present-shrinks","pair":"web.speed.5/3","path":"package.json","places":{"limits":".size-limit.json","manifest":"package.json","banned":"banned.json"}}
+]

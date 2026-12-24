@@ -1,0 +1,3 @@
+.app-card { gap: 0; }
+.app-card.is-open:hover { gap: 0; }
+button[aria-busy] { cursor: wait; }

@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { one } from "./run.mjs";
+
+const before = { "package.json": "{}" };
+const files = { "package.json": '{"dependencies":{"mailer":"1"}}', "src/adapter/mail.ts": null, "src/core/a.ts": null };
+
+test("with no merge base it is not judged", () => {
+	assert.equal(one("arch-ports-15", files, { imports: {} }).notJudged.length, 1);
+});
+
+test("a manifest or a document without text is not judged", () => {
+	assert.equal(one("arch-ports-15", { ...files, "package.json": null }, { before, imports: {} }).notJudged.length, 1);
+	const port = { "package.json": "{}", "src/port/mail.ts": null, "docs/architecture.md": null };
+	assert.equal(one("arch-ports-15", port, { before }).notJudged.length, 1);
+});
+
+test("a library's subpath counts as the library", () => {
+	const out = one("arch-ports-15", files, { before, imports: { "src/adapter/mail.ts": ["mailer"], "src/core/a.ts": ["mailer/send"] } });
+	assert.deepEqual(out.findings.map((f) => f.path), ["src/core/a.ts"]);
+});

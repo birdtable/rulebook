@@ -1,0 +1,5 @@
+[
+	{"name":"name","type":"string"},
+	{"name":"shared","type":"range"},
+	{"name":"runtime","type":"int"}
+]

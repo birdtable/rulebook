@@ -1,0 +1,20 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    dependencies:
+      '@acme/ui-core':
+        specifier: 1.2.0
+        version: 1.2.0
+      '@acme/ui-kit':
+        specifier: 1.2.0
+        version: 1.2.0
+
+packages:
+
+  '@acme/ui-core@1.2.0':
+    resolution: {integrity: sha512-a}
+
+  '@acme/ui-kit@1.2.0':
+    resolution: {integrity: sha512-b}

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "p a",
+      "state": "built",
+      "positionals": "",
+      "flags": [
+        {
+          "name": "timeout",
+          "type": "int",
+          "default": "",
+          "usage": "x"
+        }
+      ],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    }
+  ]
+}

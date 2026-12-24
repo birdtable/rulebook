@@ -1,0 +1,5 @@
+version: 2
+builds:
+  - main: ./cmd/tool
+    goos: [linux, darwin]
+    env: [CGO_ENABLED=0]

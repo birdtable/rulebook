@@ -1,0 +1,250 @@
+// The rulebook's checks over a project's gate records: exceptions, parked items, quarantined tests,
+// metrics, budgets, ceilings and legacy files. check(input) reads nothing but input.
+import { fresh, isDate, NotJudged, own, run } from "./read.mjs";
+
+// Rule data an option may replace. Where files lie is never a default: it is a place.
+const DEFAULTS = {
+	sources: [".cjs", ".go", ".js", ".jsx", ".mjs", ".ts", ".tsx"],
+};
+
+const filled = (value) => typeof value === "string" && value.trim() !== "";
+
+// The records of the allow files.
+function* allowRows(x) {
+	for (const path of [x.set.allow].flat()) {
+		for (const row of x.rows(path, "allow")) yield { ...row, path, line: x.line(path, row.entry) };
+	}
+}
+
+const allowed = (x) => x.some([...allowRows(x)], "the allow list");
+
+// The rows that hold a date; each that does not is said to be unjudged.
+function dated(x, rows, key, name) {
+	return rows.filter((row) => {
+		if (isDate(row[key])) return true;
+		x.skip(`${name(row)} holds no date in ${key}`);
+		return false;
+	});
+}
+
+// Whether a path holds no more than another does: the same, or below it.
+function within(path, wider) {
+	if (path === wider) return true;
+	// A path that climbs, or that starts at the root, is not known to lie below another.
+	if (String(path).split("/").includes("..")) return false;
+	if (wider === ".") return !String(path).startsWith("/");
+	const folder = wider.endsWith("/") ? wider : `${wider}/`;
+	return String(path).startsWith(folder);
+}
+
+// The gate-change records this change added.
+function added(x) {
+	const before = x.base();
+	const old = own(before, x.set.changes) ? x.rows(x.set.changes, "changes", before) : [];
+	const now = own(x.files, x.set.changes) ? x.rows(x.set.changes, "changes") : [];
+	// A record is what it lets through: its order, its wording and the decision it cites are not.
+	return fresh(now, old, (record) => [record.adds, record.widens, record.raises, record.to]);
+}
+
+function exemptions(x) {
+	const before = x.base();
+	const path = x.set.exemptions;
+	const now = x.some(x.rows(path, "exemptions"), path);
+	if (!now.every((row) => filled(row.id) && filled(row.rule) && filled(row.path))) {
+		throw new NotJudged(`${path} holds a row with no id, rule or path`);
+	}
+	const old = own(before, path) ? x.rows(path, "exemptions", before) : [];
+	return { path, now, old };
+}
+
+// Each row of a list in one file, with what names it in a message.
+function each(x, place, key, name, judge) {
+	const path = x.set[place];
+	for (const row of x.some(x.rows(path, key), path)) judge(row, (message) => x.at(path, x.line(path, row[name]), `${row[name]}: ${message}`));
+}
+
+function ceilings(x, files) {
+	return x.rows(x.set.ceilings, "shared", files).map((row) => {
+		if (!filled(row.path) || typeof row.max_files !== "number") {
+			throw new NotJudged(`${x.set.ceilings} holds a row with no path or max_files`);
+		}
+		return row;
+	});
+}
+
+function budgets(x, files) {
+	const list = x.rows(x.set.budgets, "budgets", files);
+	for (const row of list) {
+		if (!filled(row.id)) throw new NotJudged(`${x.set.budgets} holds a row with no id`);
+		if ([row.limit, row.cpu_limit].some((value) => value !== undefined && typeof value !== "number")) {
+			throw new NotJudged(`${x.set.budgets} holds a limit that is not a number`);
+		}
+	}
+	return list;
+}
+
+export const ENTRIES = {
+	"exit-fields": (x) => {
+		for (const row of allowed(x)) {
+			const missing = [
+				!filled(row.reason) && "a reason",
+				!filled(row.exit) && "an exit",
+				!filled(row.owner) && "an owner",
+				!isDate(row.expires) && "an expiry",
+			].filter(Boolean);
+			if (missing.length) x.at(row.path, row.line, `an exception needs a reason, an exit, an owner and an expiry: add ${missing.join(", ")}`);
+		}
+	},
+	"exit-expired": (x) => {
+		const today = x.today();
+		for (const row of dated(x, allowed(x), "expires", (r) => `${r.path} line ${r.line}`)) {
+			if (row.expires < today) {
+				x.at(row.path, row.line, `expired on ${row.expires}: remove the exception, or renew it with a new expiry and reason`);
+			}
+		}
+	},
+	"new-exemption": (x) => {
+		const { path, now, old } = exemptions(x);
+		const records = added(x);
+		for (const row of now) {
+			// A row narrowed to less than it held is not new.
+			if (old.some((was) => was.id === row.id && was.rule === row.rule && within(row.path, was.path))) continue;
+			const changed = old.some((was) => was.id === row.id);
+			if (records.some((record) => record.adds === row.id || (changed && record.widens === row.id))) continue;
+			x.at(path, x.line(path, row.path), `${row.id} (${row.path}): a new exemption needs a gate-change record`);
+		}
+	},
+	"widened-exemption": (x) => {
+		const { path, now, old } = exemptions(x);
+		const records = added(x);
+		for (const row of now) {
+			const were = old.filter((was) => was.id === row.id);
+			if (!were.length || were.some((was) => was.rule === row.rule && within(row.path, was.path))) continue;
+			if (records.some((record) => record.widens === row.id)) continue;
+			const [was] = were;
+			const part = was.rule === row.rule ? "path" : "rule";
+			x.at(path, x.line(path, row.path), `${row.id}: its rule or path changed from ${was[part]} to ${row[part]}: that needs a gate-change record`);
+		}
+	},
+	"parked-fields": (x) => {
+		each(x, "watch", "watch", "item", (row, at) => {
+			if (!filled(row.trigger) || !isDate(row.recheck) || !filled(row.owner)) at("needs a trigger, a recheck date and an owner");
+		});
+	},
+	"parked-recheck": (x) => {
+		const today = x.today();
+		const path = x.set.watch;
+		for (const row of dated(x, x.some(x.rows(path, "watch"), path), "recheck", (r) => r.item)) {
+			if (row.recheck < today) x.at(path, x.line(path, row.item), `${row.item}: recheck was due ${row.recheck}: look at the trigger, then drop the item or set a new date`);
+		}
+	},
+	"quarantine-fields": (x) => {
+		each(x, "quarantine", "quarantine", "test", (row, at) => {
+			if (!filled(row.ticket) || !filled(row.owner) || !isDate(row.since) || !isDate(row.expires)) {
+				at("a quarantined test needs a ticket, an owner, since and expires");
+			}
+		});
+	},
+	"quarantine-expired": (x) => {
+		const today = x.today();
+		const path = x.set.quarantine;
+		for (const row of dated(x, x.some(x.rows(path, "quarantine"), path), "expires", (r) => r.test)) {
+			if (row.expires < today) x.at(path, x.line(path, row.test), `${row.test}: quarantine ended on ${row.expires}: fix the test or delete it`);
+		}
+	},
+	"null-metric": (x) => {
+		const path = x.set.metrics;
+		const { metrics } = x.json(path) ?? {};
+		if (!Array.isArray(metrics)) throw new NotJudged(`${path} holds no list \`metrics\``);
+		for (const metric of x.some(metrics, path)) {
+			const unmeasured = filled(metric.reason);
+			const held = unmeasured ? metric.value === null : typeof metric.value === "number";
+			if (!held) {
+				x.at(path, x.line(path, metric.name), `${metric.name}: an unmeasured metric is null with a reason, never a number`);
+			}
+		}
+	},
+	"budget-raise": (x) => {
+		const before = x.base();
+		const path = x.set.budgets;
+		const now = budgets(x);
+		const old = own(before, path) ? budgets(x, before) : [];
+		x.some([...now, ...old], path);
+		for (const was of old) {
+			const row = now.find((other) => other.id === was.id);
+			if (!row) {
+				x.at(path, 1, `${was.id}: its row is gone: a budget only shrinks`);
+				continue;
+			}
+			const measured = was.floor !== row.floor || was.floor_by !== row.floor_by;
+			for (const key of ["limit", "cpu_limit"]) {
+				if (was[key] === undefined) continue;
+				if (row[key] === undefined) {
+					x.at(path, x.line(path, row.id), `${row.id}: ${key} was ${was[key]} and is gone: a budget only shrinks`);
+				} else if (!measured && row[key] > was[key]) {
+					x.at(path, x.line(path, row.id), `${row.id}: ${key} rose from ${was[key]} to ${row[key]} with no new floor: measure again and record it`);
+				}
+			}
+		}
+	},
+	"budget-margin": (x) => {
+		const { margin } = x.set;
+		if (typeof margin !== "number" || !(margin >= 1)) throw new NotJudged("margin is not a number of 1 or more");
+		const rows = x.some(budgets(x), x.set.budgets);
+		if (rows.some((row) => row.floor !== "unmeasured" && (typeof row.floor !== "number" || typeof row.limit !== "number"))) {
+			throw new NotJudged(`${x.set.budgets} holds a row with no floor or limit`);
+		}
+		for (const row of x.some(rows.filter((r) => r.floor !== "unmeasured"), `${x.set.budgets}, every floor unmeasured,`)) {
+			if (row.limit > row.floor * margin) {
+				x.at(x.set.budgets, x.line(x.set.budgets, row.id), `${row.id}: limit ${row.limit} is above floor ${row.floor} times ${margin}: lower it or measure a new floor`);
+			}
+		}
+	},
+	"shared-over-ceiling": (x) => {
+		for (const row of x.some(ceilings(x), x.set.ceilings)) {
+			const count = Object.keys(x.files).filter((path) => path !== row.path && within(path, row.path)).length;
+			if (count > row.max_files) {
+				x.at(x.set.ceilings, x.line(x.set.ceilings, row.path), `${row.path}: ${count} files, ceiling ${row.max_files}: remove one, or raise the ceiling with a gate-change record`);
+			}
+		}
+	},
+	"shared-ceiling-raise": (x) => {
+		const before = x.base();
+		const now = ceilings(x);
+		const old = own(before, x.set.ceilings) ? ceilings(x, before) : [];
+		x.some([...now, ...old], x.set.ceilings);
+		for (const was of old) {
+			if (!now.some((row) => row.path === was.path)) {
+				x.at(x.set.ceilings, 1, `${was.path}: its row is gone, its ceiling was ${was.max_files}: a ceiling only shrinks`);
+			}
+		}
+		const records = added(x);
+		for (const row of now) {
+			const was = old.find((other) => other.path === row.path);
+			if (!was || row.max_files <= was.max_files) continue;
+			if (records.some((record) => record.raises === row.path && record.to === row.max_files)) continue;
+			x.at(x.set.ceilings, x.line(x.set.ceilings, row.path), `${row.path}: ceiling rose from ${was.max_files} to ${row.max_files} with no gate-change record`);
+		}
+	},
+	"legacy-files": (x) => {
+		const before = x.base();
+		const layersOf = (files) => {
+			const { layers } = x.json(x.set.layout, files) ?? {};
+			if (!Array.isArray(layers) || !layers.every(filled)) throw new NotJudged(`${x.set.layout} holds no list \`layers\``);
+			return layers;
+		};
+		const layers = x.some(layersOf(x.files), x.set.layout);
+		const legacy = (path, among) => x.set.sources.some((end) => path.endsWith(end)) && !among.some((layer) => within(path, layer));
+		// Legacy files that are gone: one of them with the same text is a rename.
+		const old = own(before, x.set.layout) ? layersOf(before) : layers;
+		const gone = new Set(Object.keys(before).filter((path) => !own(x.files, path) && legacy(path, old)).map((path) => x.baseDigest(path)));
+		const sources = Object.keys(x.files).filter((path) => x.set.sources.some((end) => path.endsWith(end)));
+		x.some(sources, "the tree, of source files,");
+		for (const path of sources.sort()) {
+			if (!legacy(path, layers) || own(before, path) || gone.delete(x.digest(path))) continue;
+			x.at(path, 1, `${path}: new file on a legacy path: put it in a declared layer`);
+		}
+	},
+};
+
+export const check = (input) => run(ENTRIES, input, DEFAULTS);

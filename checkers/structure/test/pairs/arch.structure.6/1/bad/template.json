@@ -1,0 +1,13 @@
+{
+	"required": [
+		"cmd",
+		"internal/core"
+	],
+	"places": {
+		"internal": [
+			"core",
+			"cli",
+			"host"
+		]
+	}
+}

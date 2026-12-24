@@ -128,7 +128,8 @@ Beside it, at the repository's root, `docs/registers/<part>/` holds a part's cho
 scripts a project takes by hand, in no release,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
 every tool the repository's own CI steps run, pinned. `checkers/` holds the book's own
-checkers. This release holds none of them, and no rule's tool settings use one.
+checkers. Every folder waits for a row in `rulebook/checkers.jsonl`, so this release holds none of them, and a
+rule bound to one stays planned unless another of its checks is proven.
 For `supply.licences.1` to `.3` in a pnpm project, and for `tests.measures.13` over a `json-summary` coverage
 report, a project takes the checker's folder by hand: `checkers/licence-exceptions/`, `checkers/coverage-floor/`.
 The shared checks its CI calls from birdtable/ci (links and the secret scan) pin their own tools there.

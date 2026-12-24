@@ -1,0 +1,15 @@
+[
+	{"entry":"exit-expired","pair":"gates.exemptions.4/2","path":"gate/calls.json","places":{"allow":"gate/calls.json"},"options":{"today":"2026-12-23"}},
+	{"entry":"new-exemption","pair":"gates.exemptions.6/1","path":"gate/exemptions.json","places":{"exemptions":"gate/exemptions.json","changes":"gate/changes.json"}},
+	{"entry":"widened-exemption","pair":"gates.exemptions.6/2","path":"gate/exemptions.json","places":{"exemptions":"gate/exemptions.json","changes":"gate/changes.json"}},
+	{"entry":"parked-fields","pair":"gates.exemptions.9/1","path":"gate/watch.json","places":{"watch":"gate/watch.json"}},
+	{"entry":"parked-recheck","pair":"gates.exemptions.9/2","path":"gate/watch.json","places":{"watch":"gate/watch.json"},"options":{"today":"2026-12-23"}},
+	{"entry":"null-metric","pair":"gates.measures.2/1","path":"gate/metrics.json","places":{"metrics":"gate/metrics.json"}},
+	{"entry":"legacy-files","pair":"gates.ratchets.6/1","path":"src/old/b.ts","places":{"layout":"layout.json"}},
+	{"entry":"shared-over-ceiling","pair":"gates.ratchets.7/1","path":"gate/shared-ceilings.json","places":{"ceilings":"gate/shared-ceilings.json","changes":"gate/changes.json"}},
+	{"entry":"shared-ceiling-raise","pair":"gates.ratchets.7/2","path":"gate/shared-ceilings.json","places":{"ceilings":"gate/shared-ceilings.json","changes":"gate/changes.json"}},
+	{"entry":"quarantine-fields","pair":"tests.flakes.2/1","path":"tests/quarantine.json","places":{"quarantine":"tests/quarantine.json"}},
+	{"entry":"quarantine-expired","pair":"tests.flakes.2/2","path":"tests/quarantine.json","places":{"quarantine":"tests/quarantine.json"},"options":{"today":"2026-12-23"}},
+	{"entry":"budget-raise","pair":"tests.measures.2/1","path":"gate/budgets.json","places":{"budgets":"gate/budgets.json"}},
+	{"entry":"budget-margin","pair":"tests.measures.2/2","path":"gate/budgets.json","places":{"budgets":"gate/budgets.json"},"options":{"margin":1.5}}
+]

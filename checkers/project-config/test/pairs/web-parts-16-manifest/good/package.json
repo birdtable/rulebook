@@ -1,0 +1,5 @@
+{
+  "name": "app",
+  "type": "module",
+  "dependencies": {"@acme/design": "workspace:*"}
+}

@@ -1,0 +1,36 @@
+# command-tree
+
+The checks of a program's stored command tree and the files beside it. It is **not in a release yet**, as no checker in
+this folder is, and the runner that would call it is not written, so no rule is enforced by it.
+
+`check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs no
+git and starts no program. With no `base` there is no merge base; a path `base` lacks is a new file.
+
+An entry is named for its rule, with a number where one rule asks more than one thing. Where files lie is never a
+default: each entry needs its places filled, and one that is not filled, or whose file is not there, is in
+`notJudged` with the reason. So is one whose input holds nothing to judge (no command, no row): that is never a pass.
+
+| Place | What lies there |
+|---|---|
+| `tree` | the stored command tree |
+| `readme` | the README with the command table |
+| `readers` | `owned` or `independent`: who reads the program's output |
+| `doctor`, `installs`, `topics` | the doctor lines, the pieces setup installs, the help topics |
+| `verbs` | the program's table of its own verbs |
+| `journeys` | the journey map |
+| `golden` | the pattern of a command's golden, with `{command}` and `{kind}` |
+| `components` | the patterns of the component folders, such as `ui/*` (a list) |
+| `programFolder` | where a program's own Go files lie, with `{program}` |
+| `positional-words` | the program's own words for an id or a name (a list) |
+
+The lists (base verbs, refused names, positional words, spellings, quantity names, system names, widths) are options
+with the defaults at the head of `check.mjs`.
+
+What it does not see: only built commands that are not hidden are walked. The tree writes no root, group, order,
+summary or examples today, so those entries are not judged until it does. A short form of a flag is not in the tree, a
+writing command whose JSON kind is not `plan` is not known to write, and a command family's written files and menu place
+are not looked for. Flags every command shares are not read. A removed --json field is not found where readers update on their own: the tree has no mark that says it was deprecated.
+The change against what was released is taken against the merge base, not the last tag. The conformance call is found
+by its name, in a comment too.
+
+The test runs every entry over its own pair in `test/pairs/`: the bad side is found, the good side gives nothing.

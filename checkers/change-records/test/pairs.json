@@ -1,0 +1,9 @@
+[
+	{"entry":"supply-intake-3","pair":"supply.intake.3/1","path":"package.json","places":{"manifests":["package.json"],"intake-record":"intake.json"},"options":{"today":"2026-12-24"}},
+	{"entry":"supply-intake-8","pair":"supply.intake.8/1","path":"banned.json","places":{"banned-libraries":"banned.json"}},
+	{"entry":"web-delivery-5","pair":"web.delivery.5/1","path":"app/shop/page.tsx","places":{"surfaces":["app/**/page.tsx"],"surface-signatures":"signed.json"}},
+	{"entry":"docs-samples-3","pair":"docs.samples.3/1","path":"commands.json","places":{"behaviour-records":["commands.json"],"documents":["README.md","docs/**"],"no-docs":"no-docs.json"}},
+	{"entry":"arch-structure-8","pair":"arch.structure.8/1","path":"refactors.json","places":{"live-paths":["src/api/**"],"refactor-records":"refactors.json"}},
+	{"entry":"arch-decisions-5","pair":"arch.decisions.5/1","path":"decisions.md","places":{"id-files":["decisions.md"]}},
+	{"entry":"daemon-resilience-7","pair":"daemon.resilience.7/1","path":"budgets.json","places":{"recurring-runs":["units/*.timer"],"run-budgets":"budgets.json"}}
+]

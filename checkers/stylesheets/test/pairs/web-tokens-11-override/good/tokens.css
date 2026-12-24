@@ -1,0 +1,4 @@
+:root { --ink: #111; --gap: 8px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #eee; } }
+:root[data-theme="dark"] { --ink: #eee; }
+.card { --local: 1px; }

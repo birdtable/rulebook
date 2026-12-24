@@ -1,0 +1,18 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      '@vitest/eslint-plugin':
+        specifier: 1.6.28
+        version: 1.6.28(typescript@5.9.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+packages:
+
+  '@vitest/eslint-plugin@1.6.28':
+    peerDependencies:
+      typescript: '>=5.0.0'

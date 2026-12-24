@@ -1,0 +1,16 @@
+# web-budget
+
+The checks that a web program's budgets only shrink: the byte limits, the number of direct dependencies and the banned
+names among them, each against the merge base. It is **not in a release yet**, as the runner is not written, so no rule
+is enforced by it. `check(input)` is as in [gate-records](../gate-records/README.md).
+
+| Entry | Places (each takes one) |
+|---|---|
+| `allowed-list-shrinks` | `lists` (takes many: the allowed console texts, the known accessibility findings) |
+| `byte-budget-shrinks` | `limits` |
+| `dependency-count-shrinks` | `manifest` |
+| `banned-present-shrinks` | `manifest`, `banned` |
+
+`read.mjs` and `options.one` are as in gate-records.
+
+A dependency swapped for another does not raise the count.

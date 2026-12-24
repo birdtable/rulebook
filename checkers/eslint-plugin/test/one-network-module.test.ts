@@ -7,6 +7,8 @@ const use = (name: string) => ({ messageId: "use", data: { name } });
 
 tester.run("one-network-module", oneNetworkModule, {
   valid: [
+    { code: `const open = socket.readyState === WebSocket.OPEN;`, filename, options },
+    { code: `if (x instanceof XMLHttpRequest) stop();`, filename, options },
     { code: `await fetch("/basket");`, filename: "src/gateway/client.ts", options },
     { code: `const fetch = load; fetch("/basket");`, filename, options },
     { code: `function f(window: Fake) { window.fetch("/basket"); }`, filename, options },

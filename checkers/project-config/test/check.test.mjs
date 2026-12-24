@@ -1,0 +1,212 @@
+// Runs every entry over its own pair: the bad side is found, the good side gives nothing.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { asRunner } from "../../runner-input.mjs";
+import { check as checkInput, ENTRIES } from "../check.mjs";
+
+const check = (input) => checkInput(asRunner(input));
+
+const pairs = fileURLToPath(new URL("pairs", import.meta.url));
+const OPTIONS = {};
+const PLACES = { "shared-packages": ["@acme/shared"], "package-families": ["@acme/ui-*", "other"], "module-visibility": ["@acme/shared=private"], "gate-tiers": ["push", "land"], "instruction-limit": "200 bytes",
+	"connection-limit": "infra/budget.json#/limit", "connection-users": ["infra/budget.json#/api/concurrency*infra/budget.json#/api/pool"], "session-tests": ["db/*.test.sql"],
+	"key-lifetime": "infra/queue.json#/keyLifetime", "return-times": ["infra/queue.json#/deadLetterRetention"], "go-versions": ["1.25", "1.26"],
+	"design-system": ["packages/design/package.json"] };
+
+// A release takes no node_modules folder, so a pair keeps those files under installed/.
+function read(dir) {
+	const files = {};
+	if (!existsSync(dir)) return files;
+	for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+		if (!e.isFile()) continue;
+		const at = join(e.parentPath ?? e.path, e.name);
+		files[relative(dir, at).split(sep).join("/").replace(/^installed\//, "node_modules/")] = readFileSync(at, "utf8");
+	}
+	return files;
+}
+
+// A pair with before/ and after/ is a change against its base.
+function run(entry, dir) {
+	const before = read(join(dir, "before"));
+	const files = existsSync(join(dir, "after")) ? read(join(dir, "after")) : read(dir);
+	// For the licence entry, what a pair holds under node_modules/ is what CI made, not a tracked file.
+	const made = {};
+	if (entry === "supply-licences-5") {
+		const installed = Object.keys(files).filter((path) => path.startsWith("node_modules/"));
+		made["shared-modules"] = { path: "node_modules/", files: installed.map((path) => ({ path, text: files[path] })) };
+		for (const path of installed) delete files[path];
+	}
+	return check({ entries: [{ entry, options: OPTIONS[entry], places: PLACES, made }], files, before });
+}
+
+for (const entry of Object.keys(ENTRIES)) {
+	test(`${entry} over its pair`, () => {
+		assert.deepEqual(run(entry, join(pairs, entry, "good")), { findings: [], notJudged: [] });
+		const bad = run(entry, join(pairs, entry, "bad"));
+		assert.ok(bad.findings.length, JSON.stringify(bad));
+		assert.deepEqual(bad.notJudged, []);
+		for (const f of bad.findings) assert.deepEqual([f.entry, f.line > 0, f.message !== "", f.path !== ""], [entry, true, true, true]);
+	});
+}
+
+// An entry with nothing to read says so: it never passes without having judged.
+for (const entry of Object.keys(ENTRIES)) {
+	test(`${entry} over an empty project`, () => {
+		const got = check({ entries: [{ entry, options: OPTIONS[entry], places: PLACES }], files: {}, before: {} });
+		assert.deepEqual(got.findings, []);
+		assert.deepEqual(got.notJudged.map((n) => n.entry), [entry]);
+	});
+}
+
+test("ts-compiler-2 with no merge base", () => {
+	const got = check({ entries: [{ entry: "ts-compiler-2" }], files: {} });
+	assert.deepEqual(got.notJudged, [{ entry: "ts-compiler-2", reason: "there is no merge base" }]);
+});
+
+test("supply-bumps-5: a manifest with no text is not judged", () => {
+	const got = check({ entries: [{ entry: "supply-bumps-5", places: PLACES }], files: { "package.json": null } });
+	assert.deepEqual(got, { findings: [], notJudged: [{ entry: "supply-bumps-5", reason: "package.json is there without text" }] });
+});
+
+test("supply-bumps-5: a catalogue word is not judged, and another package's caret is not asked", () => {
+	const files = { "package.json": '{"dependencies":{"@acme/shared":"catalog:","left":"^0.1.0"}}' };
+	const got = check({ entries: [{ entry: "supply-bumps-5", places: PLACES }], files });
+	assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
+});
+
+test("ts-lint-config-9-peer: a lock file of another version, or with no text, is not judged", () => {
+	const manifest = '{"devDependencies":{"@vitest/eslint-plugin":"1.6.28"}}';
+	for (const lock of [null, "lockfileVersion: '6.0'\n"]) {
+		const got = check({ entries: [{ entry: "ts-lint-config-9-peer" }], files: { "package.json": manifest, "pnpm-lock.yaml": lock } });
+		assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
+	}
+});
+
+test("supply-age-5: no merge base, or a file with no text, is not judged", () => {
+	const cases = [
+		["supply-age-5-together", { "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" }],
+		["supply-age-5-pins", { "pnpm-lock.yaml": null }],
+		["supply-age-5-age", { "pnpm-workspace.yaml": null }],
+	];
+	for (const [entry, files] of cases) {
+		const got = check({ entries: [{ entry, places: PLACES }], files });
+		assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
+	}
+});
+
+test("supply-licences-5: a go.mod requirement is asked, and a copy the run did not make is not judged", () => {
+	const places = { "shared-packages": ["example.test/shared"], "module-visibility": [] };
+	const files = { "go.mod": "module example.test/app\n\nrequire (\n\texample.test/shared v0.4.0\n)\n" };
+	const got = check({ entries: [{ entry: "supply-licences-5", places }], files });
+	assert.deepEqual([got.findings.map((f) => f.line), got.notJudged.length], [[4], 1]);
+});
+
+test("gates-command-15: a task file with no text, or with an anchor, is not judged", () => {
+	for (const text of [null, "tasks:\n  a:\n    <<: *shared\n"]) {
+		const got = check({ entries: [{ entry: "gates-command-15-once" }], files: { "Taskfile.yml": text } });
+		assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
+	}
+});
+
+test("agents-instructions-1: no stated limit, or a file with no text, is not judged", () => {
+	for (const [places, files] of [[{}, { "AGENTS.md": "x" }], [PLACES, { "AGENTS.md": null }]]) {
+		const got = check({ entries: [{ entry: "agents-instructions-1-size", places }], files });
+		assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
+	}
+});
+
+test("places that are not filled, or a number nobody states, leave the entry not judged", () => {
+	for (const entry of ["postgres-client-3-budget", "service-consumers-2"]) {
+		for (const places of [{}, PLACES]) {
+			const got = check({ entries: [{ entry, places }], files: { "infra/budget.json": "{}", "infra/queue.json": null } });
+			assert.deepEqual([got.findings, got.notJudged.length], [[], 1], entry);
+		}
+	}
+});
+
+const one = (entry, files, more = {}) => check({ entries: [{ entry, places: PLACES }], files, ...more });
+
+test("a generator whose check task is its own name with check after it passes", () => {
+	const got = one("gates-command-15-check", { "Taskfile.yml": "tasks:\n  gen:api:\n    cmds: [x]\n  gen:api:check:\n    cmds: [x]\n  gen:\n    cmds: [x]\n  gen:check:\n    cmds: [x]\n" });
+	assert.deepEqual(got, { findings: [], notJudged: [] });
+});
+
+test("a cited rule that is not there is found beside a picture and a linked instruction file", () => {
+	const files = { "AGENTS.md": "1. one\n", "CLAUDE.md": null, "logo.png": null, "a.js": "// AGENTS.md rule 9\n" };
+	const links = { "CLAUDE.md": "AGENTS.md" };
+	const cited = one("agents-instructions-1-cited", files, { links });
+	assert.deepEqual([cited.findings.map((f) => f.path), cited.notJudged], [["a.js"], []]);
+	assert.deepEqual(one("agents-instructions-1-size", files, { links }), { findings: [], notJudged: [] });
+});
+
+test("a form of a task call that is not read leaves the file not judged, never a finding", () => {
+	const lint = "  lint:\n    cmds: [x]\n";
+	for (const push of [
+		"  push:\n    deps: [\n      lint ]\n",
+		"  push: {deps: [lint]}\n",
+		"  push:\n    cmds:\n      - task lint other\n",
+		"  push:\n    cmds:\n      - task --silent lint\n",
+		"  push:\n    cmds:\n      - echo && task lint\n",
+		"  push:\n    cmds: [task lint]\n",
+		"  push:\n    deps: [l]\n  other:\n    aliases: [l]\n",
+	]) {
+		const got = one("gates-command-15-tier", { "Taskfile.yml": `tasks:\n${push}${lint}` });
+		assert.deepEqual([got.findings, got.notJudged.length], [[], 1], push);
+	}
+});
+
+test("a family member held as a peer by a range is not found", () => {
+	const got = one("supply-age-5-pins", { "package.json": '{"peerDependencies":{"@acme/ui-x":"^1.0.0"}}', "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" });
+	assert.deepEqual(got, { findings: [], notJudged: [] });
+});
+
+test("a task a reached task may run is not found, and one that nothing names still is", () => {
+	for (const [name, push] of [
+		["lint", "    cmds:\n      - CI=1 task lint\n"],
+		["lint", "    cmds:\n      - defer: task lint\n"],
+		["lint", "    cmds:\n      - if ! task lint; then exit 1; fi\n"],
+		["lint", "    cmds:\n      - echo $(task lint)\n"],
+		["lint", "    deps:\n      - task: a\n        vars: {X: 1}\n      - lint\n  a:\n    cmds: [x]\n"],
+		["build:*", "    cmds:\n      - task: build:api\n"],
+	]) {
+		const got = one("gates-command-15-tier", { "Taskfile.yml": `tasks:\n  push:\n${push}  ${name}:\n    cmds: [x]\n` });
+		assert.deepEqual([got.findings, got.notJudged.length], [[], 1], push);
+	}
+	const got = one("gates-command-15-tier", { "Taskfile.yml": "tasks:\n  push:\n    deps: [gen:api:check]\n  gen:api:\n    cmds: [x]\n  gen:api:check:\n    cmds:\n      - go test ./...\n  test:\n    cmds: [x]\n" });
+	assert.deepEqual([got.findings.map((f) => f.line), got.notJudged], [[4, 9], []]);
+});
+
+const lockOf = (importers) => `lockfileVersion: '9.0'\nimporters:\n${importers}`;
+
+test("supply-install-8: a peer is asked in neither direction, and a comment imports nothing", () => {
+	const files = { "package.json": '{"peerDependencies":{"a":"^1.0.0"},"devDependencies":{"b":"1.0.0"}}', "packages/x/package.json": "{}",
+		"packages/x/src/i.ts": '// import b from "b"\nimport c from "b-other";\n',
+		"pnpm-lock.yaml": lockOf("  .:\n    devDependencies:\n      b:\n        specifier: 1.0.0\n        version: 1.0.0\n  packages/x: {}\n") };
+	for (const entry of ["supply-install-8-lock", "supply-install-8-root"]) assert.deepEqual(one(entry, files), { findings: [], notJudged: [] }, entry);
+});
+
+test("supply-install-8-lock: the lock file is held to the manifest too, and a project with no manifest is not judged", () => {
+	const listed = lockOf("  .:\n    dependencies:\n      b:\n        specifier: 1.0.0\n        version: 1.0.0\n");
+	const got = one("supply-install-8-lock", { "package.json": "{}", "pnpm-lock.yaml": listed });
+	assert.deepEqual([got.findings.map((f) => f.path), got.notJudged], [["pnpm-lock.yaml"], []]);
+	const gone = one("supply-install-8-lock", { "package.json": "{}", "pnpm-lock.yaml": lockOf("  .: {}\n  packages/y: {}\n") });
+	assert.deepEqual([gone.findings, gone.notJudged.length], [[], 1]);
+});
+
+test("supply-install-9-versions: a link beside a version is one version, and a lock file with no project is not judged", () => {
+	const b = (version) => `    dependencies:\n      b:\n        specifier: x\n        version: ${version}\n`;
+	const linked = one("supply-install-9-versions", { "pnpm-lock.yaml": lockOf(`  .:\n${b("1.0.0")}  packages/x:\n${b("link:../b")}`) });
+	assert.deepEqual(linked, { findings: [], notJudged: [] });
+	const bare = one("supply-install-9-versions", { "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" });
+	assert.deepEqual([bare.findings, bare.notJudged.length], [[], 1]);
+});
+
+test("web-parts-16: icons are no kit, and a kit with no design-system place is not judged", () => {
+	const icons = one("web-parts-16-manifest", { "package.json": '{"dependencies":{"@radix-ui/react-icons":"1.0.0"}}' });
+	assert.deepEqual(icons, { findings: [], notJudged: [] });
+	const got = check({ entries: [{ entry: "web-parts-16-manifest" }], files: { "package.json": '{"dependencies":{"vaul":"1.0.0"}}' } });
+	assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
+});

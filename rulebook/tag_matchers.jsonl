@@ -21,3 +21,5 @@
 {"matcher_kind":"dependency","name":"@types/aws-lambda","tag_id":"lambda"}
 {"matcher_kind":"file_present","pattern":"**/sst.config.ts","tag_id":"sst"}
 {"matcher_kind":"dependency","name":"sst","tag_id":"sst"}
+{"matcher_kind":"file_present","pattern":"**/*.css","tag_id":"web"}
+{"matcher_kind":"file_present","pattern":"**/*.scss","tag_id":"web"}

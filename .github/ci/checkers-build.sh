@@ -7,8 +7,10 @@
 # - The Go checker is a module a project takes by itself. Nothing of it is written here: gragas release takes its
 #   source by --go-analyzers.
 # - Any other checker is plain Node with no build: its README, check.mjs and the files listed for it below.
-# A file nobody listed stays out. The script refuses a checkout where anything under checkers/ is changed,
-# untracked or ignored, an earlier build's dist/ and node_modules/ with it, so nothing left lying goes in.
+# A file nobody listed stays out, so each plain checker's check.mjs is then loaded from the result, which lies
+# outside the checkout, and one that does not load fails the build. The script refuses a checkout where anything
+# under checkers/ is changed, untracked or ignored, an earlier build's dist/ and node_modules/ with it, so
+# nothing left lying goes in.
 #
 # usage: bash .github/ci/checkers-build.sh <empty folder for the result>, from the repository's root
 set -euo pipefail
@@ -22,7 +24,11 @@ fail() {
 out=${1:?the folder for the result}
 mkdir -p "$out"
 [ -z "$(ls -A "$out")" ] || fail "$out is not empty"
-out=$(cd "$out" && pwd)
+out=$(cd "$out" && pwd -P)
+# A result inside the checkout could load by an import that reaches back to the source.
+case $out/ in
+"$(pwd -P)"/*) fail "$out is inside the checkout" ;;
+esac
 want=$(pin node)
 [ "$(node --version)" = "v$want" ] || fail "node is $(node --version), not the pinned v$want"
 
@@ -42,6 +48,9 @@ for dir in checkers/*/; do
 	[ "$dir" != checkers/package-pins/ ] || continue
 	grep -qFx -- "$(basename "$dir")" <<<"$rows" || fail "$dir has no row in rulebook/checkers.jsonl"
 done
+# The checkers that are programs: they take no check(input), and loading one would run it.
+programs=" coverage-floor package-pins tsconfig-overlay "
+loadable=()
 while IFS= read -r name; do
 	dir=checkers/$name/
 	[ -d "$dir" ] || fail "rulebook/checkers.jsonl names $name, and checkers/ holds no such folder"
@@ -55,8 +64,17 @@ while IFS= read -r name; do
 		continue
 	else
 		files=(README.md check.mjs)
+		# Every checker that takes check(input) reads it through input.mjs; the programs do not.
+		if [[ $programs != *" $name "* ]]; then
+			files+=(input.mjs)
+			loadable+=("$name")
+		fi
 		case $name in
-		licence-exceptions) files+=(sonarjs-exceptions.json classes.json) ;;
+		licence-exceptions) files+=(cli.mjs sonarjs-exceptions.json classes.json) ;;
+		change-records) files+=(bans.mjs budgets.mjs docs.mjs ids.mjs intake.mjs read.mjs refactor.mjs shared.mjs surfaces.mjs) ;;
+		layers) files+=(composition.mjs domains.mjs enforced.mjs exactly-one.mjs family.mjs imported.mjs modules.mjs new-ways.mjs report.mjs) ;;
+		gate-records | baselines | web-budget) files+=(read.mjs) ;;
+		sql-files | unit-files) files+=(places.mjs) ;;
 		esac
 		for file in "${files[@]}"; do
 			git ls-files --error-unmatch "checkers/$name/$file" >/dev/null || fail "checkers/$name/$file is not committed"
@@ -64,4 +82,11 @@ while IFS= read -r name; do
 		done
 	fi
 done <<<"$rows"
+for name in "${loadable[@]}"; do
+	[ -f "$out/$name/check.mjs" ] || fail "$name: the result has no check.mjs"
+	# The word comes only after the import came back with a check: a module that ends the process with 0 while it
+	# loads says nothing.
+	said=$(MODULE="$out/$name/check.mjs" node --input-type=module -e 'import { pathToFileURL } from "node:url"; const loaded = await import(pathToFileURL(process.env.MODULE).href); if (typeof loaded.check === "function") console.log("checker-loaded");' </dev/null) || said=
+	[[ $said == *checker-loaded ]] || fail "$name: check.mjs does not load from the result with its check; list the files it imports"
+done
 (cd "$out" && find . -type f | LC_ALL=C sort)

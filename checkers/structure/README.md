@@ -1,0 +1,32 @@
+# structure
+
+The rulebook's checks of a project's folders, owners, lists and dependencies. `check(input)` returns `findings` and
+`notJudged`; it reads only its input. An unfilled place, an input with nothing to judge or a file in another form is
+`notJudged` with the reason, never a pass. Records are JSON.
+
+| Place | Is |
+| --- | --- |
+| `modules` | the patterns of the module folders (a list) |
+| `manifests` | the manifests: `go.mod` or `package.json` (a list) |
+| `records` | the folder of decision records |
+| `owners` | pattern to owner |
+| `shared` | `own` (the project's module paths) and `modules` with their owners |
+| `doors` | the doors a new folder can come through |
+| `message` | the change's message: a file the job writes, handed over in the entry's `made` under this name |
+| `registries` | the lists of rule rows, one JSON row a line (a list) |
+| `parts`, `catalogue` | the patterns of part folders (a list), and the file naming each |
+| `parameters` | `kind`, `framework` and `exceptions` |
+| `stack` | the packages each kind may require |
+| `template` | `required` folders, and in `places` the names a folder may hold |
+| `lists` | `file`, `folder`, `generated` for each declared list |
+| `tables` | the tables with a row per package (a list) |
+| `generatedFiles` | the list of generated files |
+
+## Misses
+
+- Any decision record with status ruled that the change adds or edits passes it, whether or not it names the new module.
+- A new dependency edge inside an old module, and a new concern that adds no folder, are not seen.
+- A declared dependency list is not compared with the imports: that needs a parser.
+- A test or a story is asked of an owner, not of each module; a story only where the owner holds a component file.
+- A part's example is a file with "example" or ".stories." in its name.
+- Prose in a table is a text of more than `words` words.

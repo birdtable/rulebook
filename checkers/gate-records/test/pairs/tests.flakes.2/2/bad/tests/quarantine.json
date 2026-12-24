@@ -1,0 +1,11 @@
+{
+  "quarantine": [
+    {
+      "test": "tests/list.test.ts > sorts",
+      "ticket": "#51",
+      "owner": "web-team",
+      "since": "2026-12-01",
+      "expires": "2026-12-01"
+    }
+  ]
+}

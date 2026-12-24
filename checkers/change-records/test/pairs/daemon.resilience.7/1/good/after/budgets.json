@@ -1,0 +1,13 @@
+{
+  "runs": [
+    {
+      "run": "units/sweep.timer",
+      "budget_cpu": 2,
+      "measured_cpu": 1.5,
+      "budget_memory": 100,
+      "measured_memory": 60,
+      "machine": "build host",
+      "date": "2026-12-20"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "@acme/a",
+  "type": "module",
+  "dependencies": {"@acme/b": "1.0.0"}
+}

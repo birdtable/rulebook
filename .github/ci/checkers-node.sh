@@ -9,11 +9,46 @@ want=$(pin node)
 if [ "$(node --version)" != "v$want" ]; then
   echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
 fi
-# The licence-exception, coverage-floor, tsconfig-overlay and package-pins checkers have no dependency, so they run with nothing installed.
+# The release's build of the checkers, on planted trees it must build and refuse.
+bash .github/ci/checkers-build-test.sh
+# The checkers below have no dependency, so they run with nothing installed.
 node --test checkers/licence-exceptions/test/check.test.mjs
 node --test checkers/coverage-floor/test/check.test.mjs
 node --test checkers/tsconfig-overlay/test/check.test.mjs
 node --test checkers/package-pins/test/check.test.mjs
+node --test .github/ci/release-presets/test/check.test.mjs
+node --test checkers/name-lists/test/check.test.mjs
+node --test checkers/name-lists/test/pairs.test.mjs
+node --test checkers/layers/test/check.test.mjs
+node --test checkers/layers/test/composition.test.mjs
+node --test checkers/layers/test/domains.test.mjs
+node --test checkers/layers/test/enforced.test.mjs
+node --test checkers/layers/test/exactly-one.test.mjs
+node --test checkers/layers/test/family.test.mjs
+node --test checkers/layers/test/imported.test.mjs
+node --test checkers/layers/test/new-ways.test.mjs
+node --test checkers/layers/test/report.test.mjs
+node --test checkers/change-records/test/check.test.mjs
+node --test checkers/project-config/test/check.test.mjs
+node --test checkers/stylesheets/test/check.test.mjs
+node --test checkers/design-values/test/check.test.mjs
+node --test checkers/built-web/test/check.test.mjs
+node --test checkers/web-source/test/check.test.mjs
+node --test checkers/lint-reports/test/check.test.mjs
+# What every checker's folder imports, held over all of them at once.
+node --test checkers/imports.test.mjs
+node --test checkers/input.test.mjs
+node --test checkers/gate-records/test/check.test.mjs
+node --test checkers/baselines/test/check.test.mjs
+node --test checkers/web-budget/test/check.test.mjs
+node --test checkers/docs/test/check.test.mjs
+node --test checkers/command-tree/test/check.test.mjs
+node --test checkers/copied-files/test/check.test.mjs
+node --test checkers/fuzz-targets/test/check.test.mjs
+node --test checkers/structure/test/check.test.mjs
+node --test checkers/sql-files/test/check.test.mjs
+node --test checkers/unit-files/test/check.test.mjs
+node --test checkers/gate-steps/test/check.test.mjs
 # The gitleaks preset is tested by gitleaks itself: the release archive content.yml scans with, refused
 # unless its sha256 is the pin.
 gitleaks_version=8.30.1

@@ -9,7 +9,7 @@ files.
 ```sh
 pnpm licenses list --json > all.json
 pnpm licenses list --json --prod > prod.json
-node check.mjs --all all.json --prod prod.json --exceptions licence-exceptions.json
+node cli.mjs --all all.json --prod prod.json --exceptions licence-exceptions.json
 ```
 
 It also reads `package.json` (`--manifest`, once for each package of a workspace), `pnpm-lock.yaml`
@@ -58,6 +58,12 @@ is not, and review holds those.
 
 An error names the file and the place. The folder it is started in is the project's root, and a path inside the
 project that a link leads out of it is refused.
+
+A runner calls `check(input)` instead, with the entries `allowlist` (`supply.licences.1`), `spdx` (`.2`) and
+`exceptions` (`.3`). An entry's `made` holds the two lists, `all` and `prod`. Among the tracked files it
+takes the `pnpm-lock.yaml` nearest the top, beside it `licence-exceptions.json`, `patches/` and
+`allowed.json`, and the `package.json` of each folder the lock names under `importers`.
+An entry whose files are missing is not judged, and says why.
 
 What it does not see:
 

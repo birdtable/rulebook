@@ -1,0 +1,13 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .: {}
+
+  packages/a:
+    dependencies:
+      '@acme/b':
+        specifier: workspace:*
+        version: link:../b
+
+  packages/b: {}

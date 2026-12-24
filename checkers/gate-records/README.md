@@ -1,0 +1,41 @@
+# gate-records
+
+The checks of a project's gate records: allow lists, exemptions, parked items, quarantined tests, metrics, test
+budgets, shared ceilings and legacy files. It is **not in a release yet**, as the runner is not written, so no rule is
+enforced by it.
+
+`check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs
+no git and starts no program. With no `base` there is no merge base; a path `base` lacks is a new file. An
+input with nothing to judge, an unfilled place or a file of an unexpected shape leaves that entry in `notJudged`.
+`read.mjs` is what the checks of a project's files share: the same file lies in each folder that uses it, as the runner
+takes one checker's folder, and `checkers/imports.test.mjs` holds the copies equal.
+
+The files read are JSON. Records stand in a list under one key (`allow`, `exemptions`, `changes`, `watch`,
+`quarantine`, `budgets`, `shared`), a record's reason is a field of it, and the layout holds the list `layers`. An allow
+record is `{entry, reason, exit, owner, expires}`.
+
+A binding row names in `options.one` the places that take a single file; a place it does not name takes many. The runner
+takes `one` out before it hands the options on, and does not call the check where there are two files for such a
+name. No entry has an option of its own named `one`.
+
+| Entry | Places | Options |
+|---|---|---|
+| `exit-fields` | `allow` | |
+| `exit-expired` | `allow` | `today` |
+| `new-exemption`, `widened-exemption` | `exemptions`, `changes` | |
+| `parked-fields` | `watch` | |
+| `parked-recheck` | `watch` | `today` |
+| `quarantine-fields` | `quarantine` | |
+| `quarantine-expired` | `quarantine` | `today` |
+| `null-metric` | `metrics` | |
+| `budget-raise` | `budgets` | |
+| `budget-margin` | `budgets` | `margin` |
+| `shared-over-ceiling` | `ceilings` | |
+| `shared-ceiling-raise` | `ceilings`, `changes` | |
+| `legacy-files` | `layout` | `sources` |
+
+A gate-change record is a record of `changes` with `adds` (an id), `widens` (an id), or `raises` (a path) and `to` (a
+number). It counts where the base lacks it, known by those fields alone.
+
+What it does not see: an exception written as a `//nolint` comment takes a parser and is not read. A narrowed
+exemption row passes. The age of a quarantined test is not printed.

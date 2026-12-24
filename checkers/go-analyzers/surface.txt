@@ -1,3 +1,7 @@
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/barego: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/bodycap: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/eventfamily: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/fixedfake: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/fixedport: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/forward: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func Assigned(info *types.Info, body *ast.BlockStmt) map[types.Object][]ast.Expr
@@ -9,9 +13,30 @@ github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func IsT
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func IsTestFile(pass *analysis.Pass, f *ast.File) bool
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func TestFuncs(pass *analysis.Pass, each func(fn *ast.FuncDecl))
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func Tests(pass *analysis.Pass, each func(fn *ast.FuncDecl))
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/leakcheck: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/manageddouble: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/marker: func Allowed(pass *analysis.Pass, pos token.Pos, rule string) bool
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/moveflush: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/noassert: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/outboxpayload: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/permissionstring: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/promptflag: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/registrycall: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/reportfield: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/selectinsert: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/selfexpect: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/sharedexport: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Arguments(pass *analysis.Pass, calls map[string]int, each func(arg ast.Expr))
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Calls(name, flag string) (map[string]int, error)
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Func(fn *types.Func) string
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Items(name, flag string) ([]string, error)
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Named(t types.Type) string
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Pair(one, oneValue, other, otherValue string) error
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Path(pkg *types.Package) string
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Set(items []string) map[string]bool
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Symbols(name, flag string, dots int) ([]string, error)
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/statewriter: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/surface: func Of(fsys fs.FS, module string) ([]byte, error)
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/testenv: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/wallclock: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/writehandle: var Analyzer

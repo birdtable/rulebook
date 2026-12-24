@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "vitest run --passWithNoTests=false",
-    "test:staged": "vitest related --run --passWithNoTests"
+    "test:staged": "vitest related --run --passWithNoTests",
+    "test:changed": "vitest related --run --pass-with-no-tests"
   }
 }

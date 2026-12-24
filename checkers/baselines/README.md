@@ -1,0 +1,23 @@
+# baselines
+
+The checks of a project's registered baselines and the files they suppress. It is **not in a release yet**, as the
+runner is not written, so no rule is enforced by it. `check(input)` is as in [gate-records](../gate-records/README.md).
+
+The register is a JSON file of format 1 whose records name their `tool_file`; only the form of ESLint's bulk
+suppressions is read, and a record of another tool is in `notJudged`.
+
+The verdicts file is JSON with a list `verdicts` of `{baseline, key, to, by, author}`; only a verdict the base lacks
+counts. `read.mjs` and `options.one` are as in [gate-records](../gate-records/README.md).
+
+| Entry | Places (each takes one) | Options |
+|---|---|---|
+| `ceiling-raise` | `register`, `verdicts` | `author` |
+| `baseline-missing-file`, `baseline-rename`, `empty-baseline` | `register` | |
+| `suppressed-file-lines` | `suppressions` | |
+| `escape-suppressions-shrink` | `suppressions` | `escapes` (rule names) |
+| `oversize-count` | `excluded` (a list of patterns; none when unfilled) | `max` (1000) |
+
+`oversize-count` reads the tree and the merge base alone: the number of code files with more than `max` lines may not
+rise. It sees the number, so one file falling under the limit while another passes it goes unseen.
+
+A rename is a file gone from the base and new in the tree with the same text.

@@ -1,0 +1,4 @@
+pre-push:
+  jobs:
+    - name: modules
+      run: go mod download

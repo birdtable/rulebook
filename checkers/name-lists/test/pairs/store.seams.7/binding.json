@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "own-tables",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 2,
+    "pair_path": "services/till/pay.ts",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "a table no list names; a read or write through a query builder or an ORM; a grant of access to another service's table; a table name made at run time; `update t alias set`, `update only t set`, `replace into` and `merge into`; a read of another service's `orders` written as `public.orders`."
+  }
+]

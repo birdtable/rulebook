@@ -1,0 +1,12 @@
+[
+	{"entry":"arch-layers-3","pair":"arch.layers.3/1","path":"src/loose.ts"},
+	{"entry":"arch-layers-14","pair":"arch.layers.14/1","path":"src/core/money/a.ts"},
+	{"entry":"arch-layers-2","pair":"arch.layers.2/1","path":"src/adapter/b.ts"},
+	{"entry":"arch-ports-13","pair":"arch.ports.13/1","path":"src/shell/router.ts"},
+	{"entry":"arch-ports-8","pair":"arch.ports.8/1","path":"src/domains/mail/send.ts"},
+	{"entry":"arch-ports-15","pair":"arch.ports.15/1","path":"src/core/a.ts"},
+	{"entry":"arch-ports-1","pair":"arch.ports.1/1","path":"src/core/a.ts"},
+	{"entry":"arch-ports-6","pair":"arch.ports.6/1","path":"src/core/a.ts"},
+	{"entry":"arch-layers-5","pair":"arch.layers.5/1","path":"src/modules/b/use.ts"},
+	{"entry":"store-seams-1","pair":"store.seams.1/1","path":"src/routes/list.ts"}
+]

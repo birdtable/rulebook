@@ -1,0 +1,51 @@
+// ts.lint-config.6: the config that lints a plain script declares the runtime's
+// globals. A plain script is known by its name; only the project knows which
+// folders hold the browser's.
+import path from "node:path";
+import type { Rule } from "eslint";
+
+const rule = "ts.lint-config.6";
+
+export const runtimeGlobals: Rule.RuleModule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: `a plain script linted without the runtime's globals (${rule})`,
+    },
+    schema: [
+      {
+        type: "object",
+        properties: {
+          browser: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+          named: { type: "string", minLength: 1 },
+          globals: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+        },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      absent: "{{name}} is not declared for this file: add the runtime's globals to languageOptions (" + rule + ")",
+    },
+  },
+  create(context) {
+    const options: { globals?: string[]; browser?: string[]; named?: string } = context.options[0] ?? {};
+    if (!new RegExp(options.named ?? "\\.[cm]?js$").test(context.filename)) {
+      return {};
+    }
+    const file = path.resolve(context.cwd, context.filename);
+    const inBrowser = (options.browser ?? []).some((folder) => {
+      const inside = path.relative(path.resolve(context.cwd, folder), file);
+      return !inside.startsWith("..") && !path.isAbsolute(inside);
+    });
+    const declared: Record<string, unknown> = context.languageOptions.globals ?? {};
+    return {
+      Program(program) {
+        for (const name of inBrowser ? ["window"] : (options.globals ?? ["process"])) {
+          if (!Object.hasOwn(declared, name) || declared[name] === "off") {
+            context.report({ node: program, messageId: "absent", data: { name } });
+          }
+        }
+      },
+    };
+  },
+};

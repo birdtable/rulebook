@@ -1,0 +1,4 @@
+{
+  "keyLifetime": "1 days",
+  "deadLetterRetention": "14 days"
+}

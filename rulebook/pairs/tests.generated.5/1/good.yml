@@ -1,0 +1,14 @@
+version: '3'
+tasks:
+  test:
+    cmds:
+      - "go test ./..."
+      - "playwright test --update-snapshots=none"
+      - "helm repo update"
+      - "echo 'run go test ./... -update to refresh'"
+  test:update:
+    cmds:
+      - "go test ./... -update"
+  golden:
+    cmds:
+      - "go test ./... -update"

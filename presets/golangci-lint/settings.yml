@@ -4,6 +4,13 @@ linters:
   settings:
     depguard:
       rules:
+        journey-harness:
+          files:
+            - $test
+            - "!**/acceptance/**"
+          deny:
+            - pkg: github.com/rogpeppe/go-internal/testscript
+              desc: "tests.journeys.2: only the acceptance package and its sub-packages run the built binary"
         cli-flags:
           files:
             - $all
@@ -193,6 +200,9 @@ linters:
       analyze-types: true
       exclude-godoc-examples: false
       forbid:
+        - pattern: ^httputil\.(ReverseProxy|NewSingleHostReverseProxy)$
+          pkg: ^net/http/httputil$
+          msg: "daemon.access.7: no pass-through proxy: name each request, with its address and request fixed in code"
         - pattern: ^panic$
           msg: "go.errors.3: panic is for programmer errors; outside main and tests it needs an allow-list entry"
         - pattern: ^os\.Exit$

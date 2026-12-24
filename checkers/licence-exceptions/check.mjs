@@ -5,19 +5,8 @@
 // It reads the output of `pnpm licenses list --json`, the manifests, the lock
 // file and the patches folder, and scans no package files.
 //
-//   node check.mjs --all all.json --prod prod.json --exceptions exceptions.json
-//     [--allowed allowed.json] [--today YYYY-MM-DD]
-//     [--manifest package.json]... [--lock pnpm-lock.yaml] [--patches patches]
-//
-// all.json is `pnpm licenses list --json`, and prod.json the same with --prod,
-// which is what ships. Exit 0 with no finding, 1 with findings, 2 when an
-// input cannot be read: an error names the file and the place. The folder it is
-// started in is the project's root, and a path inside the project that a link
-// leads out of it is refused.
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
-import { parseArgs } from "node:util";
-import { fileURLToPath } from "node:url";
+// check.mjs reads no disk and starts nothing; cli.mjs is the command line.
+import { openInput } from "./input.mjs";
 // The ids the rulebook has judged, each permissive, weak or strong copyleft.
 import classes from "./classes.json" with { type: "json" };
 
@@ -78,17 +67,17 @@ function listed(own) {
   }
   const list = new Set();
   const refused = [];
-  for (const id of ids) {
+  ids.forEach((id, i) => {
     if (/[\s()]/.test(id)) {
-      refused.push(`allowed list: ${id} is not one licence id`);
+      refused.push([i, `allowed list: ${id} is not one licence id`]);
     } else if (classOf(id) === undefined) {
-      refused.push(`allowed list: ${id}: the rulebook has not judged it`);
+      refused.push([i, `allowed list: ${id}: the rulebook has not judged it`]);
     } else if (classOf(id) !== "permissive" && !allowed.has(id)) {
-      refused.push(`allowed list: ${id} never passes by the list`);
+      refused.push([i, `allowed list: ${id} never passes by the list`]);
     } else {
       list.add(id);
     }
-  }
+  });
   return { list, refused };
 }
 
@@ -97,7 +86,17 @@ function isDay(text) {
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === text;
 }
 
-// installed reads one licence list into [package, licence] pairs.
+// blame runs a reading of one input, and marks an error with that input.
+function blame(input, read) {
+  try {
+    return read();
+  } catch (error) {
+    error.input ??= input;
+    throw error;
+  }
+}
+
+// installed reads one licence list into [package, licence, place] rows.
 function installed(list, file) {
   if (list === null || typeof list !== "object" || Array.isArray(list) || "error" in list) {
     throw new Error(`${file} is not a licence list`);
@@ -106,11 +105,12 @@ function installed(list, file) {
     if (!Array.isArray(packages)) {
       throw new Error(`${file} is not a licence list`);
     }
-    return packages.map(({ name }) => {
+    return packages.map((one, i) => {
+      const name = one?.name;
       if (typeof name !== "string" || name === "") {
         throw new Error(`${file} names a package with no name`);
       }
-      return [name, licence];
+      return [name, licence, [licence, i, "name"]];
     });
   });
 }
@@ -123,31 +123,36 @@ function nameOf(key) {
   return at > 0 ? text.slice(0, at) : text;
 }
 
-// locked reads a pnpm lock file, version 9: the packages it patches, and those
-// every one of whose installs it marks optional.
+// locked reads a pnpm lock file, version 9: the folders of its install, the
+// packages it patches, and those every one of whose installs it marks optional.
 function locked(text) {
   if (!/^lockfileVersion: '?9\./m.test(text)) {
     throw new Error("the lock file is not a pnpm lock of version 9");
   }
   const patched = [];
   const installs = [];
+  const importers = [];
   let block;
   for (const line of text.split(/\r?\n/)) {
     const top = /^([A-Za-z]+):/.exec(line);
     const key = /^ {2}(\S.*?):(\s|$)/.exec(line);
     if (top) {
       block = top[1];
+    } else if (key && block === "importers") {
+      importers.push(key[1].replace(/^'(.*)'$/, "$1"));
     } else if (key && block === "patchedDependencies") {
       patched.push(nameOf(key[1]));
     } else if (key && block === "snapshots") {
       installs.push({ name: nameOf(key[1]), optional: false });
     } else if (block === "snapshots" && /^ {4}optional: true$/.test(line)) {
-      installs.at(-1).optional = true;
+      if (installs.length > 0) {
+        installs.at(-1).optional = true;
+      }
     }
   }
   const needed = new Set(installs.filter((one) => !one.optional).map((one) => one.name));
   const optional = new Set(installs.map((one) => one.name).filter((name) => !needed.has(name)));
-  return { patched, optional };
+  return { patched, optional, importers };
 }
 
 // patchedByFile reads the package from a patch-package file name, such as
@@ -157,44 +162,66 @@ function patchedByFile(file) {
   return parts[0].startsWith("@") ? `${parts[0]}/${parts[1]}` : parts[0];
 }
 
-// missing answers a finding for each direct dependency the list does not hold.
-// Our own workspace and linked folders are not packages the list holds.
+// missing answers a finding for each direct dependency the list does not hold,
+// at the manifest that declares it. Our own workspace and linked folders are not
+// packages the list holds.
 function missing(manifests, held, optional) {
-  const found = new Set();
-  for (const manifest of manifests) {
-    if (manifest === null || typeof manifest !== "object" || Array.isArray(manifest)) {
-      throw new Error("a manifest is not a package.json");
-    }
-    for (const [name, spec] of declaring.flatMap((field) => Object.entries(manifest[field] ?? {}))) {
-      if (/^(workspace|link):/.test(spec)) {
-        continue;
+  return manifests.flatMap((manifest, i) =>
+    blame(`manifest ${i}`, () => {
+      if (manifest === null || typeof manifest !== "object" || Array.isArray(manifest)) {
+        throw new Error("a manifest is not a package.json");
       }
-      const real = spec.startsWith("npm:") ? nameOf(spec.slice(4)) : name;
-      if (!held.has(real) && !optional.has(real)) {
-        found.add(`${name}: package.json declares it, and the list does not hold it: is it installed?`);
-      }
-    }
-  }
-  return [...found];
+      return declaring.flatMap((field) =>
+        Object.entries(manifest[field] ?? {}).flatMap(([name, spec]) => {
+          if (typeof spec !== "string") {
+            throw new Error(`the version of ${name} is not text`);
+          }
+          if (/^(workspace|link):/.test(spec)) {
+            return [];
+          }
+          const real = spec.startsWith("npm:") ? nameOf(spec.slice(4)) : name;
+          const line = `${name}: package.json declares it, and the list does not hold it: is it installed?`;
+          return held.has(real) || optional.has(real) ? [] : [[["spdx"], line, { input: `manifest ${i}`, keys: [field, name] }]];
+        }),
+      );
+    }),
+  );
 }
 
-// check answers each finding as one line; none means the rule holds. today is
-// a YYYY-MM-DD, and an exception is good through its expiry day.
-export function check({ all, prod, exceptions, today, allowed: own, manifests = [], lock, patches = [] }) {
+// judge answers each finding as one line; none means all three rules hold. today
+// is a YYYY-MM-DD, and an exception is good through its expiry day.
+export function judge(inputs) {
+  // One line for a dependency, however many manifests declare it.
+  const seen = new Set();
+  return judged(inputs).flatMap(([, line, at]) => {
+    const again = at?.input.startsWith("manifest") && seen.has(line);
+    seen.add(line);
+    return again ? [] : [line];
+  });
+}
+
+// An exception that does not cover its package fails the list as much as itself.
+const uncovered = ["allowlist", "exceptions"];
+
+// judged answers each finding with the entries it belongs to.
+function judged({ all, prod, exceptions, today, allowed: own, manifests = [], lock, patches = [] }) {
   if (!isDay(today)) {
     throw new Error(`today ${today} is not a day`);
   }
-  if (!Array.isArray(exceptions?.exceptions)) {
-    throw new Error("the exceptions file holds no list named exceptions");
-  }
-  const { list, refused } = listed(own);
-  const packages = installed(all, "the full list");
-  const shipped = new Set(installed(prod, "the shipped list").map(([name]) => name));
+  blame("exceptions", () => {
+    if (!Array.isArray(exceptions?.exceptions)) {
+      throw new Error("the exceptions file holds no list named exceptions");
+    }
+  });
+  const { list, refused } = blame("allowed", () => listed(own));
+  const packages = blame("all", () => installed(all, "the full list"));
+  const shipped = new Set(blame("prod", () => installed(prod, "the shipped list")).map(([name]) => name));
   if (packages.length === 0) {
-    return ["the full list holds no package: was anything installed?"];
+    return [[["spdx"], "the full list holds no package: was anything installed?"]];
   }
 
-  const { patched: inLock, optional } = lock === undefined ? { patched: [], optional: new Set() } : locked(lock);
+  const { patched: inLock, optional } =
+    lock === undefined ? { patched: [], optional: new Set() } : blame("lock", () => locked(lock));
   const patched = new Set([
     ...inLock,
     ...manifests.flatMap((manifest) => Object.keys(manifest?.pnpm?.patchedDependencies ?? {}).map(nameOf)),
@@ -203,139 +230,250 @@ export function check({ all, prod, exceptions, today, allowed: own, manifests = 
   const held = new Set(packages.map(([name]) => name));
   const published = new Set([...list].filter((id) => !weak.test(id)));
 
-  const found = [...refused, ...missing(manifests, held, optional)];
+  const found = [
+    ...refused.map(([i, line]) => [["allowlist"], line, { input: "allowed", keys: ["allowed", i] }]),
+    ...missing(manifests, held, optional),
+  ];
+  const note = (entries, line, at) => found.push([entries, line, at]);
   const excepted = new Map();
+  const records = new Map();
   exceptions.exceptions.forEach((entry, i) => {
+    const at = { input: "exceptions", keys: ["exceptions", i] };
+    const fault = (entries, line) => note(entries, line, at);
     const keys = Object.keys(entry ?? {});
     const whole =
       keys.every((key) => fields.includes(key)) &&
       fields.every((key) => typeof entry?.[key] === "string" && entry[key].trim() !== "");
     if (!whole) {
-      found.push(`exception ${i + 1}: it holds ${fields.join(", ")}, each as text, and nothing else`);
+      fault(["exceptions"], `exception ${i + 1}: it holds ${fields.join(", ")}, each as text, and nothing else`);
       return;
     }
     const { package: name, licence, expires } = entry;
     if (/[*?]/.test(name)) {
-      found.push(`${name}: an exception names one package, with no pattern`);
+      fault(["exceptions"], `${name}: an exception names one package, with no pattern`);
     } else if (/[\s()]/.test(licence)) {
-      found.push(`${name}: an exception names one licence, not ${licence}`);
+      fault(["exceptions"], `${name}: an exception names one licence, not ${licence}`);
     } else if (excepted.has(name)) {
-      found.push(`${name}: a second exception for one package, which has one licence`);
+      fault(["exceptions"], `${name}: a second exception for one package, which has one licence`);
     } else if (classOf(licence) === undefined) {
-      found.push(`${name}: ${licence}: the rulebook has not judged it, so no exception admits it`);
+      fault(["exceptions"], `${name}: ${licence}: the rulebook has not judged it, so no exception admits it`);
     } else if (classOf(licence) === "strong") {
-      found.push(`${name}: ${licence} is strong copyleft, which no exception admits`);
+      fault(["exceptions"], `${name}: ${licence} is strong copyleft, which no exception admits`);
     } else if (!isDay(expires)) {
-      found.push(`${name}: expires ${expires} is not a day`);
+      fault(["exceptions"], `${name}: expires ${expires} is not a day`);
     } else {
       if (today > expires) {
-        found.push(`${name}: its exception expired after ${expires}`);
+        fault(uncovered, `${name}: its exception expired after ${expires}`);
       }
       if (shipped.has(name)) {
-        found.push(`${name}: it ships, and an exception covers a development dependency only`);
+        fault(uncovered, `${name}: it ships, and an exception covers a development dependency only`);
       }
       excepted.set(name, licence);
+      records.set(name, at);
     }
   });
 
-  for (const [name, licence] of packages) {
+  for (const [name, licence, keys] of packages) {
+    const at = { input: "all", keys };
     if (patched.has(name) && weak.test(licence) && !satisfies(licence, published)) {
-      found.push(`${name}: it is patched, and ${licence} passes only for a package used as published`);
+      note(["allowlist"], `${name}: it is patched, and ${licence} passes only for a package used as published`, at);
     }
     if (satisfies(licence, list)) {
       continue;
     }
     const covered = excepted.get(name);
     if (covered === undefined) {
-      found.push(`${name}: ${licence} is not on the allowlist, and no exception names the package`);
+      const entries = readable(licence) ? ["allowlist"] : ["allowlist", "spdx"];
+      note(entries, `${name}: ${licence} is not on the allowlist, and no exception names the package`, at);
     } else if (covered !== licence) {
-      found.push(`${name}: its licence is ${licence}, and its exception covers ${covered} alone`);
+      note(uncovered, `${name}: its licence is ${licence}, and its exception covers ${covered} alone`, records.get(name));
     }
   }
   return found;
 }
 
-function within(root, path) {
-  const way = relative(root, path);
-  return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);
+// readable says whether a licence is SPDX text. Unknown and UNLICENSED say
+// that there is none.
+function readable(licence) {
+  const ids = licence.replace(/[()]/g, "").split(/ (?:OR|AND) /);
+  return ids.every((id) => operand.test(id) && !/^(unknown|unlicensed)$/i.test(id));
 }
 
-// opened answers where a named path really lies. A path inside the project that
-// a link leads out of it is refused.
-function opened(path) {
-  const real = realpathSync.native(path);
-  if (within(process.cwd(), resolve(path)) && !within(realpathSync.native(process.cwd()), real)) {
-    throw new Error(`${path} leads out of the project`);
-  }
-  return real;
-}
+// Each entry: what it reads beside the full list, and what of that it cannot do
+// without.
+export const ENTRIES = {
+  allowlist: {
+    reads: ["prod", "exceptions", "allowed", "lock", "manifest", "patches"],
+    needs: ["pnpm-lock.yaml"],
+  },
+  spdx: { reads: ["lock", "manifest"], needs: ["pnpm-lock.yaml"] },
+  exceptions: { reads: ["prod", "exceptions", "allowed"], needs: ["prod", "licence-exceptions.json"] },
+};
 
-const text = (path) => readFileSync(opened(path), "utf8");
+const named = { exceptions: "licence-exceptions.json", allowed: "allowed.json", lock: "pnpm-lock.yaml" };
 
-// The parser's own message quotes the file, so it is not passed on.
-function json(path) {
-  const content = text(path);
-  try {
-    return JSON.parse(content);
-  } catch {
-    throw new Error(`${path} is not JSON`);
-  }
-}
+// rootOf answers a path's folder, ending in a slash, or nothing at the top.
+const rootOf = (file) => file.slice(0, file.lastIndexOf("/") + 1);
 
-function main(args) {
-  let found;
-  try {
-    const { values } = parseArgs({
-      args,
-      options: {
-        all: { type: "string" },
-        prod: { type: "string" },
-        exceptions: { type: "string" },
-        today: { type: "string" },
-        allowed: { type: "string" },
-        manifest: { type: "string", multiple: true },
-        lock: { type: "string" },
-        patches: { type: "string" },
-      },
-    });
-    const read = (flag) => {
-      if (values[flag] === undefined) {
-        throw new Error(`--${flag} is missing`);
+// lineOf answers the line of the value at these keys in a JSON text that
+// parses, or 1.
+function lineOf(text, keys) {
+  const tokens = [...text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\]:,]|[^\s{}[\]:,"]+/g)];
+  const want = JSON.stringify(keys);
+  let next = 0;
+  let at;
+  const value = (path) => {
+    const token = tokens[next++];
+    if (JSON.stringify(path) === want) {
+      at = token.index;
+    }
+    if (token[0] !== "{" && token[0] !== "[") {
+      return;
+    }
+    for (let i = 0; next < tokens.length && !/^[}\]]$/.test(tokens[next][0]); i++) {
+      let key = i;
+      if (token[0] === "{") {
+        key = JSON.parse(tokens[next][0]);
+        next += 2;
       }
-      return json(values[flag]);
-    };
-    // The patches folder may be absent only when nobody named one.
-    let patches = [];
-    try {
-      patches = readdirSync(opened(values.patches ?? "patches"));
-    } catch (error) {
-      if (values.patches !== undefined || error.code !== "ENOENT") {
-        throw error;
+      value([...path, key]);
+      if (tokens[next]?.[0] === ",") {
+        next++;
       }
     }
-    found = check({
-      manifests: (values.manifest ?? ["package.json"]).map(json),
-      lock: text(values.lock ?? "pnpm-lock.yaml"),
-      patches,
-      all: read("all"),
-      prod: read("prod"),
-      exceptions: read("exceptions"),
-      today: values.today ?? new Date().toISOString().slice(0, 10),
-      allowed: values.allowed === undefined ? undefined : read("allowed"),
-    });
-  } catch (error) {
-    console.error(error.message);
-    return 2;
-  }
-  for (const line of found) {
-    console.log(line);
-  }
-  return found.length === 0 ? 0 : 1;
+    next++;
+  };
+  value([]);
+  return at === undefined ? 1 : text.slice(0, at).split("\n").length;
 }
 
-// Node resolves symlinks in import.meta.url, unless told not to, and leaves them
-// in argv, so both are compared resolved: unequal, the command would exit 0
-// having checked nothing.
-if (process.argv[1] !== undefined && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
-  process.exitCode = main(process.argv.slice(2));
+// rootAt answers the project's folder: that of the lock file nearest the top, or, with no lock, of the
+// exceptions file nearest it. Two at one depth do not settle it.
+function rootAt(tracked) {
+  const depth = (file) => file.split("/").length;
+  for (const name of ["pnpm-lock.yaml", "licence-exceptions.json"]) {
+    const [first, second] = tracked
+      .filter((file) => file.slice(rootOf(file).length) === name)
+      .sort((a, b) => depth(a) - depth(b));
+    if (second !== undefined && depth(first) === depth(second)) {
+      return { unsettled: `two files named ${name} at one depth, ${first} and ${second}` };
+    }
+    if (first !== undefined) {
+      return { root: rootOf(first) };
+    }
+  }
+  return { root: "" };
+}
+
+// tree reads one project: the two licence lists `made` holds, and its tracked files.
+function tree(files, made, root, own) {
+  const shipped = typeof made.prod?.path === "string" && typeof made.prod.text === "string";
+  const has = (name) => (name === "prod" ? shipped : own.includes(root + name));
+  // The manifests are those of the folders the lock names, and no other.
+  let manifests;
+  const installed = () => {
+    manifests ??= blame("lock", () => {
+      const { importers } = locked(files[root + named.lock]);
+      if (importers.length === 0) {
+        throw new Error("the lock file names no folder under importers");
+      }
+      return importers.map((at) => {
+        const file = `${root}${at === "." ? "" : `${at}/`}package.json`;
+        if (!Object.hasOwn(files, file)) {
+          throw new Error(`it names the folder ${at}, and ${file} is not there`);
+        }
+        return file;
+      });
+    });
+    return manifests;
+  };
+  const pathOf = (input) => {
+    if (input === "all" || input === "prod") {
+      return made[input].path;
+    }
+    return input.startsWith("manifest ") ? installed()[Number(input.slice(9))] : root + named[input];
+  };
+  const textOf = (input) => (input === "all" || input === "prod" ? made[input].text : files[pathOf(input)]);
+  const parse = (input) => blame(input, () => JSON.parse(textOf(input)));
+  const inputs = (reads) => {
+    const wants = (input, name) => reads.includes(input) && has(name);
+    const read = {
+      all: parse("all"),
+      prod: wants("prod", "prod") ? parse("prod") : {},
+      exceptions: wants("exceptions", "licence-exceptions.json") ? parse("exceptions") : { exceptions: [] },
+      allowed: wants("allowed", "allowed.json") ? parse("allowed") : undefined,
+      lock: wants("lock", "pnpm-lock.yaml") ? textOf("lock") : undefined,
+      manifests: reads.includes("manifest") ? installed().map((file, i) => parse(`manifest ${i}`)) : [],
+      patches: reads.includes("patches")
+        ? own.filter((file) => file.startsWith(`${root}patches/`)).map((file) => file.slice(`${root}patches/`.length))
+        : [],
+    };
+    // Without the shipped list no exception can be known to cover only what stays home.
+    if (reads.includes("prod") && !shipped && read.exceptions?.exceptions?.length > 0) {
+      throw new Error("there are exceptions and no list of what ships, made.prod");
+    }
+    return read;
+  };
+  return { has, inputs, pathOf, textOf };
+}
+
+/**
+ * check({ entries, files }) gives { findings: [{ entry, path, line, message }], notJudged: [{ entry, reason }] }.
+ * An entry's `made` holds the two licence lists, {path, text} each: all, and prod (the list with --prod).
+ * files are the tracked ones: by name the lock file, beside it licence-exceptions.json, patches/ and a
+ * project's own allowed.json where it has one, and the package.json of each folder the lock names under
+ * importers. An option `today` sets the day.
+ */
+export function check(input) {
+  input = openInput(input);
+  const findings = [];
+  const notJudged = [];
+  for (const { entry, options, made } of input.entries ?? []) {
+    const no = (reason) => notJudged.push({ entry, reason });
+    if (!Object.hasOwn(ENTRIES, entry)) {
+      no("this checker has no such entry");
+      continue;
+    }
+    if (typeof made?.all?.path !== "string" || typeof made.all.text !== "string") {
+      no("no licence list: made.all is not filled");
+      continue;
+    }
+    const files = input.files ?? {};
+    const tracked = Object.keys(files)
+      .filter((file) => !/(^|\/)node_modules\//.test(file))
+      .sort();
+    const { root, unsettled } = rootAt(tracked);
+    if (unsettled !== undefined) {
+      no(unsettled);
+      continue;
+    }
+    const own = tracked.filter((file) => file.startsWith(root));
+    const list = made.all.path;
+    const { has, inputs, pathOf, textOf } = tree(files, made, root, own);
+    const { reads, needs } = ENTRIES[entry];
+    const absent = needs.filter((name) => !has(name));
+    if (absent.length > 0) {
+      no(`${list}: no ${absent.map((name) => (name === "prod" ? "made.prod" : name)).join(" and no ")}`);
+      continue;
+    }
+    try {
+      const read = inputs(reads);
+      const today = options?.today;
+      const lines = judged({ ...read, today });
+      if (entry !== "spdx" && installed(read.all, "the full list").length === 0) {
+        no(`${list} holds no package: was anything installed?`);
+        continue;
+      }
+      for (const [entries, message, at] of lines) {
+        if (entries.includes(entry)) {
+          const path = at === undefined ? list : pathOf(at.input);
+          const line = at === undefined ? 1 : lineOf(textOf(at.input), at.keys);
+          findings.push({ entry, path, line, message });
+        }
+      }
+    } catch (error) {
+      no(`${error.input === undefined ? list : pathOf(error.input)}: ${error.message}`);
+    }
+  }
+  return { findings, notJudged };
 }

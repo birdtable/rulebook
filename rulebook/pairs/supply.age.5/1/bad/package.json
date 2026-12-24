@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@acme/ui-core": "^1.2.0",
+    "@acme/ui-kit": "1.2.0"
+  }
+}

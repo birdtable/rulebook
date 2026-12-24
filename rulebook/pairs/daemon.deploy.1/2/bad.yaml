@@ -1,0 +1,6 @@
+services:
+  app:
+    image: registry.example.com/app:1.4.0
+    ports:
+      - "${PORT}:8080"
+      - "0.0.0.0:${PORT}:8081"

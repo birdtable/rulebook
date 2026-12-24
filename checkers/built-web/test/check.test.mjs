@@ -1,0 +1,56 @@
+// Runs every entry over its own pair: the bad side is found, the good side gives nothing.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { check, ENTRIES } from "../check.mjs";
+
+const pairs = fileURLToPath(new URL("pairs", import.meta.url));
+const OPTIONS = { "web-delivery-7-empty": { embedded: true } };
+
+function read(dir) {
+	const files = {};
+	if (!existsSync(dir)) return files;
+	for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+		if (!e.isFile()) continue;
+		const at = join(e.parentPath ?? e.path, e.name);
+		files[relative(dir, at).split(sep).join("/")] = readFileSync(at, "utf8");
+	}
+	return files;
+}
+
+// A pair with before/ and after/ is a change against its base.
+function run(entry, dir) {
+	const before = read(join(dir, "before"));
+	const all = Object.entries(existsSync(join(dir, "after")) ? read(join(dir, "after")) : read(dir));
+	// A pair's dist/ is the folder the runner hands over as made.out; the rest is tracked.
+	const files = Object.fromEntries(all.filter(([path]) => !path.startsWith("dist/")));
+	const out = all.filter(([path]) => path.startsWith("dist/")).map(([path, text]) => ({ path, text }));
+	return check({ entries: [{ entry, options: OPTIONS[entry], made: { out: { path: "dist/", files: out } } }], files, before });
+}
+
+for (const entry of Object.keys(ENTRIES)) {
+	test(`${entry} over its pair`, () => {
+		assert.deepEqual(run(entry, join(pairs, entry, "good")), { findings: [], notJudged: [] });
+		const bad = run(entry, join(pairs, entry, "bad"));
+		assert.ok(bad.findings.length, JSON.stringify(bad));
+		assert.deepEqual(bad.notJudged, []);
+		for (const f of bad.findings) assert.deepEqual([f.entry, f.line > 0, f.message !== "", f.path !== ""], [entry, true, true, true]);
+	});
+}
+
+test("a built folder that is there and empty is an answer for the empty entry alone", () => {
+	const got = (entry) => check({ entries: [{ entry, options: OPTIONS[entry], made: { out: { path: "web/dist/", files: [] } } }], files: {} });
+	assert.deepEqual(got("web-delivery-7-empty").findings.map((f) => f.path), ["web/dist/"]);
+	assert.deepEqual(got("web-delivery-7-server").notJudged.map((n) => n.entry), ["web-delivery-7-server"]);
+});
+
+// An entry with nothing to read says so: it never passes without having judged.
+for (const entry of Object.keys(ENTRIES)) {
+	test(`${entry} over an empty project`, () => {
+		const got = check({ entries: [{ entry, options: OPTIONS[entry] }], files: {}, before: {} });
+		assert.deepEqual(got.findings, []);
+		assert.deepEqual(got.notJudged.map((n) => n.entry), [entry]);
+	});
+}

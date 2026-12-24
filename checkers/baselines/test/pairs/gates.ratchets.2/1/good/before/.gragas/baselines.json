@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "baselines": [
+    {
+      "id": "b-debt",
+      "rule": "gates.ratchets.1",
+      "tool": "eslint",
+      "count": 21,
+      "owner": "web-team",
+      "zero_by": "2027-03-01",
+      "tool_file": "eslint-suppressions.json",
+      "created": {
+        "who": "web-team",
+        "when": "2026-11-05"
+      },
+      "last_counted": {
+        "who": "web-team",
+        "when": "2026-11-05"
+      }
+    }
+  ]
+}

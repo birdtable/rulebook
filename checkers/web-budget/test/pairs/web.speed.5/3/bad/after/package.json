@@ -1,0 +1,11 @@
+{
+  "name": "app",
+  "private": true,
+  "dependencies": {
+    "old-dates": "1.0.0",
+    "old-http": "1.0.0"
+  },
+  "devDependencies": {
+    "size-limit": "12.0.0"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "cap": 2,
+  "journeys": [
+    {
+      "name": "add",
+      "owner": "maintainer",
+      "why_not_cheaper": "needs the built binary"
+    }
+  ]
+}

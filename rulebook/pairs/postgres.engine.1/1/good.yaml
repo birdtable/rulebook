@@ -1,0 +1,5 @@
+services:
+  db:
+    image: postgres:17.2
+  app:
+    image: registry.example.com/app:1.4.0
