@@ -210,3 +210,6 @@ named_in_tree() {
 expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
+
+# rules_held is tried by a file of its own.
+bash .github/ci/rule-gate-test.sh
