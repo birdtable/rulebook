@@ -326,3 +326,65 @@ test("a config that cannot be loaded, and no mode, end 2", () => {
   assert.equal(run(["history"], "missing.toml").status, 2);
   assert.equal(run([]).status, 2);
 });
+
+// Built at run time, so no line of this file reads as a key.
+const privateKey = () => {
+  const mark = (end) => `-----${end} RSA ${["PRIVATE", "KEY"].join(" ")}-----`;
+  return `${mark("BEGIN")}\n${letters(64)}\n${letters(64)}\n${mark("END")}`;
+};
+
+test("a private key in a tracked file the default rules pass over fails each scan", () => {
+  const files = ["assets/logo.svg", "vendor/github.com/x/y/testdata/id", "node_modules/x/id", "go.sum"];
+  for (const file of [...files, "web/vendor/bundle/yarn.lock", ".gitleaks.toml"]) {
+    const { git, write, commit, run, first } = project();
+    write(file, privateKey());
+    git("add", "-f", file);
+    const staged = run(["staged"]);
+    assert.equal(staged.status, 1, `${file}, staged: ${staged.stderr}`);
+    assert.match(staged.stdout, /private-key/);
+    assert.ok(staged.stdout.includes(` ${JSON.stringify(file)} as staged:`), staged.stdout);
+    git("commit", "-qm", "key");
+    assert.equal(run(["range", first, "HEAD"]).status, 1, `${file}, range`);
+    commit("README.md", "still clean");
+    const tree = run(["history"]);
+    assert.equal(tree.status, 1, `${file}, history: ${tree.stderr}`);
+    assert.ok(tree.stdout.includes(` ${JSON.stringify(file)} in the working tree:`), tree.stdout);
+  }
+});
+
+test("a key committed in a passed-over file and taken out again is red in history", () => {
+  const { commit, run } = project();
+  const added = commit("go.sum", privateKey());
+  commit("go.sum", "clean");
+  const found = run(["history"]);
+  assert.equal(found.status, 1);
+  assert.ok(found.stdout.includes(`file "go.sum" at ${added}:`), found.stdout);
+});
+
+test("an ordinary go.sum line, and a token outside a lock file on the list, pass", () => {
+  const { commit, run } = project();
+  commit("go.sum", `example.org/secret-token v1.0.0 h1:${randomBytes(32).toString("base64")}`);
+  commit("node_modules/x/config.js", key());
+  const done = run(["history"]);
+  assert.equal(done.status, 0, done.stdout);
+});
+
+test("a config without the private-key rule ends 2 where such a file is read", () => {
+  const { write, commit, run } = project();
+  commit("go.sum", "clean");
+  write("own.toml", `[[rules]]\nid = "only"\nregex = '''made-up-nothing'''`);
+  const done = run(["history"], "own.toml");
+  assert.equal(done.status, 2, done.stderr);
+  assert.match(done.stderr, /private-key/);
+});
+
+test("a binary among the passed-over files is named, in one line, and passes", () => {
+  const { dir, git, run } = project();
+  for (const file of ["a.png", "b.pdf"]) {
+    writeFileSync(join(dir, file), Buffer.from([1, 0, 2]));
+    git("add", file);
+  }
+  const staged = run(["staged"]);
+  assert.equal(staged.status, 0, staged.stderr);
+  assert.match(staged.stderr, /^not read, binary or archive: "a\.png", "b\.pdf"$/m);
+});

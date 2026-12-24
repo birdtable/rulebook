@@ -7,10 +7,11 @@
 //
 // staged is the commit hook's scan. history is every commit and the working tree
 // as it is, for the push gate and a land tier. range is the commits a push or a
-// pull request brings. gitleaks's default rules never read a lock file by its
-// path, so each scan also hands every lock file it covers to gitleaks on standard
-// input, one run a file and revision. Exit 0 with no finding, 1 with findings, 2 when the scan
-// could not run whole.
+// pull request brings. gitleaks's default rules never read some files by their
+// path, so each scan also hands those it covers to gitleaks on standard input, one
+// run a file and revision: a lock file for every rule, any other tracked one for a
+// private key alone. A binary one is named instead. Exit 0 with no finding, 1 with findings, 2 when the scan could not run
+// whole.
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -66,14 +67,46 @@ function scans(mode, ends) {
   throw new Error("name one of: staged, history, range <base> <head>");
 }
 
-// lockFile says whether gitleaks's default path list would pass the file over as
-// a lock file. node_modules and the vendor trees gitleaks names stay unread, lock
-// files and all; every other vendor folder is read.
+// lockFile says whether the file is a lock file that is read even where git does
+// not track it. node_modules and the vendor trees gitleaks names are passed over
+// there; every other vendor folder is read.
+const lockName = (path) =>
+  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|deno\.lock|Pipfile\.lock|poetry\.lock|gradle\.lockfile)$/.test(path);
 const lockFile = (path) =>
-  /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|deno\.lock|Pipfile\.lock|poetry\.lock|gradle\.lockfile)$/.test(path) &&
-  !/(^|\/)(node_modules|vendor\/(github\.com|golang\.org\/x|google\.golang\.org|gopkg\.in|istio\.io|k8s\.io|sigs\.k8s\.io|bundle|ruby))\//.test(path);
+  lockName(path) && !/(^|\/)(node_modules|vendor\/(github\.com|golang\.org\/x|google\.golang\.org|gopkg\.in|istio\.io|k8s\.io|sigs\.k8s\.io|bundle|ruby))\//.test(path);
 
-// changed reads a NUL-separated raw diff and answers the lock files it writes,
+// The paths gitleaks 8.30.1's default rules never read, from the allowlist of its
+// config/gitleaks.toml. A new gitleaks pin reads that list again.
+const defaultPaths = [
+  /gitleaks\.toml/,
+  /\.(?:bmp|gif|jpe?g|png|svg|tiff?)$/i,
+  /\.(?:eot|[ot]tf|woff2?)$/i,
+  /\.(?:docx?|xlsx?|pdf|bin|socket|vsidx|v2|suo|wsuo|.dll|pdb|exe|gltf)$/i,
+  /go\.(?:mod|sum|work(?:\.sum)?)$/,
+  /(?:^|\/)vendor\/modules\.txt$/,
+  /(?:^|\/)vendor\/(?:github\.com|golang\.org\/x|google\.golang\.org|gopkg\.in|istio\.io|k8s\.io|sigs\.k8s\.io)(?:\/.*)?$/,
+  /(?:^|\/)gradlew(?:\.bat)?$/,
+  /(?:^|\/)gradle\.lockfile$/,
+  /(?:^|\/)mvnw(?:\.cmd)?$/,
+  /(?:^|\/)\.mvn\/wrapper\/MavenWrapperDownloader\.java$/,
+  /(?:^|\/)node_modules(?:\/.*)?$/,
+  /(?:^|\/)(?:deno\.lock|npm-shrinkwrap\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/,
+  /(?:^|\/)bower_components(?:\/.*)?$/,
+  /(?:^|\/)(?:angular|bootstrap|jquery(?:-?ui)?|plotly|swagger-?ui)[a-zA-Z0-9.-]*(?:\.min)?\.js(?:\.map)?$/,
+  /(?:^|\/)javascript\.json$/,
+  /(?:^|\/)(?:Pipfile|poetry)\.lock$/,
+  /(?:^|\/)(?:v?env|virtualenv)\/lib(?:64)?(?:\/.*)?$/i,
+  /(?:^|\/)(?:lib(?:64)?\/python[23](?:\.\d{1,2})+|python\/[23](?:\.\d{1,2})+\/lib(?:64)?)(?:\/.*)?$/i,
+  /(?:^|\/)[a-z0-9_.]+-[0-9.]+\.dist-info(?:\/.+)?$/i,
+  /(?:^|\/)vendor\/(?:bundle|ruby)(?:\/.*?)?$/,
+  /\.gem$/,
+  /verification-metadata\.xml/,
+  /Database.refactorlog/,
+];
+
+const passedOver = (path) => defaultPaths.some((pattern) => pattern.test(path));
+
+// changed reads a NUL-separated raw diff and answers the passed-over files it writes,
 // each as the blob it becomes and the commit that made it, when one is printed.
 function changed(raw) {
   const tokens = raw.split("\0");
@@ -86,7 +119,7 @@ function changed(raw) {
       } else if (part.startsWith(":")) {
         const [, mode, , blob] = part.split(" ");
         const path = tokens[++i];
-        if (mode.startsWith("100") && lockFile(path)) {
+        if (mode.startsWith("100") && passedOver(path)) {
           found.push({ path, blob, commit });
         }
       }
@@ -95,9 +128,9 @@ function changed(raw) {
   return found;
 }
 
-// lockContents answers what one mode reads of the lock files: a name to print
-// and the bytes. A file's content is read once, under the oldest commit with it.
-function* lockContents(mode, ends) {
+// passedContents answers what one mode reads of the passed-over files: a heading
+// to print, the path and the bytes. A file's content is read once, under the oldest commit with it.
+function* passedContents(mode, ends) {
   const raw = ["--raw", "-z", "--no-abbrev", "--no-renames", "--no-color"];
   let entries;
   if (mode === "staged") {
@@ -111,21 +144,28 @@ function* lockContents(mode, ends) {
   for (const { path, blob, commit: at } of entries) {
     if (!seen.has(`${blob} ${path}`)) {
       seen.add(`${blob} ${path}`);
-      yield [`${JSON.stringify(path)} ${at === undefined ? "as staged" : `at ${at}`}`, gitBytes(["cat-file", "blob", blob])];
+      yield [heading(path, at === undefined ? "as staged" : `at ${at}`), path, gitBytes(["cat-file", "blob", blob])];
     }
   }
   if (mode !== "history") {
     return;
   }
-  // Every file of this repository's working tree, ignored ones too. git names a
-  // repository inside it, a submodule or not, as one entry, so unlike the dir
-  // scan this reads no lock file there.
-  for (const path of new Set(gitBytes(["ls-files", "-z", "--cached", "--others"]).toString("utf8").split("\0"))) {
-    if (lockFile(path) && lstatSync(path, { throwIfNoEntry: false })?.isFile()) {
-      yield [`${JSON.stringify(path)} in the working tree`, readFileSync(path)];
+  // Every tracked file of the working tree, and every lock file, ignored ones too.
+  // git names a repository inside it, a submodule or not, as one entry, so unlike
+  // the dir scan this reads no file there. A name is kept as its bytes, read as
+  // latin1, since one that is no UTF-8 would name no file.
+  const listed = (which) => gitBytes(["ls-files", "-z", which]).toString("latin1").split("\0");
+  const text = (name) => Buffer.from(name, "latin1").toString("utf8");
+  const tracked = listed("--cached").filter((name) => passedOver(text(name)));
+  for (const name of new Set([...tracked, ...listed("--others").filter((other) => lockFile(text(other)))])) {
+    const file = Buffer.from(name, "latin1");
+    if (lstatSync(file, { throwIfNoEntry: false })?.isFile()) {
+      yield [heading(text(name), "in the working tree"), text(name), readFileSync(file)];
     }
   }
 }
+
+const heading = (path, where) => `${lockName(path) ? "lock file" : "file"} ${JSON.stringify(path)} ${where}:`;
 
 const isDay = (text) =>
   /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)) && new Date(text).toISOString().startsWith(text);
@@ -213,8 +253,19 @@ function main(args) {
     for (const scan of scans(mode, ends)) {
       found = gitleaks([...scan, ...flags], { env: mode === "staged" ? env : process.env }) || found;
     }
-    for (const [name, input] of lockContents(mode, ends)) {
-      found = gitleaks(["stdin", ...flags], { input }, `lock file ${name}:`) || found;
+    const unread = new Set();
+    for (const [above, path, input] of passedContents(mode, ends)) {
+      // A zero byte marks a binary file or an archive, which this way cannot read.
+      if (input.includes(0)) {
+        unread.add(JSON.stringify(path));
+      } else {
+        // With a config that lacks the rule gitleaks ends on an error, so this ends 2.
+        const only = lockFile(path) ? [] : ["--enable-rule", "private-key"];
+        found = gitleaks(["stdin", ...flags, ...only], { input }, above) || found;
+      }
+    }
+    if (unread.size > 0) {
+      console.error(`not read, binary or archive: ${[...unread].join(", ")}`);
     }
     return found ? 1 : 0;
   } catch (error) {
