@@ -1,7 +1,7 @@
 import { createRouter } from "@tanstack/react-router";
 
-import { routeTree } from "./route-tree";
-import { ErrorView, NotFoundView } from "./views";
+import { routeTree } from "./route-tree.js";
+import { ErrorView, NotFoundView } from "./views.js";
 
 export const router = createRouter({
   routeTree,

@@ -1,1 +1,1 @@
-import { listItems } from "../store/items";
+import { listItems } from "../store/items.js";

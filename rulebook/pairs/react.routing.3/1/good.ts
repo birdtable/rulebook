@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { AboutPage, OrdersPage, loadOrders, ordersSearch } from "../orders";
+import { AboutPage, OrdersPage, loadOrders, ordersSearch } from "../orders.js";
 
 export const Route = createFileRoute("/orders")({
   validateSearch: ordersSearch,

@@ -1,1 +1,1 @@
-import { stage } from "./stage";
+import { stage } from "./stage.js";

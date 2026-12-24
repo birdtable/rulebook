@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isLate } from './delivery';
+import { isLate } from './delivery.js';
 
 // isLate compares with the current time, so this test turns red once the date passes.
 test('a delivery due tomorrow is not late', () => {

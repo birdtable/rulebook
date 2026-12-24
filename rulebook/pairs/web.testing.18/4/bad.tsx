@@ -1,6 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Button } from './button'
+import { Button } from './button.js'
 
 export default { component: Button } satisfies Meta<typeof Button>
 

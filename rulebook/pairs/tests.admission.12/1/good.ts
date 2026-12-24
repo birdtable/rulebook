@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isLate } from './delivery';
+import { isLate } from './delivery.js';
 
 const day = 24 * 60 * 60 * 1000;
 

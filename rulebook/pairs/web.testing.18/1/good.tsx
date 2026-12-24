@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Button } from './button'
+import { Button } from './button.js'
 import { userEvent } from 'storybook/test'
 
 export default { component: Button } satisfies Meta<typeof Button>

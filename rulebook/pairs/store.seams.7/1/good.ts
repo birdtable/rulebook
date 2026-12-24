@@ -1,5 +1,5 @@
-import type { CustomerClient } from './customer-client';
-import type { OrderTable } from './order-table';
+import type { CustomerClient } from './customer-client.js';
+import type { OrderTable } from './order-table.js';
 
 // The order service reads its own table and asks the customer service for the rest.
 export async function orderSummary(orders: OrderTable, customers: CustomerClient, id: string) {
