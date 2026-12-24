@@ -1,0 +1,7 @@
+name: check
+on: [pull_request]
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: npx prettier --check .
