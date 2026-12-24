@@ -1,0 +1,1 @@
+The check is a warning: it cannot see whether a field is for a health or doctor report, which may name the platform.

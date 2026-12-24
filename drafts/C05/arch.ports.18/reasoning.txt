@@ -1,0 +1,1 @@
+A warning: a test that reads the browser's name to know which engine it runs on is right, and this row cannot leave test files out.
