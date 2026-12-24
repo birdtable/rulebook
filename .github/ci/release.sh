@@ -25,6 +25,9 @@
 # - gragas writes the release's package.json itself, from the rulebook's name, version and licence.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
+# - The source's .gitleaks.toml is added to the folder gragas wrote, before it is tagged. So t2 is the
+#   fingerprint the tag's message states, of the finished folder, and not the one gragas release printed.
+# - Without an argument, the tag and the records then pass the leak scan the tag push runs (tag-scan.sh).
 # - Each build ends with a plan against the new release, which has to report that there is nothing to do.
 set -euo pipefail
 # gragas ignores settings below a group-writable folder, so keep what is made here to the owner.
@@ -144,6 +147,7 @@ build() {
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/rulebook.json" ] || fail "expected a single release folder holding rulebook.json"
 	version=${made[0]##*/}
 	[ "$version" = "$number" ] || fail "planned $number but made $version"
+	carry_rules "$work/b$n/clone" "${made[0]}" || fail "could not add the rules file to the release"
 	if [ "$mode" = folder ]; then
 		cp -r "${made[0]}" "$into"
 		# A caller that installs the release from git is given a bare repository that holds its tag.
@@ -157,6 +161,7 @@ build() {
 	fixed_history "$work/b$n/clone" "$work/history$n" || fail "could not mask the new history line"
 	gragas "$n" release tag "../releases/$version" --apply
 	one_parent "$work/b$n/clone" "v$version" "$sha"
+	carries_rules "$work/b$n/clone" "v$version" "$sha" || fail "the tag lacks the rules file"
 	echo "--- planning against the new release"
 	local again
 	again=$(gragas "$n" release --previous "../releases/$version" --releases ../releases \
@@ -179,8 +184,7 @@ if [ "$mode" = push ]; then
 	cmp "$work/history1" "$work/history2" || fail "the masked history lines are not equal"
 fi
 
-t2=$(sed -n -E 's/.*wrote .* at (t2:[0-9a-f]{64}).*/\1/p' "$work/made1")
-[ -n "$t2" ] || fail "found no t2 in gragas's output"
+t2=$(tag_fingerprint "$work/b1/clone" "v$version") || fail "found no t2 in the tag's message"
 # Where the release's scripts look for the folder.
 export RELEASE_DIR="$work/b1/releases/$version"
 
@@ -221,6 +225,7 @@ case $mode in
 dry)
 	# The push hook's judgement of the very tag made above, before any push run makes one like it.
 	sh gate/pre-push-test.sh "$work/b1/clone" "v$version"
+	bash .github/ci/tag-scan.sh "$src" "$work/b1/clone" "v$version" "$work/tag-scan"
 	mv "$work/out" release-out
 	exit 0
 	;;

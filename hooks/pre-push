@@ -67,6 +67,14 @@ release() (
 	[ -z "$(t ls-tree --name-only "$parent" built)" ] || refuse "the parent already holds built/"
 	t ls-tree "$parent" >"$own/list"
 	built=$(t rev-parse --verify "$3^{tree}")
+	# A release carries its parent's rules file at its root: the scan the tag push runs refuses a range
+	# that drops it. hatch refuses a file of that name below the top, so the one with the parent's own
+	# mode and blob is left out of built/. Any other stays, and is refused.
+	rules=$(t ls-tree "$parent" -- .gitleaks.toml)
+	if [ -n "$rules" ] && [ "$(t ls-tree "$3" -- .gitleaks.toml)" = "$rules" ]; then
+		echo "pre-push: the release's .gitleaks.toml is its parent's own, and is left out of built/"
+		built=$(t ls-tree "$built" | grep -v -x -F -- "$rules" | t mktree)
+	fi
 	printf '040000 tree %s\tbuilt\n' "$built" >>"$own/list"
 	tree=$(t mktree <"$own/list")
 	t cat-file commit "$3" >"$own/object"
