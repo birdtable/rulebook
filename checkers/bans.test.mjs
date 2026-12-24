@@ -1,4 +1,5 @@
-// Every ban written by hand into the golangci-lint preset names, at the head of its text, a rule in force.
+// Every ban written by hand into the golangci-lint preset names, at the head of its text, a rule in force. A rule
+// on trial counts as in force, and where a ban names several rules, one in force is enough.
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -7,12 +8,11 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const preset = readFileSync(new URL("../presets/golangci-lint/settings.yml", import.meta.url), "utf8");
 
+const book = globSync("rulebook/**/rules/*.jsonl", { cwd: root })
+	.flatMap((file) => readFileSync(root + file, "utf8").split("\n").filter(Boolean))
+	.map((line) => JSON.parse(line));
 const inForce = new Set(
-	globSync("rulebook/**/rules/*.jsonl", { cwd: root })
-		.flatMap((file) => readFileSync(root + file, "utf8").split("\n").filter(Boolean))
-		.map((line) => JSON.parse(line))
-		.filter((rule) => rule.status === "active" || rule.status === "trial")
-		.map((rule) => rule.id),
+	book.filter((rule) => rule.status === "active" || rule.status === "trial").map((rule) => rule.id),
 );
 
 const indent = (line) => line.length - line.trimStart().length;
@@ -36,7 +36,7 @@ function bans(settings) {
 	return found;
 }
 
-// The bans whose text does not open with the id of a rule in force; more ids may follow, after commas.
+// The bans whose text does not open with rule ids, separated by commas, of which at least one is in force.
 function unexplained(settings) {
 	return bans(settings).filter((ban) => {
 		const text = /^\s*(?:desc|msg|reason): "?([a-z0-9., -]+):/m.exec(ban);
@@ -44,13 +44,15 @@ function unexplained(settings) {
 	});
 }
 
-test("every ban of the golangci-lint preset names a rule in force", () => {
+test("every ban of the golangci-lint preset names a rule active or on trial, one of several being enough", () => {
 	assert.ok(bans(preset).length > 0, "no ban was read from the preset");
 	assert.deepEqual(unexplained(preset), []);
 });
 
 test("a ban that names no rule, or none in force, is found", () => {
 	const rule = [...inForce][0];
+	const proposed = book.find((each) => each.status === "proposed")?.id;
+	assert.ok(proposed, "the book holds no proposed rule to plant");
 	const planted = `deny:
   - pkg: a
     desc: "${rule}: held"
@@ -61,10 +63,12 @@ test("a ban that names no rule, or none in force, is found", () => {
 blocked:
   - module: d
     reason: less mature
+  - module: f
+    reason: "${proposed}: not yet in force"
 forbid: [{ pattern: e }]
 `;
 	assert.deepEqual(
 		unexplained(planted).map((ban) => /(?:pkg|module): (\w)|^forbid/.exec(ban)?.[1] ?? "inline"),
-		["b", "c", "d", "inline"],
+		["b", "c", "d", "f", "inline"],
 	);
 });
