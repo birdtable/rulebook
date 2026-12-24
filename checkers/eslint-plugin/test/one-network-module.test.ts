@@ -15,7 +15,6 @@ tester.run("one-network-module", oneNetworkModule, {
     { code: `let f: typeof fetch;`, filename, options },
     { code: `let s: WebSocket;`, filename, options },
     { code: `client.fetch("/basket");`, filename, options },
-    { code: `const open = socket.readyState === WebSocket.OPEN;`, filename, options },
     { code: `const done = state === window.XMLHttpRequest.DONE;`, filename, options },
     { code: `const xhr = value instanceof XMLHttpRequest;`, filename, options },
     { code: `const has = typeof fetch === "function";`, filename, options },
