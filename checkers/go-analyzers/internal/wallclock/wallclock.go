@@ -4,6 +4,7 @@ package wallclock
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
@@ -20,7 +21,10 @@ const rule = "tests.flakes.4"
 // in an argument of a call that is handed the testing value, as an assertion
 // helper is. A reading printed in a failure message decides nothing and is
 // left alone, and so is a time handed to a call as data: what that call gives
-// back is no reading, unless it is a yes or no. A wait deadline stands when marked
+// back is no reading, unless it is a yes or no. A time.Time is data too where it
+// is compared for sameness (==, !=, Equal) or handed to a helper or to a yes or
+// no call outside package time: what is judged is a duration, a number or a yes
+// or no made from a reading. A wait deadline stands when marked
 // `//rulebook:allow tests.flakes.4 <reason>`.
 var Analyzer = &analysis.Analyzer{
 	Name: "wallclock",
@@ -60,7 +64,7 @@ func run(pass *analysis.Pass) (any, error) {
 				}
 				for _, a := range n.Args {
 					if _, lit := a.(*ast.FuncLit); !lit {
-						report(reading(info, a, clock))
+						report(judged(info, clock, a))
 					}
 				}
 			}
@@ -71,7 +75,8 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 // reading is the first wall-clock reading in e, or a variable of clock, or
-// nil. A call's arguments are read only where passes says so.
+// nil. A call's arguments are read only where passes says so, or where it
+// answers yes or no.
 func reading(info *types.Info, e ast.Node, clock map[types.Object]bool) ast.Node {
 	var found ast.Node
 	ast.Inspect(e, func(n ast.Node) bool {
@@ -81,14 +86,29 @@ func reading(info *types.Info, e ast.Node, clock map[types.Object]bool) ast.Node
 		switch n := n.(type) {
 		case *ast.FuncLit:
 			return false
+		case *ast.BinaryExpr:
+			if n.Op == token.EQL || n.Op == token.NEQ {
+				found = judged(info, clock, n.X, n.Y)
+				return false
+			}
 		case *ast.CallExpr:
 			for _, name := range []string{"Now", "Since", "Until"} {
 				if gotest.IsFunc(info, n, "time", name) {
 					found = n
 				}
 			}
-			if found == nil && !passes(info, n) {
+			if found != nil {
+				return false
+			}
+			if sel, ok := ast.Unparen(n.Fun).(*ast.SelectorExpr); ok && isEqual(info, n) {
+				found = judged(info, clock, append([]ast.Expr{sel.X}, n.Args...)...)
+				return false
+			}
+			if !passes(info, n) {
 				found = reading(info, n.Fun, clock)
+				if found == nil && yesOrNo(info, n) {
+					found = judged(info, clock, n.Args...)
+				}
 				return false
 			}
 		case *ast.Ident:
@@ -101,17 +121,47 @@ func reading(info *types.Info, e ast.Node, clock map[types.Object]bool) ast.Node
 	return found
 }
 
+// judged is the first reading in es, leaving out each that is a time.Time: a
+// point in time compared for sameness or handed on is data.
+func judged(info *types.Info, clock map[types.Object]bool, es ...ast.Expr) ast.Node {
+	for _, e := range es {
+		if isTime(info.TypeOf(e)) {
+			continue
+		}
+		if found := reading(info, e, clock); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+// isTime reports whether t is time.Time.
+func isTime(t types.Type) bool {
+	n, ok := t.(*types.Named)
+	return ok && n.Obj().Pkg() != nil && n.Obj().Pkg().Path() == "time" && n.Obj().Name() == "Time"
+}
+
+// isEqual reports whether call calls time.Time's Equal.
+func isEqual(info *types.Info, call *ast.CallExpr) bool {
+	fn := gotest.Callee(info, call)
+	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "time" && fn.Name() == "Equal" &&
+		fn.Signature().Recv() != nil
+}
+
 // passes reports whether a reading among call's arguments is one of what call
-// gives: in a conversion, a builtin and a call of package time, and in a call
-// that answers yes or no, which judges what it is handed. Any other call takes
-// a time as data.
+// gives: in a conversion, a builtin and a call of package time. Any other call
+// takes a time as data.
 func passes(info *types.Info, call *ast.CallExpr) bool {
 	if fun := info.Types[call.Fun]; fun.IsType() || fun.IsBuiltin() {
 		return true
 	}
-	if fn := gotest.Callee(info, call); fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "time" {
-		return true
-	}
+	fn := gotest.Callee(info, call)
+	return fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "time"
+}
+
+// yesOrNo reports whether call answers a yes or no, which judges what it is
+// handed.
+func yesOrNo(info *types.Info, call *ast.CallExpr) bool {
 	t := info.TypeOf(call)
 	if t == nil {
 		return false

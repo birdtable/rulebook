@@ -52,3 +52,40 @@ func TestHandsTheTimeToTheCode(t *testing.T) {
 		t.Error("counted again")
 	}
 }
+
+func (recorder) allow(time.Time) bool { return Work() == 1 }
+
+func (r recorder) when() time.Time { return r.at }
+
+func TestAYesOrNoCallTakesATime(t *testing.T) {
+	ok := newRecorder(time.Time{}).allow(time.Now())
+	if !ok {
+		t.Error("not allowed")
+	}
+}
+
+func TestAHelperTakesATime(t *testing.T) {
+	now := time.Now()
+	sameTime(t, newRecorder(now).when(), now)
+}
+
+func sameTime(t *testing.T, got, want time.Time) {
+	t.Helper()
+	if !got.Equal(want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestTimesComparedWithAnOperator(t *testing.T) {
+	now := time.Now()
+	if got := newRecorder(now).when(); got != now {
+		t.Errorf("got %v", got)
+	}
+}
+
+func TestTimesComparedWithEqual(t *testing.T) {
+	now := time.Now()
+	if got := newRecorder(now).when(); !got.Equal(now) {
+		t.Errorf("got %v", got)
+	}
+}
