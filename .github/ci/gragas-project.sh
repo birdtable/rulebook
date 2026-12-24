@@ -174,7 +174,7 @@ configure() {
 	awk '/^```js$/ { block = 1; text = ""; next }
 		/^```$/ { if (block && text ~ /import rulebook from/) { printf "%s", text; exit } block = 0; next }
 		block { text = text $0 "\n" }' docs/tools/eslint.md >"$folder/eslint.config.js"
-	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
+	echo '{"extends":"gragas-rules/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"
 }
 

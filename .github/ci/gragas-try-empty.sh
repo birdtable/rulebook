@@ -45,7 +45,7 @@ try_ts() (
 	bad ts-bad "$work/ts" ts.type-safety.1 src/held.ts \
 		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
 	bad ts-config "$work/ts" ts.compiler.1 tsconfig.json \
-		'{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"strict":false},"include":["src"]}'
+		'{"extends":"gragas-rules/presets/tsc/tsconfig.json","compilerOptions":{"strict":false},"include":["src"]}'
 	bad grep-bad "$work/ts" ts.gates.1 gates/names.ts \
 		$'// ast-grep-ignore: ts-gates-1-process-exit\nif (process.argv.length > 2) process.exit(1);'
 	linted ts-tool "$work/ts" "$work/home-ts" src/held.ts 'export const held: any = 1;' \
