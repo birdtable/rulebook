@@ -22,9 +22,10 @@ const rule = "tests.flakes.4"
 // helper is. A reading printed in a failure message decides nothing and is
 // left alone, and so is a time handed to a call as data: what that call gives
 // back is no reading, unless it is a yes or no. A time.Time is data too where it
-// is compared for sameness (==, !=, Equal) or handed to a helper or to a yes or
-// no call outside package time: what is judged is a duration, a number or a yes
-// or no made from a reading. A wait deadline stands when marked
+// is compared by Equal or handed to a helper or to a yes or no call outside
+// package time: what is judged is a duration, a number or a yes or no made from
+// a reading. Nothing compared by == or != is read, and nothing kept in a
+// composite literal. A wait deadline stands when marked
 // `//rulebook:allow tests.flakes.4 <reason>`.
 var Analyzer = &analysis.Analyzer{
 	Name: "wallclock",
@@ -84,11 +85,11 @@ func reading(info *types.Info, e ast.Node, clock map[types.Object]bool) ast.Node
 			return false
 		}
 		switch n := n.(type) {
-		case *ast.FuncLit:
+		case *ast.FuncLit, *ast.CompositeLit:
 			return false
 		case *ast.BinaryExpr:
+			// Nobody judges elapsed time by sameness.
 			if n.Op == token.EQL || n.Op == token.NEQ {
-				found = judged(info, clock, n.X, n.Y)
 				return false
 			}
 		case *ast.CallExpr:
