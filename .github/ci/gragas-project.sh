@@ -122,12 +122,9 @@ set_up() {
 		${hash:+--content-hash} ${hash:+"$hash"} --parts "$part" --kinds cli --apply
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
-	if [ "$which" = eslint ]; then
-		add_plugins "$folder" eslint
-	else
-		# shellcheck disable=SC2086
-		add_plugins "$folder" $locked
-	fi
+	[ "$which" != all ] || which=$locked
+	# shellcheck disable=SC2086
+	add_plugins "$folder" $which
 	configure "$folder" "$part"
 	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good

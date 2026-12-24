@@ -76,6 +76,28 @@ try_page() (
 	good page-all "$work/page"
 )
 
+# measure: no row and no verdict. A second gragas of the same commit, stamped as gragas-dev run-gragas -call-limit 4m
+# stamps one (run-gragas itself runs only in gragas's own module), checks a project of ESLint alone, one of
+# ast-grep alone and the one of every plugin, and prints each one's slowest plugin call and the input sizes.
+measure() (
+	set -e
+	report=$work/gragas-call-report.json
+	(cd "$work/build/source" && GOTOOLCHAIN="go$(cd "$root" && . .github/ci/pins.sh && pin go)" GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1 \
+		go build -trimpath -ldflags "-X main.commit=$1 -X main.callLimit=4m0s -X main.callReport=$report" -o "$work/timed/gragas" ./cmd/gragas)
+	set_up "$work/m-eslint" ts eslint
+	set_up "$work/m-ast-grep" ts ast-grep
+	gragas=$work/timed/gragas
+	for name in m-eslint m-ast-grep ts; do
+		rm -f "$report"
+		code=0
+		began=$SECONDS
+		gg "$work/$name" check >"$work/measure.out" 2>&1 || code=$?
+		echo "measure $name: check ended $code after $((SECONDS - began))s; slowest call (plugin, operation, ns): $(cat "$report" 2>/dev/null || echo none reported)"
+		grep -E 'were not checked|limit of time' "$work/measure.out" | head -8 || true
+		find "$work/$name/.gragas/presets" "$work/$name/eslint.config.js" -type f -exec wc -c {} +
+	done
+)
+
 for block in try_ts try_go try_page; do
 	echo "--- $block"
 	set +e
@@ -83,3 +105,9 @@ for block in try_ts try_go try_page; do
 	echo "$block ended $?"
 	set -e
 done
+
+echo "--- measure"
+set +e
+measure "$1"
+echo "measure ended $?"
+set -e

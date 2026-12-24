@@ -16,7 +16,7 @@ jobs:
     if: ${{ !github.event.repository.private }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 25m bash .github/ci/gragas-try-empty.sh 3c73bcf8233fb1555182bf71f1ae7dfecca3b3d7 v3.0.0
-      validate-minutes: 30
+      validate: timeout 55m bash .github/ci/gragas-try-empty.sh 3c73bcf8233fb1555182bf71f1ae7dfecca3b3d7 v3.0.0
+      validate-minutes: 60
       links: false
       secrets-range: false
