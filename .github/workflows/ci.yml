@@ -76,9 +76,34 @@ jobs:
       validate-minutes: 30
       links: false
       secrets-range: false
+  # gragas prove over every rule with a paired golangci-lint binding, in shards of those rules, as proof does
+  # for ast-grep. golangci-whole is green only when every shard passed and their cases add up to the whole
+  # list's. The cells that are not run are listed in .github/ci/cannot-run.txt.
+  golangci:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 20m .github/ci/prove-golangci-lint.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-minutes: 25
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  golangci-whole:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [golangci]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/prove-golangci-lint.sh whole 6 ${{ needs.golangci.result }}
+      links: false
+      secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, pairs-tools]
+    needs: [ci, proof, proof-whole, pairs-tools, golangci, golangci-whole]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,0 +1,14 @@
+# Cells gragas prove reports as not run, one a line: <tool> <rule> <entry>. The causes a hosted run's log gives:
+# the example imports a module and no go.mod file is found for it (arch.ports.11, arch.shared.7, cli.look.1,
+# code.idioms.2, go.style.5, tests.doubles.2), or the example is a go.mod file, which golangci-lint cannot
+# lint by name (go.layout.3, supply.intake.1).
+# A run is red for a cell that does not pass and is not here, and for a row whose cell passes: take that
+# row out.
+golangci-lint arch.ports.11 depguard
+golangci-lint arch.shared.7 depguard
+golangci-lint cli.look.1 depguard
+golangci-lint code.idioms.2 exptostd
+golangci-lint go.layout.3 gomoddirectives
+golangci-lint go.style.5 depguard
+golangci-lint supply.intake.1 gomodguard_v2
+golangci-lint tests.doubles.2 depguard
