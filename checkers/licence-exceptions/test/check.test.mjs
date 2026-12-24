@@ -141,6 +141,14 @@ describe("the checker", () => {
     }
   });
 
+  // An id of the list that reads as no licence, such as Unknown, would be admitted by an exception.
+  it("judges only ids that read as a licence", () => {
+    for (const id of Object.keys(read("../classes.json"))) {
+      assert.match(id, /^[A-Za-z0-9.+-]+( WITH [A-Za-z0-9.-]+)?$/);
+      assert.doesNotMatch(id, /^(unknown|unlicensed)$/i);
+    }
+  });
+
   const excepting = (licence) => ({
     ...clean,
     all: { ...all, [licence]: [{ name: "x" }] },
@@ -396,6 +404,11 @@ describe("an entry", () => {
     };
   };
   const run = (entry, files) => check(given(files, { all: "web/all.json", prod: "web/prod.json" }, { today })(entry));
+  it("is judged as of today where no option names a day", () => {
+    const made = { all: "web/all.json", prod: "web/prod.json" };
+    assert.deepEqual(check(given(tree("MIT"), made, {})("allowlist")), { findings: [], notJudged: [] });
+  });
+
   const counts = (files) => ["allowlist", "spdx", "exceptions"].map((entry) => run(entry, files).findings.length);
   const excepted = (expires, licence = "GPL-3.0-only") =>
     JSON.stringify({ exceptions: [{ package: "here", licence, expires, reason: "a tool" }] });
