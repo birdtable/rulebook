@@ -16,14 +16,27 @@ export interface Options {
 const apis = new Set(["fetch", "EventSource", "XMLHttpRequest", "WebSocket"]);
 const hosts = new Set(["window", "globalThis", "self"]);
 const beacon = "sendBeacon";
+// The state numbers the network constructors hold: reading one sends nothing.
+const constants = new Set([
+  "CONNECTING",
+  "OPEN",
+  "CLOSING",
+  "CLOSED",
+  "UNSENT",
+  "OPENED",
+  "HEADERS_RECEIVED",
+  "LOADING",
+  "DONE",
+]);
 // The parents that put a name in a type position. Other TypeScript parents,
 // such as an assertion, wrap an expression that runs.
 const typePositions = new Set(["TSTypeQuery", "TSTypeReference", "TSQualifiedName"]);
 
 // oneNetworkModule reports a use of a browser network API outside the allowed
 // module: bare, through window, globalThis or self, by bracket access or as a
-// destructured name. It does not follow a connector object's get or post, and
-// it says nothing of code that writes a URL.
+// destructured name. Asking a name's type with typeof or instanceof, or reading
+// a state number such as WebSocket.OPEN, reaches nothing. It does not follow a
+// connector object's get or post, and it says nothing of code that writes a URL.
 export const oneNetworkModule: Rule.RuleModule = {
   meta: {
     type: "problem",
@@ -57,6 +70,21 @@ export const oneNetworkModule: Rule.RuleModule = {
       return {};
     }
     const report = (node: Node, name: string) => context.report({ node, messageId: "use", data: { name } });
+
+    // reaches answers whether this use of a network name can send anything.
+    const reaches = (node: Node): boolean => {
+      const parent = (node as Node & { parent?: Node }).parent;
+      switch (parent?.type) {
+        case "UnaryExpression":
+          return parent.operator !== "typeof";
+        case "BinaryExpression":
+          return parent.operator !== "instanceof" || parent.right !== node;
+        case "MemberExpression":
+          return parent.object !== node || !constants.has(keyOf(parent.property, parent.computed) ?? "");
+        default:
+          return true;
+      }
+    };
 
     // global answers whether an identifier names the browser's own binding,
     // and not one the file declares.
@@ -104,7 +132,9 @@ export const oneNetworkModule: Rule.RuleModule = {
       MemberExpression(node: MemberExpression) {
         const name = keyOf(node.property, node.computed);
         if (name !== undefined && apis.has(name) && isHost(node.object)) {
-          report(node, name);
+          if (reaches(node)) {
+            report(node, name);
+          }
         } else if (name === beacon && isNavigator(node.object)) {
           report(node, name);
         }
@@ -133,7 +163,7 @@ export const oneNetworkModule: Rule.RuleModule = {
           }
           // A name in a type, such as typeof fetch, calls nothing.
           const parent = (node as typeof node & { parent?: { type: string } }).parent;
-          if (apis.has(node.name) && global(node, node.name) && !typePositions.has(parent?.type ?? "")) {
+          if (apis.has(node.name) && global(node, node.name) && !typePositions.has(parent?.type ?? "") && reaches(node)) {
             report(node, node.name);
           }
         }

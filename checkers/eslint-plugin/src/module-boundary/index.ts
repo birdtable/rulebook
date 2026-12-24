@@ -21,8 +21,9 @@ export interface Options {
 
 // moduleBoundary reports an import, export-from or import() whose source
 // reaches into another module: a relative path into a module from outside it,
-// or an alias path past the module's folder to a file that is not one of its
-// entries. A module's own files import each other freely.
+// or an alias path past another module's folder to a file that is neither its
+// index nor one of its entries. A module's own files import each other freely,
+// by either path.
 export const moduleBoundary: Rule.RuleModule = {
   meta: {
     type: "problem",
@@ -76,10 +77,11 @@ export const moduleBoundary: Rule.RuleModule = {
           continue;
         }
         const [name, ...inner] = spec.slice(alias.length + 1).split("/");
-        if (name === undefined || name === "" || inner.length === 0) {
+        if (name === undefined || name === "" || name === own?.name || inner.length === 0) {
           return;
         }
-        if (inner.length === 1 && entries.has(stem(inner[0] ?? ""))) {
+        const last = stem(inner[0] ?? "");
+        if (inner.length === 1 && (last === "index" || entries.has(last))) {
           return;
         }
         context.report({ node: source, messageId: "deep", data: { module: name, entry: `${alias}/${name}` } });

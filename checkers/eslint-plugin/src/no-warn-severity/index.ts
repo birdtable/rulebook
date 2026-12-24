@@ -32,8 +32,9 @@ export const noWarnSeverity: Rule.RuleModule = {
     return {
       Property(node: Property) {
         const name = keyName(node);
-        if (name === "rules" && node.value.type === "ObjectExpression") {
-          for (const entry of entries(node.value)) {
+        const value = unwrap(node.value);
+        if (name === "rules" && value.type === "ObjectExpression") {
+          for (const entry of entries(value)) {
             if (isWarn(severityOf(entry.value))) {
               context.report({ node: entry.value, messageId: "rule", data: { name: keyName(entry) ?? "this rule" } });
             }
@@ -63,9 +64,17 @@ function entries(object: ObjectExpression): Property[] {
   return object.properties.filter((p: Property | SpreadElement): p is Property => p.type === "Property");
 }
 
+// unwrap drops the TypeScript wrappers, such as as const and satisfies, that
+// leave a value as it is.
+function unwrap(node: Node): Node {
+  const wrapper = node as unknown as { type: string; expression?: Node };
+  return wrapper.type.startsWith("TS") && wrapper.expression ? unwrap(wrapper.expression) : node;
+}
+
 // severityOf is the severity of a rule's entry: the value, or its array's
 // first element.
-function severityOf(value: Node): Node | undefined {
+function severityOf(wrapped: Node): Node | undefined {
+  const value = unwrap(wrapped);
   if (value.type === "ArrayExpression") {
     const first = value.elements[0];
     return first === null || first === undefined || first.type === "SpreadElement" ? undefined : first;
@@ -73,10 +82,20 @@ function severityOf(value: Node): Node | undefined {
   return value;
 }
 
-function isWarn(node: Node | undefined): boolean {
-  return node?.type === "Literal" && (node.value === "warn" || node.value === 1);
+// isWarn answers whether a severity is warn: "warn" or 1, or a template that
+// holds warn and nothing else.
+function isWarn(wrapped: Node | undefined): boolean {
+  if (wrapped === undefined) {
+    return false;
+  }
+  const node = unwrap(wrapped);
+  if (node.type === "TemplateLiteral") {
+    return node.expressions.length === 0 && node.quasis[0]?.value.cooked === "warn";
+  }
+  return node.type === "Literal" && (node.value === "warn" || node.value === 1);
 }
 
-function isWarnOption(node: Expression | Node): boolean {
+function isWarnOption(wrapped: Expression | Node): boolean {
+  const node = unwrap(wrapped);
   return isWarn(node) || (node.type === "Literal" && node.value === true);
 }
