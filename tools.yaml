@@ -35,4 +35,4 @@ plugins:
   eslint@4.0.1: {tag: eslint/v4.0.1, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198"}
   golangci-lint@6.0.0: {tag: golangci-lint/v6.0.0, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:bc9133fe681724660cb6f1cdb32cecaa1d983f25831834fdfd44fed4a92442ed"}
   markdownlint@3.0.1: {tag: markdownlint/v3.0.1, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:f944e00ec4f0c773eb8fbad695315441ccbe5ab5882f159102ad438c7ff30b65"}
-  tsc@4.0.0: {tag: tsc/v4.0.0, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:6f2b7c5df9b74d5e438a037042114da424611745aeeef21d849edb350552f21b"}
+  tsc@4.0.0: {tag: tsc/v4.0.0, object: untagged, commit: e8f0f087fd6e32a2bb52e0076fdb685264971b0c, digest: "sha256:f17e08cbc48e82eb2fff20e30b7d46ae3784f32831efe34e46d37173f46ce8ad"}
