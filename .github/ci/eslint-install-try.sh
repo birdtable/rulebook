@@ -25,6 +25,27 @@ awk '/^```js$/ { block = 1; text = ""; next }
 	block { text = text $0 "\n" }' "$page" >"$work/eslint.config.js"
 [ -s "$work/eslint.config.js" ] || { echo "::error file=$page::no eslint.config.js block"; exit 1; }
 
+failed=0
+
+# ran <command>: prints the command and its exit code.
+ran() {
+	local code=0
+	echo "\$ $*"
+	"$@" || code=$?
+	echo "exit $code: $*"
+	return "$code"
+}
+
+# override: in an npm project installed with the flag, writes the override for the one range that needs the flag
+# into package.json and finds what has to run before a plain npm ci is green.
+override() {
+	jq '.overrides = {"eslint-plugin-react": {"eslint": "$eslint"}}' package.json >package.json.new
+	mv package.json.new package.json
+	! ran npm ci --ignore-scripts || return 0
+	ran npm install --ignore-scripts || ran npm install --ignore-scripts --legacy-peer-deps || true
+	ran npm ci --ignore-scripts
+}
+
 for installer in pnpm npm; do
 	echo "--- $installer"
 	project=$work/$installer
@@ -44,7 +65,13 @@ for installer in pnpm npm; do
 	(cd "$project" && "${words[@]}" --ignore-scripts)
 	# What a project's CI runs: the install again from the lock file, with none of the flags of the first one.
 	if [ "$installer" = npm ]; then
-		(cd "$project" && npm ci --ignore-scripts)
+		cp -r "$project" "$work/npm-override"
+		# Red does not end the script: the override below and what follows are read either way.
+		(cd "$project" && ran npm ci --ignore-scripts) || { echo "::error::npm: a plain npm ci is red"; failed=1; }
+		echo "--- npm with the override"
+		(cd "$work/npm-override" && override) || echo "::warning::npm: no plain npm ci is green with the override"
+		# The rest of the npm rows read an installed project, however the plain npm ci ended.
+		(cd "$project" && ran npm ci --ignore-scripts --legacy-peer-deps)
 	else
 		(cd "$project" && "$pnpm" install --frozen-lockfile --ignore-scripts)
 	fi
@@ -73,3 +100,5 @@ for installer in pnpm npm; do
 		exit 1
 	fi
 done
+
+exit "$failed"
