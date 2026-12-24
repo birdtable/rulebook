@@ -40,4 +40,17 @@ jq '.presets_in_tree = true' rulebook/rulebook.json >"$work/rulebook.json"
 cp "$work/rulebook.json" rulebook/rulebook.json
 gragas preset --apply
 bash .github/ci/tsc-pairs.sh "$bin" || code=1
+
+# Then the check is blinded on purpose, every option of the preset switched the other way, and it has to be red.
+jq '.compilerOptions |= with_entries(.value |= not)' \
+  presets/tsc/tsconfig.json >"$work/blind.json"
+cp "$work/blind.json" presets/tsc/tsconfig.json
+echo "--- blinded on purpose"
+if bash .github/ci/tsc-pairs.sh "$bin" >"$work/blind.txt" 2>&1; then
+  echo "::error::the tsc check stayed green with the preset's options switched"; code=1
+elif grep "RED, the bad side passes" "$work/blind.txt"; then
+  echo "red, as it has to be"
+else
+  cat "$work/blind.txt"; echo "::error::the blinded run failed for another reason"; code=1
+fi
 exit "$code"

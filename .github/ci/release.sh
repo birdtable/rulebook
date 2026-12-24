@@ -62,6 +62,10 @@ fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse
 bash .github/ci/release-checks-test.sh
+if [ "$mode" = push ]; then
+	examples_proven "$(git rev-parse 'HEAD^{tree}')" ||
+		fail "no run of ci.yml on this tree had the golangci-lint and tsc examples both green"
+fi
 
 src=$PWD
 sha=$(source_of "$src" refs/remotes/origin/main "$off_main") || fail "found no source commit"

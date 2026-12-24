@@ -134,6 +134,29 @@ go_mod_pair() {
   ran=$((ran + 1))
 }
 
+# go_exp_pair <rule> <pair> <pair_path> <linter> <expected message>: a pair whose bad side imports
+# golang.org/x/exp/slices, which gragas prove cannot load. Each side is a module that requires it and holds, under
+# vendor/, the one function the pair calls: nothing is fetched.
+go_exp_pair() {
+  local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir
+  local module=golang.org/x/exp version=v0.0.0-20240101000000-000000000000
+  echo "$rule pair $pair, golangci-lint $linter"
+  for side in bad good; do
+    dir=$work/go/$rule/$pair/$side
+    mkdir -p "$dir/$(dirname "$path")" "$dir/vendor/$module/slices"
+    printf 'module example.test/pair\n\ngo %s\n\nrequire %s %s\n' "$want" "$module" "$version" >"$dir/go.mod"
+    printf '# %s %s\n## explicit; go %s\n%s/slices\n' "$module" "$version" "$want" "$module" >"$dir/vendor/modules.txt"
+    printf 'package slices\n\nfunc Contains[S ~[]E, E comparable](s S, v E) bool { return false }\n' \
+      >"$dir/vendor/$module/slices/slices.go"
+    cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+    if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
+      echo "  $side: NO PAIR FILE"; failed=1; return
+    fi
+    lint_side "$dir" "$side" "$linter" "$expected"
+  done
+  ran=$((ran + 1))
+}
+
 # go_cap_pair <rule> <pair>: the sides are golangci-lint configs. Each lints a file with 51 findings; the bad config
 # keeps the default cap and must report fewer of them, the good one all.
 go_cap_pair() {
@@ -171,7 +194,7 @@ go_cap_pair() {
 
 # The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
 # ends: a pair that stops it would hide every pair after it.
-given=$(grep -cE '^go_(mod_|cap_|project_)?pair ' "$0")
+given=$(grep -cE '^go_(mod_|cap_|exp_|project_)?pair ' "$0")
 tally() {
   local code=$?
   echo "golangci-lint pairs: $ran of $given ran"
@@ -207,6 +230,7 @@ go_pair arch.shared.7 1 internal/ledger/ledger.go depguard "arch.shared.7: termi
 go_pair cli.look.1 1 internal/ledger/ledger.go depguard "cli.look.1: terminal styling belongs to the shared UI module"
 go_pair tests.doubles.2 1 internal/ledger/ledger_test.go depguard "tests.doubles.2: no mock library"
 go_mod_pair go.layout.3 1 gomoddirectives "local replacement"
+go_exp_pair code.idioms.2 2 internal/ledger/ledger.go exptostd "golang.org/x/exp/slices"
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1

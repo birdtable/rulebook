@@ -12,7 +12,7 @@
 name: ci
 on:
   pull_request:
-    types: [labeled, ready_for_review, synchronize]
+    types: [opened, reopened, labeled, ready_for_review, synchronize]
   merge_group:
   push:
     branches: [main]
@@ -69,7 +69,8 @@ jobs:
   # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs of a release
   # it builds. It is a call of its own because it takes longer than an extra check may.
   pairs-tools:
-    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [touched]
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize') || github.event_name == 'pull_request' && contains(fromJSON(needs.touched.outputs.domains || '[]'), 'book')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       validate: timeout 25m .github/ci/pairs-tools.sh
@@ -80,7 +81,8 @@ jobs:
   # for ast-grep. golangci-whole is green only when every shard passed and their cases add up to the whole
   # list's. The cells that are not run are listed in .github/ci/cannot-run.txt.
   golangci:
-    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [touched]
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize') || github.event_name == 'pull_request' && contains(fromJSON(needs.touched.outputs.domains || '[]'), 'book')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -94,16 +96,38 @@ jobs:
       links: false
       secrets-range: false
   golangci-whole:
-    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
-    needs: [golangci]
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize') || github.event_name == 'pull_request' && contains(fromJSON(needs.touched.outputs.domains || '[]'), 'book')) }}
+    needs: [touched, golangci]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       validate: .github/ci/prove-golangci-lint.sh whole 6 ${{ needs.golangci.result }}
       links: false
       secrets-range: false
+  # What the change reaches, for the example jobs below: the domains of .github/ci/domains.txt. book is every
+  # rule, binding and pair under rulebook/, and a file no line there matches (tools.yaml, plugins/, held/,
+  # .github/) reaches every domain. So a pull request that touches an example or what runs it runs all of them.
+  touched:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request') }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      links: false
+      secrets-range: false
+  # gragas prove over the tsc bindings and tsc itself over each tsc pair, as pairs.yml runs them. An extra check,
+  # for the node that tools-file installs.
+  tsc:
+    needs: [touched]
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize') || github.event_name == 'pull_request' && contains(fromJSON(needs.touched.outputs.domains || '[]'), 'book')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, pairs-tools, golangci, golangci-whole]
+    needs: [ci, proof, proof-whole, touched, pairs-tools, golangci, golangci-whole, tsc]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

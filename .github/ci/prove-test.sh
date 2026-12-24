@@ -80,3 +80,13 @@ expect 1 "only another job holds the shard line" whole_list lint 2 success "$wor
 expect 1 "a job that is not there" whole_list lint 3 success "$work/ci.yml" gone
 expect 1 "the shards did not all pass" whole_list lint 3 failure "$work/ci.yml" lint
 expect 1 "the shards were skipped" whole_list lint 3 skipped "$work/ci.yml" lint
+
+# No listed cell is one that nothing runs.
+while read -r tool rule _; do
+  [ "$tool" = golangci-lint ] || continue
+  if ! grep -qE "^go_(mod_|cap_|exp_|project_)?pair ${rule//./\\.} " .github/ci/pairs-tools.sh; then
+    echo "::error::$rule is listed as not run and pairs-tools.sh does not run it"; exit 1
+  fi
+done < <(grep -v '^#' .github/ci/cannot-run.txt)
+echo "every listed cell is run by pairs-tools.sh"
+

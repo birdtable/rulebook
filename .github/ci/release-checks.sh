@@ -455,3 +455,32 @@ rules_held() {
 	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules"
 	return "$status"
 }
+
+# runs_of_tree <tree>: of ci.yml's runs on stdin, the ids of those whose head commit holds that tree.
+runs_of_tree() {
+	jq -r --arg t "$1" '.workflow_runs[]
+		| select(.head_commit.tree_id == $t and (.event == "pull_request" or .event == "merge_group")) | .id'
+}
+
+# examples_green: of one run's jobs on stdin, whether the golangci-lint and the tsc example jobs both ran green.
+# A skipped job is not green.
+examples_green() {
+	jq -e '[.jobs[] | select(.conclusion == "success") | .name] as $green
+		| ($green | index("golangci-whole / validate") != null)
+		and ($green | index("tsc / extra-check .github/ci/prove-tsc.sh ubuntu-latest") != null)' >/dev/null
+}
+
+# examples_proven <tree>: whether a run of ci.yml on that tree had both green. The repository is public, so its
+# runs are read with no token, and an answer that does not come is a no.
+examples_proven() {
+	local api="https://api.github.com/repos/${GITHUB_REPOSITORY:?}/actions" runs jobs id
+	runs=$(curl -fsSL --retry 3 "$api/workflows/ci.yml/runs?status=completed&per_page=100") || return 1
+	for id in $(runs_of_tree "$1" <<<"$runs"); do
+		jobs=$(curl -fsSL --retry 3 "$api/runs/$id/jobs?filter=latest&per_page=100") || return 1
+		if examples_green <<<"$jobs"; then
+			echo "the examples ran green on tree $1 in run $id"
+			return 0
+		fi
+	done
+	return 1
+}

@@ -262,5 +262,18 @@ expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .g
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
 
+# A release needs both example jobs green on its very tree.
+printf '{"workflow_runs":[{"id":1,"event":"pull_request","head_commit":{"tree_id":"aa"}},{"id":2,"event":"push","head_commit":{"tree_id":"aa"}},{"id":3,"event":"merge_group","head_commit":{"tree_id":"bb"}}]}' >"$work/runs.json"
+expect 0 "the runs of a tree, and no push run" test "$(runs_of_tree aa <"$work/runs.json")" = 1
+expect 0 "no run of another tree" test -z "$(runs_of_tree cc <"$work/runs.json")"
+# green_jobs <golangci conclusion> <tsc conclusion>
+green_jobs() {
+	printf '{"jobs":[{"name":"golangci-whole / validate","conclusion":"%s"},{"name":"tsc / extra-check .github/ci/prove-tsc.sh ubuntu-latest","conclusion":"%s"}]}' "$1" "$2" | examples_green
+}
+expect 0 "both example jobs green" green_jobs success success
+expect 1 "golangci red" green_jobs failure success
+expect 1 "tsc skipped" green_jobs success skipped
+expect 1 "no job at all" examples_green <<<'{"jobs":[]}'
+
 # rules_held is tried by a file of its own.
 bash .github/ci/rule-gate-test.sh
