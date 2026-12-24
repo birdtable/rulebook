@@ -223,6 +223,8 @@ summary "- v$version, $t2, texts $textsum"
 
 case $mode in
 dry)
+	# The push hook's judgement of the very tag made above, before any push run makes one like it.
+	sh gate/pre-push-test.sh "$work/b1/clone" "v$version"
 	mv "$work/out" release-out
 	exit 0
 	;;

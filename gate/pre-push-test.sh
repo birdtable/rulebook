@@ -1,11 +1,13 @@
 #!/bin/sh
-# sh gate/pre-push-test.sh [<folder release.sh built>] (it needs Go, and jq with a folder): hooks/pre-push, run as a program over a
+# sh gate/pre-push-test.sh [<folder release.sh built> | <clone> <tag>] (it needs Go, and jq with a folder): hooks/pre-push, run as a program over a
 # repository made here, with git's own lines on stdin. A home path, a path that ends at the name, a
 # line added and removed again, a name added to the list and not committed, a tag's message, a
 # listed word and a key are red, each with its own line; a clean commit is green. So is the tag of a
 # built release, and each thing that is wrong with one, or that makes it none, is red. The names list
 # is a dummy made here, and the paths and the key are put together at run time. With a folder, the hook also
 # judges that release as built, under its own version's tag, and the test says which one and how many files.
+# With a clone and a tag that gragas release tag made there, it judges that tag's tree and messages, and
+# nothing else.
 set -eu
 src="$(cd "$(dirname "$0")/.." && pwd)"
 base="$(mktemp -d "${TMPDIR:-/tmp}/rulebook-pre-push.XXXXXX")"
@@ -140,11 +142,24 @@ state >"$base/after"
 cmp -s "$base/before" "$base/after" || { echo "pre-push-test: release-green changed the repository" >&2; bad=1; }
 rel release-moved 'origin already holds the tag' v1.0.0 "$(g rev-parse main)"
 
-# A release as release.sh built it, not a tree planted here. A tag's tree holds plain 100644 files.
-if [ "$#" -ge 1 ]; then
+# The tree, the file modes and the messages of a tag gragas made. Its parent is this repository's main, as
+# the hook asks for one on origin/main.
+if [ "$#" -eq 2 ]; then
+	g fetch -q "$1" "refs/tags/$2"
+	count="$(g ls-tree -r 'FETCH_HEAD^{tree}' | wc -l)"
+	release="$(g commit-tree -p main -m "$(g log -1 --format=%B 'FETCH_HEAD^{commit}')" 'FETCH_HEAD^{tree}')"
+	tag "$2" "$release" "$(git -C "$1" for-each-ref --format='%(contents)' "refs/tags/$2")"
+	echo "pre-push-test: judging the tag $2 of $1, $count files"
+	rel tagged-release green "$2"
+	[ "$bad" -eq 0 ]
+	exit
+fi
+
+# A release as release.sh built it, not a tree planted here, each file with the mode it has there.
+if [ "$#" -eq 1 ]; then
 	folder="$(cd "$1" && pwd)"
 	rm -f "$base/index"
-	GIT_INDEX_FILE="$base/index" g -c core.filemode=false --work-tree="$folder" add -A -f
+	GIT_INDEX_FILE="$base/index" g --work-tree="$folder" add -A -f
 	count="$(GIT_INDEX_FILE="$base/index" g ls-files | wc -l)"
 	version="$(jq -r .version "$folder/rulebook.json")"
 	tag "v$version" "$(built release main)"
