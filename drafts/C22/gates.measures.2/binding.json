@@ -1,0 +1,18 @@
+[
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "null-metric",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "gate/metrics.json",
+    "misses": "A 0 with no reason for something never measured; metrics printed anywhere else.",
+    "options": {
+      "one": [
+        "metrics"
+      ]
+    }
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "budget-raise",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "gate/budgets.json",
+    "misses": "A floor written without being measured; cpu_limit is not held to a margin, since floor is wall time.",
+    "options": {
+      "one": [
+        "budgets"
+      ]
+    }
+  },
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "budget-margin",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 2,
+    "pair_path": "gate/budgets.json",
+    "misses": "A margin raised to make room.",
+    "options": {
+      "one": [
+        "budgets"
+      ]
+    }
+  }
+]

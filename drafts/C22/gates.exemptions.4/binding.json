@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "exit-fields",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "gate/calls.json",
+    "misses": "An exit that names the wrong artifact; a //nolint comment is not read."
+  },
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "exit-expired",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 2,
+    "pair_path": "gate/calls.json",
+    "misses": "The renewal count; a cap on how far ahead an expiry lies (no number is ruled). A //nolint comment is not read."
+  }
+]

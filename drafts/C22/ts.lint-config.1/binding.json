@@ -1,0 +1,18 @@
+[
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "suppressed-file-lines",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "src/client.ts",
+    "misses": "A file the base does not have; longer lines at the same count.",
+    "options": {
+      "one": [
+        "suppressions"
+      ]
+    }
+  }
+]

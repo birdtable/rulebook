@@ -1,0 +1,13 @@
+{
+  "metrics": [
+    {
+      "name": "open-suppressions",
+      "value": 0
+    },
+    {
+      "name": "flaky-age-days",
+      "value": null,
+      "reason": "no run history is kept yet"
+    }
+  ]
+}

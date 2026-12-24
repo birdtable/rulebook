@@ -1,0 +1,34 @@
+[
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "quarantine-fields",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "tests/quarantine.json",
+    "misses": "A flaky result nobody lists; a skip outside the list (the skip rule's job); the proof-debt credit.",
+    "options": {
+      "one": [
+        "quarantine"
+      ]
+    }
+  },
+  {
+    "tool": "gragas",
+    "target": "source",
+    "entry": "quarantine-expired",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 2,
+    "pair_path": "tests/quarantine.json",
+    "misses": "An expiry moved further out again and again.",
+    "options": {
+      "one": [
+        "quarantine"
+      ]
+    }
+  }
+]
