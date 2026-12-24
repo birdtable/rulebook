@@ -108,18 +108,20 @@ lint_side() {
 
 # go_mod_pair <rule> <pair> <linter> <expected message>: the same for a pair whose sides are go.mod files. The linter
 # reports at an import, so each side gets one file that imports every module its go.mod requires, each an empty
-# package under vendor/: nothing is fetched.
+# package under vendor/: nothing is fetched. A go.mod that requires nothing gets no vendor folder, so a replace line
+# needs no record there. The copy has no toolchain line: with the go line's version on it too, by Go's source Go
+# drops the line, counts go.mod as changed and refuses to load the packages.
 go_mod_pair() {
   local rule=$1 pair=$2 linter=$3 expected=$4 side dir module version
   echo "$rule pair $pair, golangci-lint $linter"
   for side in bad good; do
     dir=$work/go/$rule/$pair/$side
-    mkdir -p "$dir/internal/ledger" "$dir/vendor"
-    if ! sed "s/^go .*/go $want/" "rulebook/pairs/$rule/$pair/$side.mod" >"$dir/go.mod"; then
+    mkdir -p "$dir/internal/ledger"
+    if ! sed -e "s/^go .*/go $want/" -e '/^toolchain /d' \
+      "rulebook/pairs/$rule/$pair/$side.mod" >"$dir/go.mod"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
     cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-    : >"$dir/vendor/modules.txt"
     printf '// Package ledger imports what go.mod requires.\npackage ledger\n\n' >"$dir/internal/ledger/ledger.go"
     while read -r module version; do
       mkdir -p "$dir/vendor/$module"
@@ -200,6 +202,11 @@ go_pair supply.scans.6 1 internal/ledger/ledger.go gosec "G404"
 go_pair cli.process.2 1 internal/runner/runner.go noctx "os/exec.Command must not be called"
 go_pair cli.config.1 1 internal/ledger/ledger.go forbidigo "read the environment in the config package"
 go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide explanation"
+go_pair arch.ports.11 1 internal/ledger/ledger.go depguard "arch.ports.11: no dependency-injection framework"
+go_pair arch.shared.7 1 internal/ledger/ledger.go depguard "arch.shared.7: terminal detection belongs to the shared UI module"
+go_pair cli.look.1 1 internal/ledger/ledger.go depguard "cli.look.1: terminal styling belongs to the shared UI module"
+go_pair tests.doubles.2 1 internal/ledger/ledger_test.go depguard "tests.doubles.2: no mock library"
+go_mod_pair go.layout.3 1 gomoddirectives "local replacement"
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1

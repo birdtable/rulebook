@@ -10,7 +10,7 @@
 set -eo pipefail
 . .github/ci/prove.sh
 if [ "$1" = whole ]; then
-  whole_list ast-grep "$2" "$3" .github/workflows/ci.yml
+  whole_list ast-grep "$2" "$3" .github/workflows/ci.yml proof
   exit
 fi
 shard=$1 shards=$2
