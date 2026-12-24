@@ -100,19 +100,6 @@ linters:
               desc: "tests.doubles.2: no mock library"
             - pkg: github.com/vektra/mockery
               desc: "tests.doubles.2: no mock library"
-        no-std-log:
-          files:
-            - no-daemon-folder-named
-          deny:
-            - pkg: log$
-              desc: "go.logging.1: log through log/slog or a handler of it"
-        gate-imports:
-          list-mode: lax
-          files:
-            - no-gate-folder-named
-          deny:
-            - pkg: no-judged-package-named
-              desc: "gates.own-rules.6: a gate imports nothing from the code it judges"
     dupl:
       threshold: 60
     errcheck:

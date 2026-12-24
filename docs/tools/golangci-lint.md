@@ -50,9 +50,7 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 `rules.no-mocks`: tests.doubles.2: no mock library; a fake is written by hand.
 
-`rules.no-std-log`: go.logging.1, daemon kind only: the standard `log` package is denied in the daemon folders. A project names them in the `no-std-log` slot, for example `files: ["**/internal/daemon/**"]`. The entry shipped there, `no-daemon-folder-named`, is no Go file's path, so the row reads no file until the slot is filled: a daemon whose project never fills the slot is unchecked. The denied name is `log$`, the package alone, because depguard reads `log` as a prefix that `log/slog` has too.
-
-`rules.gate-imports`: gates.own-rules.6: a gate folder imports nothing from the code it judges. A project writes the folders, the judged packages and, under `allow`, the export declared for gates in the `gate-imports` slot. The entry shipped there, `no-gate-folder-named`, is no Go file's path, so the row reads no file until the slot is filled: a project that never fills it is unchecked.
+No depguard rule here holds go.logging.1's ban on the standard `log` package in a daemon's folders, or gates.own-rules.6: only a project knows those folders. A project that wants either ban adds a depguard rule of its own name in `project.yml`, with the `files` it reads.
 
 `rules`: per-project (arch.layers.2, arch.layers.5, arch.layers.7, arch.layers.9, arch.ports.1, arch.ports.2, arch.ports.8): the layer and port rows are rendered from the project's layer table, never written here. arch.shared.8: the ban on each shared primitive's import outside its owner is rendered from the project's shared registry, never written here.
 
