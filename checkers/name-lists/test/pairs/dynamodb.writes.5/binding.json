@@ -1,0 +1,20 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "live-reads",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "options": {
+      "live-reads": [
+        "getSession"
+      ],
+      "ttl-attribute": "expiresAt"
+    },
+    "pair": 1,
+    "pair_path": "sessions.ts",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "a read the option leaves out; whether the attribute is compared with the time, or only named, a comment counting; a check made by a helper the read calls, or a filter kept outside it, which is found red. So are these, as \"no code declares it\" though one does: a class field or object property holding an arrow, `const x = async function`, a generic arrow, and a method whose parameters span lines or whose return type holds a `{`. The attribute is one word with its case: a Go read comparing the field `ExpiresAt`, with `expiresAt` only in its tag, is red."
+  }
+]

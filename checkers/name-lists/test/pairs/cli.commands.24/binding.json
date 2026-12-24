@@ -1,0 +1,20 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "record-header",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "options": {
+      "records": [
+        "Run"
+      ],
+      "record-header": "Header"
+    },
+    "pair": 1,
+    "pair_path": "records.go",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "a record type the option leaves out; a type declared inside a Go `type (...)` group; what the header holds; that an answer is built from the record. The header's name in a comment inside the declaration passes."
+  }
+]

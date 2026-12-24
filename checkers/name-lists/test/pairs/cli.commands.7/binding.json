@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "multi-step",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "commands.json",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "a command the table leaves out; whether the word is true; that a change made for a run is undone."
+  }
+]

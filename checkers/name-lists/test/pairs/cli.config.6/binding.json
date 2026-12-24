@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "settings",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "settings.json",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "a key read and not listed; whether a named word is a read; the refusal itself, its spelling hint and its pattern; a test for a switch's other value; a variable read through a name in a constant. A doc row counts only with the name in backticks."
+  }
+]
