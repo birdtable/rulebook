@@ -1,0 +1,20 @@
+{
+  "id": "tests.doubles.3",
+  "job": "Read the file that marks each dependency managed or unmanaged, then report a double of a managed one, and an assertion on the call count of a query of a double of an unmanaged one. A doubled dependency the file does not list is reported too.",
+  "reads": "the marking file the project names, the module's interfaces and the test files.",
+  "message": "a managed dependency is tested for real; on a double of an unmanaged one, assert no calls on queries",
+  "misses": "whether recorded bytes are real, a double under a name that says nothing of its interface and whether the file sits in a protected path are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "tests-doubles-3-managed",
+      "pair": 1,
+      "pair_path": "orders/orders_test.go"
+    },
+    {
+      "entry": "tests-doubles-3-query-count",
+      "pair": 2,
+      "pair_path": "orders/orders_test.go"
+    }
+  ]
+}

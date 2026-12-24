@@ -1,0 +1,20 @@
+{
+  "id": "tests.generated.1",
+  "job": "Find each exported function that parses bytes, text or a reader into a value and require a fuzz target that calls it. Require at least one seed, added in the target or checked in under its testdata folder.",
+  "reads": "Go packages with type information, their test files and testdata/fuzz folders.",
+  "message": "this parser has no fuzz target with a seed",
+  "misses": "a parser known by neither its name (Parse, Decode, Read, Unmarshal) nor its form, input the program wrote itself and other languages are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "tests-generated-1-target",
+      "pair": 1,
+      "pair_path": "conf/conf.go"
+    },
+    {
+      "entry": "tests-generated-1-seed",
+      "pair": 2,
+      "pair_path": "conf/conf.go"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "tests.doubles.4",
+  "job": "Find every type outside the real adapter that implements a store's interface. Report one with a method that returns a fixed value whatever it was seeded with, or that answers a call it was not seeded for without failing.",
+  "reads": "Go packages with type information, test files included.",
+  "message": "a fake store serves only what was seeded and fails on any other call",
+  "misses": "whether a contract test pins the injected failure, and whether the real engine could produce it cheaply, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "tests-doubles-4-constant",
+      "pair": 1,
+      "pair_path": "orders/fake_test.go"
+    },
+    {
+      "entry": "tests-doubles-4-unseeded",
+      "pair": 2,
+      "pair_path": "orders/fake_test.go"
+    }
+  ]
+}

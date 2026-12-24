@@ -1,0 +1,9 @@
+{
+  "id": "tests.selection.3",
+  "job": "Find a test that reads a file outside its package, lists a folder or starts a program, and report it when it declares no such input. The declaration is a line of the test file that the selector reads.",
+  "reads": "test files and the input lines in them.",
+  "message": "declare what this test reads, so that a change to it selects the test",
+  "misses": "a path built at run time, a read made by the code under test and modules loaded by name are not checked.",
+  "ordinary": "none found",
+  "bindings": []
+}

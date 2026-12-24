@@ -1,0 +1,9 @@
+{
+  "id": "tests.isolation.2",
+  "job": "In spec files, report a store client or connection made anywhere but in the one helper that asserts isolation. The helper is the file the project names.",
+  "reads": "spec files and the helper; needs a place for the helper.",
+  "message": "take the store from the isolating helper",
+  "misses": "what the helper asserts, and data shared through a file or an outside service, are not checked.",
+  "ordinary": "none found",
+  "bindings": []
+}
