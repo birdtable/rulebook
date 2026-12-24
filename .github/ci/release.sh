@@ -211,7 +211,8 @@ printf 'source %s\nversion %s\nt2 %s\ntexts %s\ntree %s\ngragas %s\n' "$sha" "$v
 cp "$work/files.txt" "$work/out/files.txt"
 cat "$work/out/release.txt"
 # Each checker's digest as a review names it: one sha256 over a "sha256:<hex> <path>" line for each of its files,
-# in the order of the paths' bytes. To the log only.
+# in the order of the paths' bytes. To the log only. Worked out here from gragas's CodeDigest; it has not been
+# compared with a value gragas printed.
 for folder in "$work/out/release/checkers"/*/; do
 	sum=$(cd "$folder" && find . -type f -printf '%P\0' | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
 		printf 'sha256:%s %s\n' "$(sha256sum <"$f" | cut -d' ' -f1)" "$f"
