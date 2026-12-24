@@ -52,7 +52,7 @@ its `package.json` before it installs, and then installs without `--legacy-peer-
 }
 ```
 
-With `hoist: false` or the global virtual store, the preset does not load yet: use pnpm's default layout.
+With `hoist: false` or the global virtual store, the preset does not load: use pnpm's default layout.
 
 None of these packages needs its install script for the preset, so you can add `--ignore-scripts`.
 
