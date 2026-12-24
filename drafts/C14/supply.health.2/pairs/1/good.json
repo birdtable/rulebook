@@ -1,0 +1,11 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "dependencies": {
+    "left-pad": "^10.0.1",
+    "local": "workspace:*"
+  },
+  "devDependencies": {
+    "tool": "0.3.0"
+  }
+}

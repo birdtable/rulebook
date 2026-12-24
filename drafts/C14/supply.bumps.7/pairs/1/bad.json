@@ -1,0 +1,7 @@
+{
+  "name": "@example/eslint-config",
+  "version": "1.0.0",
+  "dependencies": {
+    "eslint": "10.0.0"
+  }
+}

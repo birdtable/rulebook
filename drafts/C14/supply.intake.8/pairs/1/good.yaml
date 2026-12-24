@@ -1,0 +1,4 @@
+banned:
+  - name: left-pad
+    family: [left-pad, leftpad]
+    back-if: the platform has no padStart

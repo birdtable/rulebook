@@ -1,0 +1,1 @@
+warning: a labelled pilot with a removal path is allowed, and no file shows one.

@@ -1,0 +1,7 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "dependencies": {
+    "left-pad": "^2.0.0-rc.1"
+  }
+}

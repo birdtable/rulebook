@@ -1,0 +1,1 @@
+{"id":"supply.intake.8","pairs":[{"number":1,"target":"source"}],"bindings":[{"tool":"review","target":"source","entry":"Does every banned or watched library name what would bring it back, and does the ban cover its whole family?","value":"a change edits the list of banned or watched libraries","severity":"error","rung":6,"run_point":"review","pair":1,"pair_path":"banned.yaml"}]}
