@@ -63,3 +63,25 @@ func under(t *testing.T, d, limit time.Duration) {
 		t.Errorf("%v over %v", d, limit)
 	}
 }
+
+func TestThroughAConversionAndABuiltin(t *testing.T) {
+	start := time.Now()
+	Work()
+	ms := int64(time.Since(start))
+	if ms > 5 { // want `this assertion judges wall-clock time`
+		t.Error("slow")
+	}
+	if max(time.Since(start), time.Millisecond) > time.Second { // want `this assertion judges wall-clock time`
+		t.Error("slow")
+	}
+}
+
+func TestAYesOrNoOfAReading(t *testing.T) {
+	start := time.Now()
+	Work()
+	if tooSlow(time.Since(start)) { // want `this assertion judges wall-clock time`
+		t.Error("slow")
+	}
+}
+
+func tooSlow(d time.Duration) bool { return d > time.Second }

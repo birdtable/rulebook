@@ -35,3 +35,20 @@ func TestLogsTheTime(t *testing.T) {
 		t.Log("the clock is unset")
 	}
 }
+
+type recorder struct{ at time.Time }
+
+func newRecorder(at time.Time) recorder { return recorder{at} }
+
+func (recorder) count() int { return Work() }
+
+// A time handed to the code under test is data: what comes back is no reading.
+func TestHandsTheTimeToTheCode(t *testing.T) {
+	rec := newRecorder(time.Now())
+	if rec.count() != 1 {
+		t.Errorf("count %d, want 1", rec.count())
+	}
+	if newRecorder(time.Now()).count() != 1 {
+		t.Error("counted again")
+	}
+}

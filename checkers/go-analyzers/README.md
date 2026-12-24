@@ -7,7 +7,7 @@ it, carries `//rulebook:allow <rule> <reason>`; a marker with no reason does not
 | Analyzer | Rule | Reports |
 |---|---|---|
 | `noassert` | tests.admission.2 | a test with no route to an assertion |
-| `selfexpect` | tests.admission.4 | a comparison whose two sides are the same call of the code under test |
+| `selfexpect` | tests.admission.4 | a comparison whose two sides are the same call of the code under test (marker for a test of sameness) |
 | `wallclock` | tests.flakes.4 | a wall-clock reading that decides an assertion (marker for a wait deadline) |
 | `testenv` | tests.isolation.1 | a test's child process that inherits the run's environment (marker) |
 | `fixedport` | tests.isolation.4 | a test listener on any address but port 0 or a socket in the test's temp folder |

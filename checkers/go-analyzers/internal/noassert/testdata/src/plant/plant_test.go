@@ -16,3 +16,8 @@ func TestSkipsOnly(t *testing.T) { // want `TestSkipsOnly has no route to an ass
 func TestSubtestThatOnlyLogs(t *testing.T) { // want `TestSubtestThatOnlyLogs has no route to an assertion`
 	t.Run("logs", func(t *testing.T) { t.Log(Double(3)) })
 }
+
+func TestALiteralWithoutT(t *testing.T) { // want `TestALiteralWithoutT has no route to an assertion`
+	sizes := []int{Double(1)}
+	t.Log(sizes)
+}

@@ -19,7 +19,8 @@ const rule = "tests.flakes.4"
 // assertion: in the condition of an if whose body marks the test failed, or
 // in an argument of a call that is handed the testing value, as an assertion
 // helper is. A reading printed in a failure message decides nothing and is
-// left alone. A wait deadline stands when marked
+// left alone, and so is a time handed to a call as data: what that call gives
+// back is no reading, unless it is a yes or no. A wait deadline stands when marked
 // `//rulebook:allow tests.flakes.4 <reason>`.
 var Analyzer = &analysis.Analyzer{
 	Name: "wallclock",
@@ -70,7 +71,7 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 // reading is the first wall-clock reading in e, or a variable of clock, or
-// nil.
+// nil. A call's arguments are read only where passes says so.
 func reading(info *types.Info, e ast.Node, clock map[types.Object]bool) ast.Node {
 	var found ast.Node
 	ast.Inspect(e, func(n ast.Node) bool {
@@ -86,6 +87,10 @@ func reading(info *types.Info, e ast.Node, clock map[types.Object]bool) ast.Node
 					found = n
 				}
 			}
+			if found == nil && !passes(info, n) {
+				found = reading(info, n.Fun, clock)
+				return false
+			}
 		case *ast.Ident:
 			if clock[info.ObjectOf(n)] {
 				found = n
@@ -94,6 +99,25 @@ func reading(info *types.Info, e ast.Node, clock map[types.Object]bool) ast.Node
 		return found == nil
 	})
 	return found
+}
+
+// passes reports whether a reading among call's arguments is one of what call
+// gives: in a conversion, a builtin and a call of package time, and in a call
+// that answers yes or no, which judges what it is handed. Any other call takes
+// a time as data.
+func passes(info *types.Info, call *ast.CallExpr) bool {
+	if fun := info.Types[call.Fun]; fun.IsType() || fun.IsBuiltin() {
+		return true
+	}
+	if fn := gotest.Callee(info, call); fn != nil && fn.Pkg() != nil && fn.Pkg().Path() == "time" {
+		return true
+	}
+	t := info.TypeOf(call)
+	if t == nil {
+		return false
+	}
+	basic, ok := t.Underlying().(*types.Basic)
+	return ok && basic.Info()&types.IsBoolean != 0
 }
 
 // asserts reports whether block marks the test failed, outside a function
