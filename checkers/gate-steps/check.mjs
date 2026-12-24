@@ -632,7 +632,165 @@ function raceRelease(x) {
 	x.at(files[0] ?? patterns[0], 1, "go.concurrency.6: the project starts goroutines and the release gate runs no go test -race");
 }
 
+// jobsOf answers a workflow's jobs: each with its lines, the jobs it needs, whether it calls a shared workflow and
+// whether its condition lets it run after a needed job failed.
+function jobsOf(text) {
+	const all = text.split("\n").map(uncommented);
+	const top = all.findIndex((l) => /^jobs:\s*$/.test(l));
+	const jobs = new Map();
+	if (top < 0) return jobs;
+	let column;
+	let job;
+	let inner;
+	let listing = false;
+	for (let i = top + 1; i < all.length; i++) {
+		const line = all[i];
+		if (!line.trim()) continue;
+		const at = indent(line);
+		if (at === 0) break;
+		column ??= at;
+		if (at === column) {
+			const name = /^\s*["']?([\w-]+)["']?:/.exec(line)?.[1];
+			if (!name) return new Map();
+			jobs.set(name, (job = { from: i + 1, to: i + 1, needs: [], shared: false, regardless: false, torn: false }));
+			inner = undefined;
+			listing = false;
+			continue;
+		}
+		job.to = i + 1;
+		inner ??= at;
+		if (listing && /^\s*-\s/.test(line)) {
+			job.needs.push(unquoted(line.trim().slice(1)));
+			continue;
+		}
+		listing = false;
+		if (at !== inner) continue;
+		const [, key, value = ""] = /^\s*([\w-]+):\s*(.*?)\s*$/.exec(line) ?? [];
+		if (key === "uses") job.shared = true;
+		if (key === "if" && /\b(always|failure|cancelled)\s*\(/.test(value)) job.regardless = true;
+		if (key !== "needs") continue;
+		if (value.startsWith("[") && !value.endsWith("]")) job.torn = true;
+		else if (value) job.needs.push(...value.replace(/^\[|\]$/g, "").split(",").map(unquoted).filter(Boolean));
+		else listing = true;
+	}
+	return jobs;
+}
+
+// tagStarted answers whether a release or a pushed tag starts the workflow.
+function tagStarted(text) {
+	const all = text.split("\n").map(uncommented);
+	const top = all.findIndex((l) => /^["']?on["']?:/.test(l));
+	if (top < 0) return false;
+	const inline = all[top].replace(/^[^:]*:/, "");
+	if (/\brelease\b|\btags(-ignore)?\b/.test(inline)) return true;
+	let column;
+	let event;
+	for (const line of all.slice(top + 1)) {
+		if (!line.trim()) continue;
+		const at = indent(line);
+		if (at === 0 && !line.startsWith("-")) break;
+		column ??= at;
+		if (at === column) {
+			event = /^\s*(?:-\s+)?["']?([\w-]+)/.exec(line)?.[1];
+			if (event === "release" || (event === "push" && /\btags(-ignore)?\b/.test(line))) return true;
+		} else if (event === "push" && /^\s*tags(-ignore)?:/.test(line)) return true;
+	}
+	return false;
+}
+
+// pushes answers what a command does with a tag: true where it pushes one, undefined where that cannot be told.
+function pushes({ words, substituted }) {
+	if (printed(words)) return false;
+	const rest = words.slice(programAt(words) + 1);
+	if (program(words) === "gh") {
+		// A draft makes no tag yet; publishing it does.
+		if (rest[0] !== "release") return false;
+		if (rest[1] === "edit") return rest.includes("--draft=false");
+		return rest[1] === "create" && !rest.some((a) => a === "--draft" || a === "-d" || a === "--draft=true");
+	}
+	const at = rest.indexOf("push");
+	if (program(words) !== "git" || at < 0) return false;
+	const args = rest.slice(at + 1);
+	if (args.some((a) => /^--(tags|follow-tags|mirror)$/.test(a) || a === "tag" || a.includes("refs/tags/") || /^\+?(v\d+$|v?\d+\.\d+)/.test(a))) return true;
+	return substituted || args.some((a) => a.includes("$") || a.includes("{{")) ? undefined : false;
+}
+
+// releaseCompare holds that no named release workflow pushes a tag before the project's API compare ran: earlier in
+// the same job, or in a job it needs. The workflows and the compare's command are the project's to name.
+function releaseCompare(x) {
+	const patterns = [x.places?.["release-workflows"] ?? []].flat();
+	const compares = [x.places?.["api-compare"] ?? []].flat().map((c) => String(c).trim().split(/\s+/));
+	if (!patterns.length) throw new NotJudged("the place release-workflows is not filled");
+	if (!compares.length || compares.some((c) => !c[0])) throw new NotJudged("the place api-compare is not filled: name the command that compares the API");
+	const compared = ({ words }) => !printed(words) && compares.some((c) => c.every((w, i) => (i ? words[programAt(words) + i] === w : program(words) === basename(w))));
+	let read = 0;
+	let late = false;
+	for (const pattern of patterns) {
+		const match = deepGlob(pattern);
+		const files = x.scanned.filter((p) => match.test(p)).sort();
+		if (!files.length) x.skip(`place release-workflows names ${pattern}, which is not tracked`);
+		for (const path of files) {
+			const text = x.files[path];
+			const jobs = jobsOf(text);
+			if (!jobs.size) {
+				x.skip(`${path}: its jobs cannot be read`);
+				continue;
+			}
+			const all = commands(path, text);
+			const started = tagStarted(text);
+			const inside = (job, c) => c.line >= job.from && c.line <= job.to;
+			const needed = (job, seen = new Set()) => {
+				for (const name of job.needs) {
+					const next = jobs.get(name);
+					if (next && !seen.has(next)) needed(next, seen.add(next));
+				}
+				return [...seen];
+			};
+			const lines = text.split("\n").map(uncommented);
+			const named = (line) => {
+				const action = /^\s*(?:-\s+)?uses:\s*(\S+)/.exec(line)?.[1];
+				return Boolean(action) && compares.some((c) => action.includes(basename(c[0])));
+			};
+			const behind = ({ words }) =>
+				!printed(words) &&
+				(unfollowed(x.files, words) || /^(make|task)$/.test(program(words)) || (/^(bash|sh|node)$/.test(program(words)) && words.some((w) => /\.(sh|bash|mjs|js)$/.test(w))));
+			const hidden = (job, i, earlier) =>
+				all.some((c, n) => behind(c) && ((n < i && inside(job, c)) || earlier.some((j) => inside(j, c)))) ||
+				[job, ...earlier].some((j) => lines.slice(j.from - 1, j === job ? all[i].line : j.to).some(named));
+			for (const job of jobs.values()) {
+				for (const [i, command] of all.entries()) {
+					if (!inside(job, command)) continue;
+					const tag = pushes(command);
+					if (tag === false) continue;
+					// The release is made for a tag that is out already.
+					if (started && program(command.words) === "gh") {
+						late = true;
+						continue;
+					}
+					const at = `${path}:${command.line}`;
+					if (tag === undefined) {
+						x.skip(`${at}: whether this push carries a tag cannot be told from a variable: push the tag as refs/tags/<name>`);
+						continue;
+					}
+					read++;
+					const before = all.filter((c, n) => n < i && inside(job, c) && compared(c));
+					const earlier = job.regardless ? [] : needed(job);
+					const found = [...before, ...all.filter((c) => compared(c) && earlier.some((j) => inside(j, c)))];
+					if (found.some((c) => !c.swallowed)) continue;
+					if (found.length) x.skip(`${at}: the compare before this push can fail and stop nothing, or its file forgives a failure`);
+					else if ([job, ...needed(job)].some((j) => j.torn)) x.skip(`${at}: a needs list over several lines is not read: write it on one line`);
+					else if ([job, ...needed(job)].some((j) => j.shared)) x.skip(`${at}: a job before this push calls a shared workflow, which is not followed`);
+					else if (hidden(job, i, earlier)) x.skip(`${at}: an earlier step calls a make target, a task, a script or an action that may hold the compare: name it in api-compare`);
+					else x.at(path, command.line, `${path}: the tag is pushed before the API is compared`);
+				}
+			}
+		}
+	}
+	if (!read) x.skip(late ? "the tag starts this workflow, so its compare comes after the tag: name the workflow that pushes the tag" : "no tag push was read in the release workflows");
+}
+
 export const ENTRIES = {
+	"supply-release-2": releaseCompare,
 	"shell-linted": shellLinted,
 	"line-ends": lineEnds,
 	"module-sums": moduleSums,
@@ -653,7 +811,7 @@ export function check(input) {
 		const found = [];
 		try {
 			if (!Object.keys(input.files).length) throw new NotJudged("there is no file to judge");
-			ENTRIES[entry]({ places, files: input.files, scanned: scanned(input), at: (path, line, message) => found.push({ entry, path, line, message }) });
+			ENTRIES[entry]({ places, files: input.files, scanned: scanned(input), skip: (reason) => notJudged.push({ entry, reason }), at: (path, line, message) => found.push({ entry, path, line, message }) });
 			findings.push(...found);
 		} catch (e) {
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });

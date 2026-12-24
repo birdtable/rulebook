@@ -7,6 +7,7 @@ import { enforced } from "./enforced.mjs";
 import { composition } from "./composition.mjs";
 import { domains } from "./domains.mjs";
 import { newWays } from "./new-ways.mjs";
+import { goLayout } from "./go-layout.mjs";
 import { corePure, oneAdapter, publicEntry, storeSeam } from "./imported.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
@@ -14,6 +15,8 @@ export const DEFAULTS = {
 	skipped: ["generated", "node_modules", "testdata", "vendor"],
 	sources: [".astro", ".cjs", ".cts", ".go", ".js", ".jsx", ".mjs", ".mts", ".svelte", ".ts", ".tsx", ".vue"],
 	portsFolder: "ports",
+	hostFolder: "internal/host",
+	"program-kinds": ["cli", "daemon", "service", "web-app"],
 	"core-layer": "core",
 	"entry-layer": "entry",
 	tests: ["**/*_test.go", "**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**"],
@@ -40,6 +43,7 @@ export const ENTRIES = {
 	"arch-ports-6": oneAdapter,
 	"arch-layers-5": publicEntry,
 	"store-seams-1": storeSeam,
+	"go-layout-1": goLayout,
 };
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

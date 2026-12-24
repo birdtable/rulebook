@@ -291,3 +291,59 @@ test("the race run is followed into a make or task target", () => {
 	red("task race", task("  race:\n    cmds:\n      - go test ./...\n  other:\n    cmds:\n      - go test -race ./...\n"));
 	said("task race", task("  test:\n    cmds:\n      - go test ./...\n"), /task race.*no such target/);
 });
+
+const places = { "release-workflows": [".github/workflows/release.yml"], "api-compare": ["oasdiff breaking"] };
+const workflow = (body, named = places) => check({ entries: [{ entry: "supply-release-2", places: named }], files: { ".github/workflows/release.yml": `on: [workflow_dispatch]\njobs:\n${body}` } });
+const steps = (...runs) => `  release:\n    steps:\n${runs.map((r) => `      - run: ${r}\n`).join("")}`;
+const compare = "oasdiff breaking last.json openapi.json --fail-on ERR";
+const tally = (got) => [got.findings.length, got.notJudged.length];
+
+test("a tag pushed before the API compare is red, and after it passes", () => {
+	assert.deepEqual(tally(workflow(steps("git push origin v2.0.0", compare))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("gh release create v2.0.0"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("git push origin --tags", "echo oasdiff breaking"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps(compare, "git push origin v2.0.0"))), [0, 0]);
+});
+
+test("the compare holds from a needed job and from no other", () => {
+	const jobs = (needs) => `  compare:\n    steps:\n      - run: ${compare}\n  tag:\n${needs}    steps:\n      - run: git push origin refs/tags/v2\n`;
+	for (const needs of ["    needs: compare\n", "    needs: [compare]\n", "    needs:\n      - compare\n"]) assert.deepEqual(tally(workflow(jobs(needs))), [0, 0], needs);
+	assert.deepEqual(tally(workflow(jobs(""))), [1, 0]);
+	assert.deepEqual(tally(workflow(jobs("    needs: compare\n    if: always()\n"))), [1, 0]);
+});
+
+test("a push that cannot be told, a lost compare, no tag push and an unfilled place are not judged", () => {
+	for (const got of [
+		workflow(steps(compare, 'git push origin "$TAG"')),
+		workflow(steps(`${compare} || true`, "git push origin v2.0.0")),
+		workflow(steps("git push origin main")),
+		workflow(steps("git push origin v2.0.0"), { "release-workflows": places["release-workflows"] }),
+		workflow(steps("git push origin v2.0.0"), {}),
+	]) {
+		assert.equal(got.findings.length, 0);
+		assert.ok(got.notJudged.length, JSON.stringify(got));
+	}
+});
+
+test("a release made by a workflow the tag starts is not judged, whatever it compares", () => {
+	for (const on of ["on:\n  push:\n    tags: ['v*']\n", "on: release\n", "on:\n  release:\n    types: [published]\n", "on: [release]\n"]) {
+		const got = check({ entries: [{ entry: "supply-release-2", places }], files: { ".github/workflows/release.yml": `${on}jobs:\n${steps(compare, "gh release create v2.0.0")}` } });
+		assert.deepEqual(tally(got), [0, 1], on);
+		assert.match(got.notJudged[0].reason, /the tag starts this workflow/, on);
+	}
+});
+
+test("a bare major and a published draft are tag pushes, a draft is none, and a torn needs list is not judged", () => {
+	assert.deepEqual(tally(workflow(steps("git push origin v2"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("gh release edit v2.0.0 --draft=false"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("gh release create v2.0.0 --draft"))), [0, 1]);
+	const torn = `  compare:\n    steps:\n      - run: ${compare}\n  tag:\n    needs: [compare,\n      build]\n    steps:\n      - run: git push origin v2.0.0\n`;
+	assert.deepEqual(tally(workflow(torn)), [0, 1]);
+});
+
+test("a compare that may run behind another command or a named action is not judged, and a checkout is none", () => {
+	for (const first of ["make api-compare", "task compare", "./scripts/compare.sh", "bash scripts/compare.sh"]) assert.deepEqual(tally(workflow(steps(first, "git push origin v2.0.0"))), [0, 1], first);
+	const used = (action) => `  release:\n    steps:\n      - uses: ${action}\n      - run: git push origin v2.0.0\n`;
+	assert.deepEqual(tally(workflow(used("oasdiff/oasdiff-action/breaking@v0"))), [0, 1]);
+	assert.deepEqual(tally(workflow(used("actions/checkout@v4"))), [1, 0]);
+});

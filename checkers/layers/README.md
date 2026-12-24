@@ -43,10 +43,17 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
 | `layers.core`, `layers.entry` | the core layer and the entry layer; the `core-layer` and `entry-layer` options rename them |
 | `manifests` | the manifests: `go.mod` or `package.json` |
 | `library-adapters` | library to the patterns of its adapter |
+| `parameters` | the project's JSON file of its `kind` (`lib` is a library) |
 | `port-files`, `target-architecture` | the files that declare ports, and the target architecture document |
 
 ## Misses
 
+- go.layout.1: only the exact kind `lib` exempts, and nothing holds that word to what the repository really is. A kind
+  that is neither `lib` nor in the `program-kinds` option is not judged.
+- go.layout.1: no Go file under a `testdata`, `tools` or `vendor` folder is read, as the rule's draft says. A `pkg`
+  folder that holds no Go file is not seen. A core package is one of the `core-layer` layer's patterns. An adapter is a package under a pattern of
+  `library-adapters`, so one that is not listed there passes; the `hostFolder` option renames `internal/host`. Two
+  packages for one tool, a domain rule in a command, and a build tag other than `ignore` are not read.
 - arch.ports.1: the rule allows only pure packages and packages named as pure; this looks for a list of impure ones,
   the `impure` option and the libraries of `library-adapters`, so a package on neither list passes. `path/filepath`
   is mostly pure and is not on the list, though it can walk the disk. An import from the core of another layer's file, a runtime global

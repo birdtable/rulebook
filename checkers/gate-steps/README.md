@@ -8,6 +8,7 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 
 | Entry | A finding where |
 |---|---|
+| `supply-release-2` | a named release workflow pushes a tag before the API compare |
 | `shell-linted` | a shell script is linted by no shellcheck step |
 | `line-ends` | the root `.gitattributes` fixes the line ends of no path `*` |
 | `module-sums` | a Go project's gate never runs `go mod verify` |
@@ -40,3 +41,14 @@ and an `echo` are no command. A call of `make` or `task` by a plain target name 
 Taskfile, and one step further where a target only needs or calls another. A variable as the name, an include, another
 folder, a script or a shared workflow is in `notJudged`, by name.
 It does not see which packages the run covers, whether it passed, the run after a local change, or the pre-push budget.
+
+`supply-release-2` takes two places: `release-workflows`, the path patterns of the release workflows, and `api-compare`,
+the command or commands that compare the API (`["oasdiff breaking"]`). A tag push is `git push` with `--tags`,
+`--follow-tags`, `--mirror`, `tag`, a `refs/tags/` ref or a version-like ref (`v2`, `2.0`), `gh release create` without
+`--draft`, or `gh release edit --draft=false`. In a workflow that a release or a pushed tag starts, `gh` makes no tag
+push: the tag is out already. The compare holds
+it from earlier in the same job or from a job it needs. In `notJudged`: a push whose ref is a variable, a compare that
+can fail and stop nothing, a shared workflow before the push, a needs list over several lines, a `make` target, task,
+script or action named for the compare's program where no compare is read, a named file that is not tracked, and no tag push at all.
+It does not see a tag made by an action or an API call, a tag pushed by hand, a tag push inside a script the workflow calls, a step's own `if:`, or whether the step
+compares against the last release.

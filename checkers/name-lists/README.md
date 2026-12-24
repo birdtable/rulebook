@@ -68,6 +68,81 @@ and a named type no code declares.
 It misses: a record type the option leaves out; a type declared inside a Go `type (...)` group; what the header
 holds; that an answer is built from the record. The header's name in a comment inside the declaration passes.
 
+## field-lists (arch.ports.7, web.structure.11)
+
+The project says where its lists are (place `field-lists`): files, or folders whose `.json` files are each one
+consumer's list:
+
+    {"schema": "api/openapi.json", "live": true, "reads": ["id", "lines.total"]}
+
+A project with no shape over a boundary names no place.
+
+A list has exactly one of two keys, a path from the root: `schema`, an OpenAPI file or a JSON Schema, or `golden`,
+one answer as it is sent. What the file is is never guessed. **Name the answer by a fragment**
+(`api/openapi.json#/components/schemas/Pay`, on `schema` only): only that schema is then read. Without one, the 2xx JSON
+answers of an OpenAPI file count all together, which is weak: a field renamed in one route passes wherever another
+route has the old name, and a name such as `id` or `total` is in many. A field of a nested object is written with dots (`lines.total`); a list's
+members are passed through with no name of their own. A reference inside the file, `allOf`, nested objects, a
+list's items and the shape of `additionalProperties` are followed.
+
+Red: a read the provider does not give; an empty list, unless it says `"live": false`. A field the list does not
+name passes.
+
+Not judged: no place named, or one that holds no list; a list with neither key, both, or a fragment on a `golden`; a list whose provider is not tracked, is an address or is not JSON (YAML is not read);
+and, field by field, one that lies behind a reference out of the file, `oneOf`, `anyOf`, `patternProperties`,
+`if`, `then`, `else`, `dependentSchemas`, `dependencies`, `$dynamicRef`, `$recursiveRef`,
+`additionalProperties` without a shape, a schema or golden that shows no members, or a 2xx JSON answer with no
+schema beside others that have one. Also a fragment that leads nowhere, and references that lead back to
+themselves on the way to an answer.
+
+It misses: a field read and not listed; a consumer with no list, where another has one; without a fragment, which route's answer a
+read comes from; a field's type. Both rules also fail a list that shrinks with no reason given, and count a field
+the provider gives only sometimes (optional) as missing: neither is checked.
+
+## contract-number (daemon.lifecycle.3, the number)
+
+Red: a contract (place `contract`, a JSON file) with no integer `x-contract`.
+
+It misses: a page that never compares the number, which another check holds; whether the number moves when the
+contract does; a YAML contract, which is not judged.
+
+## event-samples (daemon.notify.1)
+
+Reads two JSON objects by event name, the types (place `outward-events`, `{"run.done": {"version": 1}}`) and the
+example file (place `outward-event-examples`). Red: a type with no integer `version` or no sample (`null` is none); a sample of no type.
+
+It misses: that the daemon sends what the sample shows; the sample's own content and version; a sender outside the
+channel interface; an event the types leave out and no sample shows.
+
+## role-mapping (service.authz.6)
+
+Red: a role that maps a permission which is not defined, or whose `status` is not `active`. The file (place
+`permissions`) is `{"definitions": {"pay.read": {"status": "active"}}, "roles": {"viewer": ["pay.read"]}}`.
+
+Not judged, role by role: permissions that are not a list of names; and a file with no role or no definition.
+
+It misses: a mapping built in code.
+
+## event-catalogue (service.events.7, the families)
+
+Reads the catalogue (place `event-catalogue`, `{"events": {"<family>": {...}}}`). Red: a family with no `owner`,
+`personal_data` (true or false), `visibility` or `status`; a `visibility` that is not `public` or `internal`; a
+`status` that is not `active` or `deprecated`; a `deprecated` one with no `sunset`. The rule says personal or
+financial data: the one mark `personal_data` stands for both.
+
+It misses: whether the mark is true; whether a `sunset` is a date or has passed; a YAML catalogue, which is not
+judged.
+
+## event-subscriptions (service.events.7, the subscriptions)
+
+Reads the same catalogue and the subscriptions (place `subscriptions`, `[{"domain": "pay", "event": "<family>"}]`).
+Red: a subscription to an `internal` family by another domain than the family's. A family may say `domain`; without
+it its owner counts as the domain. Not judged, each by name: a subscription to a family the catalogue does not
+hold, one with another visibility than the two, or an internal one with neither domain nor owner.
+
+It misses: subscriptions that are in infrastructure code and not in a JSON list. The rule asks for the
+infrastructure's subscriptions, so it is held only where the project keeps the list.
+
 ## The word scans
 
 Each compares whole words, so a name inside a longer identifier is missed, and a comment or a string counts.

@@ -156,6 +156,223 @@ test("a Python key layer is read: its top-level functions, not its private ones 
 	assert.equal(scan("access-patterns", set, files([])).findings.length, 2);
 });
 
+const fields = (reads, of) => JSON.stringify({ schema: "provider.schema.json", reads, ...of });
+const goldenList = (reads) => JSON.stringify({ golden: "provider.schema.json", reads });
+const provider = (...names) => JSON.stringify({ type: "object", properties: Object.fromEntries(names.map((n) => [n, { type: "string" }])) });
+// The place is "lists": every file of a case that is no provider is one of its lists.
+const lists = (files, at = "lists") => scan("field-lists", { places: { "field-lists": at } }, files);
+
+test("a listed field the provider does not give is red, and an added one passes", () => {
+	const got = lists({ "lists/consumer.json": fields(["id", "total"]), "provider.schema.json": provider("id", "amount") });
+	assert.deepEqual(got.notJudged, []);
+	assert.deepEqual(got.findings.map((f) => [f.path, f.message]), [["lists/consumer.json", 'lists/consumer.json reads "total", which provider.schema.json does not give']]);
+	const good = { "lists/consumer.json": fields(["id", "total"]), "provider.schema.json": provider("id", "total", "added") };
+	assert.deepEqual(lists(good), { findings: [], notJudged: [] });
+});
+
+test("an empty list is red unless it says it is not live", () => {
+	const files = (of) => ({ "lists/pay.json": fields([], of), "provider.schema.json": provider("id") });
+	assert.equal(lists(files({})).findings.length, 1);
+	assert.equal(lists(files({ live: true })).findings.length, 1);
+	assert.deepEqual(lists(files({ live: false })), { findings: [], notJudged: [] });
+});
+
+test("a field is found in an OpenAPI answer, through a reference and a list, and in a golden", () => {
+	const api = {
+		openapi: "3.1.0",
+		paths: { "/pay": { get: { responses: {
+			200: { content: { "application/json": { schema: { type: "array", items: { $ref: "#/components/schemas/Pay" } } } } },
+			400: { content: { "application/json": { schema: { properties: { reason: {} } } } } },
+		} } } },
+		components: { schemas: { Pay: { properties: { id: {}, lines: { type: "array", items: { properties: { total: {} } } } } } } },
+	};
+	const golden = [{ id: "a", lines: [{ total: 1 }] }];
+	for (const [list, given] of [[fields, api], [goldenList, golden]]) {
+		const files = (reads) => ({ "lists/a.json": list(reads), "provider.schema.json": JSON.stringify(given) });
+		assert.deepEqual(lists(files(["id", "lines.total"])), { findings: [], notJudged: [] });
+		assert.equal(lists(files(["total", "reason", "constructor"])).findings.length, 3);
+	}
+});
+
+test("a place that is not named, or holds no list, is not judged", () => {
+	const files = { "consumer.fields.json": fields(["gone"]), "provider.schema.json": provider("id") };
+	for (const places of [{}, { "field-lists": "lists" }, { "field-lists": [] }]) {
+		const got = scan("field-lists", { places }, files);
+		assert.deepEqual(got.findings, []);
+		assert.equal(got.notJudged.length, 1, JSON.stringify(places));
+	}
+	assert.equal(lists(files, "consumer.fields.json").findings.length, 1);
+	assert.equal(lists(files, ["consumer.fields.json"]).findings.length, 1);
+});
+
+test("a list or a provider that cannot be read is not judged", () => {
+	const list = fields(["id"]);
+	for (const files of [
+		{ "lists/a.json": list },
+		{ "lists/a.json": null, "provider.schema.json": provider("id") },
+		{ "lists/a.json": list, "provider.schema.json": "openapi: 3.1.0\n" },
+		{ "lists/a.json": JSON.stringify({ schema: "https://example.org/pay.json", reads: ["id"] }) },
+	]) {
+		const got = lists(files);
+		assert.deepEqual(got.findings, []);
+		assert.equal(got.notJudged.length, 1, JSON.stringify(files));
+	}
+});
+
+const answer = (schema) => ({ get: { responses: { 200: { content: { "application/json": schema === undefined ? {} : { schema } } } } } });
+const openapi = (paths, schemas = {}) => JSON.stringify({ openapi: "3.1.0", paths, components: { schemas } });
+const read = (schema, reads, file) => lists({ "lists/a.json": JSON.stringify({ schema, reads }), "api.json": file });
+
+test("a fragment names the one answer that counts", () => {
+	const pay = { properties: { amount: {} } };
+	const file = openapi({ "/pay": answer({ $ref: "#/components/schemas/Pay" }), "/sum": answer({ properties: { total: {} } }) }, { Pay: pay });
+	assert.deepEqual(read("api.json", ["total"], file), { findings: [], notJudged: [] });
+	assert.equal(read("api.json#/components/schemas/Pay", ["total"], file).findings.length, 1);
+	assert.deepEqual(read("api.json#/components/schemas/Pay", ["amount"], file), { findings: [], notJudged: [] });
+	const gone = read("api.json#/components/schemas/Gone", ["amount"], file);
+	assert.deepEqual([gone.findings.length, gone.notJudged.length], [0, 1]);
+});
+
+test("a reference to a reference is followed, and a ring of them is not judged", () => {
+	const responses = (first, others) => JSON.stringify({ openapi: "3.1.0", paths: { "/p": { get: { responses: { 200: { $ref: first } } } } }, components: { responses: others } });
+	const chain = responses("#/components/responses/A", { A: { $ref: "#/components/responses/B" }, B: { content: { "application/json": { schema: { properties: { id: {} } } } } } });
+	assert.deepEqual(read("api.json", ["id"], chain), { findings: [], notJudged: [] });
+	const ring = responses("#/components/responses/A", { A: { $ref: "#/components/responses/B" }, B: { $ref: "#/components/responses/A" } });
+	const schemaRing = openapi({ "/p": answer({ $ref: "#/components/schemas/A" }) }, { A: { $ref: "#/components/schemas/B" }, B: { $ref: "#/components/schemas/A" } });
+	for (const file of [ring, schemaRing]) {
+		const got = read("api.json", ["id"], file);
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1], file);
+	}
+});
+
+test("beside an answer with no schema, a field not found is not judged", () => {
+	const file = openapi({ "/a": answer({ properties: { id: {} } }), "/b": answer(undefined) });
+	const got = read("api.json", ["id", "total"], file);
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});
+
+test("a golden is read as one, whatever its keys", () => {
+	for (const [golden, sent] of [
+		[{ items: [{ id: "a" }], total: 1 }, ["items.id", "total"]],
+		[{ type: "pay", properties: { color: "red" } }, ["type", "properties.color"]],
+	]) {
+		const files = (reads) => ({ "lists/a.json": JSON.stringify({ golden: "api.json", reads }), "api.json": JSON.stringify(golden) });
+		assert.deepEqual(lists(files(sent)), clean, JSON.stringify(golden));
+		assert.equal(lists(files(["gone"])).findings.length, 1);
+	}
+});
+
+test("a schema is read as one, and one that shows no members is not judged field by field", () => {
+	const got = read("api.json", ["id"], JSON.stringify({ type: "object", required: ["id"], "x-owner": "pay" }));
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});
+
+test("a list with neither key, both, or a fragment on a golden is not judged", () => {
+	for (const of of [{}, { schema: "api.json", golden: "api.json" }, { golden: "api.json#/a" }, { golden: 1 }]) {
+		const got = lists({ "lists/a.json": JSON.stringify({ reads: ["id"], ...of }), "api.json": "{}" });
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1], JSON.stringify(of));
+	}
+});
+
+test("a field under a keyword that is not followed is not judged", () => {
+	const under = { properties: { at: {} } };
+	for (const given of [{ if: {}, then: under }, { if: {}, else: under }, { dependentSchemas: { id: under } }, { dependencies: { id: under } }, { $dynamicRef: "#at" }]) {
+		const got = read("api.json", ["at"], JSON.stringify({ properties: { id: {} }, ...given }));
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1], JSON.stringify(given));
+	}
+});
+
+test("a field behind what is not followed is not judged by name, and the others are judged", () => {
+	for (const given of [
+		{ properties: { id: {}, at: { $ref: "other.json#/At" } } },
+		{ properties: { id: {}, at: { oneOf: [{ properties: { day: {} } }] } } },
+		{ properties: { id: {}, at: { anyOf: [{ properties: { day: {} } }] } } },
+		{ properties: { id: {}, at: { type: "object", additionalProperties: true } } },
+		{ properties: { id: {}, at: { type: "object" } } },
+	]) {
+		const got = lists({ "lists/a.json": fields(["at.day", "gone"]), "provider.schema.json": JSON.stringify(given) });
+		assert.equal(got.findings.length, 1, JSON.stringify(got));
+		assert.equal(got.notJudged.length, 1, JSON.stringify(got));
+		assert.match(got.notJudged[0].reason, /"at\.day"/);
+	}
+	const shaped = { properties: { by: { additionalProperties: { properties: { n: {} } } } } };
+	const got = lists({ "lists/a.json": fields(["by.any.n"]), "provider.schema.json": JSON.stringify(shaped) });
+	assert.deepEqual(got, { findings: [], notJudged: [] });
+});
+
+const json = JSON.stringify;
+const clean = { findings: [], notJudged: [] };
+
+test("a contract with no integer number is red", () => {
+	const run = (of) => scan("contract-number", { places: { contract: "openapi.json" } }, { "openapi.json": json(of) });
+	assert.deepEqual(run({ "x-contract": 3 }), clean);
+	for (const of of [{}, { "x-contract": "3" }, { "x-contract": 1.5 }, { info: { "x-contract": 3 } }]) assert.equal(run(of).findings.length, 1, json(of));
+});
+
+test("an event with no sample or version, and a sample of no event, are red", () => {
+	const places = { "outward-events": "events/types.json", "outward-event-examples": "events/examples.json" };
+	const run = (types, examples) => scan("event-samples", { places }, { "events/types.json": json(types), "events/examples.json": json(examples) });
+	const v = { version: 1 };
+	assert.deepEqual(run({ "run.done": v }, { "run.done": v }), clean);
+	// A sample need not say a version of its own.
+	assert.deepEqual(run({ "run.done": v }, { "run.done": {} }), clean);
+	assert.equal(run({ "run.done": v, "run.failed": v }, { "run.done": v }).findings.length, 1);
+	assert.equal(run({ "run.done": {} }, { "run.done": v }).findings.length, 1);
+	assert.equal(run({ "run.done": v }, { "run.done": v, "run.gone": v }).findings.length, 1);
+	assert.equal(run({ constructor: v }, {}).findings.length, 1);
+	assert.equal(run({ "run.done": v }, { "run.done": null }).findings.length, 1);
+});
+
+test("a role that maps a permission not defined or not active is red", () => {
+	const run = (definitions, mapped) => scan("role-mapping", { places: { permissions: "p.json" } }, { "p.json": json({ definitions, roles: { viewer: mapped } }) });
+	const definitions = { "pay.read": { status: "active" }, "pay.old": { status: "retired" } };
+	// A retired permission no role maps is clean.
+	assert.deepEqual(run(definitions, ["pay.read"]), clean);
+	for (const mapped of [["pay.old"], ["pay.write"], ["constructor"]]) assert.equal(run(definitions, mapped).findings.length, 1, json(mapped));
+	assert.equal(run({}, ["pay.read"]).notJudged.length, 1);
+});
+
+const families = (of) => json({ events: { "pay.paid.v1": { owner: "pay", personal_data: false, visibility: "internal", status: "active", ...of } } });
+const inCatalogue = (entry, of, subscriptions) =>
+	scan(entry, { places: { "event-catalogue": "c.json", subscriptions: "s.json" } }, { "c.json": families(of), "s.json": json(subscriptions) });
+
+test("a family short of a field, with another word, or deprecated with no sunset, is red", () => {
+	const catalogue = (of) => scan("event-catalogue", { places: { "event-catalogue": "c.json" } }, { "c.json": families(of) });
+	assert.deepEqual(catalogue({}), clean);
+	assert.deepEqual(catalogue({ visibility: "public", status: "deprecated", sunset: "2027-01-01" }), clean);
+	const bad = [{ owner: undefined }, { personal_data: "no" }, { visibility: "" }, { status: undefined }, { status: "deprecated" }];
+	for (const of of [...bad, { visibility: "private" }, { visibility: "Internal" }, { status: "sunsetting" }, { status: "Deprecated" }]) {
+		assert.equal(catalogue(of).findings.length, 1, json(of));
+	}
+});
+
+test("another domain's subscription to an internal family is red", () => {
+	const subs = (of, domain, event = "pay.paid.v1") => inCatalogue("event-subscriptions", of, [{ domain, event }]);
+	assert.equal(subs({}, "shop").findings.length, 1);
+	assert.deepEqual(subs({}, "pay"), clean);
+	assert.deepEqual(subs({ visibility: "public" }, "shop"), clean);
+	// An owner may be a team's name: the family's domain is what counts.
+	assert.deepEqual(subs({ owner: "team-a", domain: "pay" }, "pay"), clean);
+	assert.equal(subs({ owner: "shop", domain: "pay" }, "shop").findings.length, 1);
+	for (const got of [subs({}, "shop", "gone.v1"), subs({ visibility: "private" }, "shop"), subs({ owner: undefined }, "shop")]) {
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	}
+});
+
+test("a place that is not named or not tracked is not judged", () => {
+	for (const entry of ["contract-number", "event-samples", "role-mapping", "event-catalogue", "event-subscriptions"]) {
+		for (const places of [{}, { contract: "x.json", "outward-events": "x.json", permissions: "x.json", "event-catalogue": "x.json" }]) {
+			const got = scan(entry, { places }, {});
+			assert.deepEqual(got.findings, []);
+			assert.equal(got.notJudged.length, 1, entry);
+		}
+	}
+	// The catalogue is judged with no list of subscriptions named; the subscriptions wait for one.
+	const only = { "event-catalogue": "c.json" };
+	assert.deepEqual(scan("event-catalogue", { places: only }, { "c.json": families({}) }), clean);
+	assert.equal(scan("event-subscriptions", { places: only }, { "c.json": families({}) }).notJudged.length, 1);
+});
+
 test("a read that does not name the end attribute is red", () => {
 	const set = { options: { "live-reads": ["getSession"], "ttl-attribute": "expiresAt" } };
 	const run = (path, code) => scan("live-reads", set, { [path]: code });
@@ -173,4 +390,10 @@ test("a read that does not name the end attribute is red", () => {
 	assert.equal(run("a.ts", "const x = 1;\n").findings.length, 1);
 	assert.equal(run("a.ts", null).notJudged.length, 1);
 	assert.equal(scan("live-reads", {}, { "a.ts": "" }).notJudged.length, 1);
+});
+
+test("a YAML contract is not judged, and the reason names the JSON form", () => {
+	const got = scan("contract-number", { places: { contract: "openapi.yaml" } }, { "openapi.yaml": "openapi: 3.1.0\nx-contract: 3\n" });
+	assert.equal(got.findings.length, 0);
+	assert.match(got.notJudged[0].reason, /YAML is not read, name the JSON form/);
 });

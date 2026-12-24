@@ -104,3 +104,58 @@ test("a test-only folder and a listed generated file are no new module", () => {
 	const files = { "internal/t/a_test.go": "", "internal/g/z.go": "", "generated.json": '["internal/g/z.go"]' };
 	assert.deepEqual(over("arch-decisions-2", files, {}), { findings: [], notJudged: [] });
 });
+
+const embed = (pattern, more, pages = ["web/dist"]) =>
+	check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": pages } }], files: { "web/embed.go": `package web\n\n//go:embed ${pattern}\nvar Page embed.FS\n`, ...more } });
+
+test("an all: embed of a page folder that holds a placeholder is red", () => {
+	for (const pattern of ["all:dist", 'other "all:dist"', "all:dist/assets"]) {
+		const file = pattern.endsWith("assets") ? "web/dist/assets/.gitkeep" : "web/dist/.gitkeep";
+		assert.deepEqual(embed(pattern, { [file]: "" }).findings.map((f) => f.path), [file], pattern);
+	}
+	const above = check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }], files: { "embed.go": "//go:embed all:web\n", "web/dist/_keep": "" } });
+	assert.equal(above.findings.length, 1);
+});
+
+test("an embed that takes no placeholder, or is no page, is clean", () => {
+	const clean = { findings: [], notJudged: [] };
+	assert.deepEqual(embed("dist", { "web/dist/.gitkeep": "" }), clean);
+	assert.deepEqual(embed("all:dist", { "web/dist/index.html": "" }), clean);
+	assert.deepEqual(embed("dist\n//go:embed all:sql", { "web/sql/.keep": "" }), clean);
+});
+
+test("a pattern that matches the placeholder itself is red without all:", () => {
+	for (const pattern of ["dist/*", "dist/.gitkeep"]) assert.deepEqual(embed(pattern, { "web/dist/.gitkeep": "" }).findings.map((f) => f.path), ["web/dist/.gitkeep"], pattern);
+	assert.deepEqual(embed("dist/*", { "web/dist/assets/.gitkeep": "" }), { findings: [], notJudged: [] });
+});
+
+test("a page folder that no go:embed line covers is not judged by its name", () => {
+	const got = embed("dist", {}, ["web/dsit"]);
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	assert.match(got.notJudged[0].reason, /web\/dsit/);
+});
+
+test("a wildcard over a page folder, no Go file and no place are not judged", () => {
+	for (const got of [embed("all:dist/*", { "web/dist/.gitkeep": "" }), check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }], files: { "web/dist/.gitkeep": "" } }), check({ entries: [{ entry: "daemon-lifecycle-4", places: {} }], files: { "a.go": "package a\n" } })]) {
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	}
+});
+
+const sharedPlaces = { "shared-packages": ["shared/*"], consumers: ["web", "admin"], owners: "owners.json", catalogue: "shared.md" };
+const sharedTree = { "shared/date/date.ts": "", "web/a.ts": "", "admin/b.ts": "", "owners.json": '{"shared/**":"a"}', "shared.md": "- shared/date\n" };
+const from = (...paths) => Object.fromEntries(["web/a.ts", "admin/b.ts"].map((p) => [p, paths.includes(p) ? ["shared/date/date.ts"] : []]));
+const sharing = (imports, { files = sharedTree, places = sharedPlaces } = {}) =>
+	check({ entries: [{ entry: "arch-shared-10", places, made: imports ? { boundaries: { path: "b.json", text: JSON.stringify({ files: imports }) } } : {} }], files });
+
+test("a shared package with one consumer, no owner or no line is found", () => {
+	assert.deepEqual(sharing(from("web/a.ts", "admin/b.ts")), { findings: [], notJudged: [] });
+	assert.deepEqual(sharing(from("web/a.ts")).findings.map((f) => f.message), ["shared/date is shared and has 1 consumer"]);
+	const bare = sharing(from("web/a.ts", "admin/b.ts"), { files: { ...sharedTree, "owners.json": "{}", "shared.md": "- shared/dates\n" } });
+	assert.equal(bare.findings.length, 2);
+});
+
+test("an exempt folder passes the count, and what cannot be counted is not judged", () => {
+	const places = { ...sharedPlaces, "shared-exempt": ["shared/date"] };
+	assert.deepEqual(sharing(from("web/a.ts"), { places }), { findings: [], notJudged: [] });
+	for (const got of [sharing(undefined), sharing({ "web/a.ts": ["shared/date/date.ts"] })]) assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});

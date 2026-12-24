@@ -45,7 +45,7 @@ function listOf(input, service) {
 		list = JSON.parse(input.files[service.list]);
 	} catch (error) {
 		if (error instanceof NotJudged) throw error;
-		throw new NotJudged(`${service.list} is not JSON`);
+		throw new NotJudged(`${service.list} is not JSON: YAML is not read, name the JSON form`);
 	}
 	if (list === null || typeof list !== "object" || Array.isArray(list)) throw new NotJudged(`${service.list} is not an object`);
 	const flows = list.flows ?? {};
@@ -174,7 +174,7 @@ function accessPatterns(input, set) {
 		lines = JSON.parse(input.files[at]);
 	} catch (error) {
 		if (error instanceof NotJudged) throw error;
-		throw new NotJudged(`${at} is not JSON`);
+		throw new NotJudged(`${at} is not JSON: YAML is not read, name the JSON form`);
 	}
 	if (!Array.isArray(lines) || lines.some((l) => typeof l?.pattern !== "string" || typeof l?.function !== "string")) {
 		throw new NotJudged(`${at} is not a list of patterns with their functions`);
@@ -207,7 +207,7 @@ function rowsOf(input, set, place) {
 		rows = JSON.parse(input.files[at]);
 	} catch (error) {
 		if (error instanceof NotJudged) throw error;
-		throw new NotJudged(`${at} is not JSON`);
+		throw new NotJudged(`${at} is not JSON: YAML is not read, name the JSON form`);
 	}
 	if (!Array.isArray(rows) || rows.some((r) => r === null || typeof r !== "object")) throw new NotJudged(`${at} is not a list`);
 	return { at, rows };
@@ -437,7 +437,343 @@ function liveReads(input, set) {
 	return found;
 }
 
+// A field list: what a page or another consumer reads of one provider's answer, checked in as
+// {"schema": "<path from the root>", "live": true, "reads": ["id", "lines.total"]}.
+// The project says where its lists are (place "field-lists"): files, or folders whose .json files are lists.
+const WRITE_A_LIST = 'name in place "field-lists" a list, or a folder of lists, each with "schema" (an OpenAPI file or a JSON Schema) or "golden" (one answer as it is sent), the provider\'s file from the root, and "reads", the fields read';
+
+function fieldListsAt(input, value) {
+	const named = strings([value ?? []].flat(), "field-lists");
+	if (named.length === 0) throw new NotJudged(`no field-lists is named: ${WRITE_A_LIST}`);
+	const paths = new Set();
+	for (const at of named.map((n) => n.replace(/\/+$/, ""))) {
+		const held = own(input.files, at) ? [at] : scanned(input).filter((path) => path.startsWith(`${at}/`) && path.endsWith(".json"));
+		if (held.length === 0) throw new NotJudged(`place "field-lists" names ${at}, which holds no list: ${WRITE_A_LIST}`);
+		for (const path of held) paths.add(path);
+	}
+	return [...paths];
+}
+
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+function jsonAt(input, path) {
+	try {
+		return JSON.parse(input.files[path]);
+	} catch (error) {
+		if (error instanceof NotJudged) throw error;
+		throw new NotJudged(`${path} is not JSON: YAML is not read, name the JSON form`);
+	}
+}
+
+// refIn follows a reference inside the document, and answers undefined for one that leaves it or leads nowhere.
+function refIn(doc, ref) {
+	if (typeof ref !== "string" || !/^#(\/|$)/.test(ref)) return undefined;
+	let node = doc;
+	for (const part of ref.split("/").slice(1)) {
+		const key = part.replace(/~1/g, "/").replace(/~0/g, "~");
+		node = node !== null && typeof node === "object" && own(node, key) ? node[key] : undefined;
+	}
+	return node;
+}
+
+// referred follows a chain of references to what is none, with a stop for a ring.
+function referred(doc, node, at) {
+	const seen = new Set();
+	let held = node;
+	while (isObject(held) && own(held, "$ref")) {
+		if (seen.has(held)) throw new NotJudged(`${at} holds references that lead back to themselves`);
+		seen.add(held);
+		held = refIn(doc, held.$ref);
+		if (held === undefined) throw new NotJudged(`${at} holds a reference that is not followed: only one inside the file is`);
+	}
+	return held;
+}
+
+// answers is the schema of every 2xx JSON body an OpenAPI file gives, and whether one of those bodies has none.
+function answers(doc, at) {
+	const found = [];
+	let bare = false;
+	const take = (holder) => {
+		if (isObject(holder) && own(holder, "schema")) found.push(holder.schema);
+		else bare = true;
+	};
+	for (const item of Object.values(doc.paths ?? {}).map((node) => referred(doc, node, at))) {
+		for (const operation of Object.values(item ?? {})) {
+			if (!isObject(operation?.responses)) continue;
+			for (const [status, response] of Object.entries(operation.responses)) {
+				if (!/^2(\d\d|XX)$/.test(status)) continue;
+				const body = referred(doc, response, at);
+				// Swagger 2 says the schema on the response itself, and a 204 has no body.
+				if (own(doc, "swagger") && status !== "204") take(body);
+				for (const [type, media] of Object.entries(body?.content ?? {})) if (/json/i.test(type)) take(media);
+			}
+		}
+	}
+	if (found.length === 0) throw new NotJudged(`${at} gives no schema of a successful JSON answer`);
+	return { found, bare };
+}
+
+// A map's values with a shape of their own: any name leads to them.
+const shaped = (value) => isObject(value) && Object.keys(value).length > 0;
+// Keywords under which a field may stand and which are not followed.
+const NOT_FOLLOWED = ["oneOf", "anyOf", "patternProperties", "if", "then", "else", "dependentSchemas", "dependencies", "$dynamicRef", "$recursiveRef"];
+const SCALARS = ["string", "number", "integer", "boolean", "null"];
+
+// schemaStep reads one name of a field in a schema: what the name leads to, and whether something that is not
+// followed could give it. It follows a reference inside the file, allOf and a list's items.
+function schemaStep(doc, schema, name) {
+	const nodes = [];
+	let veiled = false;
+	const seen = new Set();
+	const open = (node) => {
+		if (!isObject(node) || seen.has(node)) return;
+		seen.add(node);
+		nodes.push(node);
+		if (own(node, "$ref")) {
+			const to = refIn(doc, node.$ref);
+			if (to === undefined) veiled = true;
+			else open(to);
+		}
+		for (const member of [node.allOf, node.items, node.prefixItems].flat()) open(member);
+		if (NOT_FOLLOWED.some((k) => own(node, k))) veiled = true;
+		if (own(node, "additionalProperties") && node.additionalProperties !== false && !shaped(node.additionalProperties)) veiled = true;
+	};
+	open(schema);
+	const next = [];
+	for (const node of nodes) {
+		if (isObject(node.properties) && own(node.properties, name)) next.push(node.properties[name]);
+		else if (shaped(node.additionalProperties)) next.push(node.additionalProperties);
+	}
+	// A schema that says nothing of its members, as {"type": "object"} does, hides them all.
+	const says = nodes.some((node) => own(node, "properties") || node.additionalProperties === false || SCALARS.includes(node.type));
+	return { next, veiled: next.length === 0 && (veiled || !says) };
+}
+
+// goldenStep is the same for a golden. An empty list, an empty object and a null show no members.
+function goldenStep(value, name) {
+	if (Array.isArray(value)) {
+		const each = value.map((member) => goldenStep(member, name));
+		const next = each.flatMap((s) => s.next);
+		return { next, veiled: next.length === 0 && (value.length === 0 || each.some((s) => s.veiled)) };
+	}
+	if (value === null) return { next: [], veiled: true };
+	if (!isObject(value)) return { next: [], veiled: false };
+	return own(value, name) ? { next: [value[name]], veiled: false } : { next: [], veiled: Object.keys(value).length === 0 };
+}
+
+// providerAt answers whether a provider's file gives a dotted field: true, false, or undefined where that cannot
+// be told. The list says what the file is: a schema (an OpenAPI file or a JSON Schema) or a golden, one answer as it
+// is sent. It is never guessed from what the file holds.
+function providerAt(input, at, golden, fragment) {
+	const doc = jsonAt(input, at);
+	const api = !golden && isObject(doc) && (own(doc, "openapi") || own(doc, "swagger"));
+	// A fragment names one schema inside the file, and then no other answer counts.
+	let top = [doc];
+	let bare = false;
+	if (fragment !== undefined) {
+		const named = refIn(doc, fragment);
+		if (named === undefined) throw new NotJudged(`the fragment named in ${at} leads to nothing`);
+		top = [named];
+	} else if (api) ({ found: top, bare } = answers(doc, at));
+	const step = golden ? goldenStep : (node, name) => schemaStep(doc, node, name);
+	return (field) => {
+		let held = top;
+		let veiled = bare;
+		for (const name of field.split(".")) {
+			const each = held.map((node) => step(node, name));
+			veiled ||= each.some((s) => s.veiled);
+			held = each.flatMap((s) => s.next);
+			if (held.length === 0) return veiled ? undefined : false;
+		}
+		return true;
+	};
+}
+
+// fieldLists: every field a consumer lists as read is one its provider gives, and a consumer lists one unless its
+// list says "live": false. A field the provider gives and no list names passes.
+function fieldLists(input, set, unjudged) {
+	const lists = fieldListsAt(input, set["field-lists"]);
+	const found = [];
+	const one = (path) => {
+		const list = jsonAt(input, path);
+		const keys = ["schema", "golden"].filter((key) => isObject(list) && own(list, key));
+		if (keys.length !== 1 || !named(list[keys[0]])) {
+			throw new NotJudged(`${path} names no one provider: write "schema", an OpenAPI file or a JSON Schema, or "golden", one answer as it is sent, and not both`);
+		}
+		const golden = keys[0] === "golden";
+		const provider = list[keys[0]];
+		if (list.live !== undefined && typeof list.live !== "boolean") throw new NotJudged(`${path}: live is neither true nor false`);
+		const reads = strings(list.reads, `${path}: reads`);
+		if (/^[a-z][a-z0-9+.-]*:\/\//i.test(provider)) throw new NotJudged(`${path} names its provider by an address: name a tracked file`);
+		const hash = provider.indexOf("#");
+		const file = hash < 0 ? provider : provider.slice(0, hash);
+		if (golden && hash >= 0) throw new NotJudged(`${path}: a golden takes no fragment: name the file alone, or a "schema" with the fragment`);
+		if (!own(input.files, file)) throw new NotJudged(`${path} names a provider's file that is not tracked`);
+		if (list.live !== false && reads.length === 0) {
+			found.push({ path, line: 1, message: `${path} lists no field it reads of ${provider}, and does not say "live": false` });
+		}
+		const gives = providerAt(input, file, golden, hash < 0 ? undefined : provider.slice(hash));
+		const text = input.files[path];
+		const from = Math.max(text.indexOf('"reads"'), 0);
+		reads.forEach((field, i) => {
+			const given = gives(field);
+			if (given === true) return;
+			if (given === undefined) {
+				unjudged(`${path}: field ${JSON.stringify(field)} cannot be told from ${provider}, which holds what is not followed or an answer with no schema: name the field in properties, or the answer by a fragment`);
+				return;
+			}
+			const hit = text.indexOf(JSON.stringify(field), from);
+			found.push({ path, line: hit < 0 ? 1 : lineOf(text, hit), message: `${path} reads ${JSON.stringify(field)}, which ${provider} does not give` });
+		});
+	};
+	// One list that cannot be judged leaves the others judged.
+	for (const path of lists) {
+		try {
+			one(path);
+		} catch (error) {
+			if (!(error instanceof NotJudged)) throw error;
+			unjudged(error.message);
+		}
+	}
+	return found;
+}
+
+// placedJson answers the JSON file the project names at a place, with its path and its text.
+function placedJson(input, set, name) {
+	const at = set[name];
+	if (typeof at !== "string" || !at) throw new NotJudged(`no ${name} is named: name the file in place "${name}"`);
+	if (!own(input.files, at)) throw new NotJudged(`place "${name}" names ${at}, which is not tracked`);
+	const value = jsonAt(input, at);
+	return { at, value, text: input.files[at] };
+}
+
+const objectAt = (value, what) => {
+	if (!isObject(value)) throw new NotJudged(`${what} is not an object`);
+	return value;
+};
+const lineNaming = (text, name) => {
+	const hit = text.indexOf(JSON.stringify(name));
+	return hit < 0 ? 1 : lineOf(text, hit);
+};
+const named = (value) => typeof value === "string" && value !== "";
+
+// contractNumber: the contract (place "contract") holds an integer "x-contract".
+function contractNumber(input, set) {
+	const { at, value } = placedJson(input, set, "contract");
+	if (Number.isInteger(objectAt(value, at)["x-contract"])) return [];
+	return [{ path: at, line: 1, message: "the contract has no integer contract number (x-contract)" }];
+}
+
+// eventSamples: every event of the types (place "outward-events") has a payload version and a sample in the example
+// file (place "outward-event-examples"), and every sample is of a listed event. Each file is an object by event name.
+function eventSamples(input, set) {
+	const types = placedJson(input, set, "outward-events");
+	const examples = placedJson(input, set, "outward-event-examples");
+	const listed = objectAt(types.value, types.at);
+	const samples = objectAt(examples.value, examples.at);
+	if (Object.keys(listed).length === 0) throw new NotJudged(`${types.at} holds no event`);
+	const found = [];
+	for (const [name, type] of Object.entries(listed)) {
+		const say = (message) => found.push({ path: types.at, line: lineNaming(types.text, name), message: `${name} ${message}` });
+		if (!Number.isInteger(type?.version)) say("has no integer payload version");
+		if (!own(samples, name) || samples[name] === null) say(`has no sample in ${examples.at}`);
+	}
+	for (const name of Object.keys(samples)) {
+		if (!own(listed, name)) found.push({ path: examples.at, line: lineNaming(examples.text, name), message: `${name} is a sample of no event of ${types.at}` });
+	}
+	return found;
+}
+
+// roleMapping: every permission a role maps is defined and active. The file (place "permissions") is
+// {"definitions": {"<permission>": {"status": "active"}}, "roles": {"<role>": ["<permission>"]}}.
+function roleMapping(input, set, unjudged) {
+	const { at, value, text } = placedJson(input, set, "permissions");
+	const definitions = objectAt(objectAt(value, at).definitions, `${at}: definitions`);
+	if (Object.keys(definitions).length === 0) throw new NotJudged(`${at} holds no permission definition`);
+	const roles = objectAt(value.roles, `${at}: roles`);
+	const found = [];
+	if (Object.keys(roles).length === 0) throw new NotJudged(`${at} holds no role`);
+	for (const [role, of] of Object.entries(roles)) {
+		// One role that cannot be read leaves the others judged.
+		if (!Array.isArray(of) || !of.every(named)) {
+			unjudged(`${at}: the permissions of ${role} are not a list of names`);
+			continue;
+		}
+		for (const permission of of) {
+			const defined = own(definitions, permission);
+			if (defined && definitions[permission]?.status === "active") continue;
+			found.push({ path: at, line: lineNaming(text, role), message: `${role} maps ${permission}, which is not ${defined ? "active" : "defined"}` });
+		}
+	}
+	return found;
+}
+
+const VISIBILITY = ["public", "internal"];
+const STATUS = ["active", "deprecated"];
+
+// familiesOf is the catalogue (place "event-catalogue"), {"events": {"<family>": {...}}}.
+function familiesOf(input, set) {
+	const { at, value, text } = placedJson(input, set, "event-catalogue");
+	const events = objectAt(objectAt(value, at).events, `${at}: events`);
+	if (Object.keys(events).length === 0) throw new NotJudged(`${at} holds no event family`);
+	return { at, events, text };
+}
+
+// eventCatalogue: every family of the catalogue says its owner, personal_data, visibility and status, a deprecated
+// one its sunset.
+function eventCatalogue(input, set) {
+	const { at, events, text } = familiesOf(input, set);
+	const found = [];
+	for (const [family, of] of Object.entries(events)) {
+		const say = (message) => found.push({ path: at, line: lineNaming(text, family), message: `${family} ${message}` });
+		const word = (name, words) => {
+			if (!named(of?.[name])) say(`lacks its ${name}`);
+			else if (!words.includes(of[name])) say(`has a ${name} that is not ${words.join(" or ")}`);
+		};
+		if (!named(of?.owner)) say("lacks its owner");
+		if (typeof of?.personal_data !== "boolean") say("lacks its data mark (personal_data)");
+		word("visibility", VISIBILITY);
+		word("status", STATUS);
+		if (of?.status === "deprecated" && !named(of.sunset)) say("is deprecated and lacks its sunset");
+	}
+	return found;
+}
+
+// eventSubscriptions: no domain but its own is subscribed to an internal family (place "subscriptions",
+// [{"domain", "event"}]). A family's domain is its "domain", or without one its owner.
+function eventSubscriptions(input, set, unjudged) {
+	const catalogue = familiesOf(input, set);
+	const { at, value, text } = placedJson(input, set, "subscriptions");
+	if (!Array.isArray(value) || value.some((s) => !named(s?.domain) || !named(s?.event))) {
+		throw new NotJudged(`${at} is not a list of subscriptions, each with its domain and event`);
+	}
+	const found = [];
+	for (const { domain, event } of value) {
+		const cannot = (why) => unjudged(`${at}: the subscription of ${domain} to ${event}: ${why}`);
+		if (!own(catalogue.events, event)) {
+			cannot(`${catalogue.at} does not hold the family`);
+			continue;
+		}
+		const family = catalogue.events[event];
+		if (family?.visibility === "public") continue;
+		if (family?.visibility !== "internal") {
+			cannot(`the family's visibility is not ${VISIBILITY.join(" or ")}`);
+			continue;
+		}
+		const its = family.domain ?? family.owner;
+		if (!named(its)) cannot("the family says no domain and no owner");
+		else if (its !== domain) found.push({ path: at, line: lineNaming(text, event), message: `${domain} is subscribed to ${event}, which is internal to ${its}` });
+	}
+	return found;
+}
+
 const ENTRIES = {
+	"field-lists": fieldLists,
+	"contract-number": contractNumber,
+	"event-samples": eventSamples,
+	"role-mapping": roleMapping,
+	"event-catalogue": eventCatalogue,
+	"event-subscriptions": eventSubscriptions,
 	"live-reads": liveReads,
 	"shared-words": sharedWords,
 	"foreign-enums": foreignEnums,
@@ -461,8 +797,9 @@ export function check(raw) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
 		}
+		const unjudged = (reason) => notJudged.push({ entry, reason });
 		try {
-			findings.push(...ENTRIES[entry](input, { ...DEFAULTS, ...options, ...places }).map((f) => ({ entry, ...f })));
+			findings.push(...ENTRIES[entry](input, { ...DEFAULTS, ...options, ...places }, unjudged).map((f) => ({ entry, ...f })));
 		} catch (error) {
 			if (!(error instanceof NotJudged)) throw error;
 			notJudged.push({ entry, reason: error.message });

@@ -10,6 +10,7 @@ const DEFAULTS = {
 	forbidden: ["common", "helpers", "util"],
 	frameworks: ["@angular/core", "@remix-run/react", "astro", "next", "nuxt", "svelte"],
 	rowParts: ["check", "plant"],
+	fanIn: 2,
 	words: 6,
 };
 
@@ -93,7 +94,114 @@ function required(files, path) {
 	return out;
 }
 
+// The patterns of a Go file's go:embed lines.
+const embedded = (text) =>
+	[...text.matchAll(/^[ \t]*\/\/go:embed[ \t]+(.+)$/gm)].flatMap((line) => (line[1].match(/"[^"]*"|`[^`]*`|\S+/g) ?? []).map((p) => p.replace(/^["`]|["`]$/g, "")));
+
+// Whether one of two folders holds the other, or they are the same ("" is the root).
+const overlap = (a, b) => a === "" || b === "" || `${a}/`.startsWith(`${b}/`) || `${b}/`.startsWith(`${a}/`);
+
+// The paths each file imports, from the report the project's boundary tool made.
+function reported(x) {
+	const { text } = x.made.boundaries ?? {};
+	if (text === undefined) return undefined;
+	try {
+		const { files } = JSON.parse(text);
+		if (files && typeof files === "object") return files;
+	} catch {
+		return undefined;
+	}
+	return undefined;
+}
+
 export const ENTRIES = {
+	// A shared package has its consumers, a named owner and its line in the listing.
+	"arch-shared-10": (x) => {
+		const like = list(x.set["shared-packages"]).map(glob);
+		const all = folders(x, x.files);
+		const shared = [...all].filter(([folder]) => like.some((r) => r.test(folder)));
+		if (!shared.length) throw new NotJudged("no folder matches the place shared-packages");
+		let owners;
+		if (x.filled("owners")) owners = Object.keys(json(x.files, x.set.owners)).map(glob);
+		else x.skip("the place owners is not filled: no owner is asked for");
+		let listing;
+		if (x.filled("catalogue")) listing = read(x.files, x.set.catalogue);
+		else x.skip("the place catalogue is not filled: no line in a listing is asked for");
+
+		const imports = reported(x);
+		let users;
+		if (!x.filled("consumers")) x.skip("the place consumers is not filled: no consumer is counted");
+		else if (!imports) x.skip("there is no import report that can be read: no consumer is counted");
+		else {
+			const kinds = list(x.set.consumers).map(glob);
+			users = [...all.keys()].filter((folder) => kinds.some((r) => r.test(folder)));
+			if (!users.length) x.skip("no folder matches the place consumers: no consumer is counted");
+		}
+		const exempt = x.filled("shared-exempt") ? list(x.set["shared-exempt"]).map(glob) : [];
+
+		for (const [folder, first] of shared) {
+			const inside = (p) => p.startsWith(`${folder}/`);
+			if (owners && !kept(x, x.files).some((p) => inside(p) && owners.some((r) => r.test(p)))) x.at(first, "", `${folder} is shared and has no owner`);
+			if (listing !== undefined && !names(listing, folder)) x.at(first, "", `${folder} is shared and has no line in the listing`);
+			if (!users?.length || exempt.some((r) => r.test(folder))) continue;
+			const by = new Set();
+			let unseen;
+			for (const p of kept(x, x.files).filter((p) => source(x, p) && !isTest(p) && !inside(p))) {
+				const user = users.find((u) => p.startsWith(`${u}/`));
+				if (user === undefined) continue;
+				if (!own(imports, p)) unseen ??= [user, p];
+				else if (list(imports[p]).some((to) => to === folder || inside(String(to)))) by.add(user);
+			}
+			if (by.size >= x.set.fanIn) continue;
+			if (unseen && !by.has(unseen[0])) x.skip(`${folder}: the import report does not cover ${unseen[1]}, so its consumers cannot be counted`);
+			else x.at(first, "", `${folder} is shared and has ${by.size} ${by.size === 1 ? "consumer" : "consumers"}`);
+		}
+	},
+	// An "all:" pattern takes the dot and underscore files too, so over a page folder that keeps a placeholder of
+	// that kind in the tree it compiles with no built page.
+	"daemon-lifecycle-4": (x) => {
+		const pages = some(list(x.set["embedded-pages"]), "embedded-pages").map((p) => p.replace(/\/+$/, ""));
+		const tracked = Object.keys(x.files);
+		const covered = new Set();
+		const red = (folder, file) => x.at(file, "", `${folder} compiles without a page: it holds ${file}`);
+		let read = 0;
+		for (const path of kept(x, x.files).filter((p) => p.endsWith(".go"))) {
+			let text;
+			try {
+				text = x.files[path];
+			} catch (error) {
+				if (!(error instanceof NotJudged)) throw error;
+				x.skip(error.message);
+				continue;
+			}
+			read++;
+			for (const pattern of embedded(text)) {
+				const all = pattern.startsWith("all:");
+				const parts = [dirname(path), ...(all ? pattern.slice(4) : pattern).split("/")].filter(Boolean);
+				const wild = parts.findIndex((part) => /[*?[]/.test(part));
+				const target = parts.slice(0, wild < 0 ? parts.length : wild).join("/");
+				for (const page of pages.filter((page) => overlap(page, target))) {
+					covered.add(page);
+					if (!all) {
+						// A file the pattern matches itself is taken whatever its name.
+						const named = parts.join("/").replace(/\[[^\]]*\]|[.+^${}()|\\]|\*|\?/g, (m) => (m.length > 1 ? m : m === "*" ? "[^/]*" : m === "?" ? "[^/]" : `\\${m}`));
+						const taken = new RegExp(`^${named}$`);
+						for (const file of tracked.filter((p) => p.startsWith(`${page}/`) && /^[._]/.test(p.split("/").at(-1)) && taken.test(p))) red(page, file);
+						continue;
+					}
+					if (wild >= 0) {
+						x.skip(`${path}: an all: pattern with a wildcard over ${page} is not followed: name the folder in it`);
+						continue;
+					}
+					const folder = `${page}/`.startsWith(`${target}/`) ? page : target;
+					const held = tracked.filter((p) => p.startsWith(`${folder}/`) && /^[._]/.test(p.split("/").at(-1)));
+					for (const file of held) red(folder, file);
+				}
+			}
+		}
+		if (!read) throw new NotJudged("no Go file was read");
+		for (const page of pages.filter((page) => !covered.has(page))) x.skip(`place embedded-pages names ${page}, which no go:embed line covers`);
+	},
 	"arch-decisions-2": (x) => {
 		const old = base(x);
 		const like = list(x.set.modules).map(glob);

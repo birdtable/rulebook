@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { pairsCheck, places } from "./run.mjs";
+import { one, pairsCheck, places } from "./run.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
@@ -39,3 +39,49 @@ for (const { entry, pair, path } of pairs) {
 		assert.ok(bad.findings.some((f) => f.path === path && f.entry === entry), JSON.stringify(bad.findings));
 	});
 }
+
+const laid = { parameters: "project.json", layers: { core: ["internal/core/**"], all: ["cmd/**", "internal/**", "pkg/**", "tool/**"] }, "library-adapters": { mailer: ["internal/mail/**"] } };
+const program = (files, { kind = "cli", placed = laid } = {}) => one("go-layout-1", { "go.mod": "module example.org/p\n", "project.json": JSON.stringify({ kind }), ...files }, { placed });
+const said = (got) => got.findings.map((f) => f.message).sort();
+const main = "// Command p.\npackage main\n";
+
+test("a pkg folder, a main outside cmd, a package outside the two folders and an adapter outside the host are found", () => {
+	assert.deepEqual(said(program({ "pkg/a/a.go": "package a\n" })), ["pkg/a: a folder is named pkg", "pkg/a: a package outside cmd/ and internal/"]);
+	assert.deepEqual(said(program({ "tool/main.go": main })), ["tool: a main package outside cmd/<name>/"]);
+	assert.deepEqual(said(program({ "internal/mail/m.go": "package mail\n" })), ["internal/mail: an adapter outside internal/host/"]);
+	assert.deepEqual(said(program({ "other/o.go": "package other\n" })), ["other: a package in no layer", "other: a package outside cmd/ and internal/"]);
+});
+
+test("the laid out program, its tests and unread folders, and a library are clean", () => {
+	const files = { "cmd/p/main.go": main, "internal/core/a.go": "package core\n", "vendor/x/pkg/y/y.go": "package y\n", "tools/g/main.go": main, "p_test.go": "package p_test\n", "gen.go": "//go:build ignore\n\npackage main\n" };
+	assert.deepEqual(program(files), { findings: [], notJudged: [] });
+	assert.deepEqual(program({ "pkg/a/a.go": "package a\n" }, { kind: "lib" }), { findings: [], notJudged: [] });
+});
+
+test("no kind is not judged, and an unfilled table leaves the other parts judged", () => {
+	const none = program({ "tool/main.go": main }, { kind: "" });
+	assert.equal(none.findings.length, 0);
+	assert.equal(none.notJudged.length, 1);
+	const part = program({ "tool/main.go": main }, { placed: { parameters: "project.json" } });
+	assert.equal(part.findings.length, 1);
+	assert.equal(part.notJudged.length, 2);
+});
+
+test("a core package under the host folder is found", () => {
+	const placed = { ...laid, layers: { core: ["internal/host/rules/**"] } };
+	assert.deepEqual(said(program({ "internal/host/rules/r.go": "package rules\n" }, { placed })), ["internal/host/rules: a core package under internal/host/"]);
+});
+
+test("an adapter named by a file pattern is held to the host folder", () => {
+	for (const pattern of ["internal/mail/*.go", "internal/mail/*", "internal/mail/m.go"]) {
+		const placed = { ...laid, "library-adapters": { mailer: [pattern] } };
+		assert.deepEqual(said(program({ "internal/mail/m.go": "package mail\n" }, { placed })), ["internal/mail: an adapter outside internal/host/"], pattern);
+	}
+});
+
+test("a library is exempt by the word lib alone", () => {
+	for (const kind of ["library", "platform-library", undefined]) {
+		const got = program({ "pkg/a/a.go": "package a\n" }, { kind: kind ?? null });
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1], String(kind));
+	}
+});
