@@ -1,7 +1,9 @@
 package registers
 
 import (
+	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -80,6 +82,78 @@ func TestAMessageWithoutItsRuleOrPageIsFound(t *testing.T) {
 		"another's page": {"store.seams.1: go through the seam (rulebook aws/store, seams)", 1},
 	} {
 		if found := unnamed([]binding{of(test.message)}, tags, ruleTags); len(found) != test.want {
+			t.Errorf("%s: %d findings, want %d: %v", name, len(found), test.want, found)
+		}
+	}
+}
+
+// textKeys are the option keys whose text a tool shows the reader.
+var textKeys = []string{"message", "msg", "desc"}
+
+// unled adds to found each text under at that does not open with rule's id.
+func unled(found []string, rule, tool, at string, v any) []string {
+	switch v := v.(type) {
+	case map[string]any:
+		for _, key := range slices.Sorted(maps.Keys(v)) {
+			path := at + "." + key
+			if text, is := v[key].(string); is && slices.Contains(textKeys, key) && !strings.HasPrefix(text, rule+": ") {
+				found = append(found, fmt.Sprintf("%s: %s: %s does not open with %s", rule, tool, path, rule))
+			}
+			found = unled(found, rule, tool, path, v[key])
+		}
+	case []any:
+		for i, in := range v {
+			found = unled(found, rule, tool, fmt.Sprintf("%s[%d]", at, i), in)
+		}
+	}
+	return found
+}
+
+// unledTexts names each text in the options of l's bindings that does not open
+// with l's id, by rule, tool and the option's path.
+func unledTexts(t *testing.T, l line) []string {
+	t.Helper()
+	var found []string
+	for _, b := range l.Bindings {
+		held, err := json.Marshal(b.Options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var options any
+		if err := json.Unmarshal(held, &options); err != nil {
+			t.Fatal(err)
+		}
+		found = unled(found, l.ID, b.Tool, "options", options)
+	}
+	return found
+}
+
+func TestEveryMessageWeWriteOpensWithItsRule(t *testing.T) {
+	for _, l := range lines(t) {
+		for _, found := range unledTexts(t, l) {
+			t.Error(found)
+		}
+	}
+}
+
+func TestAMessageWithoutItsOwnRuleIsFound(t *testing.T) {
+	for name, test := range map[string]struct {
+		options string
+		want    int
+	}{
+		"its own":            {`{"message":"a.b.1: no"}`, 0},
+		"no id":              {`{"message":"no"}`, 1},
+		"another's id":       {`{"message":"a.b.2: no"}`, 1},
+		"in a list, no id":   {`{"paths":[{"name":"x","message":"a.b.1: no"},{"name":"y","message":"no"}]}`, 1},
+		"a desc without one": {`{"deny":[{"desc":"no"}]}`, 1},
+		"no text shown":      {`{"selector":"CallExpression"}`, 0},
+	} {
+		var l line
+		row := `{"id":"a.b.1","bindings":[{"tool":"eslint","options":` + test.options + `}]}`
+		if err := json.Unmarshal([]byte(row), &l); err != nil {
+			t.Fatal(err)
+		}
+		if found := unledTexts(t, l); len(found) != test.want {
 			t.Errorf("%s: %d findings, want %d: %v", name, len(found), test.want, found)
 		}
 	}
