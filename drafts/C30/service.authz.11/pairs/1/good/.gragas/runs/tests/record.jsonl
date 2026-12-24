@@ -1,0 +1,6 @@
+{"form":1,"kind":"test","id":"r-1","items":5,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"privileged","headers":["x-identity"]}
+{"item":"cors","asked":"https://app.example","listed":true,"origin":"https://app.example","asked_headers":["content-type"],"headers":["content-type"]}
+{"item":"cors","asked":"*","listed":false,"origin":"","asked_headers":[],"headers":[]}
+{"item":"cors","asked":"https://other.example","listed":false,"origin":"","asked_headers":[],"headers":[]}
+{"item":"cors","asked":"https://app.example","listed":true,"origin":"https://app.example","asked_headers":["X-Identity"],"headers":[]}

@@ -1,0 +1,3 @@
+{"form":1,"kind":"test","id":"r-1","items":2,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"api","api":"items","operations":["getItem"]}
+{"item":"fuzz","api":"items","operation":"getItem","cases":100,"unconforming":1}

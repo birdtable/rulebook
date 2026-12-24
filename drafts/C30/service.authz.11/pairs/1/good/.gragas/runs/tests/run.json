@@ -1,0 +1,1 @@
+{"format":1,"os":"linux","commands":[{"tool":"record-tool","version":"1.0.0","args":["record"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":728,"sha256":"837ac530f14204c6a10e32db0b5552ba31ac786a637de9099b42164e9bd02741"}]}]}

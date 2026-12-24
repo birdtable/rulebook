@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-service-logs-3","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the project's service tests with the log captured could write it.","misses":"Other causes of rejection."}

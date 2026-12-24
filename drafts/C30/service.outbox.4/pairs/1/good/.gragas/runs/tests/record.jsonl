@@ -1,0 +1,5 @@
+{"form":1,"kind":"test","id":"r-1","items":4,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"relay","row":"row-1","message":"message-1"}
+{"item":"relay","row":"row-1","message":"message-1"}
+{"item":"replay","row":"row-1","published":true}
+{"item":"production","sweep":true}

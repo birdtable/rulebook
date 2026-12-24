@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-service-outbox-4","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the project's relay test, and its synthesised production resources could write it.","misses":"That the sweep finds the rows the live path missed; the id a replay publishes under."}
