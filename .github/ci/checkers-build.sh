@@ -54,7 +54,7 @@ while IFS= read -r name; do
 	else
 		files=(README.md check.mjs)
 		case $name in
-		licence-exceptions) files+=(sonarjs-exceptions.json) ;;
+		licence-exceptions) files+=(sonarjs-exceptions.json classes.json) ;;
 		esac
 		for file in "${files[@]}"; do
 			git ls-files --error-unmatch "checkers/$name/$file" >/dev/null || fail "checkers/$name/$file is not committed"

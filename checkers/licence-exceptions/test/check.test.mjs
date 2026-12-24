@@ -4,7 +4,7 @@
 // The day is always given, so no result depends on the day the test runs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
@@ -112,19 +112,57 @@ describe("the checker", () => {
     ]);
   });
 
-  it("passes a permissive licence a project's list adds", () => {
+  it("takes no licence the rulebook has not judged from a project's list", () => {
     const list = { ...all, Zlib: [{ name: "data" }] };
-    assert.equal(check({ ...clean, all: list }).length, 1);
-    assert.deepEqual(check({ ...clean, all: list, allowed: own((ids) => [...ids, "Zlib"]) }), []);
+    assert.deepEqual(check({ ...clean, all: list, allowed: own((ids) => [...ids, "Zlib"]) }), [
+      "allowed list: Zlib: the rulebook has not judged it",
+      "data: Zlib is not on the allowlist, and no exception names the package",
+    ]);
   });
 
   it("refuses by name what a project's list may never hold", () => {
-    for (const id of ["GPL-3.0-only", "AGPL-3.0-or-later", "LGPL-3.0-only", "SSPL-1.0", "UNLICENSED", "Unknown"]) {
-      const found = check({ ...clean, all: { ...all, [id]: [{ name: "x" }] }, allowed: own((ids) => [...ids, id]) });
-      assert.deepEqual(found, [
-        `allowed list: ${id} never passes by the list`,
-        `x: ${id} is not on the allowlist, and no exception names the package`,
-      ]);
+    const never = ["GPL-3.0-only", "AGPL-3.0-or-later", "LGPL-3.0-only", "SSPL-1.0", "EUPL-1.2", "EPL-2.0"];
+    const unjudged = ["UNLICENSED", "Unknown", "GPLv3", "AGPLv3", "Proprietary", "constructor"];
+    for (const [ids, said] of [[never, " never passes by the list"], [unjudged, ": the rulebook has not judged it"]]) {
+      for (const id of ids) {
+        const found = check({ ...clean, all: { ...all, [id]: [{ name: "x" }] }, allowed: own((list) => [...list, id]) });
+        assert.deepEqual(found, [
+          `allowed list: ${id}${said}`,
+          `x: ${id} is not on the allowlist, and no exception names the package`,
+        ]);
+      }
+    }
+  });
+
+  it("holds the book's list among the permissive and weak ids", () => {
+    const classes = read("../classes.json");
+    for (const id of allowed) {
+      assert.ok(["permissive", "weak"].includes(classes[id]), id);
+    }
+  });
+
+  const excepting = (licence) => ({
+    ...clean,
+    all: { ...all, [licence]: [{ name: "x" }] },
+    exceptions: changed((list) => list.push({ package: "x", licence, expires: "2027-06-22", reason: "planted" })),
+  });
+
+  it("admits by no exception what always fails", () => {
+    const unjudged = ["Unknown", "UNLICENSED", "Proprietary", "GPLv3"];
+    const strong = ["AGPL-3.0-only", "GPL-3.0-only", "SSPL-1.0", "EUPL-1.2", "OSL-3.0", "CC-BY-SA-4.0"];
+    for (const [ids, said] of [
+      [unjudged, (id) => `x: ${id}: the rulebook has not judged it, so no exception admits it`],
+      [strong, (id) => `x: ${id} is strong copyleft, which no exception admits`],
+    ]) {
+      for (const id of ids) {
+        assert.deepEqual(check(excepting(id)), [said(id), `x: ${id} is not on the allowlist, and no exception names the package`]);
+      }
+    }
+  });
+
+  it("admits the other weak families by an exception", () => {
+    for (const id of ["LGPL-2.1-or-later", "EPL-2.0", "CDDL-1.0"]) {
+      assert.deepEqual(check(excepting(id)), [], id);
     }
   });
 
@@ -194,6 +232,52 @@ describe("a patched package", () => {
 });
 
 describe("the command", () => {
+  it("names in an error the file and the place, and refuses a path inside the project that a link leads out of it", () => {
+    const at = mkdtempSync(path.join(tmpdir(), "licence-exceptions-"));
+    const project = path.join(at, "project");
+    const outside = path.join(at, "project-2");
+    for (const folder of [project, outside, path.join(outside, "patches")]) {
+      mkdirSync(folder);
+    }
+    for (const folder of [project, outside]) {
+      writeFileSync(path.join(folder, "all.json"), JSON.stringify(all));
+      writeFileSync(path.join(folder, "prod.json"), "{}");
+      writeFileSync(path.join(folder, "exceptions.json"), JSON.stringify(exceptions));
+      writeFileSync(path.join(folder, "package.json"), "{}");
+      writeFileSync(path.join(folder, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\n");
+    }
+    writeFileSync(path.join(project, "torn.json"), "planted-text {");
+    symlinkSync(outside, path.join(project, "out"), "junction");
+    symlinkSync(project, path.join(project, "in"), "junction");
+    const start = (allFile, ...more) =>
+      spawnSync(
+        process.execPath,
+        [path.join(here, "..", "check.mjs"), "--all", allFile, "--prod", "prod.json", "--exceptions", "exceptions.json", "--today", today, ...more],
+        { cwd: project, encoding: "utf8" },
+      );
+    const refused = (got, said) => {
+      assert.equal(got.status, 2, got.stdout);
+      assert.match(got.stderr, said);
+    };
+    const torn = start("torn.json");
+    refused(torn, /torn\.json is not JSON/);
+    assert.doesNotMatch(torn.stdout + torn.stderr, /planted-text/);
+    refused(start(path.join("out", "all.json")), /all\.json leads out of the project/);
+    assert.equal(start(path.join("in", "all.json")).status, 0);
+    assert.equal(start(path.join(outside, "all.json")).status, 0);
+    symlinkSync(path.join(outside, "patches"), path.join(project, "patches"), "junction");
+    refused(start("all.json"), /patches leads out of the project/);
+    rmSync(path.join(project, "patches"));
+    for (const name of ["package.json", "pnpm-lock.yaml"]) {
+      rmSync(path.join(project, name));
+      symlinkSync(path.join(outside, name), path.join(project, name));
+      refused(start("all.json"), new RegExp(`${name} leads out of the project`));
+      rmSync(path.join(project, name));
+      writeFileSync(path.join(project, name), name === "package.json" ? "{}" : "lockfileVersion: '9.0'\n");
+    }
+    rmSync(at, { recursive: true, force: true });
+  });
+
   const scratch = mkdtempSync(path.join(tmpdir(), "licence-exceptions-"));
   after(() => rmSync(scratch, { recursive: true, force: true }));
   const file = (name, value) => {
@@ -206,10 +290,11 @@ describe("the command", () => {
     writeFileSync(at, value);
     return at;
   };
-  const run = (day, list = all, script = path.join(here, "..", "check.mjs"), more = []) =>
+  const run = (day, list = all, script = path.join(here, "..", "check.mjs"), more = [], flags = []) =>
     spawnSync(
       process.execPath,
       [
+        ...flags,
         script,
         "--all",
         file("all.json", list),
@@ -241,9 +326,11 @@ describe("the command", () => {
   it("checks when it is started through a symlinked folder", () => {
     const link = path.join(scratch, "linked");
     symlinkSync(path.join(here, ".."), link, "junction");
-    const expired = run("2027-06-23", all, path.join(link, "check.mjs"));
-    assert.equal(expired.status, 1);
-    assert.match(expired.stdout, /expired after 2027-06-22/);
+    for (const flags of [[], ["--preserve-symlinks-main"]]) {
+      const expired = run("2027-06-23", all, path.join(link, "check.mjs"), [], flags);
+      assert.equal(expired.status, 1, flags.join());
+      assert.match(expired.stdout, /expired after 2027-06-22/);
+    }
   });
 
   it("reads the manifests and the patches folder it is given", () => {
