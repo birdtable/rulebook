@@ -285,7 +285,7 @@ expect 1 "no job at all" examples_green <<<'{"jobs":[]}'
 # GitHub as planted files: run 1 holds the tree, and its jobs come in two pages, verdict on the second.
 jobs_page 3 "$golangci" success "$tsc" success >"$work/jobs1"
 jobs_page 3 verdict success >"$work/jobs2"
-# planted <what proven ends with> <jobs' second page: a file> <mode>: examples_gate over those files.
+# planted <what examples_proven returns> <jobs' second page: a file> <tree>: examples_proven over those files.
 planted() (
 	second=$2
 	api_get() {
@@ -314,6 +314,23 @@ refused() (
 )
 expect 1 "push is refused without an answer" refused push
 expect 0 "a dry run reports it and passes" refused dry
+# The tree's run on the second page of the runs, and a push passes once the examples are proven on it.
+printf '{"workflow_runs":[{"id":3,"event":"pull_request","head_commit":{"tree_id":"bb"}}]}' >"$work/other.json"
+proven() (
+	api_get() {
+		case $1 in
+		*/runs\?*"&page=1") cat "$work/other.json" ;;
+		*/runs\?*"&page=2") cat "$work/runs.json" ;;
+		*/runs\?*) echo '{"workflow_runs":[]}' ;;
+		*"&page=1") cat "$work/jobs1" ;;
+		*"&page=2") cat "$work/jobs2" ;;
+		*) echo '{"total_count":3,"jobs":[]}' ;;
+		esac
+	}
+	GITHUB_REPOSITORY=o/r
+	examples_gate "$1" aa
+)
+expect 0 "a run on the second page of the runs, and push passes on it" proven push
 
 # rules_held is tried by a file of its own.
 bash .github/ci/rule-gate-test.sh
