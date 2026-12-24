@@ -1,5 +1,7 @@
 # ESLint preset
 
+This release needs gragas 0.7.0 or later. Where no such version is released, stay on rulebook 2.0.0.
+
 `eslint.config.js` is generated from the rulebook by `gragas preset`. It imports the plugins its rules name,
 registers them and sets the TypeScript parser, so a project registers none of them again. From 3.0.0 it is read
 from the installed package, `gragas-rules`, never from a copy.
@@ -58,6 +60,37 @@ None of these packages needs its install script for the preset, so you can add `
 
 The React plugins are installed in a project without React as well. `@vitest/eslint-plugin` needs Node 22 or
 later.
+
+## Check the install with gragas
+
+In your project, with the packages installed, keep `node_modules/` in `.gitignore` and run these, with your own
+parts and kinds. The ESLint plugin is how `gragas check` finds the installed package.
+
+```sh
+git init
+gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 3.0.0 \
+  --parts ts --kinds cli --apply
+gragas fetch --apply
+git clone --depth 1 --branch eslint/v4.0.1 https://github.com/birdtable/gragas-plugins ../gragas-plugins
+gragas plugin add ../gragas-plugins/plugins/eslint/4.0.1 --apply
+```
+
+Approving a plugin is your own decision: it lets gragas run that plugin's code on your machine, with the grants it
+lists. Before you approve, compare the digest below with the one the
+[`RELEASES`](https://github.com/birdtable/gragas-plugins/blob/main/RELEASES) file of gragas-plugins gives for
+`eslint/v4.0.1`, and stop if they differ.
+
+```sh
+gragas plugin approve eslint@4.0.1 --digest sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198 --apply
+```
+
+`gragas check` judges the files git tracks, so commit before you run it:
+
+```sh
+git add -A
+git commit -m gragas
+gragas check
+```
 
 ## The recommended sets
 

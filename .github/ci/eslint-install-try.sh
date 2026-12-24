@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The page's own install commands on a release release.sh really built: an empty project for each of pnpm and npm, the
-# page's whole eslint.config.js, one good file clean and one bad file found; then gragas init and check in the
-# same project, which have to find the installed package. Then the override the page gives for npm's plain ci.
+# page's whole eslint.config.js, one good file clean and one bad file found; then the page's gragas steps in the
+# same project, read from the page, and check has to find the installed package. Then the override the page gives for npm's plain ci.
 # No package's install script runs. The release is read
 # from a local repository that holds its tag, in the place of the public one. It runs on a hosted runner, from
 # the repository's root.
@@ -22,10 +22,13 @@ root=$PWD
 page=docs/tools/eslint.md
 version=$(jq -r .version rulebook/rulebook.json)
 work=$(mktemp -d "${RUNNER_TEMP:?}/eslint-try.XXXXXX")
+export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
+export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
 npm --prefix held/pnpm ci --ignore-scripts --no-audit --no-fund
 pnpm=$root/held/pnpm/node_modules/@pnpm/exe.linux-x64/pnpm
 bash .github/ci/gragas-build.sh "$work/build"
+echo "gragas is built from $(grep '^gragas:' tools.yaml)"
 echo "node $(node --version), npm $(npm --version), pnpm $("$pnpm" --version)"
 
 # The page's whole eslint.config.js: the first js block that imports the preset as `rulebook`.
@@ -118,27 +121,52 @@ linted() {
 		{ echo "::error::$1: the bad file is red for another reason"; return 1; }
 }
 
-# checked <row> <folder>: gragas init and check in the project find the installed package.
+# checked <row> <folder>: the page's own gragas steps in the project, after which check finds the installed
+# package. Only the sources they read from are swapped, each named in the output.
 checked() {
 	gragas() {
 		(cd "$folder" && env -i HOME="$work/home-$row" PATH="$PATH" GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@")
 	}
-	local row=$1 folder=$2 ref digest said bad code=0
+	local row=$1 folder=$2 ref digest object plugin add approve commit said="" bad code=unrun
 	mkdir "$work/home-$row"
-	git init -q "$folder"
-	gragas init --kind project --rulebook gragas-rules --from "$tagged" --version "$version" \
-		--parts ts --kinds cli --apply
-	gragas fetch --apply
-	# check finds the installed package through the project's ESLint plugin, so the project locks it, at the digest
-	# the job's own release.sh approved it by.
 	read -r ref digest <<<"$(grep '^eslint@' <<<"$pins")"
-	gragas plugin add "$root/plugins/eslint/${ref#*@}" --apply
-	gragas plugin approve "$ref" --digest "$digest" --apply </dev/null
-	# check judges the files git tracks.
+	plugin=${ref#*@}
+	object=$(sed -n "s/^  $ref: .*object: \([^,]*\),.*/\1/p" tools.yaml)
+	[ -n "$object" ] || { echo "::error file=tools.yaml::no pin of $ref"; return 1; }
+	grep -q -F '`node_modules/` in `.gitignore`' "$page" ||
+		{ echo "::error file=$page::the page does not say to keep node_modules out of git"; return 1; }
 	echo 'node_modules/' >"$folder/.gitignore"
-	git -C "$folder" add -A
-	git -C "$folder" -c user.name=try -c user.email=try@example.invalid commit -q -m try
-	said=$(gragas check 2>&1) || code=$?
+	add=$(block sh 'gragas plugin add') || return 1
+	approve=$(block sh 'gragas plugin approve') || return 1
+	commit=$(block sh 'gragas check') || return 1
+	grep -q -F -e "--digest $digest " <<<"$approve" ||
+		{ echo "::error file=$page::the page's digest is not the lock's, $digest, so nothing is approved"; return 1; }
+	echo "swap: the release repository https://github.com/birdtable/rulebook is $tagged"
+	add=${add//https:\/\/github.com\/birdtable\/rulebook /$tagged }
+	# Before the plugin has its tag, its folder is the rulebook's own copy. A tagged pin is read from the public
+	# tag, as the page says, with nothing to fall back to.
+	if [ "$object" = untagged ]; then
+		echo "swap: tools.yaml pins $ref untagged, so its folder is this repository's plugins/eslint/$plugin"
+		add=$(grep -v '^git clone ' <<<"$add")
+		add=${add//..\/gragas-plugins\/plugins/$root\/plugins}
+	fi
+	grep -q -F -e "--from $tagged " <<<"$add" ||
+		{ echo "::error file=$page::the release repository was not swapped"; return 1; }
+	# Without -r, read joins the lines a backslash continues.
+	# shellcheck disable=SC2162
+	while read line; do
+		read -r -a words <<<"$line"
+		echo "\$ $line"
+		case $line in
+		"gragas check")
+			code=0
+			said=$(gragas check 2>&1) || code=$?
+			;;
+		"gragas "*) gragas "${words[@]:1}" </dev/null ;;
+		"git "*) (cd "$folder" && "${words[@]}" </dev/null) ;;
+		*) echo "::error file=$page::a step that is neither git's nor gragas's: $line"; return 1 ;;
+		esac
+	done <<<"$add"$'\n'"$approve"$'\n'"$commit"
 	echo "$said"
 	echo "gragas check ended $code"
 	# Without --fail-on, check lists its findings (this bare project has no hook and no CI line) and ends 0. Any
@@ -154,7 +182,7 @@ checked() {
 
 # The rows. Each runs in a shell of its own, so that a red one hides none of the others.
 row_pnpm() {
-	local project=$work/pnpm
+	local project=$work/pnpm/app
 	scaffold "$project"
 	add pnpm "$project"
 	(cd "$project" && ran "$pnpm" install --frozen-lockfile --ignore-scripts)
@@ -166,7 +194,7 @@ row_pnpm() {
 
 # What the page says of npm with the flag: a plain npm ci stops. And the override written afterwards, reported.
 row_npm() {
-	local project=$work/npm
+	local project=$work/npm/app
 	scaffold "$project"
 	add npm "$project"
 	cp -r "$project" "$work/npm-after"

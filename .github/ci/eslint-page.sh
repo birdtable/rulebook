@@ -30,7 +30,10 @@ if [ "${1:-}" = command ]; then
 	exit
 fi
 
-# agrees <page>: both commands and every import of the preset are the expected ones.
+digest=$(jq -r '.plugins[] | select(.name == "eslint") | .digest' plugins/lock.json)
+engine=$(jq -r .min_engine rulebook/rulebook.json)
+
+# agrees <page>: both commands, the gragas steps and every import of the preset are the expected ones.
 agrees() {
 	local got want imports
 	for first in pnpm npm; do
@@ -41,6 +44,15 @@ agrees() {
 		got=$(command_of "$1" "$first")
 		if [ "$got" != "$want" ]; then
 			echo "::error file=$page::the $first install command differs from $manifest. It has to read: $want"
+			return 1
+		fi
+	done
+	for want in "needs gragas $engine or later" "--version $version " \
+		"git clone --depth 1 --branch eslint/v$plugin https://github.com/birdtable/gragas-plugins ../gragas-plugins" \
+		"gragas plugin add ../gragas-plugins/plugins/eslint/$plugin --apply" \
+		"gragas plugin approve eslint@$plugin --digest $digest --apply"; do
+		if ! grep -q -F -e "$want" "$1"; then
+			echo "::error file=$page::the page does not say: $want"
 			return 1
 		fi
 	done
@@ -56,7 +68,8 @@ plant=$(mktemp -d "${TMPDIR:-/tmp}/eslint-page.XXXXXX")
 sed 's/eslint-plugin-zod@5\.4\.0/eslint-plugin-zod@5.3.0/' "$page" >"$plant/version.md"
 sed 's/ eslint-plugin-check-file@3\.3\.2//' "$page" >"$plant/missing.md"
 sed "s#from \"$name/presets#from \"@example/other/presets#" "$page" >"$plant/import.md"
-for case in version missing import; do
+sed "s/--digest sha256:./--digest sha256:x/" "$page" >"$plant/digest.md"
+for case in version missing import digest; do
 	if agrees "$plant/$case.md" >/dev/null; then
 		echo "::error::the plant passed: $case"
 		exit 1
