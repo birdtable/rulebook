@@ -2,6 +2,7 @@ package ledger
 
 import "errors"
 
-func Stop(code int) error {
+// Stop says why the run ends.
+func Stop() error {
 	return errors.New("stopped")
 }
