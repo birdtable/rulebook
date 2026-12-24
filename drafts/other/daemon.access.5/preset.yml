@@ -1,0 +1,4 @@
+# For presets/golangci-lint/settings.yml, under linters.settings.forbidigo.forbid.
+- pattern: ^http\.(Get|Head|Post|PostForm|DefaultClient)$
+  pkg: ^net/http$
+  msg: "daemon.access.5: the default client has no timeout: build a client with one"
