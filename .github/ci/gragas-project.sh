@@ -146,7 +146,7 @@ judged() {
 	code=0
 	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	cat "$work/check.json" "$work/check.err"
-	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
+	red=$(jq -r --arg locked "$locked markdownlint-cli2" '($locked | split(" ")) as $held | [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
 		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"

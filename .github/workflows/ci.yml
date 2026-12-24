@@ -1,7 +1,8 @@
-# The two hosted tries of a gragas build, on a trial branch that does not land. The two inputs of a run are
-# the two words after each script: the full sha of gragas, and the rulebook as the public tag v3.0.0 or the word
-# built. A push with the placeholders left in ends red. Nothing here has run yet:
-# read a red row as the script's own fault until it is shown to be gragas's.
+# The hosted tries of a gragas build, on a trial branch that does not land. The two inputs of the first two jobs
+# are the two words after each script: the full sha of gragas, and the rulebook as the public tag v3.0.0 or the
+# word built. The third job releases this branch's rulebook by the gragas tools.yaml names, and pushes and
+# uploads nothing. Nothing here has run yet: read a red row as the script's own fault until it is shown to be
+# gragas's.
 name: ci
 
 on:
@@ -16,7 +17,7 @@ jobs:
     if: ${{ !github.event.repository.private }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 25m bash .github/ci/gragas-try-empty.sh GRAGAS_SHA RULEBOOK
+      validate: timeout 25m bash .github/ci/gragas-try-empty.sh 11cf0fe95ade83870388ad8887500595cb32f86e v3.0.0
       validate-minutes: 30
       links: false
       secrets-range: false
@@ -25,7 +26,17 @@ jobs:
     if: ${{ !github.event.repository.private }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 25m bash .github/ci/gragas-try-upgrade.sh GRAGAS_SHA RULEBOOK
+      validate: timeout 25m bash .github/ci/gragas-try-upgrade.sh 11cf0fe95ade83870388ad8887500595cb32f86e v3.0.0
       validate-minutes: 30
       links: false
       secrets-range: false
+
+  trial-release:
+    if: ${{ !github.event.repository.private }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+      extra-checks: '[{"run":".github/ci/gragas-try-release.sh", "timeout":10}]'
