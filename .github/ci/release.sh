@@ -110,6 +110,15 @@ build() {
 		gragas "$n" plugin approve "$ref" --digest "$digest" --apply </dev/null
 	done <<<"$pins"
 	gragas "$n" plugin list
+	# Said once a run, and before the plan, so that a run with nothing to release says it too.
+	if [ "$n" = 1 ] && { [ "$mode" = dry ] || [ "$mode" = push ]; }; then
+		local count
+		gragas "$n" query --json 'SELECT rule_id, status, strength, standing, is_warns FROM rule_standing ORDER BY rule_id' \
+			>"$work/standing.query" || fail "gragas could not tell the rules' standing"
+		book_of "$work/b$n/clone/rulebook" "$work/book" || fail "read no rule"
+		count=$(no_check "$work/standing.query" "$work/book") || fail "could not count the rules no check holds"
+		summary "- $count"
+	fi
 	echo "--- planning"
 	# A run without --apply exits as declined, and its output says what stands in the way.
 	local plan

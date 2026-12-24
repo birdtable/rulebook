@@ -203,3 +203,31 @@ held_case 0 refuse "the previous release is of the old form" "a previous release
 before=$work/empty
 mkdir "$before"
 held_case 1 refuse "cannot read the rules of" "a previous release that cannot be read" true
+
+# no_check counts from the standing and the book alone. x.a.1 is enforced by a binding that has no pair, so it
+# is not counted; x.a.2 has no check.
+lay "$work/count"
+book_of "$work/count" "$work/count/book"
+edit "$work/count/book" '.rules[0].bindings = [{severity: "error", rung: 1}]'
+echo '{"word":"done","columns":["rule_id","status","strength","standing","is_warns"],"rows":[["x.a.1","active","must","enforced",0],["x.a.2","active","must","reviewed",0]]}' >"$work/count/query"
+# count_case <0 or 1> <what it must say> <name> <filter over the answer> [filter over the book]
+count_case() {
+	local want=$1 says=$2 name=$3
+	jq -c "$4" "$work/count/query" >"$work/count/q"
+	jq -c "${5:-.}" "$work/count/book" >"$work/count/b"
+	expect "$want" "$name" no_check "$work/count/q" "$work/count/b"
+	if ! grep -q -F -- "$says" "$work/said"; then
+		cat "$work/said"
+		echo "::error::rule-gate: case '$name' did not say '$says'"
+		exit 1
+	fi
+}
+count_case 0 "1 of 2 active must rules" "enforced with no pair is not counted" .
+count_case 0 "2 of 2 active must rules" "one that only warns is counted" '.rows[0][4] = 1' \
+	'.rules[0].bindings = [{severity: "warn", rung: 1}]'
+count_case 0 "1 of 2 active must rules" "one that warns beside an error is not counted" '.rows[0][4] = 1'
+count_case 0 "0 of 1 active must rules" "a rule that is no must is not counted" '.rows[1][2] = "should"'
+count_case 1 "no whole answer" "a query cut short" '.cut = {}'
+count_case 1 "too old" "an engine with no is_warns" '.columns |= .[:4] | .rows |= map(.[:4])'
+count_case 1 "read 0 active must rules" "no rule in force" '.rows |= map(.[2] = "should")'
+count_case 1 "not one row for each rule" "a rule with no row" 'del(.rows[1])'

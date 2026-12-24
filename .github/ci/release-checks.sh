@@ -396,3 +396,26 @@ rules_held() {
 	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules"
 	return "$status"
 }
+
+# no_check <rule_standing query's answer> <book_of's file>: how many active must rules in force have no check that
+# can fail a run, by the engine's standing and the book alone. The number is in the last line. It is red only
+# where it cannot count.
+no_check() {
+	jq -r -n --slurpfile q "$1" --slurpfile book "$2" '
+	def yes: . == true or . == 1;
+	$q[0] as $d | $book[0] as $b
+	| if ($d == null or $d.word != "done" or $d.cut != null or ($d.rows | type != "array"))
+		then error("the query gave no whole answer") else . end
+	| if $d.columns != ["rule_id", "status", "strength", "standing", "is_warns"]
+		then error("the engine is too old: the query has other columns") else . end
+	| [$d.rows[] | . as $r | [$d.columns, $r] | transpose | map({key: .[0], value: .[1]}) | from_entries] as $rows
+	| if ($rows | map(.rule_id) | sort) != ($b.rules | map(.id) | sort)
+		then error("the standing has not one row for each rule of the book") else . end
+	| INDEX($b.rules[]; .id) as $rule
+	| [$rows[] | select(.status == "active" and .strength == "must")] as $must
+	| if $must == [] then error("read 0 active must rules") else . end
+	# A rule that only warns is enforced to the engine, and fails no run.
+	| [$must[] | select(.standing != "enforced" or ((.is_warns | yes)
+		and ([$rule[.rule_id].bindings[]? | select(.severity == "error" and .rung != 6)] == [])))] as $none
+	| "\($none | length) of \($must | length) active must rules have no check that can fail a run"'
+}
