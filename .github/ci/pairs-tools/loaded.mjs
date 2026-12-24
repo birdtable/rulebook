@@ -5,7 +5,9 @@
 //
 //   node loaded.mjs <ESLint preset> <golangci-lint linters --json report> <repository root>
 //
-// Bound is a binding of an active rule or a rule on trial, at a severity other than off. A named ban of a rule on
+// Bound is a binding of an active rule or a rule on trial, at a severity other than off. A rule bound at error must
+// be loaded at error; one bound at warning may be loaded at either, since the named bans of one ESLint rule share
+// its one severity. A named ban of a rule on
 // trial is not written beside enforced bans, so it is named as not counted, as is a golangci-lint setting and a
 // tool this job does not have. The count says what a preset loads, not what a project's own config leaves of it.
 import fs from "node:fs";
@@ -34,9 +36,10 @@ const eslintLoaded = async (eslint, wanted) => {
   const every = [...new Set(["src/index.ts", "src/index.tsx", ...wanted.map((b) => b.pair_path).filter(Boolean)])];
   const configs = new Map();
   for (const file of every) configs.set(file, await eslint.calculateConfigForFile(file));
-  const on = (config, rule) => {
+  const on = (config, rule, severity) => {
     const entry = config?.rules?.[rule];
-    return entry !== undefined && entry[0] !== 0 ? entry : undefined;
+    const least = severity === "error" ? 2 : 1;
+    return entry !== undefined && entry[0] >= least ? entry : undefined;
   };
   const held = (b) => {
     // ESLint's own default for a linter setting is warning, so only error shows that the preset wrote it.
@@ -45,10 +48,10 @@ const eslintLoaded = async (eslint, wanted) => {
       return b.severity === "error" && [...configs.values()].some((c) => c?.linterOptions?.[name] === 2);
     }
     const [rule, name] = b.entry.split(":");
-    if (name === undefined) return [...configs.values()].some((c) => on(c, rule) !== undefined);
+    if (name === undefined) return [...configs.values()].some((c) => on(c, rule, b.severity) !== undefined);
     // The preset opens each of a named ban's messages with the rules behind it and the name, "[a.b.1/name] ".
     const at = b.pair_path === undefined ? every : [b.pair_path];
-    return at.some((file) => JSON.stringify(on(configs.get(file), rule) ?? null).includes(`/${name}]`));
+    return at.some((file) => JSON.stringify(on(configs.get(file), rule, b.severity) ?? null).includes(`/${name}]`));
   };
   return new Set(wanted.filter(held).map((b) => b.entry));
 };
@@ -74,6 +77,13 @@ if (await reads(theirs, { entry: "no-restricted-syntax:mine" })) {
 }
 if (!(await reads(theirs, { entry: "no-restricted-syntax:theirs" }))) {
   throw new Error("a named ban that is written does not read as loaded");
+}
+const warned = { rules: { "no-debugger": "warn" } };
+if (await reads(warned, { entry: "no-debugger", severity: "error" })) {
+  throw new Error("a rule loaded as a warning reads as loaded at error");
+}
+if (!(await reads(warned, { entry: "no-debugger", severity: "warning" }))) {
+  throw new Error("a rule loaded as a warning does not read as loaded at warning");
 }
 if (golangciLoaded({ Enabled: [], Disabled: [{ name: "forbidigo" }] }).has("forbidigo")) {
   throw new Error("a disabled linter reads as loaded");
@@ -108,7 +118,7 @@ for (const [tool, { bound, loaded, skipped }] of Object.entries(tools)) {
   }
   const missing = missingFrom(bound, loaded);
   console.log(`${tool}: ${keys.size - missing.length} of ${keys.size} bound rules loaded`);
-  for (const key of missing) console.log(`::error::${tool}: ${key} is bound and the preset does not load it`);
+  for (const key of missing) console.log(`::error::${tool}: ${key} is bound and the preset does not load it at its severity`);
   red ||= missing.length > 0;
 
   // The plant: one bound rule taken out of what was read must be missed.
