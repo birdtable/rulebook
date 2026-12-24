@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-gates-plants-11","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the project's start test could write it.","misses":"That every configured behaviour has a probe."}

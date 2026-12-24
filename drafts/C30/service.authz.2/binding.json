@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-service-authz-2","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the project's catalogue generator, run by CI could write it.","misses":"That the generator reads every route."}

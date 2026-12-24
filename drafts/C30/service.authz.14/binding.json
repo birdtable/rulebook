@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-service-authz-14","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the project's service tests could write it.","misses":"Routes the run does not call; timing; an allowed item left out of the list; the text of the 404."}

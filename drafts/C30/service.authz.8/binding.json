@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-service-authz-8","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the shared conformance test could write it.","misses":"A route the catalogue lacks; that `routes` is what the file holds; without a catalogue, only the routes tried."}

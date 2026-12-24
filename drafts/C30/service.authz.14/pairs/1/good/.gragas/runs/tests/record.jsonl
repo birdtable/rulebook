@@ -1,0 +1,5 @@
+{"form":1,"kind":"test","id":"r-1","items":4,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"list","status":200,"allowed":["item-1"],"hidden":["item-2"],"returned":["item-1"]}
+{"item":"item","allowed":false,"status":404}
+{"item":"refusal","route":"POST /items/close","state":"open","status":403,"body":"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}
+{"item":"refusal","route":"POST /items/close","state":"closed","status":403,"body":"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}

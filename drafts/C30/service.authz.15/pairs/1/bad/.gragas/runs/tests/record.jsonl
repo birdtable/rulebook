@@ -1,0 +1,8 @@
+{"form":1,"kind":"test","id":"r-1","items":7,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"listener-request","route":"GET /items","listener":"own","identities":1,"status":200}
+{"item":"listener-request","route":"GET /items","listener":"own","identities":0,"status":401}
+{"item":"listener-request","route":"GET /items","listener":"other","identities":1,"status":401}
+{"item":"listener-request","route":"GET /items","listener":"own","identities":2,"status":200}
+{"item":"identity","keys":["person","roles"]}
+{"item":"outbound","headers":["content-type"]}
+{"item":"identity-source","identity_headers":["X-Identity"]}

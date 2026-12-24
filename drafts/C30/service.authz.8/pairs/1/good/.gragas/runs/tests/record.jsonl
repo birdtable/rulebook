@@ -1,0 +1,5 @@
+{"form":1,"kind":"test","id":"r-1","items":4,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"catalogue","path":"access.json","digest":"sha256:5dba0c92634a5c95cb7080fe39317cd2e4c1635e6a959678a1f9ec24d17ae105","routes":["GET /items","GET /app.css"],"conformance":true,"refusals":["401","403"]}
+{"item":"unvouched","route":"GET /items","status":401}
+{"item":"unvouched","route":"GET /app.css","status":401}
+{"item":"uncatalogued","route":"GET /items","status":401}

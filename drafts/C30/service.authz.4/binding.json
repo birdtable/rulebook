@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-service-authz-4","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the project's browser and service tests could write it.","misses":"An action the run does not try; a form that refuses with the same redirect it succeeds with."}
