@@ -28,22 +28,40 @@ fetch_tools() {
 	export PATH="$work/bin:$work/bin/npm/bin:$PATH" GOBIN="$work/bin"
 }
 
+# machine <home>: what the gragas under test asks of a machine, written once: the network block on, which
+# eslint and tsc are read behind, and each tool's program outside the project, since none is started below it.
+machine() {
+	local dir=$1/.config/gragas
+	[ ! -f "$dir/settings.yaml" ] || return 0
+	mkdir -p "$dir"
+	printf 'version: 1\nsandbox: netblock\n' >"$dir/settings.yaml"
+	printf 'version: 1\ntools:\n  ast-grep@0.51.0: %s\n  eslint@10.16.0: %s\n  golangci-lint@%s: %s\n  markdownlint-cli2@0.24.0: %s\n  tsc@6.0.3: %s\n' \
+		"$work/bin/ast-grep" "$work/bin/npm/bin/eslint" "${lint_version:?}" "$work/bin/golangci-lint" \
+		"$work/bin/npm/bin/markdownlint-cli2" "$work/bin/npm/bin/tsc" >"$dir/tools.yaml"
+}
+
 # gg <folder> <gragas arguments>: the gragas under test, or the one in GG, in that folder. GG_BASE is the base ref.
 gg() {
 	local folder=$1
 	shift
+	[ "${GG:-$gragas}" != "$gragas" ] || machine "$work/home-$(basename "$folder")"
 	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF="${GG_BASE:-base}" \
 		"${GG:-$gragas}" "$@" </dev/null
 }
 
-# add_plugins <folder> <name>...: each added and approved at the locked digest, with the tool it runs.
+# add_plugins <folder> <name>...: each added, or upgraded where the project holds an older one of the name,
+# and approved at the locked digest, with the tool it runs.
 add_plugins() {
 	local folder=$1 name ref digest install
 	shift
 	for name in "$@"; do
 		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
 		echo "--- $ref"
-		gg "$folder" plugin add "$work/bundles/$name/plugins/$name/${ref#*@}" --apply
+		if jq -e --arg n "$name" 'any(.plugins[]; .name == $n)' "$folder/plugins/lock.json" >/dev/null 2>&1; then
+			gg "$folder" plugin upgrade "$work/bundles/$name/plugins" "$ref" --apply
+		else
+			gg "$folder" plugin add "$work/bundles/$name/plugins/$name/${ref#*@}" --apply
+		fi
 		gg "$folder" plugin approve "$ref" --digest "$digest" --apply
 		install=$(jq -r '.wiring.install // [] | @tsv' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 		[ -n "$install" ] || continue

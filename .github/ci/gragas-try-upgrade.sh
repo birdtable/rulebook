@@ -33,8 +33,9 @@ step moved-good 0 - "moved project, good state"
 step moved-ts-bad 1 ts.type-safety.1 "moved project, bad file (eslint)"
 step moved-ts-config 1 ts.compiler.1 "moved project, tsconfig turns a must rule off"
 step moved-grep-bad 1 ts.gates.1 "moved project, bad file (ast-grep)"
-step v040-setup any - "v0.4.0: init"
-step v040-move any - "v0.4.0 project, the same move"
+step v040-setup 0 - "v0.4.0: init"
+step v040-move 5 not-placed "v0.4.0 project, the same move is refused over a preset file"
+step v040-way-on 0 - "v0.4.0: each file the refusal names taken away, its command typed"
 
 # old_gragas <tag> <tag object> <commit> <asset sha256>: the public release's own binary, at $work/<tag>/gragas.
 old_gragas() {
@@ -74,17 +75,18 @@ old_setup() {
 		gg "$folder" plugin add "$work/book2/plugins/$name/$ref" --apply
 		gg "$folder" plugin approve "$name@$ref" --digest "$digest" --apply
 	done < <(jq -r '.plugins[] | "\(.name) \(.version) \(.digest)"' "$work/book2/plugins/lock.json")
+	setup_code=0
 	gg "$folder" waive ts.type-safety.1 --path src/index.ts --reason "kept for the try" \
-		--waiver-kind planned-fix --waiver-owner try-owner --expiry 2027-03-01 --apply
-	gg "$folder" baseline ts.type-safety.1 --rule ts.type-safety.1 --tool eslint --count 3 \
-		--baseline-owner try-owner --zero-by 2027-06-01 --apply
+		--waiver-kind planned-fix --waiver-owner try-owner --expiry 2027-03-01 --apply || setup_code=$?
+	gg "$folder" baseline try-debt-any --rule ts.type-safety.1 --tool eslint --count 3 \
+		--baseline-owner try-owner --zero-by 2027-06-01 --apply || setup_code=$?
 	echo '{"size_guard_tokens":5000}' >"$folder/.gragas/settings.json"
 	echo '{"format":1,"checks":[{"rule":"code.comments.3","command":"true","wired":{"file":".github/workflows/own.yml","name":"own"}}]}' \
 		>"$folder/.gragas/checks.json"
 	mkdir -p "$folder/.github/workflows"
 	printf 'on:\n  pull_request:\njobs:\n  own:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n' >"$folder/.github/workflows/own.yml"
 	for name in waivers baselines settings checks; do
-		test -s "$folder/.gragas/$name.json"
+		[ -s "$folder/.gragas/$name.json" ] || setup_code=1
 	done
 	ls -a "$folder" "$folder/.gragas"
 	echo "agent files: $(cd "$folder" && ls -d AGENTS.md CLAUDE.md .claude .codex 2>/dev/null | tr '\n' ' ')"
@@ -100,6 +102,24 @@ words() {
 	cat "$work/$id.txt"
 	said="$(grep -m 3 -v '^$' "$work/$id.txt" | tr '\n|\t' '  /')"
 	got "$id" "$code" - "$said"
+}
+
+# way_on <folder> <file with the refusal> <init argument>...: what a person does with a refusal that says to
+# move a file away: it is taken away and init typed again, for each file named. Sets code; every answer is
+# added to <file with the refusal>.
+way_on() {
+	local folder=$1 said=$2 file turn
+	shift 2
+	for turn in 1 2 3 4 5 6 7 8; do
+		file=$(sed -n -E 's#^ *move (\.gragas/[^ ]+) away, or delete it.*#\1#p' "$said" | tail -1)
+		[ "$code" = 5 ] && [ -n "$file" ] && [ -f "$folder/$file" ] || return 0
+		echo "--- $turn: $file taken away"
+		rm "$folder/$file"
+		code=0
+		GG=$gragas gg "$folder" init --kind project "$@" --apply >"$said.next" 2>&1 || code=$?
+		cat "$said.next"
+		cat "$said.next" >>"$said"
+	done
 }
 
 # fate <step> <file under .gragas> <id in it>: kept, named or gone.
@@ -138,7 +158,7 @@ fetch_tools
 try_v050() (
 	set -e
 	old_setup "$work/old"
-	got old-setup 0 -
+	got old-setup "$setup_code" -
 	# Under v0.5.0 the newer release is asked of the public repository, or of the built one.
 	cp -a "$work/old" "$work/newer"
 	cp -a "$work/home-old" "$work/home-newer"
@@ -151,9 +171,9 @@ try_v050() (
 	mkdir -p "$work/home-moved"
 	cp -a "$work/home-old/." "$work/home-moved/"
 	for name in waivers baselines settings checks; do
-		cp "$work/moved/.gragas/$name.json" "$work/old-$name.json"
+		[ ! -f "$work/moved/.gragas/$name.json" ] || cp "$work/moved/.gragas/$name.json" "$work/old-$name.json"
 	done
-	rm "$work/moved/.gragas/lock.json"
+	rm -f "$work/moved/.gragas/lock.json"
 	# Over a pin, init fills in the pinned release's hash unless one is given. Planned only, so it changes nothing.
 	words move-no-hash "$work/moved" "$gragas" init --version "$version" --from "$from"
 	local at=(--version "$version" --from "$from" ${hash:+--content-hash} ${hash:+"$hash"})
@@ -162,25 +182,21 @@ try_v050() (
 	cp "$work/lock-only.txt" "$work/move.txt"
 	code=$(awk -F '\t' '$1 == "lock-only" { print $2 }' "$work/got")
 	if [ "$code" != 0 ]; then
-		echo "--- refused with the lock file alone: the placed presets go too"
-		find "$work/moved/.gragas/presets" -delete
-		code=0
-		gg "$work/moved" init "${at[@]}" --apply >"$work/move2.txt" 2>&1 || code=$?
-		cat "$work/move2.txt"
-		cat "$work/move2.txt" >>"$work/move.txt"
-		got move "$code" - "after the presets were removed too"
+		way_on "$work/moved" "$work/move.txt" "${at[@]}"
+		got move "$code" - "after the way on that the refusal gives"
 	else
 		got move 0 - "the lock file alone"
 	fi
 
-	gg "$work/moved" fetch --apply
-	eslint_package "$work/moved"
+	# The rows after this say what they can, whatever ends here.
+	gg "$work/moved" fetch --apply || true
+	eslint_package "$work/moved" || true
 	# shellcheck disable=SC2086
-	add_plugins "$work/moved" $locked
+	add_plugins "$work/moved" $locked || true
 	{ gg "$work/moved" check --json; gg "$work/moved" status --json; } >"$work/after.txt" 2>&1 || true
 	cat "$work/after.txt"
 	fate waiver waivers.json ts.type-safety.1
-	fate baseline baselines.json ts.type-safety.1
+	fate baseline baselines.json try-debt-any
 	fate setting settings.json size_guard_tokens
 	fate own-check checks.json code.comments.3
 
@@ -205,7 +221,14 @@ try_v040() (
 	[ "$code" = 0 ] || exit 1
 	committed "$work/v040" "on 2.0.0"
 	rm -f "$work/v040/.gragas/lock.json"
-	words v040-move "$work/v040" "$gragas" init --version "$version" --from "$from" ${hash:+--content-hash} ${hash:+"$hash"} --apply
+	local at=(--version "$version" --from "$from" ${hash:+--content-hash} ${hash:+"$hash"})
+	code=0 key=-
+	gg "$work/v040" init "${at[@]}" --apply >"$work/v040-move.txt" 2>&1 || code=$?
+	cat "$work/v040-move.txt"
+	! grep -q -F 'there and gragas did not place it' "$work/v040-move.txt" || key=not-placed
+	got v040-move "$code" "$key" "$(grep -m 2 -E '^ *(refused|move) ' "$work/v040-move.txt" | tr '\n|\t' '  /')"
+	way_on "$work/v040" "$work/v040-move.txt" "${at[@]}"
+	got v040-way-on "$code" -
 )
 
 for block in try_v050 try_v040; do
