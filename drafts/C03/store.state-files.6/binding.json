@@ -1,0 +1,1 @@
+{"tool":"golangci-lint","target":"source","entry":"gosec","severity":"error","rung":1,"run_point":"commit","pair":1,"pair_path":"internal/ledger/ledger.go","misses":"A secret is not told from another file; a folder's mode and the refusal of a wider file are not checked; 0640 with a named group, which the definition allows, is reported.","options":{}}

@@ -1,0 +1,1 @@
+{"id":"store-state-files-6","language":"go","rule":{"all":[{"kind":"call_expression","has":{"field":"function","regex":"^os\\.(WriteFile|OpenFile)$"}},{"has":{"field":"arguments","all":[{"has":{"regex":"(?i)(secret|token|key|credential|password)"}},{"has":{"kind":"int_literal","regex":"^0o?[0-7]([1-7][0-7]|[0-7][1-7])$"}}]}}]}}

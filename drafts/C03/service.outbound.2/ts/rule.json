@@ -1,0 +1,1 @@
+{"id":"service-outbound-2","language":"typescript","rule":{"all":[{"kind":"call_expression","has":{"field":"function","regex":"^fetch$"}},{"not":{"has":{"field":"arguments","has":{"stopBy":"end","regex":"^signal(:|$)"}}}}]}}

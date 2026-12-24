@@ -1,0 +1,1 @@
+{"id":"daemon-access-6","language":"go","rule":{"kind":"source_file","all":[{"has":{"stopBy":"end","kind":"import_spec","regex":"\"text/template\""}},{"has":{"stopBy":"end","any":[{"kind":"interpreted_string_literal"},{"kind":"raw_string_literal"}],"regex":"<(html|body|head|div|p|a|span|table)[ >]"}}]}}

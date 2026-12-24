@@ -1,0 +1,1 @@
+{"id":"store-consistency-4","language":"typescript","rule":{"all":[{"any":[{"kind":"call_expression","has":{"field":"function","regex":"\\.publish$"}},{"kind":"new_expression","regex":"^new (PutEventsCommand|PublishCommand)\\b"}]},{"inside":{"stopBy":"end","kind":"call_expression","has":{"field":"function","regex":"(?i)(transaction|withTx)$"}}}]}}
