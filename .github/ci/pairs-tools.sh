@@ -16,6 +16,8 @@ if [ -z "$release" ]; then
   tagged=$(dirname "$release")/tagged
   TAG_INTO=$tagged bash .github/ci/release.sh folder "$release"
 fi
+# The push hook's whole judgement of that release, as built, beside its planted cases.
+sh gate/pre-push-test.sh "$release"
 made=$release/presets
 for config in golangci-lint/.golangci.yml eslint/eslint.config.js; do
   if [ ! -f "$made/$config" ]; then

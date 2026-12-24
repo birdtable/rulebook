@@ -43,6 +43,20 @@ printf '{}\n' >"$work/old/bundle.json"
 printf '{}\n' >"$work/new/rulebook.json"
 expect 0 "the old form and a higher major: a first release" form "$work/old" 3.0.0 first
 expect 1 "the old form and no higher major" release_form "$work/old" v2.0.0 2.1.0
+# hooks/pre-push asks a pushed release for one file, and release_form has to take a folder that holds that file
+# for the new form.
+same_mark() {
+	local mark
+	mark=$(sed -n -E 's/.*cat-file -t "\$4:([^"]+)".*/\1/p' "$1")
+	[ -n "$mark" ] || { echo "$1 asks a release for no one file"; return 1; }
+	rm -f "$work/marked"/*
+	printf '{}\n' >"$work/marked/$mark"
+	form "$work/marked" 3.0.0 previous
+}
+mkdir "$work/marked"
+expect 0 "the push hook's mark of a release is release_form's" same_mark hooks/pre-push
+echo '[ "$(real cat-file -t "$4:bundle.json")" = blob ]' >"$work/hook"
+expect 1 "a hook that asks for the old form's mark" same_mark "$work/hook"
 expect 0 "the new form: planned against it" form "$work/new" 2.1.0 previous
 expect 1 "neither form" release_form "$work/neither" v2.0.0 3.0.0
 

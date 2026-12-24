@@ -34,12 +34,20 @@ why_not_release() {
 	parent=${line#* }
 	real merge-base --is-ancestor "$parent" "$head" || { echo "its parent is not HEAD or an ancestor of HEAD"; return; }
 	real merge-base --is-ancestor "$parent" refs/remotes/origin/main || { echo "its parent is not on origin/main"; return; }
-	[ "$(real cat-file -t "$4:bundle.json" 2>/dev/null)" = blob ] || { echo "it has no bundle.json"; return; }
+	# The mark .github/ci/release-checks.sh (release_form) takes a release for. An ordinary commit has the
+	# file under rulebook/ alone. release-checks-test.sh is red where the two marks differ.
+	[ "$(real cat-file -t "$4:rulebook.json" 2>/dev/null)" = blob ] || { echo "it has no rulebook.json"; return; }
 	top=$(real ls-tree --name-only "$4") || { echo "its tree cannot be read"; return; }
 	if printf '%s\n' "$top" | grep -q -i -x -E 'hooks|gate|\.github'; then echo "it holds hooks, gate or .github"; return; fi
 	files=$(real ls-tree -r --full-tree "$4") || { echo "its tree cannot be read"; return; }
 	if printf '%s\n' "$files" | grep -q -v '^100644 blob '; then echo "it holds an entry that is not a plain 100644 file"; return; fi
-	if printf '%s\n' "$files" | grep -q -i -E '[[:blank:]/"]\.gitattributes"?$'; then echo "it holds a .gitattributes"; return; fi
+	# gragas writes one at every release's root, so that a checkout has the tagged bytes. That file alone passes.
+	blob=$(printf '* -text\n' | real hash-object --stdin) || { echo "the .gitattributes cannot be judged"; return; }
+	own=$(printf '100644 blob %s\t.gitattributes' "$blob")
+	if printf '%s\n' "$files" | grep -v -x -F -- "$own" | grep -q -i -E '[[:blank:]/"]\.gitattributes"?$'; then
+		echo "it holds a .gitattributes other than gragas's own"
+		return
+	fi
 }
 
 # release <remote ref> <tag sha> <commit>: the two checks over a built release. In a clone of its own,

@@ -1,10 +1,11 @@
 #!/bin/sh
-# sh gate/pre-push-test.sh (run it by hand; it needs Go): hooks/pre-push, run as a program over a
+# sh gate/pre-push-test.sh [<folder release.sh built>] (it needs Go, and jq with a folder): hooks/pre-push, run as a program over a
 # repository made here, with git's own lines on stdin. A home path, a path that ends at the name, a
 # line added and removed again, a name added to the list and not committed, a tag's message, a
 # listed word and a key are red, each with its own line; a clean commit is green. So is the tag of a
 # built release, and each thing that is wrong with one, or that makes it none, is red. The names list
-# is a dummy made here, and the paths and the key are put together at run time.
+# is a dummy made here, and the paths and the key are put together at run time. With a folder, the hook also
+# judges that release as built, under its own version's tag, and the test says which one and how many files.
 set -eu
 src="$(cd "$(dirname "$0")/.." && pwd)"
 base="$(mktemp -d "${TMPDIR:-/tmp}/rulebook-pre-push.XXXXXX")"
@@ -107,7 +108,8 @@ entry() {
 # built <commit message> <parent>..., with the entries of the last reset_tree: the commit's sha.
 reset_tree() {
 	rm -f "$base/index"
-	entry bundle.json '{}'
+	entry rulebook.json '{}'
+	entry .gitattributes '* -text'
 }
 built() {
 	message="$1"
@@ -137,6 +139,18 @@ rel release-green green v1.0.0
 state >"$base/after"
 cmp -s "$base/before" "$base/after" || { echo "pre-push-test: release-green changed the repository" >&2; bad=1; }
 rel release-moved 'origin already holds the tag' v1.0.0 "$(g rev-parse main)"
+
+# A release as release.sh built it, not a tree planted here. A tag's tree holds plain 100644 files.
+if [ "$#" -ge 1 ]; then
+	folder="$(cd "$1" && pwd)"
+	rm -f "$base/index"
+	GIT_INDEX_FILE="$base/index" g -c core.filemode=false --work-tree="$folder" add -A -f
+	count="$(GIT_INDEX_FILE="$base/index" g ls-files | wc -l)"
+	version="$(jq -r .version "$folder/rulebook.json")"
+	tag "v$version" "$(built release main)"
+	echo "pre-push-test: judging release $version as built, $count files, from $folder"
+	rel built-release green "v$version"
+fi
 
 # What the checks read: contents, file names, both messages.
 reset_tree
@@ -201,7 +215,13 @@ rel lightweight 'not annotated' v2.0.6
 rm -f "$base/index"
 entry presets/a.json '{}'
 tag v2.0.7 "$(built release main)"
-rel no-bundle 'no bundle.json' v2.0.7
+rel neither-form 'no rulebook.json' v2.0.7
+entry bundle.json '{}'
+tag v2.0.7 "$(built release main)"
+rel old-form 'no rulebook.json' v2.0.7
+entry rulebook/rulebook.json '{}'
+tag v2.0.7 "$(built release main)"
+rel mark-below-the-top 'no rulebook.json' v2.0.7
 for f in hooks/pre-push gate/a.sh .github/a.yml; do
 	reset_tree
 	entry "$f" 'a clean line'
@@ -218,10 +238,25 @@ for mode in 100755 120000 160000; do
 	tag v2.0.9 "$(built release main)"
 	rel "mode-$mode" 'not a plain 100644 file' v2.0.9
 done
+for f in presets/.gitattributes .GITATTRIBUTES; do
+	reset_tree
+	entry "$f" '* -text'
+	tag v2.0.10 "$(built release main)"
+	rel "attributes-at-$f" "a .gitattributes other than gragas's own" v2.0.10
+done
+# One byte more than the file gragas writes.
 reset_tree
-entry presets/.gitattributes '* -diff'
+entry .gitattributes '* -text '
 tag v2.0.10 "$(built release main)"
-rel attributes 'holds a .gitattributes' v2.0.10
+rel attributes-one-byte-more "a .gitattributes other than gragas's own" v2.0.10
+reset_tree
+entry .gitattributes '* -diff'
+tag v2.0.10 "$(built release main)"
+rel attributes-other-words "a .gitattributes other than gragas's own" v2.0.10
+reset_tree
+entry .gitattributes "$(printf '* -text\n*.json -diff')"
+tag v2.0.10 "$(built release main)"
+rel attributes-a-second-line "a .gitattributes other than gragas's own" v2.0.10
 
 # Refs of one push are judged one by one, a deletion of a v* tag is refused, and what a check needs
 # and cannot have is a refusal.
