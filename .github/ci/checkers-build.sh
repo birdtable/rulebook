@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Writes the release's checkers: <out>/<checker>/ for every row of rulebook/checkers.jsonl that is the rulebook's
-# own, ready to run, with no test among them. Such a row and a folder under checkers/ go together. It runs on the node tools.yaml pins and holds no token.
+# own, ready to run, with no test among them. Such a row and a folder under checkers/ go together, but for
+# checkers/package-pins, which has no row and is in no release. It runs on the node tools.yaml pins and holds no token.
 #
 # - A checker with a package.json is compiled: its README, package.json and what its build wrote.
 # - The Go checker is a module a project takes by itself. Nothing of it is written here: gragas release takes its
@@ -38,6 +39,7 @@ rows=$(jq -rs 'map(select(.from == null) | .name) | if all(test("\\A[a-z0-9][a-z
 	fail "rulebook/checkers.jsonl is not read, or a name in it is not ^[a-z0-9][a-z0-9-]*\$"
 [ -n "$rows" ] || fail "rulebook/checkers.jsonl names no checker of the rulebook's own"
 for dir in checkers/*/; do
+	[ "$dir" != checkers/package-pins/ ] || continue
 	grep -qFx -- "$(basename "$dir")" <<<"$rows" || fail "$dir has no row in rulebook/checkers.jsonl"
 done
 while IFS= read -r name; do
