@@ -47,7 +47,12 @@ gr() {
 		fix_exit "$side" json.exit
 		;;
 	query*)
-		case $3 in
+		# gragas cuts a long answer unless the guard is raised.
+		if [[ " $* " != *" --size-guard 1000000 "* ]]; then
+			echo '{"word":"done","rows":[],"cut":{"total":1214}}'
+			return
+		fi
+		case ${*: -1} in
 		*count*) jq -n --slurpfile rows "$fix/rows.jsonl" '{word: "done", rows: [[$rows | length]]}' ;;
 		*bindings*) echo '{"word":"done","rows":[]}' ;;
 		*)

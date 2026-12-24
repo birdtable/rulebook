@@ -113,7 +113,7 @@ build() {
 	# Said once a run, and before the plan, so that a run with nothing to release says it too.
 	if [ "$n" = 1 ] && { [ "$mode" = dry ] || [ "$mode" = push ]; }; then
 		local count
-		gragas "$n" query --json 'SELECT rule_id, status, strength, standing, is_warns FROM rule_standing ORDER BY rule_id' \
+		gragas "$n" query --json --size-guard 1000000 'SELECT rule_id, status, strength, standing, is_warns FROM rule_standing ORDER BY rule_id' \
 			>"$work/standing.query" || fail "gragas could not tell the rules' standing"
 		book_of "$work/b$n/clone/rulebook" "$work/book" || fail "read no rule"
 		count=$(no_check "$work/standing.query" "$work/book") || fail "could not count the rules no check holds"

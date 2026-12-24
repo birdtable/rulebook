@@ -101,8 +101,9 @@ eslint_run() {
 }
 
 # query <side folder> <SELECT> <out>
+# gragas cuts an answer at a size guard that every rule's row is past. An answer still cut is red.
 query() {
-	gr "$1" query --json "$2" >"$3" || stop "gragas query failed: $2"
+	gr "$1" query --json --size-guard 1000000 "$2" >"$3" || stop "gragas query failed: $2"
 }
 
 # gather <side folder> <sha> <rule>...: a clone at that commit, clean until the proof; then prove.json,
