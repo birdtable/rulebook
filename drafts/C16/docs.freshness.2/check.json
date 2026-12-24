@@ -1,0 +1,20 @@
+{
+  "id": "docs.freshness.2",
+  "job": "Report a file under docs that carries no type from the closed list, and one whose type or name says it is working material (epic, handover, run notes).",
+  "reads": "the docs folder and the headers of its files; the list of types is the project's.",
+  "message": "docs holds typed documents and marked records; keep working material elsewhere",
+  "misses": "whether a typed document is true, and working material written under a permitted type and a plain name, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-freshness-2-working",
+      "pair": 1,
+      "pair_path": "docs/handover-friday.md"
+    },
+    {
+      "entry": "docs-freshness-2-untyped",
+      "pair": 2,
+      "pair_path": "docs/orders.md"
+    }
+  ]
+}

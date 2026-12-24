@@ -1,0 +1,20 @@
+{
+  "id": "docs.voice.1",
+  "job": "Report an em dash in any tracked text file, a semicolon in a string the program prints and a heading whose later words are capitalised without being names.",
+  "reads": "every tracked text file, the printed strings and the project's list of names.",
+  "message": "no em dash, no semicolon in printed text, headings in sentence case",
+  "misses": "text built at run time, and a capitalised word that is on the name list but not meant as the name, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-voice-1-dash",
+      "pair": 1,
+      "pair_path": "README.md"
+    },
+    {
+      "entry": "docs-voice-1-heading-case",
+      "pair": 3,
+      "pair_path": "README.md"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "docs.links.3",
+  "job": "Report a backticked path that does not exist unless its sentence says it is gone and why, a version of a dependency named in prose that differs from the lockfile, and a command that a sentence says CI runs and no workflow runs.",
+  "reads": "docs and comments, the tree, the lockfile and the workflow files.",
+  "message": "this path, version or CI claim does not match the tree",
+  "misses": "a path not in backticks, a command run through a script the workflow calls and claims worded some other way are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-links-3-path",
+      "pair": 1,
+      "pair_path": "README.md"
+    },
+    {
+      "entry": "docs-links-3-claim",
+      "pair": 2,
+      "pair_path": "README.md"
+    },
+    {
+      "entry": "docs-links-3-version",
+      "pair": 3,
+      "pair_path": "README.md"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "docs.freshness.5",
+  "job": "Against the base, report an accepted decision whose text changed beyond its status line and its mark, and a supersession where either record does not name the other.",
+  "reads": "the decision records before and after a change.",
+  "message": "supersede a decision by a new number, mark the old one and link both ways",
+  "misses": "a change of meaning made in another document, and decisions kept outside the named records, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-freshness-5-edited",
+      "pair": 1,
+      "pair_path": "after/decisions/0001.md"
+    },
+    {
+      "entry": "docs-freshness-5-unmarked",
+      "pair": 2,
+      "pair_path": "after/decisions/0002.md"
+    }
+  ]
+}

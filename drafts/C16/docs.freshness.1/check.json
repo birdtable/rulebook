@@ -1,0 +1,20 @@
+{
+  "id": "docs.freshness.1",
+  "job": "Read every doc's front matter against one schema (type, status, version or as-of date), and compare the index with the one made from those fields.",
+  "reads": "the docs folder, the schema of the front matter and the index.",
+  "message": "give this doc its typed header, and make the index from the headers",
+  "misses": "whether the status and the date are true, and a doc outside the docs folder, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-freshness-1-header",
+      "pair": 1,
+      "pair_path": "docs/orders.md"
+    },
+    {
+      "entry": "docs-freshness-1-index",
+      "pair": 2,
+      "pair_path": "docs/index.md"
+    }
+  ]
+}

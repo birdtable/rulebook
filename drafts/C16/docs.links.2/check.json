@@ -1,0 +1,20 @@
+{
+  "id": "docs.links.2",
+  "job": "Collect the ids that exist (the rule book in use, the decision records, the register), then report a cited id of one of those forms that is not among them.",
+  "reads": "comments, docs and code for ids; the rule book, the decisions and the register for what exists.",
+  "message": "no rule, decision or ticket has this id",
+  "misses": "tickets kept only on a forge, which needs the network, and an id of a form nothing declares are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-links-2-decision",
+      "pair": 1,
+      "pair_path": "price/price.go"
+    },
+    {
+      "entry": "docs-links-2-rule",
+      "pair": 2,
+      "pair_path": "docs/orders.md"
+    }
+  ]
+}

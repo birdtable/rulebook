@@ -1,0 +1,25 @@
+{
+  "id": "agents.tickets.8",
+  "job": "Read the register, then report an id cited in code, a test or a doc that has no row, a row id used twice and an open row with no issue link.",
+  "reads": "the register the project names, and every tracked text file for its id form.",
+  "message": "cite an id that has its row in the register, and give an open row its issue link",
+  "misses": "a bug or gap nobody wrote down, and whether the linked issue exists or is the right one, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "agents-tickets-8-no-row",
+      "pair": 1,
+      "pair_path": "price/price.go"
+    },
+    {
+      "entry": "agents-tickets-8-no-link",
+      "pair": 2,
+      "pair_path": "docs/register.md"
+    },
+    {
+      "entry": "agents-tickets-8-twice",
+      "pair": 3,
+      "pair_path": "docs/register.md"
+    }
+  ]
+}

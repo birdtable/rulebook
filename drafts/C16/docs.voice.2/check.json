@@ -1,0 +1,20 @@
+{
+  "id": "docs.voice.2",
+  "job": "In docs and printed strings, report a word of the filler list and the form that denies one thing to assert another (not X but Y).",
+  "reads": "the filler list, the docs and the printed strings.",
+  "message": "say the point itself, without filler or the not-X-but-Y form",
+  "misses": "Printed strings, whether the point comes first, honesty about what is known, jokes and a status row written as a sentence are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-voice-2-filler",
+      "pair": 1,
+      "pair_path": "README.md"
+    },
+    {
+      "entry": "docs-voice-2-not-but",
+      "pair": 2,
+      "pair_path": "README.md"
+    }
+  ]
+}

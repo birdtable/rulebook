@@ -1,0 +1,25 @@
+{
+  "id": "docs.samples.2",
+  "job": "Tell a README's kind from where it lies and report a part its kind asks for that is missing: a folder's, a package's or a command line product's, the last one in its fixed order.",
+  "reads": "every README with what lies beside it; the headings of each kind are the project's.",
+  "message": "this README lacks a part its kind asks for",
+  "misses": "whether a part says what its heading promises, and a kind the project does not declare, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-samples-2-package",
+      "pair": 1,
+      "pair_path": "price/README.md"
+    },
+    {
+      "entry": "docs-samples-2-folder",
+      "pair": 2,
+      "pair_path": "scripts/README.md"
+    },
+    {
+      "entry": "docs-samples-2-product-order",
+      "pair": 3,
+      "pair_path": "README.md"
+    }
+  ]
+}

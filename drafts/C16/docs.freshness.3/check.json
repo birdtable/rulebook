@@ -1,0 +1,25 @@
+{
+  "id": "docs.freshness.3",
+  "job": "Against the base, report a doc where only the as-of date changed, a doc with no as-of date, and a superseded section whose note has no date or whose replacement does not link back.",
+  "reads": "the docs before and after a change; generated docs are left out.",
+  "message": "a date moves only with the words, and a superseded section names its replacement, which links back",
+  "misses": "whether the new words are true at the new date, and a section superseded without saying so, are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-freshness-3-date-only",
+      "pair": 1,
+      "pair_path": "after/docs/orders.md"
+    },
+    {
+      "entry": "docs-freshness-3-back-link",
+      "pair": 2,
+      "pair_path": "after/docs/orders.md"
+    },
+    {
+      "entry": "docs-freshness-3-no-date",
+      "pair": 3,
+      "pair_path": "after/docs/orders.md"
+    }
+  ]
+}

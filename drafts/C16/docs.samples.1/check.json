@@ -1,0 +1,25 @@
+{
+  "id": "docs.samples.1",
+  "job": "Take every fenced block of a language, resolve its imports against the project and type-check it; in an install or upgrade guide, require a test that runs each numbered step's block.",
+  "reads": "the docs, the project's packages and the tests that run guide steps.",
+  "message": "this sample does not build against the real interfaces",
+  "misses": "a block with no language mark, languages other than Go and TypeScript and whether a shell step does what its text says are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-samples-1-import",
+      "pair": 1,
+      "pair_path": "docs/guide.md"
+    },
+    {
+      "entry": "docs-samples-1-type",
+      "pair": 2,
+      "pair_path": "docs/guide.md"
+    },
+    {
+      "entry": "docs-samples-1-untested-step",
+      "pair": 3,
+      "pair_path": "docs/install.md"
+    }
+  ]
+}

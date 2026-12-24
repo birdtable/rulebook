@@ -1,0 +1,15 @@
+{
+  "id": "docs.glossary.4",
+  "job": "In printed strings, the README and the how-to guides, report an issue, rule, decision or register id, a path into the internal docs, a code identifier and a word from the project's jargon list.",
+  "reads": "the jargon list, the README, the how-to folder and the printed strings of the program.",
+  "message": "say this in the reader's words; ids and internal names belong in design notes and commits",
+  "misses": "text built at run time, jargon the list does not hold and pages of an application are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-glossary-4-jargon",
+      "pair": 2,
+      "pair_path": "README.md"
+    }
+  ]
+}
