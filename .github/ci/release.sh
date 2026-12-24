@@ -210,6 +210,14 @@ printf 'source %s\nversion %s\nt2 %s\ntexts %s\ntree %s\ngragas %s\n' "$sha" "$v
 (cd "$work/out" && find release texts -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) >"$work/files.txt"
 cp "$work/files.txt" "$work/out/files.txt"
 cat "$work/out/release.txt"
+# Each checker's digest as a review names it: one sha256 over a "sha256:<hex> <path>" line for each of its files,
+# in the order of the paths' bytes. To the log only.
+for folder in "$work/out/release/checkers"/*/; do
+	sum=$(cd "$folder" && find . -type f -printf '%P\0' | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
+		printf 'sha256:%s %s\n' "$(sha256sum <"$f" | cut -d' ' -f1)" "$f"
+	done | sha256sum)
+	echo "checker $(basename "$folder") sha256:${sum%% *}"
+done
 clean_of "$work/out" "$src" "$RUNNER_TEMP" "${HOME:?}"
 # The same gitleaks release that checkers-node.sh downloads.
 gitleaks_version=8.30.1

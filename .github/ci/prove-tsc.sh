@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# gragas prove for every rule with a tsc binding and a pair. typescript comes from the lock file in
-# pairs-tools/ with no install script run. Run from the repository's root by pairs.yml, on
-# the node tools.yaml pins. Nothing from the event reaches this script.
+# gragas prove for every rule with a tsc binding and a pair, then each pair through tsc itself (tsc-pairs.sh).
+# Both run and print, and the job is red if either is. typescript comes from the lock file in pairs-tools/ with no
+# install script run. Run from the repository's root by pairs.yml, on the node tools.yaml pins. Nothing from the
+# event reaches this script.
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
@@ -28,4 +29,15 @@ mkdir "$work/bin"
 install -m 755 "$(command -v node)" "$work/bin/node"
 PATH="$work/bin:$PATH"
 
-prove_tool tsc
+# Its own shell, so a red prove still stops at its first failed step and the pairs run after it.
+set +e
+(set -e; prove_tool tsc)
+code=$?
+set -e
+# This rulebook keeps no generated preset, so this thrown-away checkout is told to keep them, for tsc-pairs.sh to
+# read the one gragas writes. Only now, so that prove reads the rulebook as committed.
+jq '.presets_in_tree = true' rulebook/rulebook.json >"$work/rulebook.json"
+cp "$work/rulebook.json" rulebook/rulebook.json
+gragas preset --apply
+bash .github/ci/tsc-pairs.sh "$bin" || code=1
+exit "$code"
