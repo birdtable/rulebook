@@ -128,8 +128,10 @@ Beside it, at the repository's root, `docs/registers/<part>/` holds a part's cho
 scripts a project takes by hand, in no release,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
 every tool the repository's own CI steps run, pinned. `checkers/` holds the book's own
-checkers, each a folder named by a row of `rulebook/checkers.jsonl`. The shared checks its CI calls from
-birdtable/ci (links and the secret scan) pin their own tools there.
+checkers. This release holds none of them, and no rule's tool settings use one.
+For `supply.licences.1` to `.3` in a pnpm project, and for `tests.measures.13` over a `json-summary` coverage
+report, a project takes the checker's folder by hand: `checkers/licence-exceptions/`, `checkers/coverage-floor/`.
+The shared checks its CI calls from birdtable/ci (links and the secret scan) pin their own tools there.
 
 A tool's config made from the rules is not kept here: gragas writes it into a release and a project.
 `presets/golangci-lint/settings.yml` is the hand-written settings golangci-lint's config is joined with.

@@ -14,7 +14,7 @@
 # the two files.txt show which files differ.
 #
 # With push, the release is built twice, everything the two made has to be equal, and t2 and the texts' sum
-# have to be the ones in WANT_T2 and WANT_TEXTS. Only then do the two tags and the changed record files go
+# have to be the ones in WANT_T2 and WANT_TEXTS. Only then do the tag and the changed record files go
 # into this checkout, for the workflow to push. No token reaches this script.
 #
 # How it gets there:
@@ -22,8 +22,7 @@
 # - gragas is compiled from the commit in tools.yaml, and the previous release is the tree of the highest v* tag.
 #   The new version is the one gragas's plan names. Where that tree is of the old form, the release is planned
 #   as a first one, at the version the rulebook declares, whose major has to be above the tag's.
-# - gragas writes the release's package.json itself, from the rulebook's name, version and licence. The Go
-#   analyzers go in as their source, from the clone, by --go-analyzers.
+# - gragas writes the release's package.json itself, from the rulebook's name, version and licence.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
 # - Each build ends with a plan against the new release, which has to report that there is nothing to do.
@@ -59,9 +58,6 @@ if [ "$mode" = push ]; then
 fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse
-for needed in .github/ci/checkers-build.sh checkers/go-analyzers/go.mod; do
-	[ -e "$needed" ] || fail "$needed is not here yet: a release can be built once it is"
-done
 bash .github/ci/release-checks-test.sh
 
 src=$PWD
@@ -73,10 +69,12 @@ git=$(command -v git)
 
 summary() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:?}"; }
 
-# Compile the checkers once, with the pinned Node, for both builds to take.
+# This release holds no checker of ours, and rulebook/checkers.jsonl has no row. checkers/ stays in the
+# repository, and gragas refuses a release that would leave it out unsaid: the empty folder given to
+# --checkers says that none is built.
 . .github/ci/pins.sh
 pinned_node "$work"
-bash .github/ci/checkers-build.sh "$work/checkers"
+mkdir "$work/checkers"
 
 gsha=$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)
 git init -q --bare "$work/gragas-main"
@@ -123,7 +121,7 @@ build() {
 	# A run without --apply exits as declined, and its output says what stands in the way.
 	local plan
 	plan=$(gragas "$n" release "${since[@]}" --releases ../releases \
-		--checkers ../../checkers --go-analyzers checkers/go-analyzers 2>&1) || true
+		--checkers ../../checkers 2>&1) || true
 	echo "$plan"
 	if grep -q -F -- "nothing to release: " <<<"$plan"; then
 		[ "$mode" != push ] || fail "gragas finds no change since the previous release"
@@ -141,7 +139,7 @@ build() {
 	local number
 	number=$(planned_number "$plan") || fail "could not read one version from the plan"
 	gragas "$n" release "${since[@]}" --releases ../releases --checkers ../../checkers \
-		--go-analyzers checkers/go-analyzers --apply 2>&1 | tee "$work/made$n"
+		--apply 2>&1 | tee "$work/made$n"
 	local made=("$work/b$n/releases"/*)
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/rulebook.json" ] || fail "expected a single release folder holding rulebook.json"
 	version=${made[0]##*/}
@@ -159,11 +157,10 @@ build() {
 	fixed_history "$work/b$n/clone" "$work/history$n" || fail "could not mask the new history line"
 	gragas "$n" release tag "../releases/$version" --apply
 	one_parent "$work/b$n/clone" "v$version" "$sha"
-	go_tag "$work/b$n/clone" "$sha" "$version" || fail "could not tag the Go analyzers"
 	echo "--- planning against the new release"
 	local again
 	again=$(gragas "$n" release --previous "../releases/$version" --releases ../releases \
-		--checkers ../../checkers --go-analyzers checkers/go-analyzers 2>&1) || true
+		--checkers ../../checkers 2>&1) || true
 	echo "$again"
 	no_change "$again" "$version"
 }
@@ -193,32 +190,22 @@ echo "--- checking the output"
 mkdir "$work/out"
 cp -r "$RELEASE_DIR" "$work/out/release"
 # Put into texts/ what gets published besides the folder: tag and commit metadata, the record files, the
-# release's package file, the analyzers' tree id and the pull request's title.
+# release's package file and the pull request's title.
 texts=$work/out/texts
 mkdir "$texts"
-tags=("refs/tags/v$version" "refs/tags/$gotag")
+tags=("refs/tags/v$version")
 git -C "$work/b1/clone" for-each-ref --format='%(refname)%0a%(taggername) %(taggeremail)%0a%(contents)' "${tags[@]}" >"$texts/tag.txt"
 git -C "$work/b1/clone" log -1 --format='%an <%ae>%n%cn <%ce>%n%B' "v$version^{commit}" >"$texts/commit.txt"
 cp "$work/b1/clone/rulebook/rulebook.json" "$RELEASE_DIR/package.json" "$texts/"
 cp "$work/history1" "$texts/history.jsonl"
-git -C "$work/b1/clone" rev-parse "$sha:checkers/go-analyzers" >"$texts/go-tree.txt"
 pr_title .github/workflows/release.yml "$texts/pr-title.txt" || fail "release.yml needs exactly one pr-title line"
-textsum=$(cd "$texts" && sha256sum commit.txt go-tree.txt history.jsonl package.json pr-title.txt rulebook.json tag.txt | sha256sum)
+textsum=$(cd "$texts" && sha256sum commit.txt history.jsonl package.json pr-title.txt rulebook.json tag.txt | sha256sum)
 textsum=${textsum%% *}
 tagtree=$(git -C "$work/b1/clone" rev-parse "refs/tags/v$version^{tree}")
 printf 'source %s\nversion %s\nt2 %s\ntexts %s\ntree %s\ngragas %s\n' "$sha" "$version" "${t2#t2:}" "$textsum" "$tagtree" "$gsha" >"$work/out/release.txt"
 (cd "$work/out" && find release texts -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) >"$work/files.txt"
 cp "$work/files.txt" "$work/out/files.txt"
 cat "$work/out/release.txt"
-# Each checker's digest as a review names it: one sha256 over a "sha256:<hex> <path>" line for each of its files,
-# in the order of the paths' bytes. To the log only. Worked out here from gragas's CodeDigest; it has not been
-# compared with a value gragas printed.
-for folder in "$work/out/release/checkers"/*/; do
-	sum=$(cd "$folder" && find . -type f -printf '%P\0' | LC_ALL=C sort -z | while IFS= read -r -d '' f; do
-		printf 'sha256:%s %s\n' "$(sha256sum <"$f" | cut -d' ' -f1)" "$f"
-	done | sha256sum)
-	echo "checker $(basename "$folder") sha256:${sum%% *}"
-done
 clean_of "$work/out" "$src" "$RUNNER_TEMP" "${HOME:?}"
 # The same gitleaks release that checkers-node.sh downloads.
 gitleaks_version=8.30.1
