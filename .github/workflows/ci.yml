@@ -5,10 +5,8 @@
 # secrets run over the tree and the commits the run brings, and the extra-checks are the rulebook's own
 # scripts: the two checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of
 # its paths changes and on every push to main, and the library registers' strict parse (registers.sh),
-# which names no paths, version-row.sh, which names none either and is red where the version row is not the
-# newest released tag's, and pairs-tools.sh, which runs example pairs through ESLint and golangci-lint
-# themselves, and preset-diff.sh, which writes the
-# presets again and is red where a committed one differs.
+# which names no paths, and version-row.sh, which names none either and is red where the version row is not the
+# newest released tag's.
 # tools-file reads the go and node
 # versions they run on from tools.yaml, the rulebook's one file of tool versions.
 name: ci
@@ -43,7 +41,7 @@ jobs:
       # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers-held/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers-held/eslint-plugin/**", "checkers-held/licence-exceptions/**", "rulebook/lang/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers-held/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers-held/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "presets/licences/**", "presets/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "presets/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers-held/package-pins/**", "presets/pnpm/**", "presets/astro/**", "presets/tsc/**","presets/prettier/**", "presets/size-limit/**", "presets/eslint-suppressions/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["presets/playwright/**", ".github/ci/presets-playwright.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/version-row.sh"}, {"run":".github/ci/pairs-tools.sh", "paths":["rulebook/pairs/**", "rulebook/bindings.jsonl", "rulebook/example_pairs.jsonl", "rulebook/rules.jsonl", "presets/eslint/**", "presets/golangci-lint/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/preset-diff.sh", "paths":["rulebook/**", "plugins/**", "presets/**", "tools.yaml", ".github/**"]}]'
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers/eslint-plugin/**", "checkers/licence-exceptions/**", "docs/registers/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "held/licences/**", "held/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "held/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers/package-pins/**", "held/pnpm/**", "held/astro/**", "held/tsc/**","held/prettier/**", "held/size-limit/**", "held/eslint-suppressions/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["held/playwright/**", ".github/ci/presets-playwright.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/version-row.sh"}]'
   # gragas prove over every rule with a paired ast-grep binding, in shards of those rules: each shard is a
   # call of its own, and prove-ast-grep.sh says how a shard runs its own cases alone. proof-whole is green
   # only when every shard ran and passed and their cases add up to the whole list's.
@@ -68,9 +66,19 @@ jobs:
       validate: .github/ci/prove-ast-grep.sh whole 4 ${{ needs.proof.result }}
       links: false
       secrets-range: false
+  # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs of a release
+  # it builds. It is a call of its own because it takes longer than an extra check may.
+  pairs-tools:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m .github/ci/pairs-tools.sh
+      validate-minutes: 30
+      links: false
+      secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole]
+    needs: [ci, proof, proof-whole, pairs-tools]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

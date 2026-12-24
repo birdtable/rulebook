@@ -1,2 +1,2 @@
-import { renderAt } from "./harness";
+import { renderAt } from "./harness.js";
 export const page = renderAt("/orders");

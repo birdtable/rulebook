@@ -1,21 +1,11 @@
 # Stores and state
 
-Type: guide. Status: current. As of 2026-12-22.
+Type: guide. Status: current. As of 2026-12-23.
 
-This is the guide of the store part. It sums up what the rules of this part ask of a program that keeps data. Each sentence carries its own word: "must" is held by a rule of that strength, "should" is the expected way, "may" is a choice, and "advice" is a suggestion no rule holds.
+Data outlives the code that wrote it, so we are careful about who touches it and how.
 
-## Purpose
+Entry code calls typed functions of one store package and does not reach the engine itself, and a service keeps to its own tables. That keeps conditions, retries and error mapping in one place, and lets a table change without breaking an unknown reader.
 
-Data outlives the code that wrote it. This guide covers the seam to the store, files a program writes, and what keeps data consistent.
+Files get the same care as databases. State and config are replaced whole by an atomic write, journals tolerate a torn last line, secrets are born with tight permissions, and paths from outside are not trusted. Stored data and files carry versions, so old and new builds know what they are looking at.
 
-## 1. The seam
-
-The entry layer must never reach a store directly and must call the store's one package. A service must read and write only the tables it owns. The writers of each persisted store should be recorded as data that a tool walks.
-
-## 2. Files
-
-Every state or config file must be replaced whole by the atomic write. A journal line must be one write ending in a newline, and a reader must skip and count a torn line. A secret must be written with its final mode in an owner-only folder. A path or archive from outside may be confined and limited before use.
-
-## 3. Consistency
-
-A status vocabulary must be declared once and compared everywhere it appears. The intent must be written before the effect, and a message must not be published inside a database transaction. A lock across hosts may hand out a fencing token that the store checks.
+For consistency, the intent is recorded before the effect, concurrent changes are detected rather than silently overwritten, and messages are not sent from inside a transaction. A store that cannot be rebuilt earns a backup that has actually been restored.

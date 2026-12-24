@@ -39,7 +39,6 @@ jobs:
         T2=${{ inputs.t2 }}
         TEXTS=${{ inputs.texts }}
       records: |
-        rulebook/rulebook.jsonl
+        rulebook/rulebook.json
         rulebook/history.jsonl
-        packages/npm/package.json
       pr-title: Add the records of a release

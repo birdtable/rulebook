@@ -1,4 +1,4 @@
-// Package registers holds every library register, rulebook/lang/*/libraries.yaml,
+// Package registers holds every library register, docs/registers/*/libraries.yaml,
 // to a strict parse: gragas reads a release's registers that way, so a register
 // that does not parse here breaks its readers when they move to the release.
 package registers
@@ -63,7 +63,7 @@ func plain(n *yaml.Node) error {
 }
 
 func TestEveryRegisterParsesStrictly(t *testing.T) {
-	files, err := filepath.Glob("../../../rulebook/lang/*/libraries.yaml")
+	files, err := filepath.Glob("../../../docs/registers/*/libraries.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

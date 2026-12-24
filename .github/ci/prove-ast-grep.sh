@@ -18,6 +18,10 @@ echo "node $(node --version)"
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 cp .github/ci/prove-tools/package.json .github/ci/prove-tools/package-lock.json "$work/"
 npm ci --prefix "$work" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+# The plugin keys a proof by the package its install line pins, read below the checkout's node_modules, so the
+# package stands there too. The binary still runs from outside the checkout, as a pinned find asks.
+mkdir -p node_modules/@ast-grep
+cp -R "$work/node_modules/@ast-grep/cli" node_modules/@ast-grep/
 bin=$work/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
 read -r _ version < <("$bin" --version)
 echo "ast-grep $version"

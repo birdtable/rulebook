@@ -1,21 +1,13 @@
 # PostgreSQL
 
-Type: guide. Status: current. As of 2026-12-22.
+Type: guide. Status: current. As of 2026-12-23.
 
-This is the guide of the postgres part. It sums up what the rules of this part ask of a program that keeps data in PostgreSQL. Each sentence carries its own word: "must" is held by a rule of that strength, "should" is the expected way, "may" is a choice, and "advice" is a suggestion no rule holds.
+We let the database and the build catch what review would miss.
 
-## Purpose
+The store layer owns the client, through one shared pool and one transaction helper with bounded retries. Connection counts are worked out ahead, because a service that scales out can exhaust the cluster.
 
-This guide covers connections and transactions, queries, migrations, the schema and the engine tests run on.
+One data model is the source of query types and schema shapes, so a renamed column fails the build instead of a request. Invariants such as uniqueness live in the schema, where concurrent requests cannot slip past them, and tables that record facts refuse changes.
 
-## 1. Connections and transactions
+Migrations are an append-only history that moves forward. Old and new code run side by side during a deploy, so a change expands first and contracts later, with a date for the cleanup. Lock lints and timeouts are there because a migration waiting on a lock can stall everything queued behind it. In place of down scripts, which give false comfort, destructive steps get a written plan.
 
-The most connections the services can open must be computed and checked against the cluster limit. Transactions must be opened through one shared helper that retries with a bound. A transaction that reads and then writes may state its invariant and isolation level.
-
-## 2. Queries and migrations
-
-Query types must be generated from one data model. Migrations must be numbered, append-only and checksummed, stay compatible with the running version, and date the removal of anything they expand. Their text must carry a class header and no down script, and each must pass a lock lint. A new index may name the query it serves.
-
-## 3. Schema and engine
-
-Naming, constraints, keys and references must hold in the live schema. Every insert-if-absent must be backed by a unique index, a fact table must refuse update and delete, and a library's tables must sit in its own schema. Tests must run on the engine version production runs.
+Tests run on the engine version production runs, since behaviour differs between versions.

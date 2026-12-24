@@ -1,0 +1,17 @@
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/fixedport: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/forward: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func Assigned(info *types.Info, body *ast.BlockStmt) map[types.Object][]ast.Expr
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func AssignedOnce(info *types.Info, body *ast.BlockStmt) map[types.Object]ast.Expr
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func Callee(info *types.Info, call *ast.CallExpr) *types.Func
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func IsAssertion(info *types.Info, call *ast.CallExpr) bool
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func IsFunc(info *types.Info, call *ast.CallExpr, path, name string) bool
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func IsT(t types.Type) bool
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func IsTestFile(pass *analysis.Pass, f *ast.File) bool
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func TestFuncs(pass *analysis.Pass, each func(fn *ast.FuncDecl))
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/gotest: func Tests(pass *analysis.Pass, each func(fn *ast.FuncDecl))
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/marker: func Allowed(pass *analysis.Pass, pos token.Pos, rule string) bool
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/noassert: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/selfexpect: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/surface: func Of(fsys fs.FS, module string) ([]byte, error)
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/testenv: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/wallclock: var Analyzer

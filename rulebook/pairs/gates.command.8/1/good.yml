@@ -1,0 +1,15 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - run: npm run test
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - run: ./publish.sh

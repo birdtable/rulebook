@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# usage, from the repository's root: bash .github/ci/release.sh [again|push]
+# usage, from the repository's root: bash .github/ci/release.sh [again|push|folder <new folder>]
+#
+# With folder, the release is built once, its folder is copied to the one given, and the script ends: no tag,
+# no output folder and nothing to publish. Where nothing changed since the previous release, the folder copied
+# is that release's. pairs-tools.sh reads its presets from it.
 #
 # Without an argument, and with again, nothing is pushed and the release is built once. release-out/ gets
 # release.txt (the source commit, the version, the t2 of the release's folder, one sha256 over the published
@@ -15,7 +19,10 @@
 # How it gets there:
 # - The source is the newest commit that HEAD shares with main; on top of it HEAD may differ under .github only.
 # - gragas is compiled from the commit in tools.yaml, and the previous release is the tree of the highest v* tag.
-#   The new version is the one gragas's plan names.
+#   The new version is the one gragas's plan names. Where that tree is of the old form, the release is planned
+#   as a first one, at the version the rulebook declares, whose major has to be above the tag's.
+# - gragas writes the release's package.json itself, from the rulebook's name, version and licence. The Go
+#   analyzers go in as their source, from the clone, by --go-analyzers.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
 # - Each build ends with a plan against the new release, which has to report that there is nothing to do.
@@ -30,12 +37,19 @@ fail() {
 }
 
 mode=dry
-[ "$#" -le 1 ] || fail "one argument at most: again or push"
+into=
+if [ "${1:-}" = folder ]; then
+	[ "$#" = 2 ] && [ -n "$2" ] && [ ! -e "$2" ] || fail "give folder one path that does not exist yet"
+	mode=folder into=$2
+	set -- folder
+fi
+[ "$#" -le 1 ] || fail "one argument at most: again or push, or folder and a path"
 case ${1:-} in
+folder) ;;
 "") ;;
 again) mode=again ;;
 push) mode=push ;;
-*) fail "the argument is again or push" ;;
+*) fail "the argument is again, push or folder" ;;
 esac
 if [ "$mode" = push ]; then
 	[ "${GITHUB_REF:-}" = refs/heads/main ] || fail "releases are made from main, not from ${GITHUB_REF:-an unnamed ref}"
@@ -44,7 +58,7 @@ if [ "$mode" = push ]; then
 fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse
-for needed in .github/ci/checkers-build.sh checkers/go-analyzers/go.mod packages/npm/package.json; do
+for needed in .github/ci/checkers-build.sh checkers/go-analyzers/go.mod; do
 	[ -e "$needed" ] || fail "$needed is not here yet: a release can be built once it is"
 done
 bash .github/ci/release-checks-test.sh
@@ -60,16 +74,7 @@ summary() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:?}"; }
 
 # Compile the checkers once, with the pinned Node, for both builds to take.
 . .github/ci/pins.sh
-node_want=$(pin node)
-if [ "$(node --version 2>/dev/null || true)" != "v$node_want" ]; then
-	node_sum=$(sed -n -E 's#^node-linux-x64: "sha256:([0-9a-f]{64})"$#\1#p' tools.yaml)
-	[ -n "$node_sum" ] || fail "no checksum for Node $node_want in tools.yaml"
-	curl -fsSL --retry 3 -o "$work/node.tar.xz" "https://nodejs.org/dist/v$node_want/node-v$node_want-linux-x64.tar.xz"
-	echo "$node_sum  $work/node.tar.xz" | sha256sum -c -
-	mkdir "$work/node"
-	tar -xJf "$work/node.tar.xz" -C "$work/node" --strip-components=1
-	export PATH="$work/node/bin:$PATH"
-fi
+pinned_node "$work"
 bash .github/ci/checkers-build.sh "$work/checkers"
 
 gsha=$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)
@@ -92,7 +97,7 @@ gragas() {
 # build <clone number>: makes one release there and sets version.
 build() {
 	local n=$1
-	mkdir "$work/b$n" "$work/b$n/package"
+	mkdir "$work/b$n"
 	previous_folder "$src" "$work/b$n/previous" || fail "could not lay out the previous release"
 	git clone -q "$src" "$work/b$n/clone"
 	git -C "$work/b$n/clone" checkout -q --detach "$sha"
@@ -102,37 +107,48 @@ build() {
 	# The new home trusts no plugin, and gragas release loads all that are locked. Approve those, at the locked
 	# digests, after checking each against tools.yaml.
 	local pins ref digest
-	pins=$(lock_pins "$work/b$n/clone") || fail "not every locked plugin is pinned"
+	pins=$(lock_pins "$work/b$n/clone" "$mode") || fail "not every locked plugin is pinned"
 	while read -r ref digest; do
 		echo "--- approving $ref $digest"
 		gragas "$n" plugin approve "$ref" --digest "$digest" --apply </dev/null
 	done <<<"$pins"
 	gragas "$n" plugin list
+	local since=(--previous ../previous) form tag declared
+	tag=$(previous_tag "$src") || fail "could not read the previous release's tag"
+	declared=$(jq -r .version "$work/b$n/clone/rulebook/rulebook.json") || fail "could not read the declared version"
+	form=$(release_form "$work/b$n/previous" "$tag" "$declared") || fail "cannot release after $tag"
+	[ "$form" != first ] || since=()
 	echo "--- planning"
 	# A run without --apply exits as declined, and its output says what stands in the way.
 	local plan
-	plan=$(gragas "$n" release --previous ../previous --releases ../releases \
-		--package packages/npm/package.json --checkers ../../checkers 2>&1) || true
+	plan=$(gragas "$n" release "${since[@]}" --releases ../releases \
+		--checkers ../../checkers --go-analyzers checkers/go-analyzers 2>&1) || true
 	echo "$plan"
 	if grep -q -F -- "nothing to release: " <<<"$plan"; then
 		[ "$mode" != push ] || fail "gragas finds no change since the previous release"
+		if [ "$mode" = folder ]; then
+			echo "nothing changed since $(previous_tag "$src"): the folder given is that release's"
+			cp -r "$work/b$n/previous" "$into"
+			exit 0
+		fi
 		mkdir release-out
 		echo "no change to release at $sha" >release-out/release.txt
 		summary "- no change to release at $sha"
 		exit 0
 	fi
 	echo "--- releasing"
-	# Stamp a copy of the package file with the planned version and release that copy.
 	local number
 	number=$(planned_number "$plan") || fail "could not read one version from the plan"
-	node -e 'const fs = require("fs"); const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); p.version = process.argv[2]; fs.writeFileSync(process.argv[3], JSON.stringify(p, null, 2) + "\n")' \
-		"$work/b$n/clone/packages/npm/package.json" "$number" "$work/b$n/package/package.json"
-	gragas "$n" release --previous ../previous --releases ../releases --package ../package/package.json \
-		--checkers ../../checkers --apply 2>&1 | tee "$work/made$n"
+	gragas "$n" release "${since[@]}" --releases ../releases --checkers ../../checkers \
+		--go-analyzers checkers/go-analyzers --apply 2>&1 | tee "$work/made$n"
 	local made=("$work/b$n/releases"/*)
-	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/bundle.json" ] || fail "expected a single release folder holding bundle.json"
+	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/rulebook.json" ] || fail "expected a single release folder holding rulebook.json"
 	version=${made[0]##*/}
 	[ "$version" = "$number" ] || fail "planned $number but made $version"
+	if [ "$mode" = folder ]; then
+		cp -r "${made[0]}" "$into"
+		exit 0
+	fi
 	records_only "$work/b$n/clone" || fail "only the two record files may change"
 	fixed_history "$work/b$n/clone" "$work/history$n" || fail "could not mask the new history line"
 	gragas "$n" release tag "../releases/$version" --apply
@@ -141,7 +157,7 @@ build() {
 	echo "--- planning against the new release"
 	local again
 	again=$(gragas "$n" release --previous "../releases/$version" --releases ../releases \
-		--package ../package/package.json --checkers ../../checkers 2>&1) || true
+		--checkers ../../checkers --go-analyzers checkers/go-analyzers 2>&1) || true
 	echo "$again"
 	no_change "$again" "$version"
 }
@@ -171,17 +187,17 @@ echo "--- checking the output"
 mkdir "$work/out"
 cp -r "$RELEASE_DIR" "$work/out/release"
 # Put into texts/ what gets published besides the folder: tag and commit metadata, the record files, the
-# package file, the analyzers' tree id and the pull request's title.
+# release's package file, the analyzers' tree id and the pull request's title.
 texts=$work/out/texts
 mkdir "$texts"
 tags=("refs/tags/v$version" "refs/tags/$gotag")
 git -C "$work/b1/clone" for-each-ref --format='%(refname)%0a%(taggername) %(taggeremail)%0a%(contents)' "${tags[@]}" >"$texts/tag.txt"
 git -C "$work/b1/clone" log -1 --format='%an <%ae>%n%cn <%ce>%n%B' "v$version^{commit}" >"$texts/commit.txt"
-cp "$work/b1/clone/rulebook/rulebook.jsonl" "$work/b1/package/package.json" "$texts/"
+cp "$work/b1/clone/rulebook/rulebook.json" "$RELEASE_DIR/package.json" "$texts/"
 cp "$work/history1" "$texts/history.jsonl"
 git -C "$work/b1/clone" rev-parse "$sha:checkers/go-analyzers" >"$texts/go-tree.txt"
 pr_title .github/workflows/release.yml "$texts/pr-title.txt" || fail "release.yml needs exactly one pr-title line"
-textsum=$(cd "$texts" && sha256sum commit.txt go-tree.txt history.jsonl package.json pr-title.txt rulebook.jsonl tag.txt | sha256sum)
+textsum=$(cd "$texts" && sha256sum commit.txt go-tree.txt history.jsonl package.json pr-title.txt rulebook.json tag.txt | sha256sum)
 textsum=${textsum%% *}
 tagtree=$(git -C "$work/b1/clone" rev-parse "refs/tags/v$version^{tree}")
 printf 'source %s\nversion %s\nt2 %s\ntexts %s\ntree %s\ngragas %s\n' "$sha" "$version" "${t2#t2:}" "$textsum" "$tagtree" "$gsha" >"$work/out/release.txt"
@@ -215,5 +231,4 @@ esac
 for tag in "${tags[@]}"; do
 	git fetch -q "$work/b1/clone" "$tag:$tag"
 done
-cp "$work/b1/clone/rulebook/rulebook.jsonl" "$work/b1/clone/rulebook/history.jsonl" rulebook/
-cp "$work/b1/package/package.json" packages/npm/package.json
+cp "$work/b1/clone/rulebook/rulebook.json" "$work/b1/clone/rulebook/history.jsonl" rulebook/

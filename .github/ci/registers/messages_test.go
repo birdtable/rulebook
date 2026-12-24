@@ -52,11 +52,12 @@ func unnamed(bindings []binding, tags []tag, ruleTags []ruleTag) []string {
 }
 
 func TestEveryAstGrepMessageNamesItsRuleAndPage(t *testing.T) {
-	bindings := table[binding](t, "bindings")
+	bindings := astGrepBindings(t)
+	_, ruleTags, _, _ := bookRules(t)
 	if !slices.ContainsFunc(bindings, func(b binding) bool { return b.Tool == "ast-grep" }) {
-		t.Fatal("bindings.jsonl holds no ast-grep binding, so nothing was checked")
+		t.Fatal("the book holds no ast-grep binding, so nothing was checked")
 	}
-	for _, found := range unnamed(bindings, table[tag](t, "tags"), table[ruleTag](t, "rule_tags")) {
+	for _, found := range unnamed(bindings, table[tag](t, "tags"), ruleTags) {
 		t.Error(found)
 	}
 }
