@@ -2,29 +2,67 @@
 
 `eslint.config.js` is generated from the rulebook by `gragas preset`. It imports the plugins its rules name,
 registers them and sets the TypeScript parser, so a project registers none of them again. From 3.0.0 it is read
-from the installed package, `@birdtable/rulebook`, never from a copy.
+from the installed package, `gragas-rules`, never from a copy.
 
 ## Install
+
+The release is the package `gragas-rules`. It holds the preset and brings no plugin, so one command installs
+both: the package at its tag, then ESLint and every plugin the preset imports, each at an exact version. The
+versions are those of the line the ESLint plugin of gragas prints at `gragas init`; `globals` is for the config
+below. Keep the package's folder name as installed, and name the source with its tag: the bare name would ask the
+public registry. The project's `package.json` says `"type": "module"`.
 
 With pnpm:
 
 ```sh
-pnpm add --save-dev --save-exact "github:birdtable/rulebook#v3.0.0" \
-  eslint@10.16.0 typescript@6.0.3 typescript-eslint@8.74.0 @eslint/js@10.0.1 globals
+pnpm add --save-dev --save-exact "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+  @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
+  eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
+  eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
+  globals@17.15.0
 ```
 
 With npm:
 
 ```sh
-npm install --save-dev --save-exact --legacy-peer-deps "github:birdtable/rulebook#v3.0.0" \
-  eslint@10.16.0 typescript@6.0.3 typescript-eslint@8.74.0 @eslint/js@10.0.1 globals
+npm install --save-dev --save-exact --legacy-peer-deps "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+  @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
+  eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
+  eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
+  globals@17.15.0
 ```
 
 npm needs `--legacy-peer-deps` because `eslint-plugin-react` 7.37.5 declares ESLint 9.7 as the newest it works
 with; without the flag npm stops with `ERESOLVE`. pnpm warns and goes on.
 
-The package brings every plugin the preset imports, the React ones too, in a project without React as well.
-`@vitest/eslint-plugin` needs Node 22 or later.
+A plain `npm ci` stops the same way after an install with the flag. So a project that runs `npm ci` adds this to
+its `package.json` before it installs, and then installs without `--legacy-peer-deps`:
+
+```json
+{
+  "overrides": { "eslint-plugin-react": { "eslint": "$eslint" } }
+}
+```
+
+pnpm's default layout needs nothing more. With `hoist: false` or with the global virtual store, ESLint finds the
+plugins only when `pnpm-workspace.yaml` says that the package needs them, with this line:
+
+```yaml
+packageExtensions: {"gragas-rules":{"peerDependencies":{"@eslint/js":"10.0.1","typescript-eslint":"8.74.0","@eslint-community/eslint-plugin-eslint-comments":"4.8.1","@tanstack/eslint-plugin-query":"5.108.6","eslint-plugin-import-x":"4.19.0","eslint-plugin-jsx-a11y-x":"0.2.1","eslint-plugin-react":"7.37.5","@eslint-react/eslint-plugin":"5.28.8","eslint-plugin-react-hooks":"7.1.1","eslint-plugin-react-you-might-not-need-an-effect":"1.4.0","eslint-plugin-zod":"5.4.0","@vitest/eslint-plugin":"1.6.28","eslint-plugin-check-file":"3.3.2","eslint-plugin-i18next":"6.1.5","eslint-plugin-react-refresh":"0.5.8","eslint-plugin-storybook":"11.0.6"}}}
+```
+
+None of these packages needs its install script for the preset, so you can add `--ignore-scripts`.
+
+The React plugins are installed in a project without React as well. `@vitest/eslint-plugin` needs Node 22 or
+later.
 
 ## The recommended sets
 
@@ -41,7 +79,7 @@ linted.
 
 ```js
 import js from "@eslint/js";
-import rulebook from "@birdtable/rulebook/presets/eslint/eslint.config.js";
+import rulebook from "gragas-rules/presets/eslint/eslint.config.js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -87,7 +125,7 @@ does not merge the two, so a project's own ban extends the preset's setting: set
 and every ban of the preset is lost. The names below are examples; put the project's own.
 
 ```js
-import preset from "@birdtable/rulebook/presets/eslint/eslint.config.js";
+import preset from "gragas-rules/presets/eslint/eslint.config.js";
 
 const [severity, held] = preset.findLast((c) => c.rules?.["no-restricted-imports"]).rules["no-restricted-imports"];
 

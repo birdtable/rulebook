@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # usage, from the repository's root: bash .github/ci/release.sh [again|push|folder <new folder>]
 #
-# With folder, the release is built once, its folder is copied to the one given, and the script ends: no tag,
+# With folder, the release is built once, its folder is copied to the one given, and the script ends: no tag
+# (except where TAG_INTO names a new folder: then a bare repository there holds the release's tag),
 # no output folder and nothing to publish. Where nothing changed since the previous release, the folder copied
 # is that release's. pairs-tools.sh reads its presets from it.
 #
@@ -147,6 +148,11 @@ build() {
 	[ "$version" = "$number" ] || fail "planned $number but made $version"
 	if [ "$mode" = folder ]; then
 		cp -r "${made[0]}" "$into"
+		# A caller that installs the release from git is given a bare repository that holds its tag.
+		if [ -n "${TAG_INTO:-}" ]; then
+			gragas "$n" release tag "../releases/$version" --apply
+			git clone -q --bare "$work/b$n/clone" "$TAG_INTO"
+		fi
 		exit 0
 	fi
 	records_only "$work/b$n/clone" || fail "only the two record files may change"

@@ -12,7 +12,9 @@ set -eo pipefail
 release=${RELEASE_DIR:-}
 if [ -z "$release" ]; then
   release=$(mktemp -d "${RUNNER_TEMP:?}/pairs-release.XXXXXX")/release
-  bash .github/ci/release.sh folder "$release"
+  # The same release, tagged in a bare repository, is what the install try below reads.
+  tagged=$(dirname "$release")/tagged
+  TAG_INTO=$tagged bash .github/ci/release.sh folder "$release"
 fi
 made=$release/presets
 for config in golangci-lint/.golangci.yml eslint/eslint.config.js; do
@@ -199,5 +201,13 @@ node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD"
 # locks.
 npm ci --prefix checkers/eslint-plugin --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
 RELEASE_DIR=$release node --test held/tsc/test/modes.test.mjs || failed=1
+
+# The page's install commands on the release built above, with pnpm and npm. Where nothing changed since the
+# last release, release.sh builds and tags none, and there is nothing new to try.
+if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
+  bash .github/ci/eslint-install-try.sh "$tagged" || failed=1
+else
+  echo "::notice::no release was tagged here, so the install try did not run"
+fi
 
 exit "$failed"
