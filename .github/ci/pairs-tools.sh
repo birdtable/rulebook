@@ -229,6 +229,7 @@ go_pair arch.ports.11 1 internal/ledger/ledger.go depguard "arch.ports.11: no de
 go_pair arch.shared.7 1 internal/ledger/ledger.go depguard "arch.shared.7: terminal detection belongs to the shared UI module"
 go_pair cli.look.1 1 internal/ledger/ledger.go depguard "cli.look.1: terminal styling belongs to the shared UI module"
 go_pair tests.doubles.2 1 internal/ledger/ledger_test.go depguard "tests.doubles.2: no mock library"
+go_pair tests.journeys.2 1 internal/store/store_test.go depguard "tests.journeys.2: only the acceptance package"
 go_mod_pair go.layout.3 1 gomoddirectives "local replacement"
 go_exp_pair code.idioms.2 2 internal/ledger/ledger.go exptostd "golang.org/x/exp/slices"
 
