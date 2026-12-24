@@ -1,4 +1,0 @@
-{
-  "extends": "@example/tsc/tsconfig.json",
-  "compilerOptions": { "strict": false }
-}

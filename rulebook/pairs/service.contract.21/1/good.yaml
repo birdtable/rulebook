@@ -1,6 +1,0 @@
-post:
-  operationId: createOrder
-  parameters:
-    - name: Idempotency-Key
-      in: header
-      required: true

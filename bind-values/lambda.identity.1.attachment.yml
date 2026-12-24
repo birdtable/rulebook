@@ -1,7 +1,0 @@
-{
-  "kind": "new_expression",
-  "has": {
-    "field": "constructor",
-    "regex": "^aws\\.iam\\.(RolePolicyAttachment|RolePolicy|PolicyAttachment)$"
-  }
-}

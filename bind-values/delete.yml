@@ -1,4 +1,0 @@
-kind: new_expression
-has:
-  field: constructor
-  regex: "^Delete(Item)?Command$"

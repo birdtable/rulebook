@@ -1,8 +1,0 @@
-all:
-  - has:
-      field: key
-      regex: "^(busName|[\"'](busName|[Ee]ventBusName)[\"'])$"
-  - has:
-      field: value
-      kind: string
-kind: pair

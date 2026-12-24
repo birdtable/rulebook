@@ -1,4 +1,0 @@
-pre-commit:
-  commands:
-    format:
-      run: prettier --write {staged_files}

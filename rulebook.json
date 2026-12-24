@@ -1,0 +1,747 @@
+{
+  "checker_proof": "sandboxed",
+  "checker_second_reviewer": true,
+  "contract": 3,
+  "contribution": "proposals",
+  "decision_required": true,
+  "guides": [
+    {
+      "part": "agents",
+      "source_id": "guide-agents",
+      "tags": [
+        "agents"
+      ],
+      "title": "Agents and review"
+    },
+    {
+      "part": "arch",
+      "source_id": "guide-arch",
+      "tags": [
+        "arch"
+      ],
+      "title": "Shared files in a repository built by parallel agents"
+    },
+    {
+      "part": "astro",
+      "source_id": "guide-astro",
+      "tags": [
+        "astro"
+      ],
+      "title": "Astro sites"
+    },
+    {
+      "part": "aws",
+      "source_id": "guide-aws",
+      "tags": [
+        "aws"
+      ],
+      "title": "AWS"
+    },
+    {
+      "part": "cli",
+      "source_id": "guide-cli",
+      "tags": [
+        "cli"
+      ],
+      "title": "Command line programs"
+    },
+    {
+      "part": "code",
+      "source_id": "guide-code",
+      "tags": [
+        "code"
+      ],
+      "title": "Code health"
+    },
+    {
+      "part": "daemon",
+      "source_id": "guide-daemon",
+      "tags": [
+        "daemon"
+      ],
+      "title": "Daemons"
+    },
+    {
+      "part": "docs",
+      "source_id": "guide-docs",
+      "tags": [
+        "docs"
+      ],
+      "title": "Docs and vocabulary"
+    },
+    {
+      "part": "dynamodb",
+      "source_id": "guide-dynamodb",
+      "tags": [
+        "dynamodb"
+      ],
+      "title": "DynamoDB"
+    },
+    {
+      "part": "gates",
+      "source_id": "guide-gates",
+      "tags": [
+        "gates"
+      ],
+      "title": "The merge layer, the queue layer and the tiers"
+    },
+    {
+      "part": "go",
+      "source_id": "guide-go",
+      "tags": [
+        "go"
+      ],
+      "title": "Go"
+    },
+    {
+      "part": "lambda",
+      "source_id": "guide-lambda",
+      "tags": [
+        "lambda"
+      ],
+      "title": "AWS Lambda"
+    },
+    {
+      "part": "liquid",
+      "source_id": "guide-liquid",
+      "tags": [
+        "liquid"
+      ],
+      "title": "Liquid themes"
+    },
+    {
+      "part": "pages",
+      "source_id": "guide-pages",
+      "tags": [
+        "pages"
+      ],
+      "title": "Pages"
+    },
+    {
+      "part": "postgres",
+      "source_id": "guide-postgres",
+      "tags": [
+        "postgres"
+      ],
+      "title": "PostgreSQL"
+    },
+    {
+      "part": "py",
+      "source_id": "guide-py",
+      "tags": [
+        "py"
+      ],
+      "title": "Python"
+    },
+    {
+      "part": "react",
+      "source_id": "guide-react",
+      "tags": [
+        "react"
+      ],
+      "title": "React programs"
+    },
+    {
+      "part": "service",
+      "source_id": "guide-service",
+      "tags": [
+        "service"
+      ],
+      "title": "Services"
+    },
+    {
+      "part": "sst",
+      "source_id": "guide-sst",
+      "tags": [
+        "sst"
+      ],
+      "title": "SST"
+    },
+    {
+      "part": "store",
+      "source_id": "guide-store",
+      "tags": [
+        "store"
+      ],
+      "title": "Stores and state"
+    },
+    {
+      "part": "supply",
+      "source_id": "guide-supply",
+      "tags": [
+        "supply"
+      ],
+      "title": "Supply chain and release"
+    },
+    {
+      "part": "tests",
+      "source_id": "guide-tests",
+      "tags": [
+        "tests"
+      ],
+      "title": "Tiers and tests"
+    },
+    {
+      "part": "ts",
+      "source_id": "guide-ts",
+      "tags": [
+        "ts"
+      ],
+      "title": "TypeScript"
+    },
+    {
+      "part": "web",
+      "source_id": "guide-web",
+      "tags": [
+        "web"
+      ],
+      "title": "Web interfaces"
+    }
+  ],
+  "kind": "base",
+  "language": "en",
+  "layers": [
+    {
+      "key": "base",
+      "name": "Base"
+    },
+    {
+      "key": "lang",
+      "name": "Language"
+    },
+    {
+      "key": "program",
+      "name": "Program"
+    },
+    {
+      "key": "framework",
+      "name": "Framework"
+    },
+    {
+      "key": "data",
+      "name": "Data"
+    },
+    {
+      "key": "cloud",
+      "name": "Cloud"
+    }
+  ],
+  "licence_presets": "Apache-2.0",
+  "licence_rules": "Apache-2.0",
+  "min_engine": "0.7.0",
+  "name": "gragas-rules",
+  "owners": [
+    {
+      "checker_publishers": false,
+      "owner_id": "rulebook-owner"
+    },
+    {
+      "checker_publishers": false,
+      "owner_id": "rulebook-maintainers"
+    }
+  ],
+  "parts": [
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Modules, layers, ports, no cycles, decision records and reuse of shared code.",
+      "facets": [
+        "capability-role",
+        "no-readers"
+      ],
+      "layer": "base",
+      "name": "Architecture and boundaries",
+      "owner": "operator",
+      "short": "arch",
+      "split": "base-arch"
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Size, duplication, dead code, naming and comments.",
+      "layer": "base",
+      "name": "Code health",
+      "owner": "operator",
+      "short": "code",
+      "split": "base-code"
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Deterministic tests, whole-suite runs with optional selection by change, property and mutation tests, test runners.",
+      "facets": [
+        "test-selection"
+      ],
+      "layer": "base",
+      "name": "Tests",
+      "owner": "operator",
+      "short": "tests",
+      "split": "base-tests"
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "One gate command, tiers, plants, ratchets, suppressions, measures and the rule registry.",
+      "layer": "base",
+      "name": "Gates and enforcement",
+      "owner": "operator",
+      "short": "gates",
+      "split": "base-gates"
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Lockfiles, provenance, secrets, licences, version bumps, releases and CI workflow hygiene.",
+      "layer": "base",
+      "name": "Supply chain and release",
+      "owner": "operator",
+      "short": "supply",
+      "split": "base-supply"
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Docs held to the code, glossaries and retired words.",
+      "layer": "base",
+      "name": "Docs and vocabulary",
+      "owner": "operator",
+      "short": "docs",
+      "split": "base-docs"
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Agent instruction files, finding what exists, hooks, review questions and tickets.",
+      "layer": "base",
+      "name": "Agents and review",
+      "owner": "operator",
+      "short": "agents",
+      "split": "base-agents"
+    },
+    {
+      "bindings": [
+        "go"
+      ],
+      "builds_on": [],
+      "description": "What only Go has: errors and panics, context, goroutines, package layout and Go tooling.",
+      "facets": [
+        "go",
+        "no-database"
+      ],
+      "layer": "lang",
+      "name": "Go",
+      "owner": "operator",
+      "short": "go",
+      "split": "lang-go",
+      "when": {
+        "facets": [
+          "go"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "ts"
+      ],
+      "builds_on": [],
+      "description": "What only TypeScript has: strict compiler, the lint engine (Biome or ESLint), Node ESM, modules and type coverage.",
+      "facets": [
+        "ts"
+      ],
+      "layer": "lang",
+      "name": "TypeScript",
+      "owner": "operator",
+      "short": "ts",
+      "split": "lang-ts",
+      "when": {
+        "facets": [
+          "ts"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "any"
+      ],
+      "builds_on": [],
+      "description": "What only Python has: the formatter and linter as checks, exact pins or hashes, the venv behind the pins, byte-compile and import smoke, tests with workers and a type check, a replay golden.",
+      "facets": [
+        "py"
+      ],
+      "layer": "lang",
+      "name": "Python",
+      "owner": "operator",
+      "short": "py",
+      "split": "lang-py",
+      "when": {
+        "facets": [
+          "py"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Command-line programs: exit codes, --json, terminal look, flags and environment.",
+      "facets": [
+        "no-json",
+        "no-terminal",
+        "single-client",
+        "single-config-file"
+      ],
+      "layer": "program",
+      "name": "CLI",
+      "owner": "operator",
+      "short": "cli",
+      "split": "app-cli",
+      "when": {
+        "kinds": [
+          "cli",
+          "daemon"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [
+        "cli"
+      ],
+      "description": "Long-running processes: service-manager units, restarts, health and local servers.",
+      "facets": [
+        "no-http",
+        "no-notify",
+        "no-page",
+        "no-retry",
+        "no-stack",
+        "rebuildable-stores"
+      ],
+      "layer": "program",
+      "name": "Daemon",
+      "owner": "operator",
+      "short": "daemon",
+      "split": "app-daemon",
+      "when": {
+        "kinds": [
+          "daemon"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Backend services: bootstrap, API contracts, authorisation, events and outbox, outbound clients, logs.",
+      "facets": [
+        "anonymous-visitors",
+        "no-jobs"
+      ],
+      "layer": "program",
+      "name": "Backend service",
+      "owner": "operator",
+      "short": "service",
+      "split": "app-service",
+      "when": {
+        "kinds": [
+          "service"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Web front ends: structure, design parts, tokens, states, forms, accessibility, words and speed.",
+      "facets": [
+        "canvas",
+        "field-traffic",
+        "story-without-text-surface"
+      ],
+      "layer": "program",
+      "name": "Web front end",
+      "owner": "operator",
+      "short": "web",
+      "split": "app-web",
+      "when": {
+        "kinds": [
+          "web-app",
+          "site"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "any"
+      ],
+      "builds_on": [],
+      "description": "HTML files a person looks at with no build, and repositories that hold Markdown or nothing: links that resolve offline, a ledger that matches the pages, a rendered golden per page, and a members file that says when there is nothing to run.",
+      "layer": "program",
+      "name": "Static pages and docs-only repositories",
+      "owner": "operator",
+      "short": "pages",
+      "split": "app-pages",
+      "when": {
+        "kinds": [
+          "site",
+          "docs"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "ts",
+        "any"
+      ],
+      "builds_on": [
+        "web",
+        "ts"
+      ],
+      "description": "What only React has: components, hooks, routing, data and form libraries.",
+      "facets": [
+        "react"
+      ],
+      "layer": "framework",
+      "name": "React",
+      "owner": "operator",
+      "short": "react",
+      "split": "fw-react",
+      "when": {
+        "facets": [
+          "react"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "ts"
+      ],
+      "builds_on": [
+        "web",
+        "ts"
+      ],
+      "description": "What only Astro has: islands, content collections, astro check and the build CSP.",
+      "layer": "framework",
+      "name": "Astro",
+      "owner": "operator",
+      "short": "astro",
+      "split": "fw-astro",
+      "when": {
+        "kinds": [
+          "site"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "any"
+      ],
+      "builds_on": [
+        "web"
+      ],
+      "description": "What only a Liquid theme has: JSON and schema blocks that parse, locale parity, references that resolve and tags that balance, the theme linter, and a deploy to an unpublished theme first.",
+      "facets": [
+        "liquid"
+      ],
+      "layer": "framework",
+      "name": "Liquid themes",
+      "owner": "operator",
+      "short": "liquid",
+      "split": "fw-liquid",
+      "when": {
+        "facets": [
+          "liquid"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [],
+      "description": "Data in any store: state files, schemas, migrations in general and store seams.",
+      "facets": [
+        "no-embedded-store",
+        "no-log-or-lock-file",
+        "no-persistent-files",
+        "no-secrets",
+        "no-store",
+        "no-store-engine",
+        "no-user-data",
+        "not-lock-owner",
+        "not-state-file-owner",
+        "read-only",
+        "stateless"
+      ],
+      "layer": "data",
+      "name": "Data, any store",
+      "owner": "operator",
+      "short": "store",
+      "split": "data-common"
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "sql",
+        "any"
+      ],
+      "builds_on": [
+        "store"
+      ],
+      "description": "Postgres: migrations, typed queries, transactions, locks and indexes.",
+      "facets": [
+        "postgres"
+      ],
+      "layer": "data",
+      "name": "Postgres",
+      "owner": "operator",
+      "short": "postgres",
+      "split": "data-postgres",
+      "when": {
+        "facets": [
+          "postgres"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts",
+        "any"
+      ],
+      "builds_on": [
+        "store"
+      ],
+      "description": "DynamoDB: key builder, access patterns, conditions and expiry.",
+      "layer": "data",
+      "name": "DynamoDB",
+      "owner": "operator",
+      "short": "dynamodb",
+      "split": "data-dynamodb",
+      "when": {
+        "kinds": [
+          "cloud-service"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts"
+      ],
+      "builds_on": [],
+      "description": "AWS: identity per unit and IAM grants.",
+      "layer": "cloud",
+      "name": "AWS",
+      "owner": "operator",
+      "short": "aws",
+      "split": "cloud-aws",
+      "when": {
+        "kinds": [
+          "cloud-service"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "ts"
+      ],
+      "builds_on": [
+        "aws"
+      ],
+      "description": "AWS Lambda: handlers, bootstrap and middleware, cold start and timeouts.",
+      "layer": "cloud",
+      "name": "AWS Lambda",
+      "owner": "operator",
+      "short": "lambda",
+      "split": "cloud-lambda",
+      "when": {
+        "kinds": [
+          "cloud-service"
+        ]
+      }
+    },
+    {
+      "bindings": [
+        "go",
+        "ts"
+      ],
+      "builds_on": [
+        "aws"
+      ],
+      "description": "SST: infrastructure as code, stages and linked resources.",
+      "layer": "cloud",
+      "name": "SST",
+      "owner": "operator",
+      "short": "sst",
+      "split": "cloud-sst",
+      "when": {
+        "kinds": [
+          "cloud-service"
+        ]
+      }
+    }
+  ],
+  "presets_in_tree": false,
+  "reasoning_words": 0,
+  "review_days": 90,
+  "rule_file_dimensions": [
+    "layer",
+    "part",
+    "concern"
+  ],
+  "statement_words": 0,
+  "trial_releases": 3,
+  "version": "3.0.0",
+  "waivers": {
+    "Answered": "recorded",
+    "Hard": "native",
+    "Lens": "recorded",
+    "Record": "recorded",
+    "Review": "never",
+    "Session": "recorded"
+  }
+}
