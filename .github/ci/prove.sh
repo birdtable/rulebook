@@ -67,6 +67,30 @@ list_held() {
   done <<<"$rows"
 }
 
+# to_blind <tool> <rule>...: "<number from 1> <rule> <pair>" of the first rule that can be blinded: none of its
+# cells is listed and its first pair has a bad.go. Fails when there is none, as the check would then go untried.
+to_blind() {
+  local tool=$1 i=0 rule pair
+  shift
+  for rule in "$@"; do
+    i=$((i + 1))
+    pair=$(jq -nr --arg r "$rule" --arg t "$tool" 'first(inputs | select(.id == $r) | .bindings[]?
+      | select(.tool == $t and .pair != null) | .pair)' rulebook/*/*/rules/*.jsonl) || return 1
+    if [ -n "$pair" ] && [ -z "$(listed "$tool" "$rule")" ] && [ -f "rulebook/pairs/$rule/$pair/bad.go" ]; then
+      echo "$i $rule $pair"
+      return 0
+    fi
+  done
+  echo "::error::no $tool rule can be blinded, so the check is not tried"
+  return 1
+}
+
+# red_for <rule> <output>: the output of judge_report holds a cell of the rule that ended "fail". A cell that
+# is not run, or is missing, is a tool that did not judge, which shows nothing.
+red_for() {
+  grep -E "^NOT PROVEN, and not as listed: ${1//./\\.} [^ ]+ fail:( |\$)" "$2"
+}
+
 # judge_report <tool> <report> <rule>...: green only when the report has a cell of <tool> for each rule, as
 # many cells for them as they hold cases, and the ones that do not pass are exactly the listed ones, each
 # "not run" because the tool failed. Red for one more and for one fewer. Cells of other rules are not judged.

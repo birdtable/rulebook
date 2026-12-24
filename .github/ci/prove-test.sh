@@ -64,6 +64,20 @@ expect 1 "a cell is missing" judge short
 printf '{}\n' >"$work/empty.json"
 expect 1 "a report without cells" judge empty
 
+# The blinded run counts only a cell that failed, and a list with no rule to blind is red.
+said() { judge "$1" >"$work/$1.txt" || true; red_for r.1 "$work/$1.txt"; }
+report "$work/failed.json" r.1 one fail r.2 two 'not run' r.3 three pass r.3 more pass
+expect 0 "a blinded rule whose cell fails" said failed
+report "$work/unrun.json" r.1 one 'not run' r.2 two 'not run' r.3 three pass r.3 more pass
+expect 1 "a blinded rule whose cell is not run" said unrun
+report "$work/gone.json" r.2 two 'not run' r.3 three pass r.3 more pass
+expect 1 "a blinded rule without a cell" said gone
+mkdir -p rulebook/pairs/r.1/1 rulebook/pairs/r.2/1
+touch rulebook/pairs/r.1/1/bad.go rulebook/pairs/r.2/1/bad.go
+blinds() { [ "$(to_blind lint "$@")" = "2 r.1 1" ]; }
+expect 0 "the first rule that can be blinded" blinds r.2 r.1
+expect 1 "no rule can be blinded" to_blind lint r.2 r.3
+
 expect 0 "a list whose rows all name a judged binding" list_held lint
 printf 'lint r.4 four\n' >"$cannot_run"
 expect 1 "a row for a rule that is not judged" list_held lint

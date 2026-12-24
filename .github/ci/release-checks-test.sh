@@ -262,18 +262,58 @@ expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .g
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
 
-# A release needs both example jobs green on its very tree.
-printf '{"workflow_runs":[{"id":1,"event":"pull_request","head_commit":{"tree_id":"aa"}},{"id":2,"event":"push","head_commit":{"tree_id":"aa"}},{"id":3,"event":"merge_group","head_commit":{"tree_id":"bb"}}]}' >"$work/runs.json"
+# A release needs the example jobs and verdict green on its very tree.
+printf '{"workflow_runs":[{"id":1,"event":"pull_request","head_commit":{"tree_id":"aa"}},{"id":2,"event":"push","head_commit":{"tree_id":"aa"}}]}' >"$work/runs.json"
 expect 0 "the runs of a tree, and no push run" test "$(runs_of_tree aa <"$work/runs.json")" = 1
 expect 0 "no run of another tree" test -z "$(runs_of_tree cc <"$work/runs.json")"
-# green_jobs <golangci conclusion> <tsc conclusion>
-green_jobs() {
-	printf '{"jobs":[{"name":"golangci-whole / validate","conclusion":"%s"},{"name":"tsc / extra-check .github/ci/prove-tsc.sh ubuntu-latest","conclusion":"%s"}]}' "$1" "$2" | examples_green
+golangci='golangci-whole / validate' tsc='tsc / extra-check .github/ci/prove-tsc.sh ubuntu-latest'
+# jobs_page <total> <name> <conclusion>...: one page of a run's jobs.
+jobs_page() {
+	local total=$1
+	shift
+	jq -nc --argjson t "$total" '{total_count: $t, jobs: [$ARGS.positional as $a
+		| range(0; $a | length; 2) | {name: $a[.], conclusion: $a[. + 1]}]}' --args "$@"
 }
-expect 0 "both example jobs green" green_jobs success success
-expect 1 "golangci red" green_jobs failure success
-expect 1 "tsc skipped" green_jobs success skipped
+# green_jobs <golangci> <tsc> <verdict>: the three conclusions.
+green_jobs() { jobs_page 3 "$golangci" "$1" "$tsc" "$2" verdict "$3" | examples_green; }
+expect 0 "the example jobs and verdict green" green_jobs success success success
+expect 1 "golangci red" green_jobs failure success success
+expect 1 "tsc skipped" green_jobs success skipped success
+expect 1 "verdict red" green_jobs success success failure
 expect 1 "no job at all" examples_green <<<'{"jobs":[]}'
+
+# GitHub as planted files: run 1 holds the tree, and its jobs come in two pages, verdict on the second.
+jobs_page 3 "$golangci" success "$tsc" success >"$work/jobs1"
+jobs_page 3 verdict success >"$work/jobs2"
+# planted <what proven ends with> <jobs' second page: a file> <mode>: examples_gate over those files.
+planted() (
+	second=$2
+	api_get() {
+		case $1 in
+		*/runs\?*"&page=1") cat "$work/runs.json" ;;
+		*/runs\?*) echo '{"workflow_runs":[]}' ;;
+		*"&page=1") cat "$work/jobs1" ;;
+		*"&page=2") cat "$second" ;;
+		*) echo '{"total_count":3,"jobs":[]}' ;;
+		esac
+	}
+	GITHUB_REPOSITORY=o/r
+	got=0
+	examples_proven "$3" || got=$?
+	[ "$got" = "$1" ]
+)
+expect 0 "a job on the second page is read" planted 0 "$work/jobs2" aa
+jobs_page 3 >"$work/short"
+expect 0 "fewer jobs than total_count is no answer" planted 2 "$work/short" aa
+expect 0 "a page that does not come is no answer" planted 2 "$work/gone" aa
+expect 0 "no run of the tree is not proven" planted 1 "$work/jobs2" cc
+refused() (
+	api_get() { return 22; }
+	GITHUB_REPOSITORY=o/r
+	examples_gate "$1" aa
+)
+expect 1 "push is refused without an answer" refused push
+expect 0 "a dry run reports it and passes" refused dry
 
 # rules_held is tried by a file of its own.
 bash .github/ci/rule-gate-test.sh

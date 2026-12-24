@@ -456,31 +456,78 @@ rules_held() {
 	return "$status"
 }
 
-# runs_of_tree <tree>: of ci.yml's runs on stdin, the ids of those whose head commit holds that tree.
+# runs_of_tree <tree>: of ci.yml's runs on stdin, the ids of the pull request runs whose head commit holds that
+# tree. ci.yml refuses a merge_group event, so no such run is green.
 runs_of_tree() {
 	jq -r --arg t "$1" '.workflow_runs[]
-		| select(.head_commit.tree_id == $t and (.event == "pull_request" or .event == "merge_group")) | .id'
+		| select(.head_commit.tree_id == $t and .event == "pull_request") | .id'
 }
 
-# examples_green: of one run's jobs on stdin, whether the golangci-lint and the tsc example jobs both ran green.
-# A skipped job is not green.
+# examples_green: of one run's jobs on stdin, whether the golangci-lint and tsc example jobs and verdict all ran
+# green. verdict is asked for since it needs pairs-tools, which runs the cells cannot-run.txt lists. A skipped
+# job is not green.
 examples_green() {
 	jq -e '[.jobs[] | select(.conclusion == "success") | .name] as $green
 		| ($green | index("golangci-whole / validate") != null)
-		and ($green | index("tsc / extra-check .github/ci/prove-tsc.sh ubuntu-latest") != null)' >/dev/null
+		and ($green | index("tsc / extra-check .github/ci/prove-tsc.sh ubuntu-latest") != null)
+		and ($green | index("verdict") != null)' >/dev/null
 }
 
-# examples_proven <tree>: whether a run of ci.yml on that tree had both green. The repository is public, so its
-# runs are read with no token, and an answer that does not come is a no.
-examples_proven() {
-	local api="https://api.github.com/repos/${GITHUB_REPOSITORY:?}/actions" runs jobs id
-	runs=$(curl -fsSL --retry 3 "$api/workflows/ci.yml/runs?status=completed&per_page=100") || return 1
-	for id in $(runs_of_tree "$1" <<<"$runs"); do
-		jobs=$(curl -fsSL --retry 3 "$api/runs/$id/jobs?filter=latest&per_page=100") || return 1
-		if examples_green <<<"$jobs"; then
-			echo "the examples ran green on tree $1 in run $id"
-			return 0
-		fi
+# api_get <url>: GitHub's answer, with no token: the repository is public.
+api_get() { curl -fsSL --retry 3 "$1"; }
+
+# all_jobs <url>: every page of a run's jobs as one {"jobs": [...]}. Fails when a page does not come, or when
+# fewer jobs are read than the answer's total_count.
+all_jobs() {
+	local url=$1 page=1 got all='[]' n total
+	while :; do
+		got=$(api_get "$url&per_page=100&page=$page") || return 1
+		total=$(jq -e .total_count <<<"$got") || return 1
+		n=$(jq -e '.jobs | length' <<<"$got") || return 1
+		all=$(jq -c --argjson a "$all" '$a + .jobs' <<<"$got") || return 1
+		[ "$n" -gt 0 ] && [ "$(jq length <<<"$all")" -lt "$total" ] || break
+		page=$((page + 1))
 	done
-	return 1
+	if [ "$(jq length <<<"$all")" -lt "$total" ]; then
+		echo "read $(jq length <<<"$all") of $total jobs" >&2
+		return 1
+	fi
+	jq -c '{jobs: .}' <<<"$all"
+}
+
+# examples_proven <tree>: 0 when a pull request run of ci.yml on that tree had the example jobs and verdict
+# green, 1 when GitHub lists no such run, 2 when GitHub's answer did not come whole, so nothing is known.
+examples_proven() {
+	local api="https://api.github.com/repos/${GITHUB_REPOSITORY:?}/actions" runs jobs ids id n page=1
+	while :; do
+		runs=$(api_get "$api/workflows/ci.yml/runs?status=success&event=pull_request&per_page=100&page=$page") || return 2
+		n=$(jq -e '.workflow_runs | length' <<<"$runs") || return 2
+		[ "$n" -gt 0 ] || return 1
+		ids=$(runs_of_tree "$1" <<<"$runs") || return 2
+		for id in $ids; do
+			jobs=$(all_jobs "$api/runs/$id/jobs?filter=latest") || return 2
+			if examples_green <<<"$jobs"; then
+				echo "the examples ran green on tree $1 in run $id"
+				return 0
+			fi
+		done
+		page=$((page + 1))
+	done
+}
+
+# examples_gate <mode> <tree>: with push, fails unless the examples are proven on the tree. In any other mode
+# it says what a push run would be refused for, and passes.
+examples_gate() {
+	local code=0 why
+	examples_proven "$2" || code=$?
+	case $code in
+	0) return 0 ;;
+	1) why="no pull request run of ci.yml on tree $2 had the examples and verdict green: open a pull request with main's tree, labelled ci:full" ;;
+	*) why="GitHub's answer on ci.yml's runs did not come whole (refused or rate limited?), so the examples' run is unknown: start the release again later" ;;
+	esac
+	if [ "$1" = push ]; then
+		echo "::error::$why"
+		return 1
+	fi
+	echo "::warning::a push run would be refused: $why"
 }

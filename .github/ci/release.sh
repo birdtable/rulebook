@@ -62,10 +62,8 @@ fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse
 bash .github/ci/release-checks-test.sh
-if [ "$mode" = push ]; then
-	examples_proven "$(git rev-parse 'HEAD^{tree}')" ||
-		fail "no run of ci.yml on this tree had the golangci-lint and tsc examples both green"
-fi
+# pairs-tools.sh builds a folder from a pull request's own tree, whose run is not over, so folder asks nothing.
+[ "$mode" = folder ] || examples_gate "$mode" "$(git rev-parse 'HEAD^{tree}')" || exit 1
 
 src=$PWD
 sha=$(source_of "$src" refs/remotes/origin/main "$off_main") || fail "found no source commit"

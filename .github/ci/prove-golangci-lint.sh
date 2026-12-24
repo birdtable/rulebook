@@ -38,21 +38,18 @@ if [ "${1:-1}" = 1 ]; then
   # The run above took the other shards' pairs out of the book, so the book is put back first.
   git checkout -q -- rulebook
   mapfile -t left < <(provable golangci-lint)
-  for i in "${!left[@]}"; do
-    rule=${left[$i]}
-    mapfile -t pairs < <(jq -r --arg r "$rule" 'select(.id == $r) | .bindings[]?
-      | select(.tool == "golangci-lint" and .pair != null) | .pair' rulebook/*/*/rules/*.jsonl)
-    [ -z "$(listed golangci-lint "$rule")" ] && [ -f "rulebook/pairs/$rule/${pairs[0]}/bad.go" ] || continue
-    cp "rulebook/pairs/$rule/${pairs[0]}/good.go" "rulebook/pairs/$rule/${pairs[0]}/bad.go"
-    echo "--- blinded on purpose: $rule pair ${pairs[0]}"
-    if (set -e; prove_tool golangci-lint "$((i + 1))" "${#left[@]}") >"$work/blind.txt" 2>&1; then
-      echo "::error::the golangci-lint check stayed green with $rule blinded"; code=1
-    elif grep "NOT PROVEN.*$rule" "$work/blind.txt"; then
-      echo "red, as it has to be"
-    else
-      cat "$work/blind.txt"; echo "::error::the blinded run failed for another reason"; code=1
-    fi
-    break
-  done
+  if ! found=$(to_blind golangci-lint "${left[@]}"); then
+    echo "$found"; exit 1
+  fi
+  read -r i rule pair <<<"$found"
+  cp "rulebook/pairs/$rule/$pair/good.go" "rulebook/pairs/$rule/$pair/bad.go"
+  echo "--- blinded on purpose: $rule pair $pair"
+  if (set -e; prove_tool golangci-lint "$i" "${#left[@]}") >"$work/blind.txt" 2>&1; then
+    echo "::error::the golangci-lint check stayed green with $rule blinded"; code=1
+  elif red_for "$rule" "$work/blind.txt"; then
+    echo "red, as it has to be"
+  else
+    cat "$work/blind.txt"; echo "::error::the blinded run failed for another reason"; code=1
+  fi
 fi
 exit "$code"
