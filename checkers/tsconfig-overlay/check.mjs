@@ -15,7 +15,17 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
 const allowedKeys = new Set(["$schema", "compilerOptions", "exclude", "extends", "files", "include", "references"]);
-const allowedOptions = new Set(["jsx", "lib", "outDir", "paths", "types"]);
+const allowedOptions = new Set([
+  "declarationDir",
+  "jsx",
+  "jsxImportSource",
+  "lib",
+  "outDir",
+  "paths",
+  "rootDir",
+  "tsBuildInfoFile",
+  "types",
+]);
 
 // What the compiler takes for a file rather than a package.
 const isPath = (name) => /^\.\.?\//.test(name) || isAbsolute(name);

@@ -86,3 +86,63 @@ test("the command exits 2 when an input cannot be read", () => {
   const got = spawnSync(process.execPath, [command, "--summary", "none.json"], { cwd: root, encoding: "utf8" });
   assert.equal(got.status, 2);
 });
+
+// ran writes a planted project's files over the plain ones and runs the command on it.
+function ran(files, more = []) {
+  const { root } = project(80);
+  for (const [name, text] of Object.entries(files)) {
+    writeFileSync(join(root, name), text);
+  }
+  const args = ["--summary", "summary.json", "--floors", "floor.json", "--base", "base.json", "--changed", "changed.txt"];
+  if (files["base.json"] === undefined) {
+    writeFileSync(join(root, "base.json"), JSON.stringify({ "src/price.ts": 80 }));
+  }
+  return { root, ...spawnSync(process.execPath, [command, ...args, ...more], { cwd: root, encoding: "utf8" }) };
+}
+
+test("the command holds the floor file to the base file", () => {
+  const got = ran({ "floor.json": JSON.stringify({ "src/price.ts": 70 }) });
+  assert.equal(got.status, 1);
+  assert.match(got.stdout, /went from 80 down to 70/);
+});
+
+test("the command raises the floor file", () => {
+  const got = ran({ "floor.json": "{}" }, ["--raise"]);
+  assert.equal(got.status, 0);
+  assert.deepEqual(JSON.parse(readFileSync(join(got.root, "floor.json"), "utf8")), { "src/price.ts": 80 });
+});
+
+test("the command exits 2 on a floor file or a summary of another shape", () => {
+  assert.equal(ran({ "floor.json": '{"src/price.ts": "80"}' }).status, 2);
+  assert.equal(ran({ "base.json": "[]" }).status, 2);
+  assert.equal(ran({ "summary.json": "{}" }).status, 2);
+  assert.equal(ran({ "summary.json": '{"total": {}, "src/price.ts": {}}' }).status, 2);
+});
+
+test("the command exits 2 on a quoted changed path", () => {
+  const got = ran({ "changed.txt": '"src/\\303\\251.ts"\n' });
+  assert.equal(got.status, 2);
+  assert.match(got.stderr, /quoted path/);
+});
+
+test("the README's git line gives plain paths from the folder it runs in", () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const line = readme.split("\n").find((text) => text.startsWith("git ") && text.includes("--name-only"));
+  const words = line.split(" > ")[0].split(" ").slice(1);
+  const repo = mkdtempSync(join(tmpdir(), "floor-git-"));
+  const app = join(repo, "app");
+  mkdirSync(app);
+  const env = { PATH: process.env.PATH, HOME: repo, GIT_CONFIG_NOSYSTEM: "1" };
+  const git = (cwd, ...args) => {
+    const got = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd, env, encoding: "utf8" });
+    assert.equal(got.status, 0, got.stderr);
+    return got.stdout;
+  };
+  git(repo, "init", "-q");
+  git(repo, "commit", "-q", "--allow-empty", "-m", "base");
+  git(repo, "update-ref", "refs/remotes/origin/main", "HEAD");
+  writeFileSync(join(app, "\u00e9.ts"), "export const e = 1;\n");
+  git(repo, "add", "-A");
+  git(repo, "commit", "-q", "-m", "change");
+  assert.equal(git(app, ...words), "\u00e9.ts\n");
+});

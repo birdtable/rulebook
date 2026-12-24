@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -161,4 +161,16 @@ test("the command answers 0, 1 and 2, also through a symlink", () => {
   assert.equal(run(JSON.stringify({ extends: base })), 0);
   assert.equal(run("{}"), 1);
   assert.equal(run("["), 2);
+});
+
+test("every option that is a project's own passes", () => {
+  const compilerOptions = { jsxImportSource: "preact", rootDir: "src", declarationDir: "types", tsBuildInfoFile: "b" };
+  assert.deepEqual(found({ "tsconfig.json": { extends: base, compilerOptions } }), []);
+});
+
+test("the rule's own good example passes", () => {
+  const good = new URL("../../../rulebook/pairs/ts.compiler.5/2/good.json", import.meta.url);
+  const text = readFileSync(good, "utf8");
+  const read = () => text;
+  assert.deepEqual(check({ base: JSON.parse(text).extends, files: ["tsconfig.json"], read }), []);
 });

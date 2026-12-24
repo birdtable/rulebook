@@ -8,7 +8,7 @@ A release holds each one compiled, at `checkers/<name>/`.
 | `eslint-plugin` | the rulebook's own ESLint rules |
 | `go-analyzers` | the Go analyzers, built as one vet tool |
 | `licence-exceptions` | the check of dated licence exceptions |
-| `coverage-floor` | the check of each file's committed coverage floor |
+| `coverage-floor` | a check of each file's committed coverage floor, which a project runs itself: no rule runs it |
 | `tsconfig-overlay` | the check of what a project compiler file sets |
 | `package-pins` | the check of a pnpm repository's manifest pins, install allowlist and Node major |
 
