@@ -11,8 +11,9 @@
 # - which rules have a review question, from gragas query.
 #
 # This script, eslint.mjs and gragas are HEAD's. The book, the plugin lock, tools.yaml and the preset are those
-# of the commit they are read for. A tool that did not run counts as a pair that did not run, never as a pass.
-# At the base only the rules unheld at HEAD are proven: the others cannot be worse there.
+# of the commit they are read for. At the base only the rules unheld at HEAD are proven: the others cannot be
+# worse there. For the tools this script sets up, an error pair of an active must rule that neither passed nor
+# failed stops the run, on either side: it is no pass, and it does not make a rule unheld before either.
 #
 # It approves plugins, so it runs on a hosted runner alone. rules-held-test.sh tries it with a stand-in for
 # gragas, the installs and ESLint.
@@ -60,14 +61,18 @@ ready() {
 		cp .github/ci/prove-tools/package.json .github/ci/prove-tools/package-lock.json "$side/tools/ast-grep/"
 		npm ci --prefix "$side/tools/ast-grep" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
 		astgrep=$side/tools/ast-grep/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
-		read -r _ astgrep_version < <("$astgrep" --version)
+		said=$("$astgrep" --version) || stop "ast-grep did not tell its version"
+		read -r _ astgrep_version <<<"$said"
+		[ -n "$astgrep_version" ] || stop "ast-grep told no version"
 
 		golangci_lint "$side/tools"
 
 		cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$side/tools/node/"
 		npm ci --prefix "$side/tools/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 		tsc=$side/tools/node/node_modules/typescript/bin/tsc
-		read -r _ tsc_version < <(node "$tsc" --version)
+		said=$(node "$tsc" --version) || stop "tsc did not tell its version"
+		read -r _ tsc_version <<<"$said"
+		[ -n "$tsc_version" ] || stop "tsc told no version"
 
 		mkdir -p "$side/home/.config/gragas"
 		# gragas ignores settings that a group or another account can write.
@@ -136,13 +141,16 @@ gather() {
 	query "$side" "SELECT rule_id FROM bindings WHERE rung = 6 AND severity <> 'off'" "$side/question.query"
 }
 
-# standing_of <book_of's file> <side folder> <tree> <cases file> <out>: the standing rules_held reads, and in
-# "notes" what a reader has to be told. <cases file> holds eslint.mjs's cases by name, as {rule, entry}.
+# standing_of <book_of's file> <side folder> <tree> <cases file> <out> <ids>: the standing rules_held reads, in
+# "notes" what a reader has to be told, and in "stops" the pairs that should have run there and did not.
+# <cases file> holds eslint.mjs's cases by name, as {rule, entry}. <ids> is a JSON array of the rules whose
+# pairs that side ran, and the empty array means every rule.
 standing_of() {
-	local book=$1 side=$2 tree=$3 cases=$4 out=$5
+	local book=$1 side=$2 tree=$3 cases=$4 out=$5 proven=$6
 	jq -n --slurpfile book "$book" --slurpfile q "$side/standing.query" --slurpfile n "$side/count.query" \
 		--slurpfile asked "$side/question.query" --slurpfile proof "$side/prove.json" \
-		--slurpfile lines "$side/lines.jsonl" --slurpfile cases "$cases" --arg tree "$tree" '
+		--slurpfile lines "$side/lines.jsonl" --slurpfile cases "$cases" --arg tree "$tree" \
+		--argjson proven "$proven" '
 	def yes: . == true or . == 1;
 	def whole: .word == "done" and .cut == null and (.rows | type == "array");
 	$book[0] as $b | $q[0] as $d
@@ -160,12 +168,15 @@ standing_of() {
 	| $cases[0] as $named
 	| def pair_of($id): . as $x | .pair // (if .tool == "eslint" and any($named[]; .rule == $id and .entry == $x.entry)
 		then "case" else null end);
-	  def passed: length > 0 and all(.result == "pass");
-	  def ran($id): . as $x | pair_of($id) as $pair
-		| if .tool == "eslint" then [$lines[] | select(.rule == $id and .entry == $x.entry and .pair == $pair)] | passed
-		  else (any($dead[]; . == $x.tool) | not)
-			and ([$cells[] | select(.rule == $id and .tool == $x.tool and .entry == "\($x.tool) \($x.target): \($x.entry)")] | passed)
+	  # What the pair answered: one result for each line or cell, and none where its tool is not served.
+	  def results($id): . as $x | pair_of($id) as $pair
+		| if .tool == "eslint" then [$lines[] | select(.rule == $id and .entry == $x.entry and .pair == $pair) | .result]
+		  elif any($dead[]; . == $x.tool) then []
+		  else [$cells[] | select(.rule == $id and .tool == $x.tool and .entry == "\($x.tool) \($x.target): \($x.entry)")
+			| .result]
 		  end;
+	  def ran($id): results($id) | length > 0 and all(. == "pass");
+	  def answered($id): results($id) | length > 0 and all(IN("pass", "fail", "red"));
 	  [$b.rules[] | .id as $id | $st[$id] as $is
 		| [.bindings[]? | select(.severity == "error" and .rung != 6)] as $errors
 		| [$errors[] | select(pair_of($id) != null)] as $paired
@@ -180,17 +191,33 @@ standing_of() {
 		   pairs: (if $paired == [] then "none" elif all($paired[]; ran($id)) then "ran" else "skipped" end),
 		   question: any($questions[]; . == $id),
 		   notes: (if $is.status != "active" or $is.strength != "must" or $paired == [] then [] else
-			[($errors[] | select(pair_of($id) == null) | "no pair: \($id): \(.tool) \(.entry)"),
-			 ($paired[] | select(.tool as $t | any($dead[]; . == $t)) | "did not run: \($id): \(.tool) is not served")]
+			[$errors[] | select(pair_of($id) == null) | "no pair: \($id): \(.tool) \(.entry)"]
+			end),
+		   stops: (if $is.status != "active" or $is.strength != "must"
+				or ($proven != [] and (any($proven[]; . == $id) | not)) then [] else
+			[$paired[] | select((.tool | IN("ast-grep", "golangci-lint", "tsc", "eslint")) and (answered($id) | not))
+			 | "did not run: \($id): \(.tool) \(.entry)"
+				+ (if .tool as $t | any($dead[]; . == $t) then ", its tool is not served" else "" end)]
 			end)}] as $rules
-	| {tree: $tree, knows_warns: true, rules: [$rules[] | del(.notes)], notes: ([$rules[].notes[]] | unique)}' >"$out"
+	| {tree: $tree, knows_warns: true, rules: [$rules[] | del(.notes, .stops)], notes: ([$rules[].notes[]] | unique),
+	   stops: ([$rules[].stops[]] | unique)}' >"$out"
+}
+
+# all_ran <side>: stop where a pair that should have run there did not.
+all_ran() {
+	local stops
+	stops=$(jq -r --arg side "$1" '.stops[] | "at the \($side), \(.)"' "$work/$1/standing.json") || stop "no standing at the $1"
+	[ -z "$stops" ] || {
+		echo "$stops"
+		stop "a pair did not run at the $1"
+	}
 }
 
 # held compare <base branch>
 held() {
 	[ "$#" = 2 ] && [ "$1" = compare ] || stop "usage: rules-held.sh compare <base branch>"
 	base_ref=$2
-	local head base today unheld_now ids=() side
+	local head base today unheld_now ids=() side proven list=.github/ci/unheld-rules.jsonl list_before
 	head=$(git rev-parse --verify HEAD) || stop "no HEAD"
 	base=$(git merge-base HEAD "$base_ref") || stop "no merge base with $base_ref"
 	[ "$base" != "$head" ] || stop "HEAD is its own base, so there is nothing to compare"
@@ -204,24 +231,28 @@ held() {
 	jq -es 'map(select(has("cases"))) | if length == 1 then .[0].cases else error("no one line of cases") end' \
 		"$work/head/lines.jsonl" >"$work/cases.json" || stop "ESLint's lines are not there or are not JSON lines"
 	book_of "$work/head/clone/rulebook" "$work/head/book" || stop "read no rule at HEAD"
-	standing_of "$work/head/book" "$work/head" "$(git rev-parse "$head^{tree}")" "$work/cases.json" "$work/head/standing.json" ||
+	standing_of "$work/head/book" "$work/head" "$(git rev-parse "$head^{tree}")" "$work/cases.json" "$work/head/standing.json" '[]' ||
 		stop "no standing could be read at HEAD"
+	all_ran head
 	unheld_now=$(unheld "$work/head/book" "$work/head/standing.json" "$work/head/clone/.github/ci/unheld-rules.jsonl" \
 		"$today" "$(git rev-parse "$head^{tree}")") || stop "the rules at HEAD could not be judged"
 
 	mkdir "$work/base-book"
 	git archive "$base" rulebook | tar -x -C "$work/base-book" || stop "cannot read the rules of $base"
 	book_of "$work/base-book/rulebook" "$work/base-book/book" || stop "read no rule at the base"
-	mapfile -t ids < <(jq -r --arg unheld "$unheld_now" --slurpfile cases "$work/cases.json" '
+	jq -r --arg unheld "$unheld_now" --slurpfile cases "$work/cases.json" '
 		($unheld | split("\n") | map(split(":")[0])) as $u
 		| .rules[] | .id as $id | select(any($u[]; . == $id))
 		| select(any(.bindings[]?; . as $x | .severity == "error" and .rung != 6
 			and (.pair != null or (.tool == "eslint" and any($cases[0][]; .rule == $id and .entry == $x.entry)))))
-		| $id' "$work/base-book/book")
+		| $id' "$work/base-book/book" >"$work/ids" || stop "could not tell which rules to prove at the base"
+	mapfile -t ids <"$work/ids"
 	[ "${#ids[@]}" != 0 ] || ids=(none)
 	gather "$work/base" "$base" "${ids[@]}"
-	standing_of "$work/base-book/book" "$work/base" "$(git rev-parse "$base^{tree}")" "$work/cases.json" "$work/base/standing.json" ||
-		stop "no standing could be read at the base"
+	proven=$(jq -n '$ARGS.positional' --args "${ids[@]}") || stop "could not list the rules of the base"
+	standing_of "$work/base-book/book" "$work/base" "$(git rev-parse "$base^{tree}")" "$work/cases.json" "$work/base/standing.json" \
+		"$proven" || stop "no standing could be read at the base"
+	all_ran base
 
 	local cells lines
 	for side in head base; do
@@ -232,9 +263,20 @@ held() {
 		jq -r '.notes[]' "$work/$side/standing.json" | sed "s/^/at the $side, /"
 	done
 
+	# The change that first lays the list has none at its base: an empty one stands for it, only while HEAD's
+	# names no rule either.
+	list_before=$work/base/clone/$list
+	local there
+	there=$(git ls-tree --name-only "$base" -- "$list") || stop "cannot read the tree of $base"
+	if [ -z "$there" ] && [ -f "$work/head/clone/$list" ] && [ ! -s "$work/head/clone/$list" ]; then
+		echo "$base has no $list and HEAD's is empty, so an empty one stands for the base's"
+		list_before=$work/empty-list
+		: >"$list_before"
+	fi
+
 	rules_held compare "$today" "$(git rev-parse "$head^{tree}")" \
-		"$work/head/clone/rulebook" "$work/head/standing.json" "$work/head/clone/.github/ci/unheld-rules.jsonl" \
-		"$work/base/clone/rulebook" "$work/base/standing.json" "$work/base/clone/.github/ci/unheld-rules.jsonl"
+		"$work/head/clone/rulebook" "$work/head/standing.json" "$work/head/clone/$list" \
+		"$work/base/clone/rulebook" "$work/base/standing.json" "$list_before"
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then

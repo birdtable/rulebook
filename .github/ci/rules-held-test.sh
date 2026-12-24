@@ -91,6 +91,8 @@ lay() {
 
 cases=0
 # held_case <0 or 1> <what it must say> <name> <command that changes HEAD, run in the repository>
+# base_too, set for one case, is a command that changes the base as well.
+base_too=
 held_case() {
 	local want=$1 says=$2 name=$3 repo got=0
 	cases=$((cases + 1))
@@ -103,6 +105,7 @@ held_case() {
 		git config user.email test@example.invalid
 		git config commit.gpgsign false
 		lay
+		${base_too:-true}
 		git add -A
 		git commit -q -m base
 		git switch -q --create change
@@ -112,6 +115,7 @@ held_case() {
 	)
 	: >"$top/asked"
 	(cd "$repo" && held compare main) >"$top/said" 2>&1 || got=1
+	base_too=
 	if [ "$got" != "$want" ] || ! grep -q -F -- "$says" "$top/said"; then
 		cat "$top/said"
 		echo "::error::rules-held: case '$name' returned $got, wanted $want and '$says'"
@@ -144,19 +148,32 @@ asked "head: every rule"
 [ "$(wc -l <"$top/asked")" = 1 ] || { echo "::error::rules-held: a base with nothing to prove was proven"; exit 1; }
 held_case 1 "x.a.1: its pair did not run" "a pair that fails at HEAD" edit fix/cells.jsonl '.result = "fail"'
 asked "base: x.a.1"
-held_case 1 "at the head, did not run: x.a.1: golangci-lint is not served" "a tool that is not served" \
-	report '.unserved += ["golangci-lint"]'
-held_case 1 "x.a.1: its pair did not run" "a tool that was not run" report '.not_run = [{tool: "golangci-lint", reason: "r"}]'
+gone='at the head, did not run: x.a.1: golangci-lint forbidigo'
+held_case 1 "$gone, its tool is not served" "a tool that is not served" report '.unserved += ["golangci-lint"]'
+held_case 1 "$gone" "a tool that was not run" report '.not_run = [{tool: "golangci-lint", reason: "r"}]'
+held_case 1 "$gone" "a cell that was not run" edit fix/cells.jsonl '.result = "not_run"'
+unserved_both() { report '.unserved += ["golangci-lint"]'; }
+base_too=unserved_both
+held_case 1 "$gone" "a tool that ran on neither side" true
+base_too=unserved_both
+held_case 1 "at the base, did not run: x.a.1: golangci-lint" "a tool that did not run at the base alone" \
+	eval 'report ".unserved -= [\"golangci-lint\"]" && edit fix/cells.jsonl ".result = \"fail\""'
+base_too=unserved_both
+held_case 0 "read at the head" "a change that mends a rule the base could not run" report '.unserved -= ["golangci-lint"]'
+unproved() { put fix/lines.jsonl "$cases_line"$'\n'"${line/pass/not proved}"$'\n'"$case_line"; }
+base_too=unproved
+held_case 1 "at the head, did not run: x.a.2: eslint no-var" "an ESLint pair not proved on either side" true
 held_case 1 "planned is not empty" "a case still planned" report '.planned = [{}]'
-held_case 1 "x.a.2: planned: no check" "an ESLint pair with no line" put fix/lines.jsonl "$cases_line"$'\n'"$case_line"
+held_case 1 "at the head, did not run: x.a.2: eslint no-var" "an ESLint pair with no line" put fix/lines.jsonl "$cases_line"$'\n'"$case_line"
 held_case 1 "x.a.2: planned: no check" "one key twice, one of them red" says_line "${line/pass/red}"
 held_case 1 "code.naming.2: planned: no check" "a case by name that fails" \
-	put fix/lines.jsonl "$cases_line"$'\n'"$line"$'\n'"${case_line/pass/not proved}"
+	put fix/lines.jsonl "$cases_line"$'\n'"$line"$'\n'"${case_line/pass/red}"
 held_case 0 "no pair: x.a.1: tsc strict" "an error binding with no pair beside a paired one" \
 	bindings x.a.1 "[$lint, {tool: \"tsc\", target: \"source\", entry: \"strict\", severity: \"error\", rung: 2}]"
 held_case 1 "no one line of cases" "no line of cases" put fix/lines.jsonl "$line"
 held_case 1 "are not JSON lines" "a line that is not JSON" says_line 'not json'
-held_case 1 "read no cell or no line" "no cell at HEAD" put fix/cells.jsonl ''
+no_cell() { bindings x.a.1 '[]' && put fix/cells.jsonl ''; }
+held_case 1 "read no cell or no line" "no cell at HEAD" no_cell
 held_case 1 "x.a.1: planned, warns: no check" "a rule that now only warns" warned_only
 new_rule() {
 	rule x.a.4 '[]' >>rulebook/x/y/rules/a.jsonl
@@ -171,4 +188,9 @@ held_case 1 "the engine is too old" "an engine with no is_warns" put fix/doc.jso
 held_case 1 "not one row for each rule" "a rule the engine left out" edit fix/rows.jsonl 'select(.rule_id != "x.a.3")'
 held_case 1 "is not clean" "a release that leaves a file" put fix/dirties yes
 held_case 1 "HEAD is its own base" "nothing to compare" git switch -q main
+no_list() { rm .github/ci/unheld-rules.jsonl; }
+base_too=no_list
+held_case 0 "so an empty one stands for the base's" "the change that lays the list" eval ': >.github/ci/unheld-rules.jsonl'
+base_too=no_list
+held_case 1 "the list before is absent or cannot be read" "a first list that names a rule" put .github/ci/unheld-rules.jsonl '{"rule":"x.a.3"}'
 echo "rules-held: $cases cases"
