@@ -1,0 +1,1 @@
+{"checks":[{"command":"tool-a crash-run","recorded":{"workload":"test/crash/workload.txt"},"rule":"store.recovery.2","wired":{"file":".github/workflows/ci.yml","name":"crash"}}],"format":1}

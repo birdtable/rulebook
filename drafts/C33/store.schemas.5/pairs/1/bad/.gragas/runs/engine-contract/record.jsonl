@@ -1,0 +1,7 @@
+{"form":1,"kind":"test","id":"r-1","items":6,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"engine","engine":"engine-a","version":40199,"floor":40200}
+{"item":"writers","sessions":8,"wrote":400,"found":400}
+{"item":"retry","conflicts":1,"landed":true}
+{"item":"order","want":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","got":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"item":"time","want":"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","got":"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"item":"width","want":"9223372036854775807","got":"9223372036854775807"}

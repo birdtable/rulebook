@@ -1,0 +1,5 @@
+{"form":1,"kind":"test","id":"r-1","items":4,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"workload","path":"test/crash/workload.txt","file":"sha256:96be152f17d07207ae826bad84c3d60b972d819e74f2e4cc1e42d2eb8c68cfe9","operations":12}
+{"item":"kill","at":3,"restarted":true,"asserted":4,"broken":0}
+{"item":"kill","at":9,"restarted":true,"asserted":4,"broken":1}
+{"item":"planted-fault","broken":1}

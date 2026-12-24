@@ -1,0 +1,1 @@
+{"format":1,"os":"linux","commands":[{"tool":"tool-a","version":"1.2.3","args":["migration-lock-run"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":409,"sha256":"a93e230ce4da9d7006a6eb151755f26addae5efbadcf642bdb471d940ccc5316"}]}]}

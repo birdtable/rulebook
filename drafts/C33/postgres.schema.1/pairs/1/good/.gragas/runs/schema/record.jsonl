@@ -1,0 +1,12 @@
+{"form":1,"kind":"test","id":"r-1","items":11,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"empty","tables":0}
+{"item":"migration","path":"db/migrations/0001_parcel.sql","file":"sha256:3862960b1ab5a1880f8d45d54f85723e879960a92e1653f137d6f6d7d16f897e"}
+{"item":"migration","path":"db/migrations/0002_depot.sql","file":"sha256:813f8e631bbf5e2880b70df567e996ab7b15d6b00898c51ce16d83767a969b68"}
+{"item":"replayed","tables":2}
+{"item":"query","query":"names","file":"sha256:936e2c3946b06a2087e9f25b944a220aca847d96cd81d16e5c1f6046ade08461","rows":0,"planted":1}
+{"item":"query","query":"checks","file":"sha256:7ae5332531ad36a5d46dc1a9a41439ec1597c11ed5c341a8f9105c99ec62ac63","rows":0,"planted":1}
+{"item":"query","query":"mandatory-columns","file":"sha256:a4580294db0df65acec877975e5c2bc1795b031dd6427e4b26c99d062ceafa80","rows":0,"planted":1}
+{"item":"query","query":"primary-keys","file":"sha256:643eefbcc7d4674fe297b51c66a6c749a53d52e94521b12a6c51cafe08d6323d","rows":0,"planted":1}
+{"item":"query","query":"references","file":"sha256:66e584b57a257fbf6115847f1648901fa4720d9e48be45451d9a07cfe2bef669","rows":0,"planted":1}
+{"item":"query","query":"audit-columns","file":"sha256:d46a19bc60d97edde7335002c4146acd192b63965d40eebeed5d3a95b3033b58","rows":0,"planted":1}
+{"item":"query","query":"one-of-several-kinds","file":"sha256:98def2edbcc2532986e374e620da1d9a96d966f903dd861464e7f8afd2e367bc","rows":0,"planted":1}

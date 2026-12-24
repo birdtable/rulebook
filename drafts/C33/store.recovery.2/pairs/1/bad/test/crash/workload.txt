@@ -1,0 +1,12 @@
+put parcel-1 held
+put parcel-2 held
+put depot-1 open
+move parcel-1 depot-1
+put parcel-3 held
+send parcel-1
+move parcel-2 depot-1
+drop parcel-3
+put parcel-4 held
+send parcel-2
+move parcel-4 depot-1
+send parcel-4
