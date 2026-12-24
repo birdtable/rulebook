@@ -84,7 +84,8 @@ lists. Before you approve, compare the digest below with the one the
 gragas plugin approve eslint@4.0.1 --digest sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198 --apply
 ```
 
-`gragas check` judges the files git tracks, so commit before you run it:
+`gragas check` judges the files git tracks, so commit before you run it. In a project
+that has files already, look at `git status` first: `git add -A` takes every file that is not ignored.
 
 ```sh
 git add -A
@@ -92,10 +93,13 @@ git commit -m gragas
 gragas check
 ```
 
+The release holds plugins for other tools too. Until those your project needs are added and approved in the same way,
+`gragas check` ends 4, not ready, and names the tools it did not check.
+
 ## The recommended sets
 
 `ts.lint.5` has the config extend `@eslint/js` 10.0.1 recommended and typescript-eslint 8.66.0
-`strictTypeChecked`, every rule an error except `@typescript-eslint/require-await`, which is off. The rule is on
+`strictTypeChecked` (the versions the rule was reviewed at; install the ones above), every rule an error except `@typescript-eslint/require-await`, which is off. The rule is on
 trial, so `eslint.config.js` holds its entries as warnings until a release promotes it.
 
 ## The whole eslint.config.js
