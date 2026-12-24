@@ -1,1 +1,0 @@
-SHOW statement_timeout;

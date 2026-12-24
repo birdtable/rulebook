@@ -1,4 +1,0 @@
-version: 2
-builds:
-  - main: ./cmd/tool
-    goos: [linux, darwin]

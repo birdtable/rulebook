@@ -1,5 +1,0 @@
-{"Resources": {
-  "Orders": {"Type": "AWS::SQS::Queue"},
-  "Consumer": {"Type": "AWS::Lambda::EventSourceMapping", "Properties": {
-    "EventSourceArn": {"Fn::GetAtt": ["Orders", "Arn"]}, "FunctionName": "consume", "BatchSize": 10}}
-}}

@@ -1,4 +1,0 @@
-{
-  "limit": 100,
-  "api": { "concurrency": 20, "pool": 4 }
-}

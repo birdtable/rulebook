@@ -1,6 +1,0 @@
-version: '3'
-tasks:
-  release:
-    cmds:
-      - "git tag -a v1.2.0 -m v1.2.0"
-      - "echo push && git push origin v1.2.0"

@@ -1,5 +1,0 @@
-.panel { animation: slide 0.3s; transition: opacity 0.2s; }
-@media (prefers-reduced-motion: reduce) { .panel { animation: none; transition: none; } }
-[data-essential] .spinner { animation: spin 1s infinite; }
-.tab { transition: none; }
-@media (prefers-reduced-motion: no-preference) { .card { animation: fade 0.2s; } }

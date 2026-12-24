@@ -1,5 +1,0 @@
-version: '3'
-tasks:
-  lint:
-    cmds:
-      - "echo lint && golangci-lint run || true"

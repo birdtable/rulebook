@@ -1,1 +1,0 @@
-{ "name": "@example/kit", "exports": { ".": "./dist/index.js" } }

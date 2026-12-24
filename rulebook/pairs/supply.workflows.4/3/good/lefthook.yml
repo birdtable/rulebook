@@ -1,4 +1,0 @@
-pre-commit:
-  jobs:
-    - name: shell
-      run: shellcheck scripts/build.sh bin/publish
