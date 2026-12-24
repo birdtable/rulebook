@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-agents-tickets-1","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the ticket lint, run at dispatch could write it.","misses":"A name written without backticks; a claim about the code that names nothing."}

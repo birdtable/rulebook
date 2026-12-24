@@ -1,0 +1,4 @@
+{"form":1,"kind":"test","id":"r-1","items":3,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"reviewed-diff","family":"a","hash":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","load_bearing":true}
+{"item":"area","area":"core"}
+{"item":"verdict","area":"core","hash":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","result":"pass","family":"b","fresh":true,"counts_differ":false,"finding":false}

@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-arch-shared-3","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the census test could write it.","misses":"An old copy that never moves to the shared module; a step the census does not know."}

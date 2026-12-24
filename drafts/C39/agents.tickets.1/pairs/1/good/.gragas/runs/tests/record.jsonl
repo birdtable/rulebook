@@ -1,0 +1,5 @@
+{"form":1,"kind":"test","id":"r-1","items":4,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"ticket","open_blockers":0,"dispatched":true}
+{"item":"name","kind":"cited","resolves":true}
+{"item":"name","kind":"created","resolves":false}
+{"item":"listed-gate","listed":true}

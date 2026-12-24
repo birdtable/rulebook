@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-supply-bumps-3","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the release check, in the owner repository alone could write it.","misses":"A related module the set does not list; that a separately owned package keeps its own version."}

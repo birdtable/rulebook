@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-gates-land-1-2","severity":"error","rung":0,"run_point":"land","pair":2,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: where there is no lander, the owner's landing command could write it.","misses":"That the run was made for this landing; a move of main that leaves no record."}

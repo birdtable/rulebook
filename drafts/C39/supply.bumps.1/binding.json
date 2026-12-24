@@ -1,0 +1,1 @@
+{"tool":"gragas","target":"source","entry":"record-supply-bumps-1","severity":"error","rung":0,"run_point":"land","pair":1,"pair_path":".gragas/runs/tests/record.jsonl","unbound":"No writer yet: the commit check could write it.","misses":"A dependency added or taken out, and a change of indirect lines alone; a change of code kept in vendored files; whether the counts are true."}

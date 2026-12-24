@@ -1,0 +1,2 @@
+{"form":1,"kind":"test","id":"r-1","items":1,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"local"}}
+{"item":"branch","review_required":false,"verdict_check_required":false,"gate_checks_required":true,"squash_only":true,"direct_push_blocked":true}
