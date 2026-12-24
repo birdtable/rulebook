@@ -39,7 +39,7 @@ fetch_tools() {
 	done
 	# what a person writes, before any gragas line.
 	mkdir -p "$work/bin"
-	install -m 755 "$(command -v node)" "$work/bin/node"
+	install -m 755 "$real" "$work/bin/node"
 	export PATH="$work/bin:$work/bin/npm/bin:$PATH" GOBIN="$work/bin"
 }
 
