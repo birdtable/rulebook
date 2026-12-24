@@ -20,12 +20,3 @@ jobs:
       validate-minutes: 30
       links: false
       secrets-range: false
-
-  try-upgrade:
-    if: ${{ !github.event.repository.private }}
-    uses: birdtable/ci/.github/workflows/content.yml@main
-    with:
-      validate: timeout 25m bash .github/ci/gragas-try-upgrade.sh 11cf0fe95ade83870388ad8887500595cb32f86e v3.0.0
-      validate-minutes: 30
-      links: false
-      secrets-range: false

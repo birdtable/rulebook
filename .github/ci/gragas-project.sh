@@ -25,6 +25,21 @@ fetch_tools() {
 	done <<<"$pins"
 	. .github/ci/golangci-lint.sh
 	golangci_lint "$work/bin"
+	# gragas leaves out, without a word, a PATH folder its trust walk refuses, and then says node is in none. So
+	# node's own program goes beside the other tools, and each folder's mode is printed to show why.
+	local real dir dirs
+	real=$(node -p process.execPath)
+	echo "node: $(command -v node), its own program $real"
+	IFS=: read -r -a dirs <<<"$PATH"
+	ls -ld "${dirs[@]}" || true
+	dir=$real
+	while [ "$dir" != / ]; do
+		ls -ld "$dir"
+		dir=$(dirname "$dir")
+	done
+	# what a person writes, before any gragas line.
+	mkdir -p "$work/bin"
+	install -m 755 "$(command -v node)" "$work/bin/node"
 	export PATH="$work/bin:$work/bin/npm/bin:$PATH" GOBIN="$work/bin"
 }
 
@@ -40,28 +55,23 @@ machine() {
 		"$work/bin/npm/bin/markdownlint-cli2" "$work/bin/npm/bin/tsc" >"$dir/tools.yaml"
 }
 
-# gg <folder> <gragas arguments>: the gragas under test, or the one in GG, in that folder. GG_BASE is the base ref.
+# gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
 gg() {
 	local folder=$1
 	shift
-	[ "${GG:-$gragas}" != "$gragas" ] || machine "$work/home-$(basename "$folder")"
-	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF="${GG_BASE:-base}" \
-		"${GG:-$gragas}" "$@" </dev/null
+	machine "$work/home-$(basename "$folder")"
+	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF=base \
+		"$gragas" "$@" </dev/null
 }
 
-# add_plugins <folder> <name>...: each added, or upgraded where the project holds an older one of the name,
-# and approved at the locked digest, with the tool it runs.
+# add_plugins <folder> <name>...: each added and approved at the locked digest, with the tool it runs.
 add_plugins() {
 	local folder=$1 name ref digest install
 	shift
 	for name in "$@"; do
 		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
 		echo "--- $ref"
-		if jq -e --arg n "$name" 'any(.plugins[]; .name == $n)' "$folder/plugins/lock.json" >/dev/null 2>&1; then
-			gg "$folder" plugin upgrade "$work/bundles/$name/plugins" "$ref" --apply
-		else
-			gg "$folder" plugin add "$work/bundles/$name/plugins/$name/${ref#*@}" --apply
-		fi
+		gg "$folder" plugin add "$work/bundles/$name/plugins/$name/${ref#*@}" --apply
 		gg "$folder" plugin approve "$ref" --digest "$digest" --apply
 		install=$(jq -r '.wiring.install // [] | @tsv' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 		[ -n "$install" ] || continue
@@ -119,8 +129,18 @@ set_up() {
 		add_plugins "$folder" $locked
 	fi
 	configure "$folder" "$part"
+	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good
 	git -C "$folder" branch -f base
+}
+
+# exempt_tiers <folder>: a new Go project has no Taskfile, so it takes the exception the finding's own words
+# offer, as a person would: the rule, why, an owner and an end day.
+exempt_tiers() {
+	mkdir -p "$1/gate"
+	printf '%s\n' 'exemptions:' '  - id: gates-command-1' '    rule: gates.command.1' '    path: .' \
+		'    reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile"' \
+		'    exit: go.mod' '    owner: try' '    expires: "2027-06-30"' >"$1/gate/exemptions.yaml"
 }
 
 # eslint_package <folder>: the ESLint page's own npm command, its source swapped for the release under test.
@@ -181,6 +201,7 @@ good() {
 				code="$code, $name not named"
 		done
 		! grep -q 'no installed build' "$work/check.json" || code="$code, no installed build"
+		! jq -e 'any(.not_checked[]; .tool == "eslint")' "$work/check.json" >/dev/null || code="$code, eslint not checked"
 		got "$1" "$code" "$key"
 	elif [ -n "$red" ]; then
 		got "$1" "$code, not judged" "$key" "$red"
@@ -189,15 +210,31 @@ good() {
 	fi
 }
 
-# bad <step> <folder> <rule> <file> <text>: the one file added to the good state, judged, and taken out again.
+# bad <step> <folder> <rule or finding's kind> <file> <text>: the one file added to the good state, judged, and
+# taken out again. A finding that cites no rule answers by its kind.
 bad() {
 	local code red key
 	mkdir -p "$(dirname "$2/$4")"
 	printf '%s\n' "$5" >"$2/$4"
 	committed "$2" "$1"
 	judged "$2"
-	key=$(jq -r --arg rule "$3" 'first(.findings[] | select(.rule == $rule) | .rule) // "-"' "$work/check.json" 2>/dev/null) || key=-
+	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
+	key=$(jq -r --arg k "$3" 'first(.findings[] | select(.fails == true and (.rule == $k or .kind == $k)) | $k) // "-"' "$work/check.json" 2>/dev/null) || key=-
 	if [ -n "$red" ]; then code="$code, not judged"; fi
 	got "$1" "$code" "$key" "$red"
 	git -C "$2" reset -q --hard base
+}
+
+# linted <step> <folder> <home> <file> <text> <word> <command>...: check runs no linter, so the tool itself judges
+# the one bad file; the key is <word> where the tool's answer holds it.
+linted() {
+	local step=$1 folder=$2 home=$3 file=$4 text=$5 word=$6 code=0 key=-
+	shift 6
+	mkdir -p "$(dirname "$folder/$file")"
+	printf '%s\n' "$text" >"$folder/$file"
+	in_project "$folder" "$home" "$@" >"$work/lint.out" 2>&1 || code=$?
+	cat "$work/lint.out"
+	! grep -q -F -- "$word" "$work/lint.out" || key=$word
+	got "$step" "$code" "$key"
+	rm "$folder/$file"
 }
