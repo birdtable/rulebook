@@ -49,8 +49,17 @@ func TestAProjectInstallsTheReleasedModuleAndGoVetRunsIt(t *testing.T) {
 	vettool := "-vettool=" + strings.TrimSpace(out)
 
 	out, err = run(consumer, env, "go", "vet", vettool, "./bad")
-	if err == nil || !strings.Contains(out, "bad_test.go") || !strings.Contains(out, "tests.admission.2") {
-		t.Errorf("go vet over the bad example: %v, and no finding of tests.admission.2\n%s", err, out)
+	if err == nil || !strings.Contains(out, "bad_test.go") {
+		t.Errorf("go vet over the bad example: %v, and no finding in bad_test.go\n%s", err, out)
+	}
+	// One rule for each analyzer the built tool runs.
+	for _, rule := range []string{
+		"tests.admission.2", "tests.admission.4", "tests.flakes.4",
+		"tests.isolation.1", "tests.isolation.4", "go.style.3",
+	} {
+		if !strings.Contains(out, rule) {
+			t.Errorf("go vet over the bad example has no finding of %s\n%s", rule, out)
+		}
 	}
 	out, err = run(consumer, env, "go", "vet", vettool, "./good")
 	if err != nil {
@@ -133,16 +142,66 @@ func environment(t *testing.T, bare string) []string {
 	}
 }
 
-// project is a module that keeps its tools in tools/go.mod, with one test
-// that asserts nothing and one that does.
+// bad breaks the rule of each analyzer once, and badTest is its test file.
+const (
+	bad = `package bad
+
+func Double(n int) int { return n * 2 }
+
+func twice(n int) int { return Double(n) }
+`
+	badTest = `package bad
+
+import (
+	"net"
+	"os/exec"
+	"testing"
+	"time"
+)
+
+func TestNothing(t *testing.T) {
+	t.Log(twice(1))
+}
+
+func TestTheSameCall(t *testing.T) {
+	if Double(2) != Double(2) {
+		t.Error("differs")
+	}
+}
+
+func TestTheClock(t *testing.T) {
+	start := time.Now()
+	if time.Since(start) > time.Second {
+		t.Error("slow")
+	}
+}
+
+func TestTheEnvironment(t *testing.T) {
+	if err := exec.Command("true").Run(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestAPort(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:8080")
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.Close()
+}
+`
+)
+
+// project is a module that keeps its tools in tools/go.mod, with a package
+// that breaks each rule and one whose test asserts.
 func project(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	for name, text := range map[string]string{
 		"go.mod":            "module example.com/project\n\ngo 1.23\n",
 		"tools/go.mod":      "module example.com/project\n\ngo 1.23\n",
-		"bad/bad.go":        "package bad\n",
-		"bad/bad_test.go":   "package bad\n\nimport \"testing\"\n\nfunc TestNothing(t *testing.T) {\n\tt.Log(1 + 1)\n}\n",
+		"bad/bad.go":        bad,
+		"bad/bad_test.go":   badTest,
 		"good/good.go":      "package good\n",
 		"good/good_test.go": "package good\n\nimport \"testing\"\n\nfunc TestSum(t *testing.T) {\n\tif sum := 1 + 1; sum != 2 {\n\t\tt.Error(sum)\n\t}\n}\n",
 	} {

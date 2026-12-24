@@ -11,10 +11,15 @@
 //
 // all.json is `pnpm licenses list --json`, and prod.json the same with --prod,
 // which is what ships. Exit 0 with no finding, 1 with findings, 2 when an
-// input cannot be read.
+// input cannot be read: an error names the file and the place. The folder it is
+// started in is the project's root, and a path inside the project that a link
+// leads out of it is refused.
 import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+// The ids the rulebook has judged, each permissive, weak or strong copyleft.
+import classes from "./classes.json" with { type: "json" };
 
 // The book's allowed licences (supply.licences.1), used when a project gives no
 // list of its own. MPL-2.0 is allowed for a package used as published, which a
@@ -36,9 +41,7 @@ export const allowed = new Set([
   "CC-BY-3.0",
 ]);
 
-// What a project's own list may never name: what the rule says never passes,
-// and LGPL, which passes by a dated exception alone.
-const never = /^(AGPL|GPL|LGPL|SSPL)(-|\+|$)|^(UNLICENSED|UNKNOWN)$/i;
+const classOf = (id) => (Object.hasOwn(classes, id) ? classes[id] : undefined);
 
 // A licence that passes only for a package used as published.
 const weak = /(^|[\s(])(MPL|LGPL|EPL|CDDL)-/;
@@ -62,8 +65,9 @@ export function satisfies(expression, list = allowed) {
   return either ? ids.some((id) => list.has(id)) : ids.every((id) => list.has(id));
 }
 
-// listed reads a project's own list: the ids it may name, and a finding for
-// each it may not. Without one, the book's list stands.
+// listed reads a project's own list: it may name a permissive id, and a weak
+// one the book's list holds. Each other word is a finding. Without a list of its
+// own, the book's stands.
 function listed(own) {
   if (own === undefined) {
     return { list: allowed, refused: [] };
@@ -77,7 +81,9 @@ function listed(own) {
   for (const id of ids) {
     if (/[\s()]/.test(id)) {
       refused.push(`allowed list: ${id} is not one licence id`);
-    } else if (never.test(id)) {
+    } else if (classOf(id) === undefined) {
+      refused.push(`allowed list: ${id}: the rulebook has not judged it`);
+    } else if (classOf(id) !== "permissive" && !allowed.has(id)) {
       refused.push(`allowed list: ${id} never passes by the list`);
     } else {
       list.add(id);
@@ -215,6 +221,10 @@ export function check({ all, prod, exceptions, today, allowed: own, manifests = 
       found.push(`${name}: an exception names one licence, not ${licence}`);
     } else if (excepted.has(name)) {
       found.push(`${name}: a second exception for one package, which has one licence`);
+    } else if (classOf(licence) === undefined) {
+      found.push(`${name}: ${licence}: the rulebook has not judged it, so no exception admits it`);
+    } else if (classOf(licence) === "strong") {
+      found.push(`${name}: ${licence} is strong copyleft, which no exception admits`);
     } else if (!isDay(expires)) {
       found.push(`${name}: expires ${expires} is not a day`);
     } else {
@@ -245,6 +255,33 @@ export function check({ all, prod, exceptions, today, allowed: own, manifests = 
   return found;
 }
 
+function within(root, path) {
+  const way = relative(root, path);
+  return way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way);
+}
+
+// opened answers where a named path really lies. A path inside the project that
+// a link leads out of it is refused.
+function opened(path) {
+  const real = realpathSync.native(path);
+  if (within(process.cwd(), resolve(path)) && !within(realpathSync.native(process.cwd()), real)) {
+    throw new Error(`${path} leads out of the project`);
+  }
+  return real;
+}
+
+const text = (path) => readFileSync(opened(path), "utf8");
+
+// The parser's own message quotes the file, so it is not passed on.
+function json(path) {
+  const content = text(path);
+  try {
+    return JSON.parse(content);
+  } catch {
+    throw new Error(`${path} is not JSON`);
+  }
+}
+
 function main(args) {
   let found;
   try {
@@ -265,20 +302,20 @@ function main(args) {
       if (values[flag] === undefined) {
         throw new Error(`--${flag} is missing`);
       }
-      return JSON.parse(readFileSync(values[flag], "utf8"));
+      return json(values[flag]);
     };
     // The patches folder may be absent only when nobody named one.
     let patches = [];
     try {
-      patches = readdirSync(values.patches ?? "patches");
+      patches = readdirSync(opened(values.patches ?? "patches"));
     } catch (error) {
       if (values.patches !== undefined || error.code !== "ENOENT") {
         throw error;
       }
     }
     found = check({
-      manifests: (values.manifest ?? ["package.json"]).map((file) => JSON.parse(readFileSync(file, "utf8"))),
-      lock: readFileSync(values.lock ?? "pnpm-lock.yaml", "utf8"),
+      manifests: (values.manifest ?? ["package.json"]).map(json),
+      lock: text(values.lock ?? "pnpm-lock.yaml"),
       patches,
       all: read("all"),
       prod: read("prod"),
@@ -296,8 +333,9 @@ function main(args) {
   return found.length === 0 ? 0 : 1;
 }
 
-// Node resolves symlinks in import.meta.url and leaves them in argv, so both are
-// compared resolved: unequal, the command would exit 0 having checked nothing.
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+// Node resolves symlinks in import.meta.url, unless told not to, and leaves them
+// in argv, so both are compared resolved: unequal, the command would exit 0
+// having checked nothing.
+if (process.argv[1] !== undefined && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
   process.exitCode = main(process.argv.slice(2));
 }

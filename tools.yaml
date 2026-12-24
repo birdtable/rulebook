@@ -19,7 +19,7 @@ node-linux-x64: "sha256:2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba459
 # golangci-lint: the release .github/ci/pairs-tools.sh runs, the version the golangci-lint preset names,
 #   and the sha256 of its linux_amd64 archive.
 golangci-lint: {version: 2.15.0, linux_amd64: "sha256:9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea"}
-gragas: {commit: 3252254c76278613a6379ce97441fcf8f7d2b16a}
+gragas: {commit: 6441a24fafaec957f5fc2a68b62a66ba01c2cfc8}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
@@ -30,9 +30,9 @@ gragas: {commit: 3252254c76278613a6379ce97441fcf8f7d2b16a}
 # line here. A bundle not tagged yet reads `object: untagged` and names the
 # commit that holds it: CI approves it by its digest, a release refuses it.
 plugins:
-  ast-grep@4.0.0: {tag: ast-grep/v4.0.0, object: untagged, commit: 1bf7cef046888fdc2ddea6afe35cb4ab170f7cb3, digest: "sha256:64025547c11b269593a7383f8cd3d39e6f8ef97572def0b8a507747fd213f34e"}
-  conftest@3.0.4: {tag: conftest/v3.0.4, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:05152e5f37da6f654552d3ddb866b6f6d16f37eecbb0f801e5586dfce9e6b009"}
-  eslint@4.0.1: {tag: eslint/v4.0.1, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198"}
-  golangci-lint@6.0.0: {tag: golangci-lint/v6.0.0, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:bc9133fe681724660cb6f1cdb32cecaa1d983f25831834fdfd44fed4a92442ed"}
-  markdownlint@3.0.1: {tag: markdownlint/v3.0.1, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:f944e00ec4f0c773eb8fbad695315441ccbe5ab5882f159102ad438c7ff30b65"}
-  tsc@4.0.0: {tag: tsc/v4.0.0, object: untagged, commit: f080757b66635fc483f509c3f21f9cafb32e3ac9, digest: "sha256:6f2b7c5df9b74d5e438a037042114da424611745aeeef21d849edb350552f21b"}
+  ast-grep@4.0.0: {tag: ast-grep/v4.0.0, object: b6630a25012c6b5d558cc0942f583ff7f6745dd4, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:64025547c11b269593a7383f8cd3d39e6f8ef97572def0b8a507747fd213f34e"}
+  conftest@3.0.4: {tag: conftest/v3.0.4, object: 289e5521ad1b09d9229f52acacdcf0c29963d2fa, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:05152e5f37da6f654552d3ddb866b6f6d16f37eecbb0f801e5586dfce9e6b009"}
+  eslint@4.0.1: {tag: eslint/v4.0.1, object: 7355b6345268813b291fb205bb1f5acfd102f883, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198"}
+  golangci-lint@6.0.0: {tag: golangci-lint/v6.0.0, object: 0e9a28f0c6d6e05aeea5a31d2467f55aed594e4e, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:bc9133fe681724660cb6f1cdb32cecaa1d983f25831834fdfd44fed4a92442ed"}
+  markdownlint@3.0.1: {tag: markdownlint/v3.0.1, object: 618eb019a1a800377e511ca744d39af58d006bb8, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:f944e00ec4f0c773eb8fbad695315441ccbe5ab5882f159102ad438c7ff30b65"}
+  tsc@4.0.0: {tag: tsc/v4.0.0, object: b2b7f7480137bfcbd5ddc413785cdbd82529d8d4, commit: b7e272b6fd511fae5fac1747b0cd8e2fe371e63f, digest: "sha256:f17e08cbc48e82eb2fff20e30b7d46ae3784f32831efe34e46d37173f46ce8ad"}

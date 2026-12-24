@@ -32,7 +32,7 @@
       "version": "3.0.1"
     },
     {
-      "digest": "sha256:6f2b7c5df9b74d5e438a037042114da424611745aeeef21d849edb350552f21b",
+      "digest": "sha256:f17e08cbc48e82eb2fff20e30b7d46ae3784f32831efe34e46d37173f46ce8ad",
       "name": "tsc",
       "source": "local",
       "version": "4.0.0"

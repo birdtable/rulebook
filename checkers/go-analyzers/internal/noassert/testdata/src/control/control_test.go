@@ -32,3 +32,31 @@ func helper() { _ = Double(1) }
 
 // TestMain is not reported: it takes *testing.M.
 func TestMain(m *testing.M) { m.Run() }
+
+func TestCasesAreFunctions(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		run  func(*testing.T)
+	}{{"two", checkTwo}} {
+		t.Run(c.name, c.run)
+	}
+}
+
+func TestANamedSubtest(t *testing.T) {
+	t.Run("two", checkTwo)
+}
+
+func checkTwo(t *testing.T) { equal(t, Double(2), 4) }
+
+type harness struct{ t *testing.T }
+
+func (h harness) check() {
+	if Double(2) != 4 {
+		h.t.Error("Double(2) is not 4")
+	}
+}
+
+func TestAHarnessHoldsT(t *testing.T) {
+	h := harness{t: t}
+	h.check()
+}

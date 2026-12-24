@@ -47,21 +47,28 @@ description = "Why this value is no secret"
 regexes = ['''^<the value>$''']
 ```
 
+gitleaks's default rules pass some paths over: lock files, `node_modules/`, several `vendor/` folders,
+images, fonts, office documents, compiled files, `go.mod`, `go.sum`, `*.svg` and more (the list is in
+`scan.mjs`). Every scan hands these to gitleaks on standard input:
+
+- a lock file, outside `node_modules/` and the `vendor/` folders gitleaks names, tracked or not: every rule
+  reads it
+- every other tracked file on the list: it is asked for a private key (the rule `private-key`) and for
+  nothing else, so a token there is not found. A config without that rule ends the run with 2
+
+A file with a zero byte, a binary or an archive, is not read: one line names them all. On standard input no
+path is known, so a rule or an allowance of yours that names a path does not apply to these files.
+
 No scan reads these, and no line says so when it runs:
 
-- `node_modules/`, and under any `vendor/` the folders `github.com`, `golang.org/x`, `google.golang.org`,
-  `gopkg.in`, `istio.io`, `k8s.io`, `sigs.k8s.io`, `bundle` and `ruby`
-- `bower_components/` and Python environments, except their lock files
-- a lock file in a repository inside the project, a submodule or an untracked clone, in the working tree
-- images, fonts, office documents, PDFs and compiled files such as `.exe`, `.dll` and `.bin`
-- `go.mod`, `go.sum`, `go.work`, `vendor/modules.txt`, the Gradle and Maven wrappers and
-  `verification-metadata.xml`
-- copies of jQuery, Bootstrap, Angular, Plotly and Swagger UI, `javascript.json`, `*.gem` and
-  `Database.refactorlog`
+- a file among those passed over that git does not track, except a lock file; an untracked lock file under
+  `node_modules/` or one of the `vendor/` folders gitleaks names
+- a file in a repository inside the project, a submodule or an untracked clone, in the working tree
 - what is inside an archive
-- in the working tree alone: symbolic links, and files gitleaks takes for binary
+- symbolic links, and in the working tree files gitleaks takes for binary
 
-`history` starts gitleaks once for each version of each lock file, so a long history makes the push gate slow.
+`history` starts gitleaks once for each version of each passed-over file, so a long history, or a committed
+`vendor/` or `node_modules/`, makes the push gate slow.
 
 Every scan redacts the value and ignores `gitleaks:allow` comments. A single accepted finding goes in a baseline
 file (`--baseline <file>`, a gitleaks JSON report made with `--redact`). Each entry there records its exit

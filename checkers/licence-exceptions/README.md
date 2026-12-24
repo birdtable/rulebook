@@ -22,8 +22,10 @@ The allowed licences are those of `supply.licences.1`. A project with its own li
 { "allowed": ["MIT", "Apache-2.0", "ISC"] }
 ```
 
-That list may never name AGPL, GPL, SSPL, `UNLICENSED` or an unknown licence, nor LGPL, which passes only by
-a dated exception. Each is refused by name, as is an expression in place of one id.
+`classes.json` holds the ids the rulebook has judged, each permissive, weak or strong copyleft. A project's list
+may name a permissive one, and `MPL-2.0`. An exception may name a permissive or a weak one, never a strong one.
+Any other word is refused by name, as is an expression in place of one id.
+So a project's list can only narrow the book's: a permissive id the book's list does not hold is refused.
 
 The exceptions file is the project's own:
 
@@ -53,6 +55,17 @@ is not, and review holds those.
 
 `sonarjs-exceptions.json` holds the two exceptions a project needs for `eslint-plugin-sonarjs` 4.2.3
 (see `docs/tools/eslint.md`).
+
+An error names the file and the place. The folder it is started in is the project's root, and a path inside the
+project that a link leads out of it is refused.
+
+What it does not see:
+
+- `--prod` is not held to be part of `--all` or complete (`{}` passes), and what ships is not held to a stricter list.
+- `--today` is not compared with the clock, and an expiry may lie any time ahead.
+- An exception that nothing needs is not a finding.
+- A licence with `WITH` alone, a `jsr:` dependency and an id in lower case are findings.
+- A package optional in every lock entry and not installed here is not judged; a lock other than version 9 exits 2.
 
 It has no dependency. Its tests run on the node `tools.yaml` pins:
 

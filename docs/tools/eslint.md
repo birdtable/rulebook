@@ -1,35 +1,105 @@
 # ESLint preset
 
+This release needs gragas 0.7.0 or later. Where no such version is released, stay on rulebook 2.0.0.
+
 `eslint.config.js` is generated from the rulebook by `gragas preset`. It imports the plugins its rules name,
 registers them and sets the TypeScript parser, so a project registers none of them again. From 3.0.0 it is read
-from the installed package, `@birdtable/rulebook`, never from a copy.
+from the installed package, `gragas-rules`, never from a copy.
 
 ## Install
+
+The release is the package `gragas-rules`. It holds the preset and brings no plugin, so one command installs
+both: the package at its tag, then ESLint and every plugin the preset imports, each at an exact version. The
+versions are those of the line the ESLint plugin of gragas prints at `gragas init`; `globals` is for the config
+below. Keep the package's folder name as installed, and name the source with its tag: the bare name would ask the
+public registry. The project's `package.json` says `"type": "module"`.
 
 With pnpm:
 
 ```sh
-pnpm add --save-dev --save-exact "github:birdtable/rulebook#v3.0.0" \
-  eslint@10.16.0 typescript@6.0.3 typescript-eslint@8.74.0 @eslint/js@10.0.1 globals
+pnpm add --save-dev --save-exact "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+  @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
+  eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
+  eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
+  globals@17.15.0
 ```
 
 With npm:
 
 ```sh
-npm install --save-dev --save-exact --legacy-peer-deps "github:birdtable/rulebook#v3.0.0" \
-  eslint@10.16.0 typescript@6.0.3 typescript-eslint@8.74.0 @eslint/js@10.0.1 globals
+npm install --save-dev --save-exact --legacy-peer-deps "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+  @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
+  eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
+  eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
+  globals@17.15.0
 ```
 
 npm needs `--legacy-peer-deps` because `eslint-plugin-react` 7.37.5 declares ESLint 9.7 as the newest it works
 with; without the flag npm stops with `ERESOLVE`. pnpm warns and goes on.
 
-The package brings every plugin the preset imports, the React ones too, in a project without React as well.
-`@vitest/eslint-plugin` needs Node 22 or later.
+A plain `npm ci` stops the same way after an install with the flag. So a project that runs `npm ci` adds this to
+its `package.json` before it installs, and then installs without `--legacy-peer-deps`:
+
+```json
+{
+  "overrides": { "eslint-plugin-react": { "eslint": "$eslint" } }
+}
+```
+
+With `hoist: false` or the global virtual store, the preset does not load: use pnpm's default layout.
+
+None of these packages needs its install script for the preset, so you can add `--ignore-scripts`.
+
+The React plugins are installed in a project without React as well. `@vitest/eslint-plugin` needs Node 22 or
+later.
+
+## Check the install with gragas
+
+In your project, with the packages installed, keep `node_modules/` in `.gitignore` and run these, with your own
+parts and kinds. The ESLint plugin is how `gragas check` finds the installed package.
+
+```sh
+git init
+gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 3.0.0 \
+  --parts ts --kinds cli --apply
+gragas fetch --apply
+git clone --depth 1 --branch eslint/v4.0.1 https://github.com/birdtable/gragas-plugins ../gragas-plugins
+gragas plugin add ../gragas-plugins/plugins/eslint/4.0.1 --apply
+```
+
+Approving a plugin is your own decision: it lets gragas run that plugin's code on your machine, with the grants it
+lists. Before you approve, compare the digest below with the one the
+[`RELEASES`](https://github.com/birdtable/gragas-plugins/blob/main/RELEASES) file of gragas-plugins gives for
+`eslint/v4.0.1`, and stop if they differ.
+
+```sh
+gragas plugin approve eslint@4.0.1 --digest sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198 --apply
+```
+
+`gragas check` judges the files git tracks, so commit before you run it. In a project
+that has files already, look at `git status` first: `git add -A` takes every file that is not ignored.
+
+```sh
+git add -A
+git commit -m gragas
+gragas check
+```
+
+The release holds plugins for other tools too. Until those your project needs are added and approved in the same way,
+`gragas check` ends 4, not ready, and names the tools it did not check.
 
 ## The recommended sets
 
 `ts.lint.5` has the config extend `@eslint/js` 10.0.1 recommended and typescript-eslint 8.66.0
-`strictTypeChecked`, every rule an error except `@typescript-eslint/require-await`, which is off. The rule is on
+`strictTypeChecked` (the versions the rule was reviewed at; install the ones above), every rule an error except `@typescript-eslint/require-await`, which is off. The rule is on
 trial, so `eslint.config.js` holds its entries as warnings until a release promotes it.
 
 ## The whole eslint.config.js
@@ -41,7 +111,7 @@ linted.
 
 ```js
 import js from "@eslint/js";
-import rulebook from "@birdtable/rulebook/presets/eslint/eslint.config.js";
+import rulebook from "gragas-rules/presets/eslint/eslint.config.js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -87,7 +157,7 @@ does not merge the two, so a project's own ban extends the preset's setting: set
 and every ban of the preset is lost. The names below are examples; put the project's own.
 
 ```js
-import preset from "@birdtable/rulebook/presets/eslint/eslint.config.js";
+import preset from "gragas-rules/presets/eslint/eslint.config.js";
 
 const [severity, held] = preset.findLast((c) => c.rules?.["no-restricted-imports"]).rules["no-restricted-imports"];
 

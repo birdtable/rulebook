@@ -14,6 +14,10 @@ tester.run("module-boundary", moduleBoundary, {
     { code: `import { Invoice } from "@/modules/ledger";`, filename: inBilling, options },
     { code: `import { InvoicePage } from "@/modules/billing/pages.tsx";`, filename: inRoutes, options },
     { code: `export { Ledger } from "@/modules/ledger";`, filename: inBilling, options },
+    // A module's own file by its alias, and another's index written out.
+    { code: `import { total } from "@/modules/billing/core/total.ts";`, filename: inBilling, options },
+    { code: `import { Ledger } from "@/modules/ledger/index.ts";`, filename: inBilling, options },
+    { code: `import { Ledger } from "@/modules/ledger/index";`, filename: inBilling, options },
     // A path outside the modules folder, and a package.
     { code: `import { format } from "../../../lib/format.ts";`, filename: inBilling, options },
     { code: `import { z } from "zod";`, filename: inBilling, options },

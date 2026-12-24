@@ -1,13 +1,13 @@
 # tsconfig-overlay
 
-Holds `ts.compiler.5`: a project's compiler file extends the shared base and sets only `lib`, `types`, `jsx`,
-`paths` and `outDir`.
+Holds `ts.compiler.5`: a project's compiler file extends the shared base and sets only `lib`, `types`, `paths`,
+`jsx`, `jsxImportSource`, `outDir`, `rootDir`, `declarationDir` and `tsBuildInfoFile`.
 
 ```sh
 node check.mjs --base <what extends names> tsconfig.json [more files]
 ```
 
-- In `compilerOptions` only those five keys; beside it only `extends`, `include`, `exclude`, `files` and
+- In `compilerOptions` only those nine keys; beside it only `extends`, `include`, `exclude`, `files` and
   `references`, and `$schema` as a string. Any other key is refused by name.
 - A key given twice, at any depth, is refused: the compiler reads both.
 - `extends` reaches the base: it is the last entry, in the file or down the chain of last entries. Every file

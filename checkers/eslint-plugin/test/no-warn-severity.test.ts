@@ -15,6 +15,28 @@ tester.run("no-warn-severity", noWarnSeverity, {
   ],
   invalid: [
     {
+      code: `export default [{ rules: { "no-console": "warn" } satisfies Rules }];`,
+      errors: [{ messageId: "rule", data: { name: "no-console" } }],
+    },
+    {
+      code: `export default [{ rules: { "no-console": "warn" } as const }];`,
+      errors: [{ messageId: "rule", data: { name: "no-console" } }],
+    },
+    {
+      code: `export default [{ rules: { eqeqeq: "warn" as const, "no-var": ["warn"] as const } }];`,
+      errors: [
+        { messageId: "rule", data: { name: "eqeqeq" } },
+        { messageId: "rule", data: { name: "no-var" } },
+      ],
+    },
+    {
+      code: 'export default [{ rules: { "no-eval": `warn` }, linterOptions: { reportUnusedInlineConfigs: `warn` } }];',
+      errors: [
+        { messageId: "rule", data: { name: "no-eval" } },
+        { messageId: "option", data: { name: "reportUnusedInlineConfigs" } },
+      ],
+    },
+    {
       code: `export const config = [{ rules: { "no-console": "warn" } }];`,
       errors: [{ messageId: "rule", data: { name: "no-console" } }],
     },

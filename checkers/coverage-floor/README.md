@@ -15,12 +15,15 @@ export default {
 Vitest's `coverage.thresholds.autoUpdate` raises the global figures only, so the floor per file is this checker's:
 
 ```sh
-git show origin/main:coverage-floor.json > base-floor.json
-git diff --name-only origin/main...HEAD > changed.txt
+git show origin/main:./coverage-floor.json > base-floor.json
+git -c core.quotepath=false diff --name-only --relative origin/main...HEAD > changed.txt
 vitest run --coverage
 node check.mjs --summary coverage/coverage-summary.json --floors coverage-floor.json \
   --base base-floor.json --changed changed.txt
 ```
+
+Run these in the folder that holds `coverage-floor.json`: `--relative` gives the paths from there. A path that git
+still quotes ends the check with 2.
 
 `--raise` writes each higher figure into `coverage-floor.json`; commit it. It lowers none, so a file that must
 lose coverage needs its floor edited by hand and an exemption from the rule.

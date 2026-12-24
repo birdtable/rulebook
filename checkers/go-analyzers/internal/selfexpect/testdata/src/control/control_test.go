@@ -44,3 +44,23 @@ func TestAgainstATestHelper(t *testing.T) {
 		t.Error("unreachable")
 	}
 }
+
+// The two must differ.
+func TestTwoCallsDiffer(t *testing.T) {
+	if Double(7) == Double(7) {
+		t.Fatal("repeated")
+	}
+	a, b := Double(8), Double(8)
+	if a == b {
+		t.Fatal("repeated")
+	}
+}
+
+func TestTheSameTwice(t *testing.T) {
+	a := Double(9)
+	b := Double(9)
+	//rulebook:allow tests.admission.4 the order must not move between calls
+	if a != b {
+		t.Error("moved")
+	}
+}

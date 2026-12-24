@@ -9,7 +9,7 @@
 // the floor file as it is on the branch being landed on, and changed.txt holds
 // one changed path a line, both from the root. --raise writes each higher figure
 // into the floor file. Exit 0 with no finding, 1 with findings, 2 when an input
-// cannot be read.
+// cannot be read, or a changed path is quoted.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
@@ -117,11 +117,17 @@ function main(args) {
       writeFileSync(values.floors, `${JSON.stringify(raised(floors, covered), null, 2)}\n`);
       return 0;
     }
+    const changed = text("changed").split("\n").filter((line) => line !== "");
+    // git writes a path it has quoted as no file is named, so it would match no floor.
+    const quoted = changed.find((line) => line.startsWith('"'));
+    if (quoted !== undefined) {
+      throw new Error(`--changed holds a quoted path, ${quoted}: write it with core.quotepath=false`);
+    }
     found = check({
       covered,
       floors,
       base: floorsOf(JSON.parse(text("base")), "--base"),
-      changed: text("changed").split("\n").filter((line) => line !== ""),
+      changed,
       exists: (file) => existsSync(resolve(root, file)),
     });
   } catch (error) {

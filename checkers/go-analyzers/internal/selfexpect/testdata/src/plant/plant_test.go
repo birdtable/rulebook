@@ -26,3 +26,10 @@ func TestDeepEqualOfTheSameResult(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestAWantDeclaredWithVar(t *testing.T) {
+	var want = Double(6)
+	if got := Double(6); got != want { // want `both sides of this comparison are Double\(6\)`
+		t.Errorf("got %d", got)
+	}
+}

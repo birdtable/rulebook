@@ -1,12 +1,12 @@
 # TypeScript preset
 
-A project that installs the package `@birdtable/rulebook` (see the [ESLint preset](../../docs/tools/eslint.md#install))
+A project that installs the package `gragas-rules` (see the [ESLint preset](../../docs/tools/eslint.md#install))
 extends `tsconfig.json` from it and sets the module mode itself: `tsconfig.app.json` and
 `tsconfig.library.json` are not in an installed release.
 
 ```json
 {
-  "extends": "@birdtable/rulebook/presets/tsc/tsconfig.json",
+  "extends": "gragas-rules/presets/tsc/tsconfig.json",
   "compilerOptions": { "module": "nodenext" },
   "include": ["src"]
 }
