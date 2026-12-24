@@ -2,7 +2,7 @@
 # ESLint loads one of the rulebook's own checks from a release pnpm installed by its tag, install scripts off.
 #
 # The release is not the rulebook's: it is one gragas makes here of a rulebook with no rule, which has one owner of its
-# own who may publish checker code, asks for no second reviewer, and holds one checker, a copy of
+# own who may publish checker code, asks for no second reviewer, and holds one checker, built from
 # checkers/eslint-plugin as committed. Nothing in rulebook/ is read or changed. The tag is read from a local repository.
 #
 # It runs twice. First the checker is left out of the release, and ESLint has to stop because it finds no plugin
@@ -58,8 +58,7 @@ released() {
 			| .owners |= map(if .owner_id == $owner then .checker_publishers = true else . end)' \
 			"$book/rulebook.json" >"$work/$1/rulebook.json"
 		cp "$work/$1/rulebook.json" "$book/rulebook.json"
-		printf '{"name":"eslint-plugin","tool":"eslint","publisher":"%s","tests":"test"}\n' "$owner" >"$book/checkers.jsonl"
-		git archive HEAD checkers/eslint-plugin | tar -x -C "$book"
+		printf '{"name":"eslint-plugin","tool":"eslint","publisher":"%s","licence":"Apache-2.0"}\n' "$owner" >"$book/checkers.jsonl"
 		checkers=(--checkers ../../built)
 	fi
 	git -C "$book" add -A
@@ -85,7 +84,7 @@ installed() {
 	EOF
 	echo 'export default [{ rules: { "no-console": "error" } }];' >"$app/src/good.js"
 	echo 'export default [{ rules: { "no-console": "warn" } }];' >"$app/src/bad.js"
-	(cd "$app" && "$pnpm" add --save-dev --ignore-scripts "$name@git+file://$work/$1/tagged#v$version" eslint@10.16.0)
+	(cd "$app" && "$pnpm" add --save-dev --ignore-scripts "$name@git+file://$work/$1/tagged#v$version" "eslint@$(jq -r .devDependencies.eslint "$root/.github/ci/pairs-tools/package.json")")
 }
 
 echo "--- the checker left out of the release"
