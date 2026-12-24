@@ -1,0 +1,636 @@
+// Runs the checks a project's config switches on, over the files of the commit that is checked out. It starts
+// git, and node for each check, loads nothing of the project, and parses only the config, the pin, the
+// release's own table and what a check answers. No check is loaded into this process.
+//
+// Before a line of a check runs, the release's table is held to the digest the command line gives, and the
+// check's files to its row. What was compared is what runs: the bytes go from the one read into a private
+// folder, and are loaded from there, by one.mjs, under node's --permission. That is no sandbox: README.md says
+// what it does not hold.
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const FILE_BYTES = 32 * 1024 * 1024;
+const ALL_BYTES = 512 * 1024 * 1024;
+const MOST_FILES = 200000;
+const PART_BYTES = 1024 * 1024;
+const MESSAGE = 2000;
+const ANSWER_BYTES = 16 * 1024 * 1024;
+const LIMIT_MS = 120000;
+const PERMISSION = "--permission";
+
+const TOOL = "rulebook-checks";
+const TABLE = "checkers.jsonl";
+const PIN = ".gragas/pin.json";
+const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+const USAGE = "run.mjs --config <file> --table sha256:<digest> [--worktree]";
+
+// The variables that stay in the environment: git and the folder for temporary files are found by them. Every
+// other one is taken out, a token and the paths of the CI's own command files too. A check's process has none.
+const KEPT = ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "SYSTEMROOT", "WINDIR", "USERPROFILE"];
+// The variables by which node takes in code before the first line of this program.
+const BEFORE_US = ["NODE_OPTIONS", "NODE_COMPILE_CACHE"];
+// What an entry may hold beside its options in a later form. A config that needs one is not for this program.
+const NOT_YET = ["made", "made_by", "one", "places"];
+
+// The run can't be made: nothing it would say could be trusted.
+class Stop extends Error {}
+// One file can't be read as it has to be. `missing` says that nothing is there.
+class Unread extends Error {
+	constructor(message, missing = false) {
+		super(message);
+		this.missing = missing;
+	}
+}
+
+const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+const hexOf = (data) => createHash("sha256").update(data).digest("hex");
+const digestOf = (data) => `sha256:${hexOf(data)}`;
+const byBytes = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b));
+const some = (paths) => `${paths.slice(0, 5).join(", ")}${paths.length > 5 ? ", ..." : ""}`;
+
+// Text for a line of output: no line end or other control character, no invisible mark, no CI command.
+const shown = (text) =>
+	Array.from(String(text))
+		.slice(0, MESSAGE)
+		.join("")
+		.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`)
+		.replace(/##(?=\[|vso\[)/gi, "#\\u{23}");
+
+// Every line begins with the tool's name, so none begins with what a check or a path says.
+const say = (line) => process.stdout.write(`${TOOL}: ${shown(line)}\n`);
+
+// The text of bytes, null where they are not UTF-8.
+function decoded(data) {
+	try {
+		return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
+	} catch {
+		return null;
+	}
+}
+
+// A file's text, null where its bytes are no text: a zero byte is in none.
+const textOf = (data) => (data.includes(0) ? null : decoded(data));
+
+// ---- reading a file
+
+// A path that stays inside its folder, in the one spelling git uses.
+function inside(path) {
+	if (typeof path !== "string" || path === "" || /[\\:\p{Cc}]/u.test(path)) return false;
+	return path.split("/").every((part) => part !== "" && part !== "." && part !== ".." && part.toLowerCase() !== ".git");
+}
+
+// Whether the folder root holds path, both with their links followed.
+function holds(root, path) {
+	const way = relative(root, path);
+	return way === "" || (way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way));
+}
+
+function look(path, said) {
+	try {
+		return lstatSync(path, { bigint: true });
+	} catch (e) {
+		if (e.code === "ENOENT" || e.code === "ENOTDIR") throw new Unread(`${said} is not there`, true);
+		throw new Unread(`${said} could not be read (${e.code})`);
+	}
+}
+
+const same = (a, b) => a.ino === b.ino && a.dev === b.dev;
+const unchanged = (a, b) => same(a, b) && a.size === b.size && a.mtimeNs === b.mtimeNs && a.ctimeNs === b.ctimeNs;
+
+// The folders on the way to path, each a folder and no link.
+function way(root, path) {
+	const out = [];
+	let at = root;
+	for (const part of path.split("/")) {
+		at = join(at, part);
+		const stat = look(at, path);
+		if (!stat.isDirectory()) throw new Unread(`${path} does not lie in plain folders`);
+		out.push([at, stat]);
+	}
+	return out;
+}
+
+function above(root, path) {
+	const cut = path.lastIndexOf("/");
+	return cut < 0 ? [] : way(root, path.slice(0, cut));
+}
+
+function held(steps, path) {
+	for (const [at, stat] of steps) if (!same(look(at, path), stat)) throw new Unread(`${path} changed while it was read`);
+}
+
+// Reads the plain file at path once, no link at any step, and hands its bytes on part by part. begin is
+// given the size, and gives back what takes the parts.
+function readOnce(root, path, begin) {
+	const changed = () => new Unread(`${path} changed while it was read`);
+	const steps = above(root, path);
+	const full = join(root, path);
+	const before = look(full, path);
+	if (!before.isFile()) throw new Unread(`${path} is not a plain file`);
+	const take = begin(Number(before.size));
+	let fd;
+	try {
+		// Windows has neither flag: there the looks before and after hold it alone.
+		fd = openSync(full, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+	} catch (e) {
+		throw new Unread(`${path} could not be opened (${e.code})`);
+	}
+	try {
+		if (!unchanged(before, fstatSync(fd, { bigint: true }))) throw changed();
+		const part = Buffer.alloc(Math.min(Number(before.size), PART_BYTES) + 1);
+		let size = 0n;
+		for (let got; (got = readSync(fd, part, 0, part.length, null)) > 0; ) {
+			size += BigInt(got);
+			if (size > before.size) throw changed();
+			take(part.subarray(0, got));
+		}
+		if (size !== before.size || !unchanged(before, fstatSync(fd, { bigint: true }))) throw changed();
+		held(steps, path);
+		if (!same(look(full, path), before)) throw changed();
+	} catch (e) {
+		if (e instanceof Unread) throw e;
+		throw new Unread(`${path} could not be read (${e.code})`);
+	} finally {
+		closeSync(fd);
+	}
+}
+
+// The bytes of one file of the project's settings or of the release.
+function readPlain(root, path) {
+	const parts = [];
+	readOnce(root, path, (size) => {
+		if (size > FILE_BYTES) throw new Unread(`${path} is larger than ${FILE_BYTES} bytes`);
+		return (part) => parts.push(Buffer.from(part));
+	});
+	return Buffer.concat(parts);
+}
+
+// The name git gives a file's bytes. A repository names its objects by one of two hashes, told by their length.
+const blobHash = (id, size) => createHash(id.length === 64 ? "sha256" : "sha1").update(`blob ${size}\0`);
+
+// One tracked file: its digest, its text or null, and the name git would give its bytes now. id is the name
+// git holds for it. A file over the bound is read through for its digest, and has no text.
+function readTracked(root, path, id) {
+	const sum = createHash("sha256");
+	const parts = [];
+	let blob;
+	let kept = true;
+	readOnce(root, path, (size) => {
+		blob = blobHash(id, size);
+		kept = size <= FILE_BYTES;
+		return (part) => {
+			blob.update(part);
+			sum.update(part);
+			if (kept) parts.push(Buffer.from(part));
+		};
+	});
+	return { sha256: sum.digest("hex"), blob: blob.digest("hex"), text: kept ? textOf(Buffer.concat(parts)) : null };
+}
+
+// One tracked link. Its text says where it leads. What is there is never opened. A checkout that makes no
+// links holds that text as a plain file.
+function readLink(root, path, id) {
+	const steps = above(root, path);
+	const full = join(root, path);
+	const before = look(full, path);
+	let data;
+	if (before.isFile()) data = readPlain(root, path);
+	else if (before.isSymbolicLink()) data = readlinkSync(full, { encoding: "buffer" });
+	else throw new Unread(`${path} is not the link git tracks`);
+	held(steps, path);
+	if (!same(look(full, path), before)) throw new Unread(`${path} changed while it was read`);
+	return { sha256: hexOf(data), blob: blobHash(id, data.length).update(data).digest("hex"), text: null, link: textOf(data) };
+}
+
+// Every file below a folder, by its path from root, sorted. Anything but a plain file or folder is refused.
+function filesBelow(root, folder) {
+	const steps = way(root, folder);
+	const out = [];
+	const walk = (at) => {
+		for (const entry of readdirSync(join(root, at), { withFileTypes: true })) {
+			const path = `${at}/${entry.name}`;
+			if (entry.isDirectory()) walk(path);
+			else if (entry.isFile()) out.push(path);
+			else throw new Unread(`${path} is not a plain file`);
+			if (out.length > MOST_FILES) throw new Unread(`${folder} holds more than ${MOST_FILES} files`);
+		}
+	};
+	walk(folder);
+	held(steps, folder);
+	return out.sort(byBytes);
+}
+
+// ---- the command line, the config and the pin
+
+function commandLine(args) {
+	const given = new Map();
+	const wrong = () => new Stop(`the command is ${USAGE}, each word once`);
+	for (let i = 0; i < args.length; i++) {
+		const name = args[i];
+		if (given.has(name)) throw wrong();
+		if (name === "--worktree") given.set(name, true);
+		else if ((name === "--config" || name === "--table") && args[i + 1] !== undefined) given.set(name, args[++i]);
+		else throw wrong();
+	}
+	const config = given.get("--config");
+	const table = given.get("--table");
+	if (config === undefined || !inside(config)) throw new Stop("--config names no file inside the project");
+	if (table === undefined || !DIGEST.test(table)) throw new Stop("--table is not sha256: and 64 small hex digits; gragas check prints the whole line");
+	return { config, table, worktree: given.has("--worktree") };
+}
+
+function parsed(data, said) {
+	let value;
+	try {
+		value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+	} catch {
+		throw new Stop(`${said} is not JSON`);
+	}
+	if (!isObject(value)) throw new Stop(`${said} is not a JSON object`);
+	return value;
+}
+
+function read(root, path, said = path) {
+	try {
+		return readPlain(root, path);
+	} catch (e) {
+		if (e instanceof Unread) throw new Stop(`${said}: ${e.message}`);
+		throw e;
+	}
+}
+
+// One entry of the config: "<check>/<part>" and its options. The day is the run's own, never the config's.
+function entryOf(id, options) {
+	const [checker, part, more] = id.split("/");
+	if (more !== undefined || !SLUG.test(checker) || !SLUG.test(part ?? "")) throw new Stop(`the config: ${id} is not <check>/<part>`);
+	if (!isObject(options)) throw new Stop(`the config: ${id} has no options`);
+	if (Object.hasOwn(options, "today")) throw new Stop(`the config: ${id} sets today, which is the day of the run`);
+	const unknown = NOT_YET.filter((name) => Object.hasOwn(options, name));
+	if (unknown.length > 0) throw new Stop(`the config: ${id} holds ${unknown.join(" and ")}, which this program does not know: it is an older one than the config, so install the release the pin names`);
+	return { id, checker, part, options };
+}
+
+function configured(data, said) {
+	const { checks, ...others } = parsed(data, said);
+	if (Object.keys(others).length > 0) throw new Stop(`${said} holds ${Object.keys(others).join(" and ")}, which this program does not know`);
+	if (!isObject(checks) || Object.keys(checks).length === 0) throw new Stop(`${said} switches on no check`);
+	return Object.keys(checks).sort(byBytes).map((id) => entryOf(id, checks[id]));
+}
+
+// The publishers of checks a person of the project said yes to. They can only refuse.
+function publishersOf(project) {
+	const { publishers = [] } = parsed(read(project, PIN), PIN);
+	if (!Array.isArray(publishers) || publishers.some((p) => typeof p !== "string")) throw new Stop(`${PIN}: publishers is not a list of names`);
+	return new Set(publishers);
+}
+
+// ---- the checks, as the installed release holds them
+
+// The rows of the release's table, by name. The bytes the digest is taken over are the bytes parsed.
+function rowsOf(release, want) {
+	const said = `the installed release's ${TABLE}`;
+	const data = read(release, TABLE, said);
+	if (digestOf(data) !== want) throw new Stop(`${said} is not the one --table names: install the release the pin names, and run gragas check for the line`);
+	const rows = new Map();
+	for (const line of data.toString("utf8").split("\n")) {
+		if (line === "") continue;
+		const row = parsed(Buffer.from(line), `a line of ${said}`);
+		// A name is held to its form before a path is made of it.
+		if (typeof row.name !== "string" || !SLUG.test(row.name) || rows.has(row.name)) throw new Stop(`${said} names a check in a form this program does not take`);
+		rows.set(row.name, row);
+	}
+	return rows;
+}
+
+// The digest of a check's folder as gragas computes it: a line for each file, in byte order of the path.
+function folderDigest(files) {
+	const lines = [...files].sort(([a], [b]) => byBytes(a, b));
+	return digestOf(lines.map(([path, data]) => `${digestOf(data)} ${path}\n`).join(""));
+}
+
+// The files of the check a row names, by their path in its folder. The row's digest is over all of them, so
+// one file too many is as wrong as a changed one.
+function codeOf(release, row) {
+	const folder = `checkers/${row.name}`;
+	const files = new Map();
+	let bytes = 0;
+	for (const path of filesBelow(release, folder)) {
+		const data = readPlain(release, path);
+		bytes += data.length;
+		if (bytes > ALL_BYTES) throw new Unread(`${folder} holds more than ${ALL_BYTES} bytes`);
+		files.set(path.slice(folder.length + 1), data);
+	}
+	if (typeof row.digest !== "string" || folderDigest(files) !== row.digest) throw new Unread(`${folder} does not hold the files its row in ${TABLE} was written for`);
+	return files;
+}
+
+// What the entries need of the release: the files of each check, and why a check may not run.
+function heldChecks({ release, table, publishers, entries }) {
+	const rows = rowsOf(release, table);
+	const code = new Map();
+	const barred = new Map();
+	for (const name of new Set(entries.map((e) => e.checker))) {
+		const row = rows.get(name);
+		// The tool says how a check is run, never that it may.
+		if (row === undefined || row.tool !== TOOL) {
+			barred.set(name, `the installed release has no check ${name} for this program: install the release the pin names`);
+			continue;
+		}
+		if (typeof row.publisher !== "string" || !publishers.has(row.publisher)) {
+			barred.set(name, `the check is by ${row.publisher}, a publisher ${PIN} does not name, so it was not run: gragas check says what to do`);
+			continue;
+		}
+		try {
+			code.set(name, codeOf(release, row));
+		} catch (e) {
+			if (!(e instanceof Unread)) throw e;
+			barred.set(name, `the installed release: ${e.message}: install it again`);
+		}
+	}
+	return { code, barred };
+}
+
+// ---- git
+
+// The repository the project lies in: the nearest folder upwards that holds .git.
+function repositoryOf(project) {
+	for (let at = project; ; at = dirname(at)) {
+		if (existsSync(join(at, ".git"))) return at;
+		if (dirname(at) === at) throw new Stop("the project lies in no git repository");
+	}
+}
+
+// git as the machine has it: from a folder PATH names whole, never one of the repository's and never one that
+// a package manager fills.
+function gitProgram(repository) {
+	const name = process.platform === "win32" ? "git.exe" : "git";
+	const ours = (path) => holds(repository, path) || path.split(sep).includes("node_modules");
+	for (const named of (process.env.PATH ?? "").split(delimiter)) {
+		if (!isAbsolute(named)) continue;
+		try {
+			const folder = realpathSync.native(named);
+			const program = join(folder, name);
+			const end = realpathSync.native(program);
+			accessSync(end, constants.X_OK);
+			if (lstatSync(end).isFile() && ![named, folder, end].some(ours)) return program;
+		} catch {
+			// nothing of that name there
+		}
+	}
+	throw new Stop("git was not found in a folder of PATH outside the repository");
+}
+
+// What git answers in the project's folder: with no monitor program, no lock, no replaced object and no fetching.
+// The environment has no GIT_ setting left when this is called.
+function gitOf(project, repository) {
+	const program = gitProgram(repository);
+	const env = { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" };
+	const flags = ["--no-replace-objects", "--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false"];
+	return (...args) => {
+		const ran = spawnSync(program, [...flags, ...args], { cwd: project, env, maxBuffer: ALL_BYTES, windowsHide: true, shell: false });
+		if (ran.error) throw new Stop(`git could not be run (${ran.error.code})`);
+		if (ran.status !== 0) throw new Stop(`git ${args[0]} ended with ${ran.status}: ${ran.stderr.toString("utf8").trim().slice(0, 400)}`);
+		const text = decoded(ran.stdout);
+		if (text === null) throw new Stop(`git ${args[0]} gave a path that is not UTF-8`);
+		return text;
+	};
+}
+
+const LINK = "120000";
+const MODULE = "160000";
+
+// What git lists below the project: the commit's files, or with worktree those of the index.
+function listed(git, commit) {
+	const out = commit === undefined ? git("ls-files", "-s", "-z") : git("ls-tree", "-r", "-z", commit);
+	return out.split("\0").filter((r) => r !== "").map((record) => {
+		const tab = record.indexOf("\t");
+		const [mode, second, third] = record.slice(0, tab).split(" ");
+		const path = record.slice(tab + 1);
+		if (path.split("/").some((part) => ["", ".", ".."].includes(part))) throw new Stop(`git lists ${path}, which is no path inside the project`);
+		if (commit === undefined && third !== "0") throw new Stop(`${path} is in a merge that isn't finished`);
+		return { mode, id: commit === undefined ? second : third, path };
+	});
+}
+
+const tableOf = (map) => Object.freeze(Object.assign(Object.create(null), Object.fromEntries(map)));
+
+// The tracked files as the checks are given them. commit is the commit whose files they have to be. Without
+// one they are taken as the working tree has them, and a file that is gone is left out. Nothing here can be
+// changed by a check, so each finds what the first one found.
+function trackedFiles(git, project, commit) {
+	const files = new Map();
+	const sha256 = new Map();
+	const links = new Map();
+	const submodules = [];
+	const changed = [];
+	let bytes = 0;
+	const rows = listed(git, commit);
+	if (rows.length === 0) throw new Stop("git tracks no file here");
+	if (rows.length > MOST_FILES) throw new Stop(`git tracks more than ${MOST_FILES} files here`);
+	for (const { mode, id, path } of rows) {
+		if (mode === MODULE) {
+			files.set(path, null);
+			sha256.set(path, hexOf(id));
+			submodules.push(path);
+			continue;
+		}
+		let one;
+		try {
+			one = mode === LINK ? readLink(project, path, id) : readTracked(project, path, id);
+		} catch (e) {
+			if (!(e instanceof Unread)) throw e;
+			if (!e.missing) throw new Stop(`a tracked file: ${e.message}`);
+			changed.push(path);
+			continue;
+		}
+		if (one.blob !== id) changed.push(path);
+		bytes += one.text === null ? 0 : Buffer.byteLength(one.text);
+		if (bytes > ALL_BYTES) throw new Stop(`the tracked files hold more than ${ALL_BYTES} bytes of text`);
+		files.set(path, one.text);
+		sha256.set(path, one.sha256);
+		if (typeof one.link === "string") links.set(path, one.link);
+	}
+	if (commit !== undefined && changed.length > 0) {
+		throw new Stop(`${changed.length} tracked files are not the commit's (${some(changed)}): something changed them after the checkout, or the checkout itself did. On a machine of your own --worktree judges them as they are`);
+	}
+	return Object.freeze({ files: tableOf(files), sha256: tableOf(sha256), links: tableOf(links), submodules: Object.freeze(submodules) });
+}
+
+// ---- judging
+
+// Whether a check's answer has the form every check gives, for the one part it was asked.
+function wellFormed(answer, part) {
+	if (!isObject(answer) || !Array.isArray(answer.findings) || !Array.isArray(answer.notJudged)) return false;
+	const text = (v) => typeof v === "string" && v !== "";
+	return (
+		answer.findings.every((f) => isObject(f) && f.entry === part && text(f.path) && Number.isInteger(f.line) && f.line >= 0 && text(f.message)) &&
+		answer.notJudged.every((n) => isObject(n) && n.entry === part && text(n.reason))
+	);
+}
+
+// The private folder, with all that a check's process reads: the program that loads it, the held checks, and
+// the input. Each text is a file of its own under a number of the runner's, so no path of the project's is made
+// there, and no one string holds them all. It holds plain files alone, which this program wrote.
+function laid(folder, { code, asks, tree }) {
+	const put = (path, data) => {
+		const at = join(folder, path);
+		mkdirSync(dirname(at), { recursive: true, mode: 0o700 });
+		writeFileSync(at, data, { flag: "wx", mode: 0o600 });
+	};
+	// With a manifest of its own the folder takes no setting from one above it.
+	put("package.json", "{}\n");
+	put("one.mjs", readPlain(dirname(fileURLToPath(import.meta.url)), "one.mjs"));
+	for (const [name, files] of code) for (const [path, data] of files) put(`checks/${name}/${path}`, data);
+	mkdirSync(join(folder, "texts"), { mode: 0o700 });
+	let texts = 0;
+	const files = Object.entries(tree.files).map(([path, text]) => {
+		if (text === null) return [path, null];
+		put(`texts/${texts}`, text);
+		return [path, texts++];
+	});
+	const input = { entries: Object.fromEntries(asks), files, sha256: Object.entries(tree.sha256), links: Object.entries(tree.links), submodules: tree.submodules };
+	put("input.json", JSON.stringify(input));
+}
+
+// Runs one check in a process of its own and gives its answer, or why there is none. The process may read the
+// private folder and nothing else, has no variable of this one's, and is given no descriptor but the answer's.
+// An answer counts only from a process that ended by itself with 0, inside the time and the size.
+function asked(folder, name) {
+	const ran = spawnSync(process.execPath, [PERMISSION, `--allow-fs-read=${folder}`, join(folder, "one.mjs"), name], {
+		cwd: folder,
+		env: {},
+		stdio: ["ignore", "ignore", "ignore", "pipe"],
+		timeout: LIMIT_MS,
+		// A check can take no notice of a softer signal.
+		killSignal: "SIGKILL",
+		maxBuffer: ANSWER_BYTES,
+		windowsHide: true,
+		shell: false,
+	});
+	if (ran.error?.code === "ETIMEDOUT") return { unloaded: `it took more than ${LIMIT_MS / 1000} seconds` };
+	if (ran.error?.code === "ENOBUFS") return { unloaded: `its answer is larger than ${ANSWER_BYTES} bytes` };
+	if (ran.error) return { unloaded: `it could not be run (${ran.error.code})` };
+	if (ran.signal !== null) return { unloaded: `it was ended by ${ran.signal}` };
+	if (ran.status !== 0) return { unloaded: `it ended with ${ran.status}` };
+	try {
+		const got = JSON.parse(ran.output[3].toString("utf8"));
+		if (isObject(got) && (typeof got.unloaded === "string" || Array.isArray(got.answers))) return got;
+	} catch {
+		// said below
+	}
+	return { unloaded: "it ended without an answer in the form asked" };
+}
+
+// What a check's one answer says of its entries. Every entry starts as not judged. An answer for an entry not
+// given, two for one, or none for one leaves all of them so.
+function judged(got, entries) {
+	const findings = [];
+	const notJudged = [];
+	const none = (reason) => ({ findings: [], notJudged: entries.map(({ id }) => ({ id, reason: `${reason}; next: gragas explain ${TOOL} ${id}` })) });
+	if (got.unloaded !== undefined) return none(`the check gave nothing: ${got.unloaded}`);
+	const byPart = new Map();
+	for (const one of got.answers) {
+		if (!isObject(one) || !entries.some((e) => e.part === one.part) || byPart.has(one.part)) return none("the check answered what it was not asked, or one entry twice");
+		byPart.set(one.part, one);
+	}
+	if (byPart.size !== entries.length) return none("the check left an entry without an answer");
+	for (const { id, part } of entries) {
+		const { answer, broke } = byPart.get(part);
+		const explained = (reason) => notJudged.push({ id, reason: `${reason}; next: gragas explain ${TOOL} ${id}` });
+		if (typeof broke === "string") explained(`the check broke off: ${broke}`);
+		else if (!wellFormed(answer, part)) explained("the check gave an answer of another form");
+		else {
+			for (const { path, line, message } of answer.findings) findings.push({ id, path, line, message });
+			for (const { reason } of answer.notJudged) explained(reason);
+		}
+	}
+	return { findings, notJudged };
+}
+
+// Judges the entries of one check after another, and says what each check found when it ends, so that what one
+// does takes nothing from another. Gives back the counts and the first entry with a finding.
+function judge({ folder, code, barred, entries, tree, today }) {
+	const byCheck = new Map();
+	for (const entry of entries) byCheck.set(entry.checker, [...(byCheck.get(entry.checker) ?? []), entry]);
+	const asks = [...byCheck]
+		.filter(([name]) => !barred.has(name))
+		.map(([name, its]) => [name, its.map(({ part, options }) => ({ entry: part, options: { ...options, today }, places: {}, made: {} }))]);
+	laid(folder, { code, asks, tree });
+	const count = { findings: 0, notJudged: 0, first: undefined };
+	for (const [name, its] of byCheck) {
+		const { findings, notJudged } = barred.has(name)
+			? { findings: [], notJudged: its.map(({ id }) => ({ id, reason: barred.get(name) })) }
+			: judged(asked(folder, name), its);
+		for (const f of findings) say(`finding ${f.id} ${f.path}:${f.line} ${f.message}`);
+		for (const n of notJudged) say(`not judged ${n.id} ${n.reason}`);
+		count.findings += findings.length;
+		count.notJudged += notJudged.length;
+		count.first ??= findings[0]?.id;
+	}
+	return count;
+}
+
+// ---- the run
+
+// Takes every variable out of the environment but the few this program needs.
+function clearEnvironment() {
+	const known = (name) => (process.platform === "win32" ? name.toUpperCase() : name);
+	const early = BEFORE_US.find((name) => (process.env[name] ?? "") !== "");
+	if (early !== undefined) throw new Stop(`${early} is set, and node takes in code by it before this program: empty ${early} on this step`);
+	if (process.execArgv.length > 0) throw new Stop("node was given arguments before run.mjs, and can take in code by them: leave them out");
+	for (const name of Object.keys(process.env)) if (!KEPT.includes(known(name))) delete process.env[name];
+}
+
+// A folder for the checks: new, open to its owner alone, and outside the repository. node reads a * in the path
+// it is allowed as any ending, which would open more than the folder.
+function privateFolder(repository) {
+	const parent = realpathSync.native(tmpdir());
+	if (holds(repository, parent)) throw new Stop("the folder for temporary files lies in the repository");
+	if (parent.includes("*")) throw new Stop("the path of the folder for temporary files holds a *");
+	return mkdtempSync(join(parent, `${TOOL}-`));
+}
+
+function run(args, keep) {
+	clearEnvironment();
+	if (!process.allowedNodeEnvironmentFlags.has(PERMISSION)) throw new Stop(`this node has no ${PERMISSION}: run a newer one`);
+	const { config, table, worktree } = commandLine(args);
+	const project = realpathSync.native(process.cwd());
+	const release = realpathSync.native(fileURLToPath(new URL("../..", import.meta.url)));
+	const entries = configured(read(project, config), config);
+	const { code, barred } = heldChecks({ release, table, publishers: publishersOf(project), entries });
+	const repository = repositoryOf(project);
+	const git = gitOf(project, repository);
+	const commit = worktree ? undefined : git("rev-parse", "--verify", "--end-of-options", "HEAD^{commit}").trim();
+	const tree = trackedFiles(git, project, commit);
+	const folder = privateFolder(repository);
+	keep(folder);
+	const today = new Date().toISOString().slice(0, 10);
+	const { findings, notJudged, first } = judge({ folder, code, barred, entries, tree, today });
+	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged`);
+	if (first !== undefined) say(`gragas explain ${TOOL} ${first} says which rule asks for it`);
+	say(worktree ? "the working tree was judged, not a commit" : `judged: the commit ${commit}`);
+	return findings + notJudged > 0 ? 1 : 0;
+}
+
+// The program. It ends with 0 where every entry was judged and nothing was found, 1 for a finding or an entry
+// that wasn't judged, and 2 where the run could not be made. No check runs in this process.
+export function main() {
+	let folder;
+	try {
+		process.exitCode = run(process.argv.slice(2), (at) => (folder = at));
+	} catch (e) {
+		process.exitCode = 2;
+		say(`nothing was judged: ${e instanceof Stop ? e.message : e?.stack}`);
+	} finally {
+		try {
+			if (folder !== undefined) rmSync(folder, { recursive: true, force: true });
+		} catch (e) {
+			say(`the folder ${folder} could not be removed (${e.code})`);
+		}
+	}
+}

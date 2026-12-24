@@ -11,6 +11,26 @@ const checkers = readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
 // The files that run as programs of their own and read a disk. The list only shrinks: a checker that moves to
 // check(input) takes its check.mjs off it in that commit.
 const PROGRAMS = ["coverage-floor/check.mjs", "licence-exceptions/cli.mjs", "package-pins/check.mjs", "tsconfig-overlay/check.mjs"];
+// The program that runs the check(input) checkers. It takes these six modules, each by this very statement, loads
+// nothing, and starts two programs: git, and node on the file below.
+const RUNNER = "rulebook-checks/runner.mjs";
+const RUNNER_IMPORTS = [
+	'import { spawnSync } from "node:child_process"',
+	'import { createHash } from "node:crypto"',
+	'import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs"',
+	'import { tmpdir } from "node:os"',
+	'import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path"',
+	'import { fileURLToPath } from "node:url"',
+];
+// The program that node is started on for each check. It takes these three modules and loads one file, a check
+// that the runner has written to the private folder.
+const ONE = "rulebook-checks/one.mjs";
+const ONE_IMPORTS = [
+	'import { readFileSync, writeSync } from "node:fs"',
+	'import { dirname, join } from "node:path"',
+	'import { fileURLToPath, pathToFileURL } from "node:url"',
+];
+const ONE_LOADS = "module = await import(at);";
 const PROGRAM_MODULES = ["node:fs", "node:path", "node:url", "node:util"];
 // The ESLint plugin, and what it is built with.
 const PLUGIN_MODULES = ["eslint", "estree", "node:path"];
@@ -42,7 +62,7 @@ const sources = (name) =>
 		.filter((path) => SOURCE.test(path) && !NOT_SHIPPED.test(path));
 
 // A checker's files that are no program.
-const checked = (name) => sources(name).filter((path) => !PROGRAMS.includes(`${name}/${path}`));
+const checked = (name) => sources(name).filter((path) => ![...PROGRAMS, RUNNER, ONE].includes(`${name}/${path}`));
 
 function imports(text) {
 	const code = text.replace(COMMENTS, "");
@@ -50,6 +70,8 @@ function imports(text) {
 }
 
 function refused(name, path, { statement, spec }) {
+	// Held whole by a test of its own.
+	if ([RUNNER, ONE].includes(`${name}/${path}`)) return undefined;
 	if (spec === undefined) return "an argument that is not plain text";
 	if (/^\.\.?(\/|$)/.test(spec)) {
 		const folder = pathToFileURL(join(root, name, "/")).href;
@@ -74,6 +96,27 @@ test("no file of a checker imports what its folder does not hold", () => {
 		),
 	);
 	assert.deepEqual(bad, []);
+});
+
+// A file's import and export-from statements, and how many import() and require() calls it holds.
+function held(file) {
+	const code = readFileSync(join(root, file), "utf8").replace(COMMENTS, "");
+	const statements = [IMPORT, EXPORT_FROM].flatMap((form) => [...code.matchAll(form)].map((m) => m[0].replace(/^;/, "").trim()));
+	return { code, statements, calls: [...code.matchAll(CALL)].length };
+}
+
+test("the runner takes six modules, loads nothing and starts two programs", () => {
+	const { code, statements, calls } = held(RUNNER);
+	assert.deepEqual(statements, RUNNER_IMPORTS);
+	assert.equal(calls, 0);
+	assert.equal([...code.matchAll(/spawnSync\(/g)].length, 2);
+});
+
+test("the program a check runs in takes three modules and loads one file", () => {
+	const { code, statements, calls } = held(ONE);
+	assert.deepEqual(statements, ONE_IMPORTS);
+	assert.equal(calls, 1);
+	assert.equal(code.split(ONE_LOADS).length, 2);
 });
 
 test("no checker's answer hangs on the folder it was started in", () => {
@@ -125,4 +168,15 @@ test("every copy of places.mjs is the same file", () => {
 	assert.deepEqual(copies, ["sql-files", "unit-files"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "places.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
+});
+
+test("every test file under checkers/ has its line in checkers-node.sh", () => {
+	const files = readdirSync(root, { recursive: true })
+		.filter((file) => file.endsWith(".test.mjs") && !file.split("/").includes("node_modules"))
+		.sort();
+	assert.ok(files.includes("imports.test.mjs"));
+	const script = readFileSync(join(root, "../.github/ci/checkers-node.sh"), "utf8");
+	// The script names a file from the repository's root, or from checkers/eslint-plugin after it moves there.
+	const run = [...script.matchAll(/^(?:PATH="[^"]*" )?node --test (?:checkers|\.\.)\/(\S+)$/gm)].map((line) => line[1]);
+	assert.deepEqual(files.filter((file) => !run.includes(file)), []);
 });

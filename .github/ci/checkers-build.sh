@@ -8,9 +8,10 @@
 #   source by --go-analyzers.
 # - Any other checker is plain Node with no build: its README, check.mjs and the files listed for it below.
 # A file nobody listed stays out, so each plain checker's check.mjs is then loaded from the result, which lies
-# outside the checkout, and one that does not load fails the build. The script refuses a checkout where anything
-# under checkers/ is changed, untracked or ignored, an earlier build's dist/ and node_modules/ with it, so
-# nothing left lying goes in.
+# outside the checkout, and one that does not load fails the build. rulebook-checks, the program that runs
+# them, has no check.mjs: its own files are listed below. The script refuses a checkout where anything under
+# checkers/ is changed, untracked or ignored, an earlier build's dist/ and node_modules/ with it, so nothing
+# left lying goes in.
 #
 # usage: bash .github/ci/checkers-build.sh <empty folder for the result>, from the repository's root
 set -euo pipefail
@@ -49,7 +50,7 @@ for dir in checkers/*/; do
 	grep -qFx -- "$(basename "$dir")" <<<"$rows" || fail "$dir has no row in rulebook/checkers.jsonl"
 done
 # The checkers that are programs: they take no check(input), and loading one would run it.
-programs=" coverage-floor package-pins tsconfig-overlay "
+programs=" coverage-floor package-pins rulebook-checks tsconfig-overlay "
 loadable=()
 while IFS= read -r name; do
 	dir=checkers/$name/
@@ -70,6 +71,7 @@ while IFS= read -r name; do
 			loadable+=("$name")
 		fi
 		case $name in
+		rulebook-checks) files=(README.md run.mjs runner.mjs one.mjs) ;;
 		licence-exceptions) files+=(cli.mjs sonarjs-exceptions.json classes.json) ;;
 		change-records) files+=(bans.mjs budgets.mjs docs.mjs ids.mjs intake.mjs read.mjs refactor.mjs shared.mjs surfaces.mjs) ;;
 		layers) files+=(composition.mjs domains.mjs enforced.mjs exactly-one.mjs family.mjs imported.mjs modules.mjs new-ways.mjs report.mjs) ;;

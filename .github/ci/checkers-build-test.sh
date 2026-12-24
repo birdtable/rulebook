@@ -65,5 +65,10 @@ plant program coverage-floor
 printf 'process.exit(2);\n' >"$work/program/checkers/coverage-floor/check.mjs"
 expect 0 program ./coverage-floor/check.mjs
 
+# The program that runs the checkers has its own files and no check.mjs.
+plant runner rulebook-checks
+for file in run runner one; do printf 'process.exit(2);\n' >"$work/runner/checkers/rulebook-checks/$file.mjs"; done
+expect 0 runner ./rulebook-checks/one.mjs
+
 plant inside docs
 expect 1 inside 'is inside the checkout' "$work/inside/result"

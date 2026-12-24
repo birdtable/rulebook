@@ -26,6 +26,7 @@ The rulebook's own checkers, one folder each, built and tested here. Every folde
 | `command-tree` | the checks of a program's stored command tree and the files beside it |
 | `copied-files` | the checks of copied and generated files |
 | `fuzz-targets` | tests.generated.1: a parser package has a fuzz target with seeds checked in |
+| `rulebook-checks` | the program that runs the `check(input)` checkers in a project's CI |
 | `structure` | the checks of a project's folders, owners, lists and dependencies |
 | `name-lists` | the checks of a name or a list a project keeps, compared with its code |
 | `layers` | the checks of a project's declared layers and modules against its paths and imports |
