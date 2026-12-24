@@ -1,0 +1,12 @@
+{
+  "banned": [
+    {
+      "name": "leftpad",
+      "trigger": "a release with a named maintainer",
+      "family": [
+        "leftpad",
+        "rightpad"
+      ]
+    }
+  ]
+}

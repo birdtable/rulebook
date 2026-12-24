@@ -154,11 +154,16 @@
 {"kind":"guide","locator":"isbn:9781633438262","source_id":"mcdonald-grokking-web-app-security","title":"Grokking Web Application Security (Malcolm McDonald), Manning 2024"}
 {"kind":"vendor-document","locator":"url:https://docs.mergify.com/merge-queue/parallel-checks/","source_id":"mergify-parallel-checks","title":"Mergify: batch size and parallel checks of a merge queue"}
 {"kind":"guide","locator":"url:https://blog.janestreet.com/effective-ml-revisited/","source_id":"minsky-effective-ml","title":"Effective ML Revisited (Yaron Minsky, Jane Street blog), source of \"make illegal states unrepresentable\""}
+{"kind":"vendor-document","locator":"url:https://tanstack.com/store","source_id":"module-client-store","title":"The module chosen for client store: its own page"}
+{"kind":"vendor-document","locator":"url:https://tanstack.com/pacer","source_id":"module-debounce","title":"The module chosen for debounce and throttle: its own page"}
+{"kind":"vendor-document","locator":"url:https://tanstack.com/hotkeys","source_id":"module-hotkeys","title":"The module chosen for keyboard shortcuts: its own page"}
 {"kind":"vendor-document","locator":"url:https://mswjs.io/docs/","source_id":"msw-docs","title":"Mock Service Worker documentation"}
 {"kind":"vendor-document","locator":"url:https://nodejs.org/api/","source_id":"nodejs-docs","title":"Node.js documentation"}
 {"kind":"guide","locator":"isbn:9781732102200","source_id":"ousterhout-aposd","title":"A Philosophy of Software Design, 1st edition (John Ousterhout), Yaknyam Press 2018"}
 {"kind":"standard","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html","source_id":"owasp-xss-prevention","title":"Cross Site Scripting Prevention Cheat Sheet (OWASP Cheat Sheet Series)"}
 {"kind":"own-decision","locator":"decide-book-rows-third","source_id":"own-book-rows-third","title":"Own decision on rules with a check and no public page that states them"}
+{"kind":"own-decision","locator":"decide-unwritten-advice","source_id":"own-unwritten-advice","title":"Own decision on the advice of the 2.0.0 guides that no rule said"}
+{"kind":"own-decision","locator":"decide-unwritten-registers","source_id":"own-unwritten-registers","title":"Own decision on three checks the tool registers promised"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/pages-reasons-stated.md","source_id":"pages-reasons-stated","title":"pages-reasons-stated: the reasons of the 3 pages rules, stated in public","verified":"2026-11-16"}
 {"kind":"vendor-document","locator":"url:https://www.postgresql.org/docs/current/","source_id":"postgres-docs","title":"PostgreSQL documentation"}
 {"kind":"vendor-document","locator":"url:https://publint.dev/","source_id":"publint","title":"publint"}
@@ -327,3 +332,58 @@
 {"kind":"guide","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html","source_id":"owasp-sql-injection","title":"OWASP: SQL Injection Prevention Cheat Sheet","verified":"2026-12-23"}
 {"kind":"vendor-document","locator":"url:https://github.com/jsx-eslint/eslint-plugin-react","source_id":"eslint-plugin-react-docs","title":"eslint-plugin-react documentation","verified":"2026-12-23"}
 {"kind":"vendor-document","locator":"url:https://react.dev/blog/2024/04/25/react-19-upgrade-guide","source_id":"react-19-upgrade-guide","title":"React 19 upgrade guide","verified":"2026-12-23"}
+{"kind":"vendor-document","locator":"url:https://github.com/spf13/cobra","source_id":"module-command-tree","title":"The module chosen for the command tree: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/santhosh-tekuri/jsonschema","source_id":"module-json-schema","title":"The module chosen for JSON Schema: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/BurntSushi/toml","source_id":"module-toml-read","title":"The module chosen for TOML: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/mod","source_id":"module-version-and-semver","title":"The module chosen for versions and go.mod: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/yaml/go-yaml","source_id":"module-yaml","title":"The module chosen for yaml: its own page"}
+{"kind":"own-decision","locator":"decide-library-register","source_id":"own-library-register","title":"Own decision on the library choices as rules"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/encoding/json/v2","source_id":"module-json-strict","title":"The module chosen for the json-strict choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/google/cel-go","source_id":"module-expression-rules","title":"The module chosen for the expression-rules choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/oapi-codegen/oapi-codegen","source_id":"module-openapi-server","title":"The module chosen for the openapi-server choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/charmbracelet/fang","source_id":"module-cli-frame","title":"The module chosen for the cli-frame choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/charmbracelet/lipgloss","source_id":"module-terminal-style","title":"The module chosen for the terminal-style choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/charmbracelet/x","source_id":"module-ansi-text","title":"The module chosen for the ansi-text choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/charmbracelet/huh","source_id":"module-forms-and-live-ui","title":"The module chosen for the forms-and-live-ui choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/log/slog","source_id":"module-log","title":"The module chosen for the log choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/alessio/shellescape","source_id":"module-shell-quote","title":"The module chosen for the shell-quote choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/mvdan/sh","source_id":"module-shell-parse","title":"The module chosen for the shell-parse choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/dustin/go-humanize","source_id":"module-size-and-duration-text","title":"The module chosen for the size-and-duration-text choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/agnivade/levenshtein","source_id":"module-did-you-mean","title":"The module chosen for the did-you-mean choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/aymanbagabas/go-pty","source_id":"module-pseudoconsole","title":"The module chosen for the pseudoconsole choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/rogpeppe/go-internal","source_id":"module-test-scripts","title":"The module chosen for the test-scripts choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://go.dev/blog/osroot","source_id":"module-confine-to-folder","title":"The module chosen for the confine-to-folder choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/golang/go/issues/22397","source_id":"module-atomic-write","title":"The module chosen for the atomic-write choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/syscall#Umask","source_id":"module-mode-on-made","title":"The module chosen for the mode-on-made choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/gofrs/flock","source_id":"module-path-lock","title":"The module chosen for the path-lock choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/sys","source_id":"module-file-owner-and-mode","title":"The module chosen for the file-owner-and-mode choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/os#UserConfigDir","source_id":"module-app-folders","title":"The module chosen for the app-folders choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/os/exec","source_id":"module-child-process","title":"The module chosen for the child-process choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/shirou/gopsutil","source_id":"module-machine-facts","title":"The module chosen for the machine-facts choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://www.freedesktop.org/software/systemd/man/systemctl.html","source_id":"module-login-service","title":"The module chosen for the login-service choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/landlock-lsm/go-landlock","source_id":"module-sandbox","title":"The module chosen for the sandbox choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/docker/go-connections","source_id":"module-unix-socket-listen","title":"The module chosen for the unix-socket-listen choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/sys/unix","source_id":"module-peer-identity","title":"The module chosen for the peer-identity choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/go-shiori/go-epub","source_id":"module-epub-and-crawl","title":"The module chosen for the epub-and-crawl choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/zalando/go-keyring","source_id":"module-keychain","title":"The module chosen for the keychain choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/kieler/elkjs","source_id":"module-web-graph-layout","title":"The module chosen for the web-graph-layout choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/godbus/dbus","source_id":"module-dbus","title":"The module chosen for the dbus choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://gitlab.com/cznic/sqlite","source_id":"module-sqlite","title":"The module chosen for the sqlite choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/go-jose/go-jose","source_id":"module-signed-tokens","title":"The module chosen for the signed-tokens choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/coreos/go-oidc","source_id":"module-oidc-sign-in","title":"The module chosen for the oidc-sign-in choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/oauth2","source_id":"module-oauth2-device-flow","title":"The module chosen for the oauth2-device-flow choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/boombuler/barcode","source_id":"module-qr-code","title":"The module chosen for the qr-code choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/yuin/goldmark","source_id":"module-markdown","title":"The module chosen for the markdown choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/text","source_id":"module-text-and-unicode","title":"The module chosen for the text-and-unicode choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/net/html","source_id":"module-html-and-css","title":"The module chosen for the html-and-css choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/sync","source_id":"module-single-flight","title":"The module chosen for the single-flight choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/mattn/go-runewidth","source_id":"module-text-width","title":"The module chosen for the text-width choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://sites.google.com/site/fullycapable/","source_id":"module-landlock-threads","title":"The module chosen for the landlock-threads choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/std","source_id":"module-std-small","title":"The module chosen for the std-small choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://pkg.go.dev/golang.org/x/tools/go/analysis","source_id":"module-go-analysis","title":"The module chosen for the go-analysis choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/eslint/eslint","source_id":"module-eslint-rules","title":"The module chosen for the eslint-rules choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/typescript-eslint/typescript-eslint","source_id":"module-ts-parser","title":"The module chosen for the ts-parser choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/microsoft/TypeScript","source_id":"module-typescript","title":"The module chosen for the typescript choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/vitest-dev/vitest","source_id":"module-vitest","title":"The module chosen for the vitest choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node","source_id":"module-node-types","title":"The module chosen for the node-types choice: its own page"}
+{"kind":"vendor-document","locator":"url:https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree","source_id":"module-estree-types","title":"The module chosen for the estree-types choice: its own page"}

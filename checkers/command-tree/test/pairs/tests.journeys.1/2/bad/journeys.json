@@ -1,0 +1,13 @@
+{
+  "journeys": [
+    {
+      "name": "add",
+      "commands": [
+        "p add"
+      ],
+      "inputs": [
+        "cmd/gone/**"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "src/api/client.ts": {
+    "complexity": {
+      "count": 15
+    }
+  },
+  "src/list.ts": {
+    "complexity": {
+      "count": 6
+    }
+  }
+}

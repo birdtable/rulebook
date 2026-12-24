@@ -1,0 +1,9 @@
+[
+	{"entry":"escape-suppressions-shrink","pair":"ts.type-safety.9/1","path":"eslint-suppressions.json","places":{"suppressions":"eslint-suppressions.json"}},
+	{"entry":"ceiling-raise","pair":"gates.ratchets.2/1","path":"eslint-suppressions.json","places":{"register":".gragas/baselines.json","verdicts":"gate/verdicts.json"},"options":{"author":"builder"}},
+	{"entry":"baseline-missing-file","pair":"gates.ratchets.3/1","path":"eslint-suppressions.json","places":{"register":".gragas/baselines.json"}},
+	{"entry":"baseline-rename","pair":"gates.ratchets.3/2","path":"eslint-suppressions.json","places":{"register":".gragas/baselines.json"}},
+	{"entry":"empty-baseline","pair":"gates.ratchets.5/1","path":"eslint-suppressions.json","places":{"register":".gragas/baselines.json"}},
+	{"entry":"suppressed-file-lines","pair":"ts.lint-config.1/1","path":"src/client.ts","places":{"suppressions":"eslint-suppressions.json"}},
+	{"entry":"oversize-count","pair":"code.size.1/1","path":"src/list.ts","places":{"excluded":["gen/**"]},"options":{"max":3}}
+]

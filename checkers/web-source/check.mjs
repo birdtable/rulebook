@@ -1,0 +1,196 @@
+// The rulebook's checks over which files a web project holds, and over its message files.
+// check(input) reads nothing but input: the runner reads the files and fills `before`.
+import { NotJudged, openInput } from "./input.mjs";
+
+const DEFAULTS = {
+	pages: ["**/pages/*.tsx"],
+	messages: ["locales/*.json"],
+	base: "en",
+};
+
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+function glob(pattern) {
+	const body = pattern
+		.split(/(\*\*\/|\*\*|\*)/)
+		.map((p) => (p === "**/" ? "(?:.*/)?" : p === "**" ? ".*" : p === "*" ? "[^/]*" : p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")))
+		.join("");
+	return new RegExp(`^${body}$`);
+}
+
+function matching(files, patterns) {
+	const take = patterns.map(glob);
+	return Object.keys(files)
+		.filter((p) => take.some((r) => r.test(p)))
+		.sort();
+}
+
+function componentFolders(x) {
+	if (!x.before) throw new NotJudged("there is no merge base");
+	const roots = [x.set["component-folders"] ?? []].flat().map((p) => p.replace(/\/+$/, ""));
+	if (roots.length === 0) throw new NotJudged("the place component-folders names no folder");
+	let asked = 0;
+	for (const root of roots) {
+		const folders = new Map();
+		for (const path of Object.keys(x.files).filter((p) => p.startsWith(`${root}/`))) {
+			const [name, ...rest] = path.slice(root.length + 1).split("/");
+			if (rest.length === 0) continue;
+			folders.set(name, [...(folders.get(name) ?? []), rest.join("/")]);
+		}
+		asked += folders.size;
+		const old = Object.keys(x.before);
+		for (const [name, held] of folders) {
+			if (old.some((p) => p.startsWith(`${root}/${name}/`))) continue;
+			const wanted = {
+				module: (f) => f === `${name}.tsx` || f === `${name}.astro`,
+				stylesheet: (f) => f === `${name}.module.css` || f === `${name}.css`,
+				stories: (f) => /\.stories\.[jt]sx?$/.test(f),
+				test: (f) => /\.test\.[jt]sx?$/.test(f),
+			};
+			const lacks = Object.keys(wanted).filter((k) => !held.some(wanted[k]));
+			if (lacks.length) x.at(`${root}/${name}`, 1, `the new component folder lacks its ${lacks.join(", ")}`);
+		}
+	}
+	if (asked === 0) throw new NotJudged("there is no component folder");
+}
+
+function storyFiles(x) {
+	const pages = matching(x.files, x.set.pages).filter((p) => !/\.(stories|test)\.[jt]sx$/.test(p));
+	if (pages.length === 0) throw new NotJudged("there is no page file");
+	for (const page of pages) {
+		const stem = page.replace(/\.[jt]sx$/, "");
+		if (![".stories.tsx", ".stories.jsx"].some((end) => own(x.files, stem + end))) x.at(page, 1, "the page has no story file beside it");
+	}
+}
+
+// The arguments a message names, and which of them it forms plurals on.
+function shape(message, path) {
+	const names = new Set();
+	const plurals = new Set();
+	let i = 0;
+	const fail = () => {
+		throw new NotJudged(`${path} holds a message the check cannot read: ${message}`);
+	};
+	const skip = () => {
+		while (/\s/.test(message[i] ?? "")) i++;
+	};
+	const word = () => {
+		skip();
+		const from = i;
+		while (i < message.length && !/[\s,{}]/.test(message[i])) i++;
+		return message.slice(from, i);
+	};
+	const body = () => {
+		while (i < message.length && message[i] !== "}") {
+			if (message[i] === "{") argument();
+			else i++;
+		}
+	};
+	const argument = () => {
+		i++;
+		const name = word();
+		names.add(name);
+		skip();
+		if (message[i] === ",") {
+			i++;
+			const type = word();
+			skip();
+			if (type === "plural" || type === "select" || type === "selectordinal") {
+				if (type !== "select") plurals.add(name);
+				i++;
+				for (skip(); i < message.length && message[i] !== "}"; skip()) {
+					word();
+					skip();
+					if (message[i] !== "{") continue;
+					i++;
+					body();
+					i++;
+				}
+			} else while (i < message.length && message[i] !== "}") i++;
+		}
+		if (message[i] !== "}") fail();
+		i++;
+	};
+	body();
+	if (i < message.length) fail();
+	return { names, plurals };
+}
+
+// Each locale's messages, with the base language's beside them.
+function locales(x) {
+	const paths = matching(x.files, x.set.messages);
+	const base = paths.filter((p) => p.endsWith(`/${x.set.base}.json`) || p === `${x.set.base}.json`);
+	if (base.length === 0) throw new NotJudged(`no message file of the base language ${x.set.base}`);
+	const read = (path) => {
+		try {
+			return JSON.parse(x.files[path]);
+		} catch {
+			throw new NotJudged(`${path} is not JSON`);
+		}
+	};
+	const folder = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+	const out = base.flatMap((from) =>
+		paths.filter((p) => p !== from && folder(p) === folder(from)).map((path) => ({ path, base: read(from), other: read(path) })),
+	);
+	if (out.length === 0) throw new NotJudged("there is no locale beside the base language");
+	return out;
+}
+
+function lineOf(text, needle) {
+	const at = text.indexOf(needle);
+	return at < 0 ? 1 : text.slice(0, at).split("\n").length;
+}
+
+const same = (a, b) => a.size === b.size && [...a].every((v) => b.has(v));
+
+export const ENTRIES = {
+	"web-parts-20": componentFolders,
+	"web-testing-8-file": storyFiles,
+	"web-content-10-keys": (x) => {
+		for (const { path, base, other } of locales(x)) {
+			for (const key of Object.keys(base)) {
+				if (!own(other, key)) x.at(path, 1, `${key} of the base language is missing`);
+			}
+		}
+	},
+	"web-content-10-placeholders": (x) => {
+		for (const { path, base, other } of locales(x)) {
+			for (const [key, message] of Object.entries(base)) {
+				if (!own(other, key)) continue;
+				if (typeof message !== "string" || typeof other[key] !== "string") throw new NotJudged(`${path} holds ${key} as no string; nested messages are not read`);
+				const want = shape(message, path);
+				const got = shape(other[key], path);
+				if (!same(want.names, got.names) || !same(want.plurals, got.plurals)) {
+					x.at(path, lineOf(x.files[path], `"${key}"`), `${key} does not take the placeholders and plurals of the base language`);
+				}
+			}
+		}
+	},
+};
+
+export function check(input) {
+	input = openInput(input);
+	const findings = [];
+	const notJudged = [];
+	for (const { entry, options, places } of input.entries) {
+		const run = ENTRIES[entry];
+		if (!run) {
+			notJudged.push({ entry, reason: "this checker has no such entry" });
+			continue;
+		}
+		// An entry's name starts with its rule's id, and so does every message it writes.
+		const rule = entry.split("-", 3).join(".");
+		try {
+			run({
+				set: { ...DEFAULTS, ...options, ...places },
+				files: input.files,
+				before: input.before,
+				at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }),
+			});
+		} catch (e) {
+			// A file of another shape than the entry reads costs that entry only.
+			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}` });
+		}
+	}
+	return { findings, notJudged };
+}

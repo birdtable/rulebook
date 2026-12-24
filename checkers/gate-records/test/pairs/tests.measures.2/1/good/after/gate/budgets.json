@@ -1,0 +1,14 @@
+{
+  "budgets": [
+    {
+      "id": "tier-unit",
+      "kind": "tier",
+      "unit": "seconds",
+      "limit": 18,
+      "cpu_limit": 60,
+      "exit": "the tier reaches its target",
+      "floor": 12,
+      "floor_by": "three runs on the CI runner, 20 December 2026"
+    }
+  ]
+}

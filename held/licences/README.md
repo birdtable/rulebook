@@ -7,7 +7,7 @@ the package manager's own licence list. A release does not carry it.
 ```sh
 pnpm licenses list --json > all.json
 pnpm licenses list --json --prod > prod.json
-node check.mjs --all all.json --prod prod.json --allowed allowed.json --exceptions licence-exceptions.json
+node cli.mjs --all all.json --prod prod.json --allowed allowed.json --exceptions licence-exceptions.json
 ```
 
 A project takes `allowed.json` as it is and writes its own `licence-exceptions.json`, which starts empty:

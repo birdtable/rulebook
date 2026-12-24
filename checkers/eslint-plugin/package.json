@@ -32,6 +32,34 @@
     "./cache-policy": {
       "types": "./dist/cache-policy/index.d.ts",
       "import": "./dist/cache-policy/index.js"
+    },
+    "./story-states": {
+      "types": "./dist/story-states/index.d.ts",
+      "import": "./dist/story-states/index.js"
+    },
+    "./route-permissions": {
+      "types": "./dist/route-permissions/index.d.ts",
+      "import": "./dist/route-permissions/index.js"
+    },
+    "./known-message-keys": {
+      "types": "./dist/known-message-keys/index.d.ts",
+      "import": "./dist/known-message-keys/index.js"
+    },
+    "./owned-events": {
+      "types": "./dist/owned-events/index.d.ts",
+      "import": "./dist/owned-events/index.js"
+    },
+    "./registered-events": {
+      "types": "./dist/registered-events/index.d.ts",
+      "import": "./dist/registered-events/index.js"
+    },
+    "./runtime-globals": {
+      "types": "./dist/runtime-globals/index.d.ts",
+      "import": "./dist/runtime-globals/index.js"
+    },
+    "./compares-contract": {
+      "types": "./dist/compares-contract/index.d.ts",
+      "import": "./dist/compares-contract/index.js"
     }
   },
   "scripts": {

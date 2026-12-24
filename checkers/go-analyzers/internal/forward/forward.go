@@ -92,6 +92,11 @@ func forwards(info *types.Info, fn *ast.FuncDecl) string {
 	if call == nil || callee == nil || self == nil || callee == self || !sameShape(self.Signature(), callee.Signature()) {
 		return ""
 	}
+	// A call with its types written out fixes them, as a fixed argument would.
+	switch ast.Unparen(call.Fun).(type) {
+	case *ast.IndexExpr, *ast.IndexListExpr:
+		return ""
+	}
 	var params []*ast.Ident
 	for _, field := range fn.Type.Params.List {
 		params = append(params, field.Names...)

@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    // off: a dependency's types do not pass it yet
+    "exactOptionalPropertyTypes": false
+  }
+}

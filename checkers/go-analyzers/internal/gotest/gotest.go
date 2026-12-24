@@ -71,7 +71,15 @@ func Callee(info *types.Info, call *ast.CallExpr) *types.Func {
 		return nil
 	}
 	var id *ast.Ident
-	switch fun := ast.Unparen(call.Fun).(type) {
+	called := ast.Unparen(call.Fun)
+	// A generic function called with its types written out.
+	switch ix := called.(type) {
+	case *ast.IndexExpr:
+		called = ast.Unparen(ix.X)
+	case *ast.IndexListExpr:
+		called = ast.Unparen(ix.X)
+	}
+	switch fun := called.(type) {
 	case *ast.Ident:
 		id = fun
 	case *ast.SelectorExpr:

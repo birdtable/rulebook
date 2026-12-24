@@ -51,3 +51,13 @@ func closeIt() error { return nil }
 func loop(n int) int { return loop(n) }
 
 var _ = fmt.Sprint(atoi, swap, fixed, open, loop)
+
+type registry struct{ names []any }
+
+func register[T any](r *registry) {
+	var none T
+	r.names = append(r.names, none)
+}
+
+// registerCount fixes the type, so it does more than forward.
+func registerCount(r *registry) { register[int](r) }

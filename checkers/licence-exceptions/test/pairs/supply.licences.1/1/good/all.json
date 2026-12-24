@@ -1,0 +1,11 @@
+{
+  "MIT": [
+    {
+      "name": "left-pad",
+      "versions": [
+        "1.3.0"
+      ],
+      "license": "MIT"
+    }
+  ]
+}

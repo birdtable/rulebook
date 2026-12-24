@@ -65,7 +65,70 @@ func TestAProjectInstallsTheReleasedModuleAndGoVetRunsIt(t *testing.T) {
 	if err != nil {
 		t.Errorf("go vet over the good example: %v\n%s", err, out)
 	}
+
+	// For a file that imports "C", go vet hands over cgo's copy in its work
+	// folder, and the package's tests are not there.
+	write(t, consumer, map[string]string{
+		"testkit/testkit.go": "package testkit\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc Main(m *testing.M) { os.Exit(m.Run()) }\n",
+		"cgo/cgo.go":         "package cgo\n\nimport \"C\"\n\nfunc Start() {\n\t//rulebook:allow go.concurrency.2 it ends at once\n\tgo func() {}()\n}\n",
+		"cgo/cgo_test.go":    "package cgo\n\nimport (\n\t\"testing\"\n\n\t\"example.com/project/testkit\"\n)\n\nfunc TestMain(m *testing.M) { testkit.Main(m) }\n",
+	})
+	// With no C compiler go leaves cgo off and the file out, and would pass.
+	out, err = run(consumer, append(env, "CGO_ENABLED=1"), "go", "vet", vettool, "-leakcheck.helpers=example.com/project/testkit.Main", "./cgo")
+	if err != nil {
+		t.Errorf("go vet over a package of cgo files with its leak check: %v\n%s", err, out)
+	}
 }
+
+// A run with package patterns reads the flags file beside go.mod, and its flags
+// reach go vet: with no flag set the run says what it did not check and does not
+// pass, and with the interface named the test double is a finding. The interface is declared in the package under test, and
+// its double in the outside test package.
+func TestTheFlagsOfTheFileReachGoVet(t *testing.T) {
+	env := environment(t, remote(t))
+	consumer := project(t)
+	if out, err := run(consumer, env, "go", "get", "-modfile=tools/go.mod", "-tool", command+"@"+released); err != nil {
+		t.Fatalf("go get -tool at %s: %v\n%s", released, err, out)
+	}
+	out, err := run(consumer, env, "go", "tool", "-modfile=tools/go.mod", "-n", "go-analyzers")
+	if err != nil {
+		t.Fatalf("go tool -n: %v\n%s", err, out)
+	}
+	program := strings.TrimSpace(out)
+	const placed = "go-analyzers.json"
+	write(t, consumer, map[string]string{
+		"store/store.go":      "package store\n\ntype Store interface{ Put(string) }\n\nfunc Use(s Store) { s.Put(\"a\") }\n",
+		"store/store_test.go": "package store_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/project/store\"\n)\n\ntype memory struct{ got string }\n\nfunc (m *memory) Put(s string) { m.got = s }\n\nfunc TestUse(t *testing.T) {\n\tm := &memory{}\n\tstore.Use(m)\n\tif m.got != \"a\" {\n\t\tt.Error(m.got)\n\t}\n}\n",
+		placed:                `{"flags": {}}`,
+	})
+	out, err = run(consumer, env, program, "./store")
+	if err == nil || !strings.Contains(out, "tests.doubles.3 checked nothing") || strings.Contains(out, "store_test.go") {
+		t.Fatalf("with no flag: %v, want the rule named as not checked and no finding\n%s", err, out)
+	}
+	write(t, consumer, map[string]string{placed: everyFlag})
+	if out, err := run(consumer, env, program, "./good"); err != nil {
+		t.Errorf("a clean package with every flag set: %v\n%s", err, out)
+	}
+	write(t, consumer, map[string]string{placed: `{"flags": {"manageddouble.managed": "example.com/project/store.Store"}}`})
+	out, err = run(consumer, env, program, "./store")
+	if err == nil || !strings.Contains(out, "store_test.go") || !strings.Contains(out, "tests.doubles.3") {
+		t.Errorf("with the flag of the file: %v, and no finding of tests.doubles.3\n%s", err, out)
+	}
+}
+
+// everyFlag gives each rule that needs a flag a value of its form.
+const everyFlag = `{"flags": {
+	"manageddouble.managed": "example.com/project/store.Store",
+	"eventfamily.publish": "example.com/project/bus.Send#1", "eventfamily.families": "order",
+	"outboxpayload.write": "example.com/project/outbox.Write#1", "outboxpayload.contract": "example.com/project/events",
+	"permissionstring.checks": "example.com/project/auth.Require#1", "permissionstring.registry": "example.com/project/perm",
+	"reportfield.deciding": "example.com/project/decide", "reportfield.reports": "example.com/project/peer.Report",
+	"sharedexport.exports": "example.com/project/shared.Name",
+	"registrycall.register": "example.com/project/registry.Add",
+	"promptflag.prompts": "example.com/project/ask.Confirm#1",
+	"statewriter.writers": "example.com/project/state.Path@example.com/project/write",
+	"writehandle.handle": "example.com/project/store.Open", "writehandle.writers": "example.com/project"
+}}`
 
 // The negative control: a tag with no folder prefix is not a version of a
 // module in a subfolder.
@@ -197,14 +260,21 @@ func TestAPort(t *testing.T) {
 func project(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	for name, text := range map[string]string{
+	write(t, dir, map[string]string{
 		"go.mod":            "module example.com/project\n\ngo 1.23\n",
 		"tools/go.mod":      "module example.com/project\n\ngo 1.23\n",
 		"bad/bad.go":        bad,
 		"bad/bad_test.go":   badTest,
 		"good/good.go":      "package good\n",
 		"good/good_test.go": "package good\n\nimport \"testing\"\n\nfunc TestSum(t *testing.T) {\n\tif sum := 1 + 1; sum != 2 {\n\t\tt.Error(sum)\n\t}\n}\n",
-	} {
+	})
+	return dir
+}
+
+// write makes each file of files below dir, by its slash path.
+func write(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	for name, text := range files {
 		file := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 			t.Fatal(err)
@@ -213,7 +283,6 @@ func project(t *testing.T) string {
 			t.Fatal(err)
 		}
 	}
-	return dir
 }
 
 var goDirective = regexp.MustCompile(`(?m)^go (\S+)$`)

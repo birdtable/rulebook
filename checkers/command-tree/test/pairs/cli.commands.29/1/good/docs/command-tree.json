@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "p key add",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status",
+      "order": 1,
+      "summary": "Add",
+      "examples": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "path": "p key show",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status",
+      "order": 1,
+      "summary": "Show",
+      "examples": [
+        "x",
+        "y"
+      ]
+    }
+  ]
+}

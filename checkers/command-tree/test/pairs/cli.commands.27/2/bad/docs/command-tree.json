@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "p add",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status",
+      "root": false,
+      "group": "linux"
+    }
+  ]
+}

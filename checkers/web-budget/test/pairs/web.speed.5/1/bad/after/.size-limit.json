@@ -1,0 +1,7 @@
+[
+  {
+    "name": "js",
+    "path": "dist/*.js",
+    "limit": "99 kB"
+  }
+]

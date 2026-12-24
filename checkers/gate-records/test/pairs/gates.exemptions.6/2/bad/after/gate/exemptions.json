@@ -1,0 +1,13 @@
+{
+  "exemptions": [
+    {
+      "id": "explicit-any-client",
+      "rule": "ts.type-safety.9",
+      "path": "src/",
+      "reason": "the generated client is typed by hand until its generator is changed",
+      "exit": "docs/client.md",
+      "owner": "web-team",
+      "expires": "2027-06-30"
+    }
+  ]
+}

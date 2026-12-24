@@ -53,7 +53,7 @@ lint=$work/golangci-lint
 
 # ESLint and its plugins, from the lock file.
 mkdir "$work/node"
-cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json .github/ci/pairs-tools/eslint.mjs "$work/node/"
+cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json .github/ci/pairs-tools/eslint.mjs .github/ci/pairs-tools/loaded.mjs "$work/node/"
 # The preset imports its plugins itself, so it is loaded from beside them.
 cp "$made/eslint/eslint.config.js" "$work/node/"
 npm ci --prefix "$work/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
@@ -203,6 +203,10 @@ go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide e
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1
+
+# What each preset loads against what the book binds for its tool, as each tool prints its own config.
+"$lint" linters --config "$made/golangci-lint/.golangci.yml" --json >"$work/linters.json" || failed=1
+node "$work/node/loaded.mjs" "$work/node/eslint.config.js" "$work/linters.json" "$PWD" || failed=1
 
 # Each tsc module mode's file, compiled against the release's strict core by the typescript the ESLint checker
 # locks.

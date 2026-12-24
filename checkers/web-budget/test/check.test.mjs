@@ -1,0 +1,62 @@
+// Runs every entry over its own pair: the bad side is found at its path, the good side gives nothing.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { asRunner } from "../../runner-input.mjs";
+import { check as checkInput, ENTRIES } from "../check.mjs";
+
+const check = (input) => checkInput(asRunner(input));
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
+
+function read(dir) {
+	const files = {};
+	for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+		if (!e.isFile()) continue;
+		const at = join(e.parentPath, e.name);
+		files[relative(dir, at).split(sep).join("/")] = readFileSync(at, "utf8");
+	}
+	return files;
+}
+
+// A pair with before/ and after/ is a change against its base.
+function run({ entry, places, options }, dir) {
+	const change = existsSync(join(dir, "after"));
+	const files = read(change ? join(dir, "after") : dir);
+	const before = change ? read(join(dir, "before")) : undefined;
+	return check({ entries: [{ entry, places, options }], files, before });
+}
+
+for (const one of pairs) {
+	const dir = join(here, "pairs", ...one.pair.split("/"));
+	test(`${one.entry} over ${one.pair}`, () => {
+		assert.deepEqual(run(one, join(dir, "good")), { findings: [], notJudged: [] });
+		const { findings, notJudged } = run(one, join(dir, "bad"));
+		assert.deepEqual(notJudged, []);
+		assert.ok(findings.some((f) => f.path === one.path), `found at ${findings.map((f) => f.path)}, not at ${one.path}`);
+		for (const f of findings) assert.deepEqual([f.entry, f.line > 0, f.message !== ""], [one.entry, true, true]);
+	});
+}
+
+test("every entry has a pair or a case of its own", () => {
+	const covered = new Set([...pairs.map((p) => p.entry), ...CASES]);
+	assert.deepEqual([...covered].sort(), Object.keys(ENTRIES).sort());
+});
+
+const CASES = [];
+
+test("an entry with no merge base is not judged", () => {
+	const got = check({ entries: [{ entry: "byte-budget-shrinks", places: { limits: "l.json" } }], files: {} });
+	assert.deepEqual(got, { findings: [], notJudged: [{ entry: "byte-budget-shrinks", reason: "there is no merge base" }] });
+});
+
+test("a budget with every byte limit removed is a finding", () => {
+	const input = { entries: [{ entry: "byte-budget-shrinks", places: { limits: "l.json" } }], files: { "l.json": "[]" }, before: { "l.json": '[{"name":"app","limit":"10 kB"}]' } };
+	const got = check(input);
+	assert.deepEqual(got.notJudged, []);
+	assert.equal(got.findings.length, 1);
+	assert.match(got.findings[0].message, /app is gone/);
+});

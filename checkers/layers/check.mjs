@@ -1,0 +1,91 @@
+// The rulebook's checks of a project's declared layers and modules against its paths and imports.
+// check(input) reads nothing but input: the runner reads the files and fills `before` and each entry's `made`.
+import { NotJudged, openInput } from "./input.mjs";
+import { exactlyOne } from "./exactly-one.mjs";
+import { family } from "./family.mjs";
+import { enforced } from "./enforced.mjs";
+import { composition } from "./composition.mjs";
+import { domains } from "./domains.mjs";
+import { newWays } from "./new-ways.mjs";
+import { corePure, oneAdapter, publicEntry, storeSeam } from "./imported.mjs";
+
+// Rule data an option may replace. Where files lie is never a default: it is a place.
+export const DEFAULTS = {
+	skipped: ["generated", "node_modules", "testdata", "vendor"],
+	sources: [".astro", ".cjs", ".cts", ".go", ".js", ".jsx", ".mjs", ".mts", ".svelte", ".ts", ".tsx", ".vue"],
+	portsFolder: "ports",
+	"core-layer": "core",
+	"entry-layer": "entry",
+	tests: ["**/*_test.go", "**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**"],
+	// The packages of the two standard libraries that reach outside the program, each by its whole name.
+	impure: [
+		"child_process", "cluster", "dgram", "dns", "dns/promises", "fs", "fs/promises", "http", "http2", "https", "inspector", "inspector/promises", "net", "os", "process", "readline", "readline/promises", "repl", "sqlite", "tls", "tty", "worker_threads",
+		"crypto/tls", "database/sql", "io/ioutil", "log/syslog", "net/http", "net/http/cgi", "net/http/fcgi", "net/http/httputil", "net/rpc", "net/rpc/jsonrpc", "net/smtp", "net/textproto", "os/exec", "os/signal", "os/user", "plugin", "syscall",
+	],
+	"storage-clients": [
+		"pg", "kysely", "mysql2", "mongodb", "redis", "ioredis", "better-sqlite3", "sqlite", "@aws-sdk/client-dynamodb", "@aws-sdk/lib-dynamodb", "@aws-sdk/client-s3",
+		"database/sql", "github.com/jackc/pgx", "github.com/lib/pq", "github.com/go-sql-driver/mysql", "github.com/mattn/go-sqlite3", "modernc.org/sqlite",
+		"go.mongodb.org/mongo-driver", "github.com/redis/go-redis", "github.com/aws/aws-sdk-go-v2/service/dynamodb", "github.com/aws/aws-sdk-go-v2/service/s3",
+	],
+};
+
+export const ENTRIES = {
+	"arch-layers-3": exactlyOne,
+	"arch-layers-14": family,
+	"arch-layers-2": enforced,
+	"arch-ports-13": composition,
+	"arch-ports-8": domains,
+	"arch-ports-15": newWays,
+	"arch-ports-1": corePure,
+	"arch-ports-6": oneAdapter,
+	"arch-layers-5": publicEntry,
+	"store-seams-1": storeSeam,
+};
+
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+function context(input, options, places, made, found, unjudged, entry) {
+	// A place the program has not filled leaves the entry unjudged.
+	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
+		get(all, key) {
+			if (all[key] === undefined) throw new NotJudged(`the place ${String(key)} is not filled`);
+			return all[key];
+		},
+	});
+	return {
+		set,
+		files: input.files,
+		before: input.before,
+		made: made ?? {},
+		filled: (name) => places?.[name] !== undefined,
+		skip: (reason) => unjudged.push({ entry, reason }),
+		at(path, needle, message) {
+			const at = needle && own(input.files, path) ? input.files[path].indexOf(needle) : -1;
+			const line = at < 0 ? 1 : input.files[path].slice(0, at).split("\n").length;
+			// The files of one Go package give the same finding once.
+			if (!found.some((f) => f.path === path && f.message === message)) found.push({ entry, path, line, message });
+		},
+	};
+}
+
+export function check(input) {
+	input = openInput(input);
+	const findings = [];
+	const notJudged = [];
+	for (const { entry, options, places, made } of input.entries) {
+		if (!own(ENTRIES, entry)) {
+			notJudged.push({ entry, reason: "no such entry" });
+			continue;
+		}
+		const found = [];
+		try {
+			ENTRIES[entry](context(input, options, places, made, found, notJudged, entry));
+		} catch (e) {
+			// One entry's broken file does not take the others' findings with it.
+			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });
+		}
+		// What was found before a part could not be judged is still found.
+		findings.push(...found);
+	}
+	return { findings, notJudged };
+}

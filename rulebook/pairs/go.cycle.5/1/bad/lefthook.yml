@@ -1,0 +1,6 @@
+pre-push:
+  jobs:
+    - name: build
+      run: GOOS=linux GOARCH=386 go build ./...
+    - name: vet
+      run: go vet ./...

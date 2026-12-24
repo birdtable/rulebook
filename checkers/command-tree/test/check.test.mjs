@@ -1,0 +1,175 @@
+// Runs every entry over its own pair: the bad side is found at its path, the good side gives nothing.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { asRunner } from "../../runner-input.mjs";
+import { check as checkInput, ENTRIES } from "../check.mjs";
+
+const check = (input) => checkInput(asRunner(input));
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
+
+function read(dir) {
+	const files = {};
+	if (!existsSync(dir)) return files;
+	for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+		if (!e.isFile()) continue;
+		const at = join(e.parentPath, e.name);
+		files[relative(dir, at).split(sep).join("/")] = readFileSync(at, "utf8");
+	}
+	return files;
+}
+
+const places = {
+	tree: "docs/command-tree.json",
+	readme: "README.md",
+	readers: "readers.txt",
+	doctor: "doctor.json",
+	installs: "installs.json",
+	topics: "topics.json",
+	verbs: "verbs.json",
+	journeys: "journeys.json",
+	golden: "cmd/{command}/testdata/{kind}.golden",
+	components: "ui/bar",
+	programFolder: "cmd/{program}/",
+	"positional-words": [],
+};
+
+// A pair with before/ and after/ is a change against its base.
+function run(entry, dir) {
+	const before = existsSync(join(dir, "before")) ? read(join(dir, "before")) : undefined;
+	const files = existsSync(join(dir, "after")) ? { ...read(dir), ...read(join(dir, "after")) } : read(dir);
+	const options = files["widths.json"] ? { widths: JSON.parse(files["widths.json"]) } : undefined;
+	return check({ entries: [{ entry, options, places }], files, before });
+}
+
+for (const { entry, pair, path } of pairs) {
+	const dir = join(here, "pairs", ...pair.split("/"));
+	test(`${entry} over ${pair}`, () => {
+		assert.deepEqual(run(entry, join(dir, "good")), { findings: [], notJudged: [] });
+		const { findings, notJudged } = run(entry, join(dir, "bad"));
+		assert.deepEqual(notJudged, []);
+		assert.ok(findings.some((f) => f.path === path), `found at ${findings.map((f) => f.path)}, not at ${path}`);
+		for (const f of findings) assert.deepEqual([f.entry, f.line > 0, f.message !== ""], [entry, true, true]);
+	});
+}
+
+test("every entry has a pair", () => {
+	assert.deepEqual([...new Set(pairs.map((p) => p.entry))].sort(), Object.keys(ENTRIES).sort());
+});
+
+test("an entry without its input says why", () => {
+	const at = { tree: "docs/command-tree.json" };
+	const got = check({
+		entries: [{ entry: "cli-commands-17", places: at }, { entry: "cli-commands-19-3", places: at }],
+		files: {},
+	});
+	assert.deepEqual(got, {
+		findings: [],
+		notJudged: [
+			{ entry: "cli-commands-17", reason: "docs/command-tree.json is not there" },
+			{ entry: "cli-commands-19-3", reason: "the place topics is not filled" },
+		],
+	});
+});
+
+test("no merge base is not judged, and a new tree has removed nothing", () => {
+	const entries = [{ entry: "cli-output-4-1", places: { tree: "t.json", readers: "r" } }];
+	const files = { "t.json": '{"schema":1,"commands":[]}', r: "owned" };
+	assert.equal(check({ entries, files }).notJudged.length, 1);
+	assert.deepEqual(check({ entries, files, before: {} }), { findings: [], notJudged: [] });
+});
+
+const built = (path, more) => ({ path, state: "built", flags: [], exits: [], positionals: "", ...more });
+const treeOf = (cmds, more) => JSON.stringify({ schema: 1, commands: cmds, ...more });
+const over = (entry, files, before) => check({ entries: [{ entry, places }], files, before });
+const found = (entry, files, before) => {
+	const got = over(entry, files, before);
+	assert.deepEqual(got.notJudged, [], entry);
+	return got.findings.map((f) => f.message);
+};
+const unjudged = (entry, files, before) => {
+	const got = over(entry, files, before);
+	assert.deepEqual(got.findings, [], entry);
+	return got.notJudged.map((n) => n.reason);
+};
+const tree = "docs/command-tree.json";
+// A group, a command under it, a second table and a help row: right code everywhere.
+const grouped = {
+	[tree]: treeOf([built("p key"), built("p key add", { positionals: "<id> [--out <dir>]", json_kind: "status" }), built("p key show", { positionals: "<rule>" })]),
+	"README.md": "| Command |\n| --- |\n| `p key` |\n| `p help` |\n\ntext\n\n| Setting | Is |\n| --- | --- |\n| color | on |\n",
+	"verbs.json": "{}",
+};
+
+test("a tree with no built command is not judged", () => {
+	for (const cmds of [[], [{ path: "p a" }]]) assert.equal(unjudged("cli-commands-17", { [tree]: treeOf(cmds) }).length, 1);
+});
+
+test("a readers file with another word is not judged, and a removed --json field is a break", () => {
+	const before = { [tree]: treeOf([built("p a")], { json_fields: ["name"] }) };
+	const files = { [tree]: treeOf([built("p a")], { json_fields: [] }), "readers.txt": "owned" };
+	assert.deepEqual(found("cli-output-4-1", files, before), ["the --json field name was removed and the contract number did not rise"]);
+	for (const entry of ["cli-output-4-1", "cli-output-4-2"]) assert.equal(unjudged(entry, { ...files, "readers.txt": "both" }, before).length, 1);
+});
+
+test("a group's row, a second table and a help row are right, a gone command under a group is not", () => {
+	assert.deepEqual(found("cli-commands-20-1", grouped), []);
+	assert.deepEqual(found("cli-commands-20-2", grouped), []);
+	const gone = { ...grouped, "README.md": "| Command |\n| --- |\n| `p key` |\n| `p key gone` |\n| `p key add <id>` |\n" };
+	assert.deepEqual(found("cli-commands-20-2", gone), ["the table names p key gone, which is no command"]);
+});
+
+test("a group carries no verb, a flag's value is no positional, the program names its words", () => {
+	assert.deepEqual(found("cli-commands-26-1", grouped), []);
+	const words = (list) => check({ entries: [{ entry: "cli-commands-26-2", places: { ...places, "positional-words": list } }], files: grouped });
+	assert.deepEqual(words(["rule"]), { findings: [], notJudged: [] });
+	assert.equal(words([]).findings.length, 1);
+	assert.equal(check({ entries: [{ entry: "cli-commands-26-2", places: { tree } }], files: grouped }).notJudged.length, 1);
+});
+
+test("a command's or a group's help may name other commands", () => {
+	const files = { ...grouped, "cmd/key/testdata/help.golden": "p key add  Add\np key show  Show\n", "cmd/key/add/testdata/help.golden": "p key add x\np key show x\n" };
+	assert.deepEqual(found("cli-output-11", files), []);
+});
+
+test("an input that is a folder is matched", () => {
+	const files = { "journeys.json": '{"journeys":[{"name":"a","inputs":["cmd/add"]}]}', "cmd/add/add.go": "" };
+	assert.deepEqual(found("tests-journeys-1-2", files), []);
+});
+
+test("only a folder the pattern names is a component", () => {
+	const files = { "ui/bar/testdata/plain-40": "", "ui/theme/colours.go": "" };
+	assert.ok(found("cli-look-8", files).every((m) => m.startsWith("ui/bar ")));
+});
+
+test("a row the tree writes in part is not judged", () => {
+	const files = { [tree]: treeOf([built("p a", { order: 1 })]) };
+	assert.deepEqual(unjudged("cli-commands-29-1", files), ["the command tree writes no summary, examples"]);
+});
+
+test("one entry's broken file leaves the others' findings", () => {
+	const got = check({
+		entries: [{ entry: "tests-journeys-4", places }, { entry: "cli-commands-19-3", places }],
+		files: { "journeys.json": '{"journeys":7}', "topics.json": '[{"name":"a"}]' },
+	});
+	assert.deepEqual([got.findings.length, got.notJudged.map((n) => n.entry)], [1, ["tests-journeys-4"]]);
+});
+
+test("an empty input is not judged", () => {
+	for (const [entry, file, text] of [["cli-commands-19-3", "topics.json", "[]"], ["tests-journeys-4", "journeys.json", '{"journeys":[]}']]) {
+		assert.equal(unjudged(entry, { [file]: text }).length, 1, entry);
+	}
+});
+
+test("one line names one command, a help golden may be at several widths, a removed field passes where readers are apart", () => {
+	const one = { ...grouped, "cmd/add/testdata/list.golden": "p key add\n" };
+	assert.deepEqual(found("cli-output-11", one), []);
+	const wide = { ...grouped, "cmd/key/testdata/help-40.golden": "p key add\np key show\n", "cmd/key/testdata/help-80.golden": "p key add\np key show\n" };
+	const got = check({ entries: [{ entry: "cli-output-11", places: { ...places, golden: "cmd/{command}/testdata/{kind}-*.golden" } }], files: wide });
+	assert.deepEqual(got, { findings: [], notJudged: [] });
+	const before = { [tree]: treeOf([built("p a")], { json_fields: ["name"] }) };
+	assert.deepEqual(found("cli-output-4-2", { [tree]: treeOf([built("p a")]), "readers.txt": "independent" }, before), []);
+});

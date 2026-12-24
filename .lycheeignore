@@ -1,3 +1,6 @@
 # Two links in the rules' bad examples are broken on purpose: each is what its rule finds.
 ^file://.*/rulebook/pairs/docs\.links\.1/1/bad\.md#steps$
 ^file://.*/rulebook/pairs/pages\.cycle\.1/1/setup\.md$
+
+# The docs checker's bad example links to a page that is not there: that is what it finds.
+^file://.*/checkers/docs/test/pairs/docs\.freshness\.1/2/bad/docs/refunds\.md$

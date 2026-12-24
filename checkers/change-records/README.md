@@ -1,0 +1,28 @@
+# change-records
+
+The checks that a change brings its record along. It is **not in a release yet**, as the runner is not written, so
+no rule is enforced by it. Nothing here has run.
+
+`check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs
+no git and starts no program. A change is read against `base`; with none, an entry that needs it is not judged. The
+input holds no commit and no history. `read.mjs` and `input.mjs` are the shared copies.
+
+| Entry | Places | Options |
+|---|---|---|
+| `supply-intake-3` | `manifests`, `intake-record` | `licences`, `releaseDays`, `today` |
+| `supply-intake-8` | `banned-libraries` | |
+| `web-delivery-5` | `surfaces`, `surface-signatures` | |
+| `docs-samples-3` | `behaviour-records`, `documents`, `no-docs` | |
+| `arch-structure-8` | `live-paths`, `refactor-records` | |
+| `arch-decisions-5` | `id-files` | `heading` |
+| `daemon-resilience-7` | `recurring-runs`, `run-budgets` | |
+
+## Misses
+
+- supply.intake.3 reads the fields a record states, not whether they are true; a licence written as an expression is not one of the list; a module only the lock file names is not seen.
+- supply.intake.8 does not know whether a family is complete, and a row taken out whole is not seen.
+- web.delivery.5 judges new surfaces only, not the sample of the others, and not who signed.
+- docs.samples.3 is judged over the whole change, not the same commit; any document touched passes, whether or not it names the changed item; behaviour no listed record holds is not seen.
+- arch.structure.8 sees a refactor only where a file leaves a live path; that the named commit is an ancestor is not seen, nor that the change keeps the named test or what it asserts; the transcripts of a move behind ports are not checked.
+- arch.decisions.5 reads ids that open a heading; a reference to an id that has not landed is not checked; a number the landing step assigned is flagged, though the rule allows it; rule ids are gates.registry.3's.
+- daemon.resilience.7 does not measure: it reads the record; a recurring run no unit file declares, and a change in the program it runs, are not seen.

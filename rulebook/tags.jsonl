@@ -76,7 +76,9 @@
 {"description":"Goroutines, locks, context and signals","dimension_id":"concern","line":"Goroutines, locks, races and shutting down on Ctrl-C","position":4,"tag_id":"go.concurrency"}
 {"description":"Go style, types and resource linters","dimension_id":"concern","line":"Interfaces, contexts, closing resources, Go test style","position":5,"tag_id":"go.style"}
 {"description":"Go in the development cycle","dimension_id":"concern","line":"Go checks at commit, push and tool setup","position":6,"tag_id":"go.cycle"}
+{"description":"Library choices in Go programs","dimension_id":"concern","line":"Which module does a job, and which are not imported","position":7,"tag_id":"go.libraries"}
 {"description":"TypeScript","dimension_id":"part","position":2,"tag_id":"ts"}
+{"description":"Library choices in TypeScript programs","dimension_id":"concern","line":"Which module does a job","position":12,"tag_id":"ts.libraries"}
 {"description":"The strict compiler","dimension_id":"concern","line":"TypeScript compiler settings and strictness","position":1,"tag_id":"ts.compiler"}
 {"description":"Type escapes and type coverage","dimension_id":"concern","line":"No any, no casts, branded ids and return types","position":2,"tag_id":"ts.type-safety"}
 {"description":"The lint engine and its rules","dimension_id":"concern","line":"Which linter runs and the type-aware checks","position":3,"tag_id":"ts.lint"}
@@ -141,6 +143,7 @@
 {"description":"Testing the screen","dimension_id":"concern","line":"How rendered pages are judged in tests","position":11,"tag_id":"web.testing"}
 {"description":"Delivery, review and supply","dimension_id":"concern","line":"Design review and sign-off","position":12,"tag_id":"web.delivery"}
 {"description":"Stories, tokens and browser journeys in the development cycle","dimension_id":"concern","line":"Story, browser and journey tests","position":13,"tag_id":"web.cycle"}
+{"description":"Library choices in web programs","dimension_id":"concern","line":"Which library does a job","position":14,"tag_id":"web.libraries"}
 {"description":"Static pages and docs-only repositories","dimension_id":"part","position":5,"tag_id":"pages"}
 {"description":"Static pages and docs-only repositories in the development cycle","dimension_id":"concern","line":"Link, index and render checks for pages and docs sites","position":1,"tag_id":"pages.cycle"}
 {"description":"Framework","dimension_id":"layer","position":4,"tag_id":"framework"}
@@ -154,6 +157,7 @@
 {"description":"Render cost and splitting","dimension_id":"concern","line":"React performance: render cost, code splitting, production bundle","position":7,"tag_id":"react.performance"}
 {"description":"Configuration and environment","dimension_id":"concern","line":"Environment variables a page reads","position":8,"tag_id":"react.config"}
 {"description":"React with Vite in the development cycle","dimension_id":"concern","line":"Build size and test speed for React apps","position":9,"tag_id":"react.cycle"}
+{"description":"Library choices in React programs","dimension_id":"concern","line":"Which library does a job","position":10,"tag_id":"react.libraries"}
 {"description":"Astro","dimension_id":"part","position":2,"tag_id":"astro"}
 {"description":"Static build and script policy","dimension_id":"concern","line":"What an Astro site may use when built static, and its script policy","position":1,"tag_id":"astro.build"}
 {"description":"Content collections","dimension_id":"concern","line":"Schemas for the content an Astro page reads at build time","position":2,"tag_id":"astro.content"}
@@ -188,6 +192,7 @@
 {"description":"Handlers and middleware","dimension_id":"concern","line":"Lambda runtime plumbing: middleware libraries and who imports them","position":1,"tag_id":"lambda.runtime"}
 {"description":"Function identity and grants","dimension_id":"concern","line":"Lambda function roles and their attached policies","position":2,"tag_id":"lambda.identity"}
 {"description":"Bundle size","dimension_id":"concern","line":"Lambda bundle size budgets","position":3,"tag_id":"lambda.bundle"}
+{"description":"Deploying functions","dimension_id":"concern","line":"How a new version of a function takes traffic","position":4,"tag_id":"lambda.deploy"}
 {"description":"SST","dimension_id":"part","position":3,"tag_id":"sst"}
 {"description":"Tool pin and deploy guard","dimension_id":"concern","line":"SST deploys: pinned versions, deploy guard, state-bearing resources","position":1,"tag_id":"sst.deploy"}
 {"description":"Shared constructs and names","dimension_id":"concern","line":"SST infrastructure code: shared constructs, stages, logs","position":2,"tag_id":"sst.constructs"}

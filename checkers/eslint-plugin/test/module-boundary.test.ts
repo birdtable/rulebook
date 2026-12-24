@@ -23,6 +23,9 @@ tester.run("module-boundary", moduleBoundary, {
     { code: `import { z } from "zod";`, filename: inBilling, options },
     // With no options, a module's own files still pass.
     { code: `import { total } from "../core/total.ts";`, filename: inBilling },
+    // A module's own files by the alias, and another module's index written out.
+    { code: `import { total } from "@/modules/billing/core/total";`, filename: "src/modules/billing/x.ts", options: [{ aliases: ["@/modules"] }] },
+    { code: `import { Ledger } from "@/modules/ledger/index.ts";`, filename: "src/modules/billing/x.ts", options: [{ aliases: ["@/modules"] }] },
   ],
   invalid: [
     {

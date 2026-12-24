@@ -1,0 +1,5 @@
+{
+  "name": "@acme/design",
+  "type": "module",
+  "dependencies": {"radix-ui": "1.0.0"}
+}

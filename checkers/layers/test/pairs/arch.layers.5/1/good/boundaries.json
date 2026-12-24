@@ -1,0 +1,1 @@
+{"files":{"src/modules/a/manifest.ts":[],"src/modules/a/index.ts":["src/modules/a/inner.ts"],"src/modules/a/inner.ts":[],"src/modules/b/manifest.ts":[],"src/modules/b/use.ts":["src/modules/a/index.ts"]}}

@@ -9,6 +9,13 @@ rule and what to write instead.
 | `rulebook/module-boundary` | arch.layers.5 | an import that reaches into another module past its public entry |
 | `rulebook/one-network-module` | web.structure.1 | a browser network API used outside the one module allowed |
 | `rulebook/cache-policy` | react.server-state.2 | a freshness time or a query key namespace written outside its file |
+| `rulebook/story-states` | web.testing.8 | a story file without one of the named states |
+| `rulebook/route-permissions` | web.permissions.9 | a navigation item that asks for another permission than its page |
+| `rulebook/known-message-keys` | web.content.10 | a message key that no message file holds |
+| `rulebook/owned-events` | service.events.3 | a publish of an event family the service does not own |
+| `rulebook/registered-events` | service.outbox.6 | an outbox write of an event with no schema |
+| `rulebook/runtime-globals` | ts.lint-config.6 | a plain script linted without the runtime's globals |
+| `rulebook/compares-contract` | daemon.lifecycle.3 | a page client that never compares the contract number |
 
 Use it in a flat config:
 
@@ -62,6 +69,18 @@ write a query key's first segment. It sees a key only as a `queryKey` property, 
 - A first segment made by concatenation, or one that is a number or an object.
 - A key array held in a `const` and passed by name.
 - Two key files claiming one namespace.
+
+`story-states` reads `states`, the export names a story file must have; it looks only at `*.stories.*` files, or those `named` (a pattern) matches. It does not check what a story shows. `route-permissions` compares only inside one object holding
+`routes` and `nav`, and no permission worked out at run time.
+
+`known-message-keys` reads `keys` and `calls` (`t` and `msg` when unset); `owned-events` reads `families` and `calls`
+(`bus.publish`); `registered-events` reads `events`, `calls` (`outbox.write`) and `argument`, the place of the name
+(1). With no list, every name written in such a call is reported. None of the three sees a name built at run time, nor a
+write given as one object, nor a call written another way than `calls` lists it (`this.outbox.write`).
+
+`runtime-globals` looks at `.js`, `.mjs` and `.cjs` files (or `named`) and asks for `globals` (`process` when unset),
+and for `window` under the folders in `browser`. Until `browser` is filled, a browser script is asked for `process`.
+`compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
 
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath

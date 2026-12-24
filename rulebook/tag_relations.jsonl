@@ -74,6 +74,7 @@
 {"related_tag_id":"go","relation":"implies","tag_id":"go.concurrency"}
 {"related_tag_id":"go","relation":"implies","tag_id":"go.style"}
 {"related_tag_id":"go","relation":"implies","tag_id":"go.cycle"}
+{"related_tag_id":"go","relation":"implies","tag_id":"go.libraries"}
 {"related_tag_id":"lang","relation":"implies","tag_id":"ts"}
 {"related_tag_id":"ts","relation":"implies","tag_id":"ts.compiler"}
 {"related_tag_id":"ts","relation":"implies","tag_id":"ts.type-safety"}
@@ -138,6 +139,7 @@
 {"related_tag_id":"web","relation":"implies","tag_id":"web.testing"}
 {"related_tag_id":"web","relation":"implies","tag_id":"web.delivery"}
 {"related_tag_id":"web","relation":"implies","tag_id":"web.cycle"}
+{"related_tag_id":"web","relation":"implies","tag_id":"web.libraries"}
 {"related_tag_id":"program","relation":"implies","tag_id":"pages"}
 {"related_tag_id":"pages","relation":"implies","tag_id":"pages.cycle"}
 {"related_tag_id":"framework","relation":"implies","tag_id":"react"}
@@ -150,6 +152,7 @@
 {"related_tag_id":"react","relation":"implies","tag_id":"react.performance"}
 {"related_tag_id":"react","relation":"implies","tag_id":"react.config"}
 {"related_tag_id":"react","relation":"implies","tag_id":"react.cycle"}
+{"related_tag_id":"react","relation":"implies","tag_id":"react.libraries"}
 {"related_tag_id":"framework","relation":"implies","tag_id":"astro"}
 {"related_tag_id":"astro","relation":"implies","tag_id":"astro.build"}
 {"related_tag_id":"astro","relation":"implies","tag_id":"astro.content"}
@@ -182,8 +185,10 @@
 {"related_tag_id":"lambda","relation":"implies","tag_id":"lambda.runtime"}
 {"related_tag_id":"lambda","relation":"implies","tag_id":"lambda.identity"}
 {"related_tag_id":"lambda","relation":"implies","tag_id":"lambda.bundle"}
+{"related_tag_id":"lambda","relation":"implies","tag_id":"lambda.deploy"}
 {"related_tag_id":"cloud","relation":"implies","tag_id":"sst"}
 {"related_tag_id":"sst","relation":"implies","tag_id":"sst.deploy"}
 {"related_tag_id":"sst","relation":"implies","tag_id":"sst.constructs"}
 {"related_tag_id":"sst","relation":"implies","tag_id":"sst.state"}
 {"related_tag_id":"sst","relation":"implies","tag_id":"sst.alarms"}
+{"related_tag_id":"ts","relation":"implies","tag_id":"ts.libraries"}

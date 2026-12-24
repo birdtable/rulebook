@@ -1,0 +1,10 @@
+export const Default = {};
+export const Loading = {};
+export const Empty = {};
+export const Error = {};
+export const NoPermission = {};
+export const Phone = {};
+export const Allowed = {};
+export const Denied = {};
+export const CheckingAccess = {};
+export const Degraded = {};

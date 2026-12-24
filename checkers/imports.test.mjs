@@ -1,0 +1,128 @@
+// What a checker's folder may import. The runner takes one folder, so nothing may lead out of it.
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = fileURLToPath(new URL(".", import.meta.url));
+const checkers = readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+
+// The files that run as programs of their own and read a disk. The list only shrinks: a checker that moves to
+// check(input) takes its check.mjs off it in that commit.
+const PROGRAMS = ["coverage-floor/check.mjs", "licence-exceptions/cli.mjs", "package-pins/check.mjs", "tsconfig-overlay/check.mjs"];
+const PROGRAM_MODULES = ["node:fs", "node:path", "node:url", "node:util"];
+// The ESLint plugin, and what it is built with.
+const PLUGIN_MODULES = ["eslint", "estree", "node:path"];
+// The only things a check(input) checker takes from Node, each by the whole statement: one name, no `as`,
+// no default or namespace import.
+const TAKEN = [
+	["createHash", "node:crypto"],
+	["posix", "node:path"],
+	["gzipSync", "node:zlib"],
+].map(([name, module]) => new RegExp(`^\\s*import\\s*\\{\\s*${name}\\s*\\}\\s*from\\s*["']${module}["']$`));
+// These two fall back to the folder the process was started in, so the answer would hang on the machine.
+const STARTED_IN = /\bposix\s*\.\s*(?:resolve|relative)\b/g;
+
+// What reaches the machine with no import, each in the form of a use, so the bare word in a text passes.
+// This test guards our own checks against a slip; it is no wall.
+const UNIMPORTED = /(?<![\w$.])(?:process\s*(?:\?\.|\.(?=[A-Za-z_$])|\[)|globalThis\s*(?:\?\.|\.|\[)|(?:fetch|eval|Function)\s*\()/g;
+
+const SOURCE = /\.[cm]?[jt]sx?$/;
+const NOT_SHIPPED = /(^|\/)(node_modules|dist|test|tests|fixtures|testdata)\/|\.test\./;
+const COMMENTS = /^\s*\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm;
+const IMPORT = /(?:^|;)\s*import\s*(?:[\w$*{},\s]+?\bfrom\s*)?(["'])([^"'\n]*)\1/gm;
+const EXPORT_FROM = /(?:^|;)\s*export\s*(?:type\s*)?(?:\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*(["'])([^"'\n]*)\1/gm;
+// An import() or require() call, with its argument where that is plain text.
+const CALL = /\b(?:import|require)\s*\(\s*(?:(["'])([^"'\n\\]*)\1\s*[,)])?/g;
+
+const sources = (name) =>
+	readdirSync(join(root, name), { recursive: true })
+		.map((path) => path.replaceAll("\\", "/"))
+		.filter((path) => SOURCE.test(path) && !NOT_SHIPPED.test(path));
+
+// A checker's files that are no program.
+const checked = (name) => sources(name).filter((path) => !PROGRAMS.includes(`${name}/${path}`));
+
+function imports(text) {
+	const code = text.replace(COMMENTS, "");
+	return [IMPORT, EXPORT_FROM, CALL].flatMap((form) => [...code.matchAll(form)].map((m) => ({ statement: m[0].replace(/^;/, ""), spec: m[2] })));
+}
+
+function refused(name, path, { statement, spec }) {
+	if (spec === undefined) return "an argument that is not plain text";
+	if (/^\.\.?(\/|$)/.test(spec)) {
+		const folder = pathToFileURL(join(root, name, "/")).href;
+		const target = new URL(spec, pathToFileURL(join(root, name, path))).href;
+		if (!target.startsWith(folder)) return `${spec}, which leaves the folder`;
+		if (!PROGRAMS.includes(`${name}/${path}`) && PROGRAMS.includes(`${name}/${target.slice(folder.length)}`)) return `${spec}, which is a program`;
+		return NOT_SHIPPED.test(target.slice(folder.length)) ? `${spec}, which is not read here` : undefined;
+	}
+	if (PROGRAMS.includes(`${name}/${path}`) && PROGRAM_MODULES.includes(spec)) return undefined;
+	if (name === "eslint-plugin" && PLUGIN_MODULES.includes(spec)) return undefined;
+	if (TAKEN.some((form) => form.test(statement))) return undefined;
+	return spec;
+}
+
+test("no file of a checker imports what its folder does not hold", () => {
+	const bad = checkers.flatMap((name) =>
+		sources(name).flatMap((path) =>
+			imports(readFileSync(join(root, name, path), "utf8")).flatMap((one) => {
+				const why = refused(name, path, one);
+				return why === undefined ? [] : [`${name}/${path} imports ${why}`];
+			}),
+		),
+	);
+	assert.deepEqual(bad, []);
+});
+
+test("no checker's answer hangs on the folder it was started in", () => {
+	const bad = checkers
+		.filter((name) => name !== "eslint-plugin")
+		.flatMap((name) =>
+			checked(name).flatMap((path) =>
+				[...readFileSync(join(root, name, path), "utf8").replace(COMMENTS, "").matchAll(STARTED_IN)].map((m) => `${name}/${path} calls ${m[0]}`),
+			),
+		);
+	assert.deepEqual(bad, []);
+});
+
+test("no checker reaches the machine without an import", () => {
+	const bad = checkers
+		.filter((name) => name !== "eslint-plugin")
+		.flatMap((name) =>
+			checked(name).flatMap((path) =>
+				[...readFileSync(join(root, name, path), "utf8").replace(COMMENTS, "").matchAll(UNIMPORTED)].map((m) => `${name}/${path} uses ${m[0]}`),
+			),
+		);
+	assert.deepEqual(bad, []);
+});
+
+test("a checker listed as a program still is one", () => {
+	const stale = PROGRAMS.filter((file) => {
+		const [name, path] = file.split("/");
+		return !checkers.includes(name) || !sources(name).includes(path) || !imports(readFileSync(join(root, file), "utf8")).some((one) => PROGRAM_MODULES.includes(one.spec));
+	});
+	assert.deepEqual(stale, []);
+});
+
+test("every copy of read.mjs is the same file", () => {
+	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("read.mjs"));
+	assert.deepEqual(copies, ["baselines", "change-records", "gate-records", "web-budget"]);
+	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "read.mjs"), "utf8"));
+	for (const other of others) assert.equal(other, first);
+});
+
+test("every copy of input.mjs is the same file", () => {
+	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("input.mjs"));
+	assert.deepEqual(copies, ["baselines", "built-web", "change-records", "command-tree", "copied-files", "design-values", "docs", "fuzz-targets", "gate-records", "gate-steps", "layers", "licence-exceptions", "lint-reports", "name-lists", "project-config", "sql-files", "structure", "stylesheets", "unit-files", "web-budget", "web-source"]);
+	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "input.mjs"), "utf8"));
+	for (const other of others) assert.equal(other, first);
+});
+
+test("every copy of places.mjs is the same file", () => {
+	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("places.mjs"));
+	assert.deepEqual(copies, ["sql-files", "unit-files"]);
+	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "places.mjs"), "utf8"));
+	for (const other of others) assert.equal(other, first);
+});

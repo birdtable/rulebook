@@ -1,0 +1,12 @@
+[
+ {
+  "filePath": "/runner/work/shop/vite.config.ts",
+  "messages": [
+   {
+    "fatal": true,
+    "line": 1,
+    "message": "Parsing error: unexpected token"
+   }
+  ]
+ }
+]

@@ -1,0 +1,11 @@
+[
+	{"entry":"arch-decisions-2","pair":"arch.decisions.2/1","path":"internal/mail/send.go"},
+	{"entry":"arch-layers-12","pair":"arch.layers.12/1","path":"src/loose.ts"},
+	{"entry":"arch-shared-1","pair":"arch.shared.1/1","path":"go.mod"},
+	{"entry":"arch-structure-1","pair":"arch.structure.1/1","path":"message.txt"},
+	{"entry":"arch-structure-2","pair":"arch.structure.2/1","path":"rules.jsonl"},
+	{"entry":"arch-structure-4","pair":"arch.structure.4/1","path":"package.json"},
+	{"entry":"arch-structure-6","pair":"arch.structure.6/1","path":"internal/helpers/b.go"},
+	{"entry":"arch-structure-9","pair":"arch.structure.9/1","path":"commands.txt"},
+	{"entry":"arch-structure-10","pair":"arch.structure.10/1","path":"internal/a/doc.go"}
+]

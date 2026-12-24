@@ -1,0 +1,183 @@
+// The rulebook's checks over a project's registered baselines and the files they suppress.
+// check(input) reads nothing but input.
+import { fresh, NotJudged, own, run } from "./read.mjs";
+
+const isMap = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+// The records of the register that name a tool file.
+function records(x, files) {
+	const path = x.set.register;
+	const { format, baselines } = x.json(path, files) ?? {};
+	if (format !== 1 || !Array.isArray(baselines)) throw new NotJudged(`${path} is not a baselines register of format 1`);
+	return baselines.filter((record) => typeof record.tool_file === "string");
+}
+
+// A tool file in the form of ESLint's bulk suppressions: each file's count over its rules.
+function counts(x, path, files) {
+	const data = x.json(path, files);
+	const sum = (rules) => {
+		if (!isMap(rules)) throw new NotJudged(`${path} is not a suppressions file`);
+		return Object.values(rules).reduce((total, rule) => {
+			if (typeof rule?.count !== "number") throw new NotJudged(`${path} is not a suppressions file`);
+			return total + rule.count;
+		}, 0);
+	};
+	if (!isMap(data)) throw new NotJudged(`${path} is not a suppressions file`);
+	return new Map(Object.entries(data).map(([file, rules]) => [file, sum(rules)]));
+}
+
+// Each registered tool file that is there. None, or none with a key where keys are what is judged, is
+// an empty input.
+function toolFiles(x, { keys = true } = {}) {
+	const found = [];
+	for (const record of records(x)) {
+		if (record.tool !== "eslint") {
+			x.skip(`${record.tool_file} is of the tool ${record.tool}, whose form is not read`);
+		} else if (own(x.files, record.tool_file)) {
+			found.push([record.tool_file, counts(x, record.tool_file)]);
+		}
+	}
+	x.some(found, "the register, of suppressions files,");
+	if (keys) x.some(found.flatMap(([, now]) => [...now.keys()]), "every registered suppressions file");
+	return found;
+}
+
+// The files of the base that are gone, each with the new file that has its text.
+function renames(x, before) {
+	const gone = Object.keys(before).filter((path) => !own(x.files, path)).sort();
+	const moved = new Map();
+	for (const path of Object.keys(x.files).sort()) {
+		if (own(before, path)) continue;
+		const at = gone.findIndex((old) => x.baseDigest(old) === x.digest(path));
+		if (at >= 0) moved.set(path, gone.splice(at, 1)[0]);
+	}
+	return moved;
+}
+
+const at = (x, path, key, message) => x.at(path, x.line(path, key), message);
+
+const lines = (text) => text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+
+const CODE = /\.(go|py|astro|liquid|ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+
+function glob(pattern) {
+	const body = pattern
+		.split(/(\*\*\/|\*\*|\*)/)
+		.map((p) => (p === "**/" ? "(?:.*/)?" : p === "**" ? ".*" : p === "*" ? "[^/]*" : p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")))
+		.join("");
+	return new RegExp(`^${body}$`);
+}
+
+export const ENTRIES = {
+	"ceiling-raise": (x) => {
+		const before = x.base();
+		const { author, verdicts: place } = x.set;
+		const stored = (files) => x.rows(place, "verdicts", files);
+		// Only a verdict the base lacks lets this change raise a count.
+		const verdicts = fresh(
+			own(x.files, place) ? stored() : [],
+			own(before, place) ? stored(before) : [],
+			(v) => [v.baseline, v.key, v.to, v.by],
+		);
+		const moved = renames(x, before);
+		for (const [path, now] of toolFiles(x)) {
+			// A baseline that is new has no ceiling to rise from.
+			if (!own(before, path)) continue;
+			const old = counts(x, path, before);
+			for (const [file, count] of now) {
+				// A moved entry is baseline-rename's.
+				if (!old.has(file) && old.has(moved.get(file))) continue;
+				const was = old.get(file) ?? 0;
+				if (count <= was) continue;
+				const passed = verdicts.some(
+					(v) => v.baseline === path && v.key === file && v.to === count && typeof v.by === "string" && v.by !== "" && v.by !== author,
+				);
+				if (!passed) at(x, path, file, `${file}: count rose from ${was} to ${count} with no second-party verdict`);
+			}
+		}
+	},
+	"baseline-missing-file": (x) => {
+		for (const [path, now] of toolFiles(x)) {
+			for (const file of now.keys()) {
+				if (!own(x.files, file)) at(x, path, file, `${file}: no such file: remove the entry, or move it to the file's new path`);
+			}
+		}
+	},
+	"baseline-rename": (x) => {
+		const before = x.base();
+		const moved = renames(x, before);
+		for (const [path, now] of toolFiles(x)) {
+			if (!own(before, path)) continue;
+			const old = counts(x, path, before);
+			for (const [file, count] of now) {
+				const from = moved.get(file);
+				if (old.has(from) && count > old.get(from)) at(x, path, file, `${file}: moved from ${from}: the number ${old.get(from)} may not rise to ${count}`);
+			}
+		}
+	},
+	"empty-baseline": (x) => {
+		for (const [path, now] of toolFiles(x, { keys: false })) {
+			if ([...now.values()].every((count) => count === 0)) {
+				x.at(path, 1, `${path}: at zero: delete the file and the record's tool_file, and make the rule an error`);
+			}
+		}
+	},
+	"suppressed-file-lines": (x) => {
+		const before = x.base();
+		const moved = renames(x, before);
+		const path = x.set.suppressions;
+		for (const file of x.some(Object.keys(x.json(path) ?? {}), path).sort()) {
+			if (!own(x.files, file)) continue;
+			const from = own(before, file) ? file : moved.get(file);
+			if (from === undefined) continue;
+			const now = lines(x.files[file]);
+			const was = lines(before[from]);
+			if (now > was) x.at(file, was + 1, `${file}: ${now} lines, ${was} before: a suppressed file does not grow`);
+		}
+	},
+	"escape-suppressions-shrink": (x) => {
+		const before = x.base();
+		const { suppressions: path, escapes } = x.set;
+		const total = (files) => {
+			const data = x.json(path, files);
+			if (!isMap(data) || !Object.values(data).every(isMap)) throw new NotJudged(`${path} is not a suppressions file`);
+			return Object.values(data)
+				.flatMap((rules) => escapes.filter((rule) => own(rules, rule)).map((rule) => rules[rule]?.count))
+				.reduce((sum, count) => {
+					if (typeof count !== "number") throw new NotJudged(`${path} is not a suppressions file`);
+					return sum + count;
+				}, 0);
+		};
+		const now = total(x.files);
+		// A first suppressions file is the adoption of the baseline, not growth.
+		if (!own(before, path)) return;
+		const was = total(before);
+		if (now > was) x.at(path, 1, `${now} suppressed type escapes, ${was} at the merge base: the count only falls`);
+	},
+	"oversize-count": (x) => {
+		const before = x.base();
+		const { max } = x.set;
+		const excluded = x.set.excluded.map(glob);
+		const code = (files) => Object.keys(files).filter((path) => CODE.test(path) && !excluded.some((e) => e.test(path))).sort();
+		const over = (files, paths) => paths.filter((path) => lines(files[path]) > max);
+		const now = over(x.files, x.some(code(x.files), "the tree's code"));
+		const was = over(before, code(before));
+		if (now.length <= was.length) return;
+		const moved = renames(x, before);
+		for (const file of now) {
+			if (was.includes(file) || was.includes(moved.get(file))) continue;
+			x.at(file, max + 1, `${file}: over ${max} lines: ${now.length} such files, ${was.length} at the merge base`);
+		}
+	},
+};
+
+// The rules whose suppression is a value that escapes the type system.
+const ESCAPES = [
+	"ban-ts-comment",
+	"consistent-type-assertions",
+	"no-explicit-any",
+	"no-non-null-assertion",
+	"no-unsafe-type-assertion",
+].map((name) => `@typescript-eslint/${name}`);
+
+export const check = (input) => run(ENTRIES, input, { max: 1000, excluded: [], escapes: ESCAPES });

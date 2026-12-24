@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { one, places } from "./run.mjs";
+
+const paths = (out) => out.findings.map((f) => f.path);
+
+test("a Go core package that runs a process is found, and its test is not", () => {
+	const files = { "src/core/a.go": "package core\n", "src/core/a_test.go": "package core\n" };
+	const out = one("arch-ports-1", files, { imports: { "src/core/a.go": ["net/url", "os/exec"], "src/core/a_test.go": ["os"] } });
+	assert.deepEqual(paths(out), ["src/core"]);
+	assert.deepEqual(out.notJudged, []);
+});
+
+test("without a place the rule needs, it is not checked", () => {
+	const files = { "src/core/a.ts": "" };
+	const imports = { "src/core/a.ts": ["fs"] };
+	for (const entry of ["arch-ports-1", "arch-ports-6", "arch-layers-5", "store-seams-1"]) {
+		const out = one(entry, files, { imports, placed: {} });
+		assert.deepEqual(out.findings, [], entry);
+		assert.equal(out.notJudged.length, 1, entry);
+	}
+	assert.equal(one("store-seams-1", files, { imports }).notJudged.length, 1);
+});
+
+test("a Go import of a module's own package passes, and one of a package inside it is found", () => {
+	const placed = { ...places, "module-manifests": ["mod/*/manifest.go"], "module-entries": ["mod/*/api.go"] };
+	const files = { "mod/a/manifest.go": "", "mod/a/api.go": "", "mod/a/repo/r.go": "", "mod/b/manifest.go": "", "mod/b/use.go": "" };
+	const rest = { "mod/a/manifest.go": [], "mod/a/api.go": [], "mod/a/repo/r.go": [], "mod/b/manifest.go": [] };
+	const run = (to) => one("arch-layers-5", files, { placed, imports: { ...rest, "mod/b/use.go": [to] } });
+	assert.deepEqual(paths(run("mod/a/api.go")), []);
+	assert.deepEqual(paths(run("mod/a/repo/r.go")), ["mod/b"]);
+});
+
+test("the tree's own folder is no library, and the package of that name is", () => {
+	const placed = { ...places, layers: { entry: ["src/routes/**"] } };
+	const files = { "src/routes/list.go": "", "redis/items.go": "" };
+	const run = (to) => one("store-seams-1", files, { placed, imports: { "src/routes/list.go": [to] } });
+	assert.deepEqual(paths(run("redis/items.go")), []);
+	assert.deepEqual(paths(run("redis")), ["src/routes"]);
+});
+
+test("a package the project itself declares needs no adapter", () => {
+	const files = {
+		"package.json": '{"dependencies":{"@acme/shared":"1"}}',
+		"shared/package.json": '{"name":"@acme/shared"}',
+		"go.mod": "module example.com/app\nrequire example.com/shared v0.0.0\n",
+		"shared/go.mod": "module example.com/shared\n",
+		"src/core/a.ts": "",
+	};
+	const got = { imports: { "src/core/a.ts": ["@acme/shared"] } };
+	assert.deepEqual(paths(one("arch-ports-6", files, got)), []);
+	assert.deepEqual(paths(one("arch-ports-15", files, { ...got, before: { "package.json": "{}" } })), []);
+});
+
+test("an import belongs to the longest library it lies under", () => {
+	const placed = { ...places, "library-adapters": { "cloud.google.com/go": ["src/a/**"], "cloud.google.com/go/storage": ["src/b/**"] } };
+	const files = { "go.mod": "module m\n", "src/b/s.go": "" };
+	const out = one("arch-ports-6", files, { placed, imports: { "src/b/s.go": ["cloud.google.com/go/storage"] } });
+	assert.deepEqual(paths(out), []);
+});
+
+test("a Go package that holds an entry file is entered as a whole", () => {
+	const placed = { ...places, "module-manifests": ["mod/*/manifest.go"], "module-entries": ["mod/*/api/api.go"] };
+	const files = { "mod/a/manifest.go": "", "mod/a/api/api.go": "", "mod/a/api/types.go": "", "mod/b/manifest.go": "", "mod/b/use.go": "" };
+	const rest = Object.fromEntries(Object.keys(files).map((p) => [p, []]));
+	const out = one("arch-layers-5", files, { placed, imports: { ...rest, "mod/b/use.go": ["mod/a/api/api.go", "mod/a/api/types.go"] } });
+	assert.deepEqual(paths(out), []);
+});

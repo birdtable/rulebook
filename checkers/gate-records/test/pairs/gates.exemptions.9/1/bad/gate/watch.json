@@ -1,0 +1,11 @@
+{
+  "watch": [
+    {
+      "item": "orm",
+      "family": "object-mapper-a, object-mapper-b",
+      "trigger": "",
+      "recheck": "2027-03-01",
+      "owner": "data-team"
+    }
+  ]
+}
