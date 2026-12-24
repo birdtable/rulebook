@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "access-patterns",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "keys/orders.ts",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "a query built outside the key layer; a method of a class or an object; `export default function` and `export { x }`; whether the key or index a line names answers its question in one request. Every exported Go function needs a line, a constructor too."
+  }
+]

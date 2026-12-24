@@ -1,0 +1,56 @@
+// How a check reads the runner's input. Every folder of a check(input) checker holds this same file.
+// Nothing here reads a disk or starts a program.
+//
+// input: {entries: [{entry, options?, places?, made?}], files: {path: text or null}, sha256?: {path: digest},
+// links?: {path: the link's own text}, submodules?: [path], base?: {files, sha256?, links?, submodules?}}.
+// files holds every tracked file, null where it is there without text. With no merge base there is no base.
+import { posix } from "node:path";
+
+export class NotJudged extends Error {}
+
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+// Reading a path that is there without text ends the entry as not judged, however it is read.
+const guarded = (files) =>
+	new Proxy(files, {
+		get(all, path) {
+			if (own(all, path) && all[path] === null) throw new NotJudged(`${String(path)} is there without text`);
+			return all[path];
+		},
+	});
+
+function tree({ files = {}, sha256 = {}, links = {}, submodules = [] }) {
+	return {
+		files: guarded(files),
+		links,
+		submodules,
+		// Whether a path has text to read. It does not read it, so it never refuses.
+		hasText: (path) => own(files, path) && files[path] !== null,
+		// The digest of the bytes, as the runner took it. A check never takes a file's digest from its text.
+		digest(path) {
+			if (!own(sha256, path)) throw new NotJudged(`${path} has no digest`);
+			return sha256[path];
+		},
+	};
+}
+
+// The input as the checks take it: before is the base's files, undefined where there is no merge base.
+export function openInput(input) {
+	const now = tree(input);
+	const base = input.base === undefined ? undefined : tree(input.base);
+	return { ...now, entries: input.entries ?? [], base, before: base?.files };
+}
+
+// Whether a link leads to a file the tree holds, so that a scan of every file may pass the link over.
+export function leadsToFile(of, path) {
+	if (!own(of.links, path) || of.links[path].startsWith("/")) return false;
+	const to = posix.normalize(posix.join(posix.dirname(path), of.links[path]));
+	return own(of.files, to) && !own(of.links, to) && !of.submodules.includes(to);
+}
+
+// Files that hold no source whatever their name is read for.
+const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|woff2?|ttf|otf|eot|pdf|zip|gz|tgz|br|zst|wasm|mp[34]|webm|ogg)$/i;
+
+// The paths a scan of every file reads. A binary file by its name and a link to a tracked file are passed
+// over; any other path without text is refused when it is read.
+export const scanned = (of) => Object.keys(of.files).filter((path) => of.hasText(path) || !(BINARY.test(path) || leadsToFile(of, path)));

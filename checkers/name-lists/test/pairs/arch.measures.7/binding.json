@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "write-list",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "services/shop/writer.ts",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "a write made through a query builder or an ORM; an event family published and not listed, which no scan can tell from any other word; a table name made at run time; `update t alias set`, `update only t set`, `replace into` and `merge into`; that `public.orders` and `orders` are one table. Prose counts too: a comment \"delete from the cache\" is read as a write of `the`."
+  }
+]

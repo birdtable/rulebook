@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "source",
+    "entry": "terminal-queries",
+    "severity": "error",
+    "rung": 0,
+    "run_point": "land",
+    "pair": 1,
+    "pair_path": "cmd/main.go",
+    "unbound": "No runner calls rulebook-checks yet, and name-lists is not joined.",
+    "misses": "that a wait for the answer is bounded; a query a library makes; a sequence put together from parts."
+  }
+]
