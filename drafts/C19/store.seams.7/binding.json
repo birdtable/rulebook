@@ -1,0 +1,1 @@
+{"id":"store.seams.7","pairs":[{"number":1,"target":"source"}],"bindings":[{"tool":"review","target":"source","entry":"Does the code read and write only tables this service owns, and ask another service through its API or events?","value":"a change adds a query or a table's name","severity":"error","rung":6,"run_point":"review","pair":1,"pair_path":"src/orders.ts"}]}
