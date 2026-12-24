@@ -254,8 +254,15 @@ const off = async (binding, dir) => {
   if (!offHeld(entry)) throw new Error(`the preset holds ${binding.entry} at ${JSON.stringify(entry)}, not at off`);
 };
 
+// say writes one JSON line into the file PAIRS_LINES names, for rules-held.sh; none named writes nothing.
+const say = (line) => {
+  if (process.env.PAIRS_LINES) fs.appendFileSync(process.env.PAIRS_LINES, `${JSON.stringify(line)}\n`);
+};
+
 // The whole run: one process for each slice, and the checks that need every binding.
 if (first === undefined) {
+  // Before any slice, so that a slice that dies leaves no doubt which bindings are cases by name.
+  say({ cases: CASES.map(({ rule, entry }) => ({ rule, entry })) });
   let failed = false;
   for (let at = 0; at < bindings.length; at += SLICE) {
     const args = [process.argv[1], preset, work, root, String(at)];
@@ -282,6 +289,11 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
   const which = binding.pair ?? (caseOf(binding) ? "(case by name)" : "(none)");
   const name = `${binding.rule_id} pair ${which}, eslint ${binding.entry}`;
   console.log(name);
+  const line = {
+    rule: binding.rule_id,
+    entry: binding.entry,
+    pair: binding.pair ?? (caseOf(binding) ? "case" : null),
+  };
   try {
     const rule = rules.get(binding.rule_id);
     if (rule === undefined) throw new Error("the binding names no rule of the rulebook");
@@ -303,10 +315,13 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
     console.log(`  options: ${JSON.stringify(entry)}`);
     console.log(`  bad:  ${shown ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
     console.log(`  good: ${good.length === 0 ? "clean" : `NOT CLEAN ${good.map(show).join(" | ")}`}`);
-    if (shown && good.length === 0) proved++;
+    const passed = shown && good.length === 0;
+    say({ ...line, result: passed ? "pass" : "red" });
+    if (passed) proved++;
     else red.push(name);
   } catch (error) {
     console.log(`  NOT PROVED: ${error.message}`);
+    say({ ...line, result: "not proved" });
     red.push(name);
   }
 }

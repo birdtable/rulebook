@@ -76,9 +76,19 @@ jobs:
       validate-minutes: 30
       links: false
       secrets-range: false
+  # rules-held.sh is red where the change leaves the must rules worse held than at its base. It runs every
+  # tool's pairs at the head, and at the base those of the head's unheld rules.
+  rules-held:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 85m bash .github/ci/rules-held.sh compare "origin/${GITHUB_BASE_REF:-main}"
+      validate-minutes: 90
+      links: false
+      secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, pairs-tools]
+    needs: [ci, proof, proof-whole, pairs-tools, rules-held]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

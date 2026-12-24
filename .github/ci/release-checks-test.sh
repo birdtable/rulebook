@@ -198,3 +198,5 @@ expect 1 "a named book path that is gone" named_in_tree "$work/names"
 
 # rules_held is tried by a file of its own.
 bash .github/ci/rule-gate-test.sh
+# And rules-held.sh, which reads what rules_held judges.
+bash .github/ci/rules-held-test.sh
