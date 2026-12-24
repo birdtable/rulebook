@@ -118,3 +118,34 @@ test("a press that loads another page ends the wait for a refusal", async () => 
   assert.equal(info.items[0].invalid, 1);
   assert.equal(info.annotations.length, 1);
 });
+
+const hosted = {
+  GITHUB_ACTIONS: "true",
+  GITHUB_WORKFLOW_REF: "o/r/.github/workflows/ci.yml@refs/heads/main",
+  GITHUB_RUN_ID: "7",
+  GITHUB_RUN_ATTEMPT: "1",
+  GITHUB_JOB: "browser",
+};
+const seen = [{ item: "page-state", page: "a", state: "b" }];
+const head = (env, lost) =>
+  JSON.parse(
+    recordText(seen, { ...run, env }, (why) => lost.push(why)).split("\n")[0],
+  );
+
+test("a hosted record's job is the check run's number, never the job's name", () => {
+  const lost = [];
+  const first = head({ ...hosted, GRAGAS_CHECK_RUN: "4242" }, lost);
+  assert.equal(first.where.job, "4242");
+  assert.equal(first.result, "pass");
+  assert.deepEqual(lost, []);
+});
+
+test("a hosted run without the check run's number fails and says what to pass", () => {
+  for (const given of [undefined, "", "browser"]) {
+    const lost = [];
+    const first = head({ ...hosted, GRAGAS_CHECK_RUN: given }, lost);
+    assert.equal(first.result, "fail");
+    assert.equal("job" in first.where, false);
+    assert.match(lost.join(), /GRAGAS_CHECK_RUN.*job\.check_run_id/);
+  }
+});

@@ -251,7 +251,6 @@ export default class BrowserKitReporter {
     const run = {
       commit:
         this.#commit ??
-        process.env.GITHUB_SHA ??
         execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
       began: this.#began,
       ended: new Date().toISOString(),

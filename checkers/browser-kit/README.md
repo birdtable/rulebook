@@ -137,8 +137,15 @@ reporter: [
 ```
 
 `{project}` gives each Playwright project its own record. The commit is the option `commit`, else
-`GITHUB_SHA`, else `git rev-parse HEAD`. A recorded run that only has to look sets `judge: false`, so a
-finding doesn't fail the test.
+`git rev-parse HEAD`. A recorded run that only has to look sets `judge: false`, so a finding doesn't
+fail the test.
+
+On GitHub Actions the step that records passes the check run's number, or the run fails:
+
+```yaml
+env:
+  GRAGAS_CHECK_RUN: ${{ job.check_run_id }}
+```
 
 | Item                                                                                                                    | Written from                                                 |
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |

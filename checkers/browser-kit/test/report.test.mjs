@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -123,4 +124,24 @@ test("gives a repeated finding its own line, so a known line holds one", () => {
   assert.deepEqual(made([record(run, two, result)], []).ran.widths, [
     run.width,
   ]);
+});
+
+test("the record's commit is HEAD's, whatever GITHUB_SHA says", () => {
+  const dir = mkdtempSync(join(tmpdir(), "kit-"));
+  const had = process.env.GITHUB_SHA;
+  process.env.GITHUB_SHA = "b".repeat(40);
+  try {
+    const reporter = new Reporter({
+      out: join(dir, "findings.json"),
+      record: join(dir, "record.jsonl"),
+    });
+    reporter.onBegin({}, { allTests: () => [] });
+    reporter.onEnd({ status: "passed" });
+  } finally {
+    if (had === undefined) delete process.env.GITHUB_SHA;
+    else process.env.GITHUB_SHA = had;
+  }
+  const [line] = readFileSync(join(dir, "record.jsonl"), "utf8").split("\n");
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" });
+  assert.equal(JSON.parse(line).commit, head.trim());
 });

@@ -176,7 +176,11 @@ export function held(item) {
   return item;
 }
 
-/** The host's line: a hosted job says where it ran, any other machine only that it is local. */
+/**
+ * The host's line: a hosted job says where it ran, any other machine only that it is local. The job
+ * is the check run's number, which the CI step passes in GRAGAS_CHECK_RUN: no default variable holds
+ * it, and a job's name may hold a private word. Without it the line has no job.
+ */
 export function where(env) {
   if (env.GITHUB_ACTIONS !== "true") return { host: "local" };
   const file = (env.GITHUB_WORKFLOW_REF ?? "").split("@")[0].split("/").pop();
@@ -185,7 +189,9 @@ export function where(env) {
     workflow: file,
     run: Number(env.GITHUB_RUN_ID),
     attempt: Number(env.GITHUB_RUN_ATTEMPT),
-    job: env.GITHUB_JOB,
+    ...(/^[0-9]+$/.test(env.GRAGAS_CHECK_RUN ?? "") && {
+      job: env.GRAGAS_CHECK_RUN,
+    }),
   };
 }
 
@@ -280,6 +286,13 @@ export function recordText(items, run, lost = () => {}) {
     }
   }
   const lines = good.filter((item) => !dropped.has(groupOf(item.item)));
+  const host = where(run.env);
+  const unnumbered = host.host === "hosted" && host.job === undefined;
+  if (unnumbered) {
+    lost(
+      "browser-kit: the recording step needs GRAGAS_CHECK_RUN: ${{ job.check_run_id }} in its env",
+    );
+  }
   const first = {
     form: 1,
     kind: "test",
@@ -288,8 +301,8 @@ export function recordText(items, run, lost = () => {}) {
     commit: run.commit,
     began: run.began,
     ended: run.ended,
-    result: run.passed && dropped.size === 0 ? "pass" : "fail",
-    where: where(run.env),
+    result: run.passed && dropped.size === 0 && !unnumbered ? "pass" : "fail",
+    where: host,
   };
   return (
     [first, ...lines].map((line) => JSON.stringify(line)).join("\n") + "\n"
