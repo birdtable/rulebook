@@ -14,6 +14,9 @@ node --test checkers-held/licence-exceptions/test/check.test.mjs
 node --test checkers-held/coverage-floor/test/check.test.mjs
 node --test checkers-held/tsconfig-overlay/test/check.test.mjs
 node --test checkers-held/package-pins/test/check.test.mjs
+node --test checkers/release-presets/test/check.test.mjs
+node --test checkers/name-lists/test/check.test.mjs
+node --test checkers/name-lists/test/pairs.test.mjs
 # The gitleaks preset is tested by gitleaks itself: the release archive content.yml scans with, refused
 # unless its sha256 is the pin.
 gitleaks_version=8.30.1

@@ -1,0 +1,1 @@
+{"id":"x.y.1","bindings":[{"tool":"eslint","entry":"no-restricted-imports","rung":1,"pair":1,"options":{"paths":[{"name":"left-pad","message":"use String.prototype.padStart"}]}}]}
