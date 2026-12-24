@@ -1,2 +1,2 @@
-import { signedFetch } from "./client";
+import { signedFetch } from "./client.js";
 export const used = signedFetch;

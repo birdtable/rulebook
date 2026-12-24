@@ -20,9 +20,9 @@ name_tool() {
 # bound <tool> <jq test on a rule's status>: each rule that test holds for and that has a binding of <tool>
 # with a pair, as "<id> <status>".
 bound() {
-  jq -rn --arg t "$1" --slurpfile r rulebook/rules.jsonl --slurpfile b rulebook/bindings.jsonl \
-    '([$b[] | select(.tool_id == $t and .pair != null) | .rule_id] | unique) as $ids
-    | $r[] | select(.rule_id as $id | $ids | index($id)) | select('"$2"') | "\(.rule_id) \(.status)"'
+  jq -r --arg t "$1" \
+    'select(any(.bindings[]?; .tool == $t and .pair != null)) | select('"$2"') | "\(.id) \(.status)"' \
+    rulebook/*/*/rules/*.jsonl
 }
 # provable <tool>: the rules prove judges, one a line, in one order for every shard.
 provable() { bound "$1" '.status == "active" or .status == "trial"' | cut -d' ' -f1 | LC_ALL=C sort -u; }
@@ -32,8 +32,8 @@ shard_of() { awk -v k="$1" -v n="$2" '(NR - 1) % n == k - 1'; }
 cases() {
   local tool=$1
   shift
-  jq -s --arg t "$tool" '[.[] | select(.tool_id == $t and .pair != null and (.rule_id as $id | $ARGS.positional | index($id)))]
-    | length' rulebook/bindings.jsonl --args "$@"
+  jq -s --arg t "$tool" '[.[] | select(.id as $id | $ARGS.positional | index($id)) | .bindings[]?
+    | select(.tool == $t and .pair != null)] | length' rulebook/*/*/rules/*.jsonl --args "$@"
 }
 
 # whole_list <tool> <shards> <the shards' result> <workflow>: green only when the workflow runs the shards
@@ -79,16 +79,20 @@ prove_tool() {
     local -a whole
     mapfile -t whole < <(provable "$tool")
     echo "shard $shard of $shards: $want of the list's $(cases "$tool" "${whole[@]}") cases"
-    jq -c --arg t "$tool" 'if .tool_id == $t and (.rule_id as $id | $ARGS.positional | index($id) | not) then del(.pair) else . end' \
-      rulebook/bindings.jsonl --args "${rules[@]}" >"${RUNNER_TEMP:?}/bindings.jsonl"
-    cp "$RUNNER_TEMP/bindings.jsonl" rulebook/bindings.jsonl
+    local file
+    for file in rulebook/*/*/rules/*.jsonl; do
+      jq -c --arg t "$tool" 'if .id as $id | $ARGS.positional | index($id) then . elif has("bindings") then
+        .bindings |= map(if .tool == $t then del(.pair) else . end) else . end' \
+        "$file" --args "${rules[@]}" >"${RUNNER_TEMP:?}/rules.jsonl"
+      cp "$RUNNER_TEMP/rules.jsonl" "$file"
+    done
   fi
   local -a named=("${rules[@]}") how=(--json)
   local limit=0 one=
   if [ "$tool" = ast-grep ]; then
     for rule in "${rules[@]}"; do
-      if jq -se --arg r "$rule" --arg t "$tool" '[.[] | select(.rule_id == $r and .pair != null)]
-        | all(.tool_id == $t) and any(.pair_path != null)' rulebook/bindings.jsonl >/dev/null; then
+      if jq -se --arg r "$rule" --arg t "$tool" '[.[] | select(.id == $r) | .bindings[]? | select(.pair != null)]
+        | all(.tool == $t) and any(.pair_path != null)' rulebook/*/*/rules/*.jsonl >/dev/null; then
         one=$rule; break
       fi
     done

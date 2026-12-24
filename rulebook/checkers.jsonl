@@ -1,0 +1,6 @@
+{"licence":"Apache-2.0","name":"coverage-floor","publisher":"birdtable","tool":"node"}
+{"licence":"Apache-2.0","name":"eslint-plugin","publisher":"birdtable","tool":"eslint"}
+{"licence":"Apache-2.0","name":"go-analyzers","publisher":"birdtable","tool":"go"}
+{"licence":"Apache-2.0","name":"licence-exceptions","publisher":"birdtable","tool":"node"}
+{"licence":"Apache-2.0","name":"package-pins","publisher":"birdtable","tool":"node"}
+{"licence":"Apache-2.0","name":"tsconfig-overlay","publisher":"birdtable","tool":"node"}

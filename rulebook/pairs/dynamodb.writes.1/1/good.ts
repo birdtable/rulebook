@@ -1,3 +1,3 @@
-import { findOrder } from "../store/orders";
+import { findOrder } from "../store/orders.js";
 
 export const handler = (id: string) => findOrder(id);

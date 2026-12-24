@@ -21,7 +21,7 @@ if [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; then
   echo "::error title=presets-playwright::this script changes the system, so it runs on a GitHub-hosted runner alone"; exit 1
 fi
 export npm_config_registry=https://registry.npmjs.org/
-cd presets/playwright
+cd held/playwright
 npm ci --ignore-scripts --no-audit --no-fund
 
 mirrors=/etc/apt/apt-mirrors.txt

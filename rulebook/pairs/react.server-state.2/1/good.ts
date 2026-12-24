@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { userFresh } from "./query-policy";
+import { userFresh } from "./query-policy.js";
 
 export const options = {
   queryKey: ["user"],

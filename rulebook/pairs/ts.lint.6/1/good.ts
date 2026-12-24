@@ -1,2 +1,2 @@
-import { close, open } from "./ledger";
+import { close, open } from "./ledger.js";
 export const ledger = [open, close];

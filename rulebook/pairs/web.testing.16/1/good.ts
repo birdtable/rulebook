@@ -1,4 +1,4 @@
-import { expect, test } from "../kit";
+import { expect, test } from "../kit.js";
 
 const secretShape = /\b(Bearer [\w.-]{20,}|eyJ[\w-]+\.[\w-]+\.[\w-]+)/;
 

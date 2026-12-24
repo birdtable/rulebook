@@ -1,1 +1,1 @@
-import { handler } from "../src/api";
+import { handler } from "../src/api.js";

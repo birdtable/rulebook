@@ -17,7 +17,7 @@ The rules a project's code, tests and delivery are held to, written once and che
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.5.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.6.0
 ```
 
 Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
@@ -37,10 +37,24 @@ It writes the pin, `.gragas/pin.json`, one line, and fills in the content hash i
 {"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"2.0.0"}
 ```
 
-If you pinned an earlier tag by hand or copied presets, first take out `.gragas/pin.yaml` with the
-`lock.yaml` and `state.yaml` beside it, and replace your copies with 2.0.0's.
+Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
 
-Each release is a tag, named `v` and the version in `rulebook/rulebook.jsonl`. Pin a tag, not a branch.
+### A project on 1.x
+
+A project set up with a 1.x release holds `.gragas/pin.yaml`, which today's gragas does not read.
+`gragas check` says so and prints the line that sets the project up again.
+
+1. Remove `.gragas/pin.yaml`, with the `lock.yaml` and `state.yaml` beside it where they are there.
+2. Run the printed line in the repository's root. It shows the plan and ends as declined (exit 6).
+3. Run it again with `--apply` added.
+4. Commit the new files under `.gragas/`.
+5. If the project pins gragas itself in a tools file, raise it there. Nothing gragas prints says so.
+6. `.gragas/plugins`, the old list of plugins, is not used any more and may go, unless a file of yours names it.
+
+Then add the lines `init` printed; `check` lists those still missing. Replace any presets you copied by hand.
+
+This was tried from 1.1.0 to release 2.0.0 with gragas 0.5.0, up to the `--apply` run and the checks after it,
+on two Go libraries. Release 3.0.0 has not been tried this way.
 
 ### Parts
 
@@ -93,43 +107,37 @@ gragas checks the rulebook, generates the files made from it and records in its 
 
 ## Layout
 
-The book itself is under `rulebook/`. It is a set of tables, files ending `.jsonl` with one JSON
-object a line, and a few files beside them:
+The book itself is under `rulebook/`: the rules, one line a rule, and the tables they name, files ending
+`.jsonl` with one JSON object a line:
 
 | Path | What it holds |
 |---|---|
-| `rules.jsonl` | Every rule: its id, statement, strength and status. |
-| `rule_reasoning.jsonl` | Each rule's definition, pros and cons. |
-| `sources.jsonl`, `rule_sources.jsonl` | The standards, guides, studies and vendor documents, and which back each rule. |
-| `tags.jsonl`, `rule_tags.jsonl` | The parts, concerns and kinds of program, and which each rule carries. |
-| `dimensions.jsonl`, `tag_relations.jsonl`, `tag_matchers.jsonl` | How the tags are grouped, related and matched. |
-| `scopes.jsonl`, `scope_tags.jsonl`, `rule_scopes.jsonl` | Where a rule applies. |
-| `rule_relations.jsonl` | How rules relate to each other. |
-| `bindings.jsonl`, `binding_options.jsonl`, `tools.jsonl` | The tool settings that hold a rule. |
-| `example_pairs.jsonl`, `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
-| `exemptions.jsonl` | Where a rule is set aside. |
+| `<layer>/<part>/rules/<concern>.jsonl` | The rules, one line each: statement, strength, status, tags, scopes, reasoning, sources, relations, exemptions, pairs and the tool settings that hold it. |
+| `sources.jsonl` | The standards, guides, studies and vendor documents that back rules. |
+| `dimensions.jsonl`, `tags.jsonl`, `tag_relations.jsonl`, `tag_matchers.jsonl` | The parts, concerns and kinds of program, and how they are grouped, related and matched. |
+| `scopes.jsonl`, `scope_tags.jsonl` | Where rules apply. |
+| `tools.jsonl` | The tools rules name, and the parts each is for. |
+| `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
 | `decisions.jsonl` | The decisions about the book, each with what it rejected. |
-| `documents.jsonl`, `document_sections.jsonl`, `document_tags.jsonl`, `<layer>/<part>/guide.md` | A part's guide: it sums up the part's rules and says what they can't carry. |
-| `<layer>/<part>/tools.yaml` | A part's choice of tools. |
-| `parts.yaml` | The parts, the layers they sit in, and which products take each part. |
-| `rulebook.jsonl`, `rulebook_owners.jsonl` | The rulebook's name, version, licences, governance and owners. |
-| `ids.lock` | Rule ids already given out: gragas refuses a book that has lost one. |
+| `<layer>/<part>/guide.md` | A part's guide: it sums up the part's rules and says what they can't carry. |
+| `rulebook.json` | The rulebook's name, version, licences, governance, owners, parts, layers and guides. |
 | `history.jsonl` | The record of the changes made through gragas's commands. |
 
-Beside it, at the repository's root, `presets/` holds the tool configs made from the book,
+Beside it, at the repository's root, `docs/registers/<part>/` holds a part's choice of tools
+(`tools.yaml`) and of libraries (`libraries.yaml`), `presets/` holds what a person writes for a tool's config, `held/` the configs and
+scripts a project takes by hand, in no release,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
-every tool the repository's own CI steps run, pinned. `checkers-held/` holds the book's own
-checkers, which are not part of a release yet. The shared checks its CI calls from
+every tool the repository's own CI steps run, pinned. `checkers/` holds the book's own
+checkers, each a folder named by a row of `rulebook/checkers.jsonl`. The shared checks its CI calls from
 birdtable/ci (links and the secret scan) pin their own tools there.
 
-A Go project takes `presets/golangci-lint/.golangci.yml`, which has the linters' settings and no cap
-on findings. `golangci.json` beside it holds only which linters the book binds, without their
-settings. Don't start golangci-lint with it: depguard then refuses every import outside the standard
-library.
+A tool's config made from the rules is not kept here: gragas writes it into a release and a project.
+`presets/golangci-lint/settings.yml` is the hand-written settings golangci-lint's config is joined with.
 
-`presets/tsc/tsconfig.json` is the strict core. Two hand-written entries beside it add the module mode, and a
+A release's `presets/tsc/tsconfig.json`, the strict core, is one of those written files. Two hand-written files in `held/tsc/` add the module mode, and a
 TypeScript project extends the one that fits: `tsconfig.app.json` for a bundled program,
-`tsconfig.library.json` for a package that Node loads.
+`tsconfig.library.json` for a package that Node loads. An installed package holds `tsconfig.json` alone: see
+[the TypeScript preset](held/tsc/README.md).
 
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and

@@ -1,4 +1,4 @@
-import { reserveStock } from "./reserve-stock";
+import { reserveStock } from "./reserve-stock.js";
 
 export async function createOrder(order: Order) {
   await reserveStock(order);

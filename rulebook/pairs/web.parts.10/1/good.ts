@@ -1,2 +1,2 @@
-import { Icon } from "./icons";
+import { Icon } from "./icons.js";
 export const used = Icon;

@@ -38,7 +38,7 @@ umask 022
 mkdir -p "$HOME/.config/gragas"
 printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$HOME/.config/gragas/settings.yaml"
 
-if [ ! -f rulebook/rulebook.jsonl ] || [ -z "$(git ls-files -- rulebook/)" ]; then
+if [ ! -f rulebook/rulebook.json ] || [ -z "$(git ls-files -- rulebook/)" ]; then
 	echo "::error::rulebook/ holds no book, so there is nothing to check"
 	exit 1
 fi
@@ -64,7 +64,7 @@ for k in "${!refs[@]}"; do
 	ref=${refs[$k]}
 	n=$(grep -c -E -- "^  ${ref//./\\.}:" tools.yaml) || true
 	[ "$n" = 1 ] || fail "$lock" "$ref has $n pins in tools.yaml, not one, so no plugin is approved"
-	pin="^  ${ref//./\\.}: \{tag: [^,]+, object: [0-9a-f]{40}, commit: [0-9a-f]{40}, digest: \"${digests[$k]}\"\}$"
+	pin="^  ${ref//./\\.}: \{tag: [^,]+, object: ([0-9a-f]{40}|untagged), commit: [0-9a-f]{40}, digest: \"${digests[$k]}\"\}$"
 	grep -q -E -- "$pin" tools.yaml || fail "$lock" "$ref at ${digests[$k]} is not the digest tools.yaml pins, so no plugin is approved"
 done
 for k in "${!refs[@]}"; do

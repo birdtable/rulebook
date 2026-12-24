@@ -37,6 +37,15 @@ expect 0 "picks the largest version" taken largest
 b tag -a -m x v3.13.0
 expect 1 "a larger version lacking bundle.json" taken larger
 
+form() { [ "$(release_form "$1" v2.0.0 "$2")" = "$3" ]; }
+mkdir "$work/old" "$work/new" "$work/neither"
+printf '{}\n' >"$work/old/bundle.json"
+printf '{}\n' >"$work/new/rulebook.json"
+expect 0 "the old form and a higher major: a first release" form "$work/old" 3.0.0 first
+expect 1 "the old form and no higher major" release_form "$work/old" v2.0.0 2.1.0
+expect 0 "the new form: planned against it" form "$work/new" 2.1.0 previous
+expect 1 "neither form" release_form "$work/neither" v2.0.0 3.0.0
+
 repo=$work/repo
 git init -q "$repo"
 g() { git -C "$repo" -c user.name=tester -c user.email=tester@example.org "$@"; }
@@ -131,14 +140,14 @@ rec=$(mktemp -d "$work/rec.XXXXXX")
 git -C "$rec" init -q
 mkdir "$rec/rulebook"
 echo '{"entry":"a"}' >"$rec/rulebook/history.jsonl"
-echo '{}' >"$rec/rulebook/rulebook.jsonl"
+echo '{}' >"$rec/rulebook/rulebook.json"
 git -C "$rec" add rulebook
 git -C "$rec" -c user.name=tester -c user.email=tester@example.org commit -q -m base
 plan=sha256:$(printf 'e%.0s' {1..64})
 # row <when> <plan>: the old line followed by a new one.
 row() { printf '{"entry":"a"}\n{"entry":"b","plan":"%s","when":"%s"}\n' "$2" "$1" >"$rec/rulebook/history.jsonl"; }
 row 2030-06-07T08:09:10Z "$plan"
-echo '{"changed":true}' >"$rec/rulebook/rulebook.jsonl"
+echo '{"changed":true}' >"$rec/rulebook/rulebook.json"
 expect 0 "exactly the record files changed" records_only "$rec"
 expect 0 "a well-formed new line" fixed_history "$rec" "$work/masked1"
 row 2031-06-07T08:09:10Z "sha256:$(printf 'f%.0s' {1..64})"
@@ -178,6 +187,26 @@ expect 1 "a different digest pinned" pins "$entry" "$(pin one@2.3.4 "$other")"
 expect 1 "one of two unpinned" pins "$entry,$second" "$(pin one@2.3.4 "$digest")"
 expect 1 "two lines for one plugin" pins "$entry" "$(pin one@2.3.4 "$digest" && pin one@2.3.4 "$digest")"
 expect 1 "no plugin locked" pins '' "$(pin one@2.3.4 "$digest")"
+# A bundle not tagged yet: folder alone takes its pin, and a release refuses it.
+untagged=$(printf '  one@2.3.4: {tag: x, object: untagged, commit: %s, digest: "%s"}\n' "$object" "$digest")
+moded() { locked "$entry" "$untagged" && lock_pins "$lk" "$@"; }
+expect 1 "an untagged pin, no mode" moded
+expect 1 "an untagged pin, push" moded push
+expect 0 "an untagged pin, folder" moded folder
 locked "$entry" "$(pin one@2.3.4 "$digest")"
 chmod 000 "$lk/plugins/lock.json"
 expect 1 "an unreadable lock" lock_pins "$lk"
+
+# Every path under rulebook/ that the release scripts name is in the tree. The cases above run on their own
+# plants, so without this a renamed file would show only in a real release.
+named_in_tree() {
+	local names path missing=0
+	names=$(grep -ohE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*' "$@") || return 1
+	for path in $(LC_ALL=C sort -u <<<"$names"); do
+		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
+	done
+	return "$missing"
+}
+expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/workflows/release.yml
+echo 'cp rulebook/gone.jsonl out/' >"$work/names"
+expect 1 "a named book path that is gone" named_in_tree "$work/names"

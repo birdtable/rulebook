@@ -1,0 +1,224 @@
+# ESLint preset
+
+`eslint.config.js` is generated from the rulebook by `gragas preset`. It imports the plugins its rules name,
+registers them and sets the TypeScript parser, so a project registers none of them again. From 3.0.0 it is read
+from the installed package, `gragas-rules`, never from a copy.
+
+## Install
+
+The release is the package `gragas-rules`. It holds the preset and brings no plugin, so one command installs
+both: the package at its tag, then ESLint and every plugin the preset imports, each at an exact version. The
+versions are those of the line the ESLint plugin of gragas prints at `gragas init`; `globals` is for the config
+below. Keep the package's folder name as installed, and name the source with its tag: the bare name would ask the
+public registry. The project's `package.json` says `"type": "module"`.
+
+With pnpm:
+
+```sh
+pnpm add --save-dev --save-exact "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+  @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
+  eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
+  eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
+  globals@17.15.0
+```
+
+With npm:
+
+```sh
+npm install --save-dev --save-exact --legacy-peer-deps "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+  @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
+  eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
+  eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
+  eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
+  globals@17.15.0
+```
+
+npm needs `--legacy-peer-deps` because `eslint-plugin-react` 7.37.5 declares ESLint 9.7 as the newest it works
+with; without the flag npm stops with `ERESOLVE`. pnpm warns and goes on.
+
+A plain `npm ci` stops the same way after an install with the flag. So a project that runs `npm ci` adds this to
+its `package.json` before it installs, and then installs without `--legacy-peer-deps`:
+
+```json
+{
+  "overrides": { "eslint-plugin-react": { "eslint": "$eslint" } }
+}
+```
+
+pnpm's default layout needs nothing more. With `hoist: false` or with the global virtual store, ESLint finds the
+plugins only when `pnpm-workspace.yaml` says that the package needs them, with this line:
+
+```yaml
+packageExtensions: {"gragas-rules":{"peerDependencies":{"@eslint/js":"10.0.1","typescript-eslint":"8.74.0","@eslint-community/eslint-plugin-eslint-comments":"4.8.1","@tanstack/eslint-plugin-query":"5.108.6","eslint-plugin-import-x":"4.19.0","eslint-plugin-jsx-a11y-x":"0.2.1","eslint-plugin-react":"7.37.5","@eslint-react/eslint-plugin":"5.28.8","eslint-plugin-react-hooks":"7.1.1","eslint-plugin-react-you-might-not-need-an-effect":"1.4.0","eslint-plugin-zod":"5.4.0","@vitest/eslint-plugin":"1.6.28","eslint-plugin-check-file":"3.3.2","eslint-plugin-i18next":"6.1.5","eslint-plugin-react-refresh":"0.5.8","eslint-plugin-storybook":"11.0.6"}}}
+```
+
+None of these packages needs its install script for the preset, so you can add `--ignore-scripts`.
+
+The React plugins are installed in a project without React as well. `@vitest/eslint-plugin` needs Node 22 or
+later.
+
+## The recommended sets
+
+`ts.lint.5` has the config extend `@eslint/js` 10.0.1 recommended and typescript-eslint 8.66.0
+`strictTypeChecked`, every rule an error except `@typescript-eslint/require-await`, which is off. The rule is on
+trial, so `eslint.config.js` holds its entries as warnings until a release promotes it.
+
+## The whole eslint.config.js
+
+The preset holds rule entries, the plugins and the parser. A project's own config adds the lines that hold
+`ts.lint-config.5` to `.8`: tests are linted without type information and without the function-length and
+non-null rules, plain scripts get the runtime's globals, root config files parse, and generated folders are not
+linted.
+
+```js
+import js from "@eslint/js";
+import rulebook from "gragas-rules/presets/eslint/eslint.config.js";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+const tests = ["**/*.test.{ts,tsx}"];
+const scripts = ["**/*.{js,mjs,cjs}"];
+
+export default [
+  { ignores: ["**/dist/**", "**/coverage/**", "**/.cache/**", "**/.sst/**", "**/cdk.out/**", "**/*.gen.ts"] },
+  ...rulebook,
+  {
+    files: ["**/*.{ts,tsx,mts,cts}"],
+    languageOptions: {
+      parserOptions: { projectService: { allowDefaultProject: ["*.config.ts"] }, tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  { files: tests, ...tseslint.configs.disableTypeChecked },
+  {
+    files: tests,
+    rules: {
+      "max-lines-per-function": "off",
+      "@typescript-eslint/no-non-null-assertion": "off",
+      // these two read types too, and disableTypeChecked covers typescript-eslint's rules only
+      "@eslint-react/no-leaked-conditional-rendering": "off",
+      "@tanstack/query/no-void-query-fn": "off",
+    },
+  },
+  { files: scripts, ...tseslint.configs.disableTypeChecked },
+  { files: scripts, languageOptions: { globals: globals.node }, rules: js.configs.recommended.rules },
+];
+```
+
+The preset is a list, so it is spread into the config. Give it by this import: a path as a string under
+`extends` does not load it.
+
+`allowDefaultProject` takes the root config files the compiler's `include` leaves out. Add the project's own
+build, coverage, infrastructure and generated paths to `ignores`.
+
+## Lists and exemptions a project writes
+
+These depend on the project's own module names and paths, or on a setting the generator cannot write yet, so a
+project adds them after `preset`. ESLint replaces a rule's setting where a later object sets the rule again and
+does not merge the two, so a project's own ban extends the preset's setting: set `no-restricted-imports` afresh
+and every ban of the preset is lost. The names below are examples; put the project's own.
+
+```js
+import preset from "gragas-rules/presets/eslint/eslint.config.js";
+
+const [severity, held] = preset.findLast((c) => c.rules?.["no-restricted-imports"]).rules["no-restricted-imports"];
+
+export default [
+  ...preset,
+  {
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    rules: {
+      "no-restricted-imports": [severity, {
+        paths: held.paths,
+        patterns: [...(held.patterns ?? []), { group: ["../../*"], message: "import a module through its public entry." }],
+      }],
+    },
+  },
+  // the one folder that may read the environment (service.config.1)
+  { files: ["src/config/**"], rules: { "no-restricted-properties": "off" } },
+];
+```
+
+The book binds its import bans one named entry at a time (`no-restricted-imports:<name>`), and the ESLint
+plugin merges them into the rule's one setting. The module that owns a job (the shared client, the identity owner) takes
+a waiver on the import line, `// eslint-disable-next-line no-restricted-imports -- <waiver id>: <reason>`, never on
+a folder or in the config. It switches off every named ban on that line, but only for that one import.
+
+Old findings go in ESLint's bulk-suppression file (`eslint --suppress-all`), which keeps a count per file and
+rule and fails the run on an entry that was not pruned (`ts.lint-config.1`).
+
+A `@ts-expect-error` opens its description with a ticket, `: #123 the reason`. The preset holds that pattern; a
+project with another ticket form sets `@typescript-eslint/ban-ts-comment` again after `preset`, with its own pattern and the other options repeated.
+
+Commented-out code (`code.comments.3`) is found by `eslint-plugin-sonarjs`, under the same licence terms as the
+cognitive limit below: `"sonarjs/no-commented-code": "error"`.
+
+## Lower limits a project declares
+
+The preset holds the book's own defaults. A project that declares a lower limit sets it in its own config,
+after the preset, at `error`, and keeps the old findings in ESLint's bulk-suppression file, which only shrinks.
+
+| Limit | Key | In the preset |
+|---|---|---|
+| lines in a file (and in a component, with a `files` block) | `max-lines` | 1000 |
+| lines in a function | `max-lines-per-function` | no entry |
+| parameters | `max-params` | no entry (code.size.4 is proposed; its limit is 4) |
+| cyclomatic complexity | `complexity` | no entry |
+| nesting depth | `max-depth` | no entry |
+
+`naming-convention` is not in the preset: its options are a list, which the generator cannot write yet.
+
+## Cognitive complexity, where a project declares a limit
+
+`code.size.3` counts functions with a cognitive complexity over 20. The preset has no entry for it and copies no
+code from a plugin. A project that declares a cognitive limit adds `eslint-plugin-sonarjs`, unmodified, as a
+development dependency:
+
+```sh
+pnpm add --save-dev --save-exact eslint-plugin-sonarjs@4.2.3
+```
+
+and these lines in its own `eslint.config.js`, with its own limit in place of 20 (`preset` is its import of
+`eslint.config.js` from here):
+
+```js
+import sonarjs from "eslint-plugin-sonarjs";
+
+export default [
+  ...preset,
+  { plugins: { sonarjs }, rules: { "sonarjs/cognitive-complexity": ["error", 20] } },
+];
+```
+
+The plugin is LGPL-3.0-only, and so is `@sonarsource/analyzer-commons-configurations`, which it installs. Neither
+is on the allowlist, so the project records these two exceptions where its own licence check reads them, each
+with its end date:
+
+```json
+{
+  "exceptions": [
+    {
+      "package": "eslint-plugin-sonarjs",
+      "licence": "LGPL-3.0-only",
+      "expires": "2027-06-22",
+      "reason": "the cognitive-complexity lint rule, run unmodified as a development dependency"
+    },
+    {
+      "package": "@sonarsource/analyzer-commons-configurations",
+      "licence": "LGPL-3.0-only",
+      "expires": "2027-06-22",
+      "reason": "installed by eslint-plugin-sonarjs 4.2.3, run unmodified as a development dependency"
+    }
+  ]
+}
+```
+
+A project that declares no limit installs neither package. A project that refuses LGPL leaves the limit
+undeclared, and it then has no lint check of cognitive complexity: nothing else in the preset counts it, and the
+other size keys do not stand in for it.

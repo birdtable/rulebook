@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { Basket } from "./basket";
+import { Basket } from "./basket.js";
 
 export default { component: Basket } satisfies Meta<typeof Basket>;
 
