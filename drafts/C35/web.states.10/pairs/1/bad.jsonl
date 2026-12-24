@@ -1,0 +1,12 @@
+{"form":1,"kind":"test","id":"r-1","items":11,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"ceiling","millis":30000}
+{"item":"reconnect-wait","round":1,"n":1,"millis":900}
+{"item":"reconnect-wait","round":1,"n":2,"millis":2100}
+{"item":"reconnect-wait","round":1,"n":3,"millis":3700}
+{"item":"reconnect-wait","round":1,"n":4,"millis":8200}
+{"item":"reconnect-wait","round":2,"n":1,"millis":1100}
+{"item":"reconnect-wait","round":2,"n":2,"millis":1800}
+{"item":"reconnect-wait","round":2,"n":3,"millis":4300}
+{"item":"reconnect-wait","round":2,"n":4,"millis":7600}
+{"item":"visible-tab","millis":60000,"requests":4}
+{"item":"hidden-tab","millis":60000,"requests":3}

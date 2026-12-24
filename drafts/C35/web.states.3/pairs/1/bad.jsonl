@@ -1,0 +1,5 @@
+{"form":1,"kind":"test","id":"r-1","items":4,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"streams","ids":["s-1"]}
+{"item":"missed","stream":"s-1","dropped":1,"reads":1,"current":true}
+{"item":"fallback","stream":"s-1","failed":true,"polls":0,"millis":5000}
+{"item":"never","stream":"s-1","stalled":true,"timeout_millis":10000,"noticed":true}

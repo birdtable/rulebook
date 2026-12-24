@@ -1,0 +1,5 @@
+{"form":1,"kind":"test","id":"r-1","items":4,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"forms","ids":["f-1"]}
+{"item":"leave","form":"f-1","leaving":"link","dirty":true,"confirm":"shared","kept":true,"addressed":false}
+{"item":"leave","form":"f-1","leaving":"back","dirty":true,"confirm":"shared","kept":true,"addressed":true}
+{"item":"deeplink","form":"f-1","opened":true,"acted":false}

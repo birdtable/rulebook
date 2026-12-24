@@ -1,0 +1,4 @@
+{"form":1,"kind":"test","id":"r-1","items":3,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"fields","ids":["f-1","f-2"]}
+{"item":"gone","field":"f-1","served":true,"threw":false,"drawn":"dash"}
+{"item":"gone","field":"f-2","served":true,"threw":false,"drawn":"error"}

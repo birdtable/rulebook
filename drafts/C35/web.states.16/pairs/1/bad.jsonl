@@ -1,0 +1,4 @@
+{"form":1,"kind":"test","id":"r-1","items":3,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"load","route":"/a","requests":14,"budget":10}
+{"item":"journey","id":"j-1","requests":31,"budget":40}
+{"item":"unseen","route":"/a","rows":5,"requests":0}

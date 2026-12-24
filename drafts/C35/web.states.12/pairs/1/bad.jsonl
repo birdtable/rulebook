@@ -1,0 +1,2 @@
+{"form":1,"kind":"test","id":"r-1","items":1,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"update","region":"r-1","changed":true,"scrolled":true,"focused":true,"opened":true,"typed":true,"scroll_kept":true,"focus_kept":false,"details_kept":true,"text_kept":true}

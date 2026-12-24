@@ -1,0 +1,6 @@
+{"form":1,"kind":"test","id":"r-1","items":5,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"regions","ids":["r-1"]}
+{"item":"refresh","region":"r-1","loaded":true,"aborted":1,"kept":true,"stale":true,"age":true}
+{"item":"dropped","region":"r-1","aborted":1,"blank":false,"status_region":true,"time":true}
+{"item":"unknown","region":"r-1","field":"f-1","answered":"unknown","drawn":"value","with_reason":true}
+{"item":"unknown","region":"r-1","field":"f-2","answered":"not-read","drawn":"unknown","with_reason":true}

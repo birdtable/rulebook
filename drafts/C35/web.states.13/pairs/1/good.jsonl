@@ -1,0 +1,6 @@
+{"form":1,"kind":"test","id":"r-1","items":5,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"routes","ids":["/a"]}
+{"item":"place","route":"/a","part":"tab","moved":true,"same":true}
+{"item":"place","route":"/a","part":"filter","moved":true,"same":true}
+{"item":"place","route":"/a","part":"detail","moved":true,"same":true}
+{"item":"back","route":"/a","opened":true,"closed":true,"stayed":true}

@@ -1,0 +1,9 @@
+{"form":1,"kind":"test","id":"r-1","items":8,"commit":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","workflow":"ci.yml","run":1,"attempt":1,"job":"1"}}
+{"item":"page","route":"/a","declared":1,"elements":1}
+{"item":"regions","ids":["r-1"]}
+{"item":"region","id":"r-1","forced":"ready","declares":"ready"}
+{"item":"region","id":"r-1","forced":"loading","declares":"loading","busy":false,"shifted":false,"says_wait":true,"shared":true}
+{"item":"region","id":"r-1","forced":"empty","declares":"empty","text":true,"action":true,"shared":true}
+{"item":"region","id":"r-1","forced":"error","declares":"error","retry":true,"shared":true}
+{"item":"region","id":"r-1","forced":"stale","declares":"stale","age":true}
+{"item":"region","id":"r-1","forced":"disconnected","declares":"disconnected","status_region":true}
