@@ -1,0 +1,8 @@
+# For presets/golangci-lint/settings.yml, under linters.settings.depguard.rules.
+journey-harness:
+  files:
+    - $test
+    - "!**/acceptance/**"
+  deny:
+    - pkg: github.com/rogpeppe/go-internal/testscript
+      desc: "tests.journeys.2: only the acceptance package and its sub-packages run the built binary"

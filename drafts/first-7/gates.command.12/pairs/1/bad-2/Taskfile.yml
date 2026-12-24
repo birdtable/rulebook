@@ -1,0 +1,9 @@
+version: "3"
+tasks:
+  pre-push:
+    cmds:
+      - task --failfast --parallel vet lint
+  vet:
+    cmds: [go vet ./...]
+  lint:
+    cmds: [golangci-lint run]

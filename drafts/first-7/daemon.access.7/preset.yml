@@ -1,0 +1,4 @@
+# For presets/golangci-lint/settings.yml, under linters.settings.forbidigo.forbid.
+- pattern: ^httputil\.(ReverseProxy|NewSingleHostReverseProxy)$
+  pkg: ^net/http/httputil$
+  msg: "daemon.access.7: no pass-through proxy: name each request, with its address and request fixed in code"
