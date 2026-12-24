@@ -18,6 +18,11 @@ if [ -z "$release" ]; then
 fi
 # The push hook's whole judgement of that release, as built, beside its planted cases.
 sh gate/pre-push-test.sh "$release"
+# And of the tag gragas itself made for it, where one was made above: the tree, the modes and the messages a release
+# push would hand the hook.
+if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
+  sh gate/pre-push-test.sh "$tagged" "v$(jq -r .version "$release/rulebook.json")"
+fi
 made=$release/presets
 for config in golangci-lint/.golangci.yml eslint/eslint.config.js; do
   if [ ! -f "$made/$config" ]; then
