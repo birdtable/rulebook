@@ -41,5 +41,4 @@ jobs:
       records: |
         rulebook/rulebook.json
         rulebook/history.jsonl
-        packages/npm/package.json
       pr-title: Add the records of a release

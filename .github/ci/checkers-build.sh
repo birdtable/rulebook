@@ -3,7 +3,8 @@
 # own, ready to run, with no test among them. Such a row and a folder under checkers/ go together. It runs on the node tools.yaml pins and holds no token.
 #
 # - A checker with a package.json is compiled: its README, package.json and what its build wrote.
-# - The Go checker is a module a project takes by itself, so the release holds its README alone.
+# - The Go checker is a module a project takes by itself. Nothing of it is written here: gragas release takes its
+#   source by --go-analyzers.
 # - Any other checker is plain Node with no build: its README, check.mjs and the files listed for it below.
 # A file nobody listed stays out. The script refuses a checkout where anything under checkers/ is changed,
 # untracked or ignored, an earlier build's dist/ and node_modules/ with it, so nothing left lying goes in.
@@ -49,7 +50,7 @@ while IFS= read -r name; do
 		[ -d "$dir/dist" ] || fail "the build of $dir wrote no dist/"
 		cp -R "$dir/dist" "$out/$name/dist"
 	elif [ -f "$dir/go.mod" ]; then
-		copy "$name/README.md"
+		continue
 	else
 		files=(README.md check.mjs)
 		case $name in
