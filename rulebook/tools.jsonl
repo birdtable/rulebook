@@ -13,7 +13,7 @@
 {"description":"A Biome plugin that matches retired identifiers and emits the right word.","hand_written_presets":false,"parts":["ts"],"tool_id":"biome-gritql-plugin-for-retired-identifiers"}
 {"description":"The shared config package ships the canonical root files; each repository's copy is a one-line extends or re-export and a pre-push job diffs it (git diff --no-index) against the package's copy.","hand_written_presets":false,"tool_id":"canonical-root-file-diff-against-the-shared-config-package"}
 {"description":"A queryable list of APIs, shared packages and their exports, with one owner per concern.","hand_written_presets":false,"tool_id":"catalogue-of-what-exists-and-who-owns-it"}
-{"description":"Keeps a changelog from one small file per change, so no repo parses commits or writes a release script.","hand_written_presets":true,"tool_id":"changie"}
+{"description":"Keeps a changelog from one small file per change, so no repo parses commits or writes a release script.","hand_written_presets":true,"parts":["go"],"tool_id":"changie"}
 {"description":"Ranks files by churn times complexity from git history with a 0 to 100 score per file; the report half of the size trend.","hand_written_presets":false,"tool_id":"churn-times-complexity"}
 {"description":"The prompt-audit that audits CLAUDE.md, AGENTS.md, rules and skills for outdated, dangling or contradictory lines and references to missing files or commands.","hand_written_presets":false,"tool_id":"claude-code-doctor-prompt-audit"}
 {"description":"Checks the change text for an empty body and for a Verdict trailer.","hand_written_presets":true,"tool_id":"commitlint"}
