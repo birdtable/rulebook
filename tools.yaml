@@ -19,7 +19,7 @@ node-linux-x64: "sha256:2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba459
 # golangci-lint: the release .github/ci/pairs-tools.sh runs, the version the golangci-lint preset names,
 #   and the sha256 of its linux_amd64 archive.
 golangci-lint: {version: 2.15.0, linux_amd64: "sha256:9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea"}
-gragas: {commit: eb027a50ac9c87e2c77ffda9612cc9d95859e146}
+gragas: {commit: 3252254c76278613a6379ce97441fcf8f7d2b16a}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
