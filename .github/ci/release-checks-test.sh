@@ -181,3 +181,6 @@ expect 1 "no plugin locked" pins '' "$(pin one@2.3.4 "$digest")"
 locked "$entry" "$(pin one@2.3.4 "$digest")"
 chmod 000 "$lk/plugins/lock.json"
 expect 1 "an unreadable lock" lock_pins "$lk"
+
+# rules_held is tried by a file of its own.
+bash .github/ci/rule-gate-test.sh

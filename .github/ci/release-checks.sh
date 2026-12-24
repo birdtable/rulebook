@@ -196,3 +196,173 @@ pr_title() {
 	sed -n 's/^      pr-title: //p' "$1" >"$2"
 	[ "$(grep -c . "$2")" = 1 ]
 }
+
+# book_of <rulebook folder> <out>: one JSON value of a book's rule lines and decision lines, and its review_days. It
+# fails if the folder holds no rule file.
+book_of() {
+	local files=() found
+	# Matched below the folder alone: where the checkout lies must not choose the files.
+	found=$(cd "$1" && find . -type f -path '*/rules/*.jsonl' | sort) || return 1
+	[ -n "$found" ] || return 1
+	mapfile -t files <<<"$found"
+	# Into a file first: a rule file that cannot be read must stop the read, not shrink it.
+	(cd "$1" && cat "${files[@]}") >"$2.rules" || return 1
+	jq -n --slurpfile rules "$2.rules" \
+		--slurpfile decisions "$1/decisions.jsonl" \
+		--slurpfile book "$1/rulebook.json" \
+		'{rules: $rules, decisions: $decisions, review_days: $book[0].review_days}' >"$2"
+}
+
+# unheld <book_of's file> <standing> <list> <today> <tree>: every active must rule that no check holds and
+# that no good line of the list excuses, as "id: why", one a line, then nothing else.
+# <standing> is {"tree", "knows_warns", "rules": [{"id", "standing", "marks", "pairs", "question"}]}.
+unheld() {
+	jq -r -n --slurpfile book "$1" --slurpfile standing "$2" --slurpfile list "$3" \
+		--arg today "$4" --arg tree "$5" '
+	def day: strptime("%Y-%m-%d") | mktime;
+	# A date is YYYY-MM-DD and a day that exists, so that it also sorts as text.
+	def dated: type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$") and (try (day | strftime("%Y-%m-%d")) catch "") == .;
+	def worded: type == "string" and test("\\S");
+	def flat: gsub("[[:cntrl:]]"; " ");
+	$book[0] as $b | $standing[0] as $s
+	| (if $s.knows_warns != true then error("the engine is too old: it would call a warning enforced") else . end)
+	| (if $s.tree != $tree then error("the pairs ran on another tree, so they did not run") else . end)
+	| (INDEX($s.rules[]; .id)) as $st
+	| $b.rules[] | select(.status == "active" and .strength == "must") | . as $r
+	| ($st[$r.id]) as $is
+	| [$list[] | select(.rule == $r.id)] as $lines
+	| def line_fault:
+		if .kind != "person" and .kind != "outside" then "its line has a kind that is neither person nor outside"
+		elif ([.why, .signed_by] | all(worded)) | not then "its line lacks why or signed_by"
+		elif (.decision as $d | $b.decisions | any(.decision_id == $d and (.cited_rules | type) == "array"
+			and any(.cited_rules[]; . == $r.id))) | not then "its line has no decision that cites it"
+		elif ([.again_by, .signed_on] | all(dated)) | not then "its line has a date that is not YYYY-MM-DD"
+		elif .signed_on > $today then "its line is signed on a day to come"
+		elif .again_by <= .signed_on then "its line has an again_by that is not after signed_on"
+		elif .again_by < $today then "its line is past again_by"
+		# Counted from the signature, so a renewed line needs a new one. No book may ask for more than 90 days.
+		elif (.again_by | day) > (.signed_on | day) + ([$b.review_days, 90] | min) * 86400 then "its line reaches further than review_days"
+		elif .kind == "person" and $is.question != true then "a person line, and the rule has no review question"
+		elif .kind == "outside" and ((.ends | worded) | not) then "an outside line without ends"
+		else null end;
+	  (if $is == null then "the engine gave no standing for it"
+		elif $is.standing == "enforced" then
+			if $is.pairs == "ran" then null elif $is.pairs == "none" then "its check has no pair" else "its pair did not run" end
+		elif ($lines | length) == 0 then
+			([$is.standing] + ($is.marks // []) | join(", ")) + ": no check that can fail a run, and not on the list"
+		elif ($lines | length) > 1 then "it has two lines in the list"
+		else $lines[0] | line_fault end) as $why
+	| select($why != null) | "\($r.id): \($why)" | flat'
+}
+
+# worse <before> <now> <list before> <list now>: what a change may not do to the rules, as "id: why".
+worse() {
+	jq -r -n --slurpfile before "$1" --slurpfile now "$2" --slurpfile was "$3" --slurpfile is "$4" '
+	$before[0] as $b | $now[0] as $n
+	| (INDEX($n.rules[]; .id)) as $rules
+	| (INDEX($b.decisions[]; .decision_id)) as $old
+	# cited_rules is a list: as a text, one id would be found inside another.
+	| def cites($id): (.cited_rules | type) == "array" and any(.cited_rules[]; . == $id);
+	  def new_decision($id): $n.decisions | any(cites($id) and ($old[.decision_id] == null));
+	  ($b.rules[] | . as $r | $rules[$r.id] as $x
+		| if $x == null then "\($r.id): gone, and an id is never deleted"
+		  elif $r.status == "active" and $r.strength == "must" and ($x.status != "active" or $x.strength != "must")
+			and (new_decision($r.id) | not) then "\($r.id): lowered without a new decision"
+		  else empty end),
+	  ($is[] | . as $l | ([$was[] | select(.rule == $l.rule)][0]) as $p
+		# A new or changed line needs a decision of its own: in the book, new, and citing its rule.
+		| if $p != $l and (($n.decisions | any(.decision_id == $l.decision and $old[.decision_id] == null
+			and cites($l.rule))) | not)
+		  then "\($l.rule): a line of the list is new or changed without a new decision" | gsub("[[:cntrl:]]"; " ") else empty end)'
+}
+
+# lower <standing before> <standing now>: the rules whose standing fell, as "id: why". An unheld rule may
+# stay as it was, but not get worse.
+lower() {
+	jq -r -n --slurpfile before "$1" --slurpfile now "$2" '
+	def rank: if . == null then 0
+		elif .standing == "enforced" then (if .pairs == "ran" then 6 elif .pairs == "none" then 4 else 5 end)
+		elif ((.marks // []) | index("warns")) then 3
+		elif .standing == "reviewed" then 2
+		else 1 end;
+	(INDEX($now[0].rules[]; .id)) as $n
+	| $before[0].rules[] | select(($n[.id] | rank) < rank) | "\(.id): worse than before"'
+}
+
+# reaches_less <before> <now>: the rules still must and active whose files, scopes, exemptions, misses or
+# binding files changed. A program cannot weigh that, so it is printed and never red.
+reaches_less() {
+	jq -r -n --slurpfile before "$1" --slurpfile now "$2" '
+	def reach: {files, scopes, exemptions, misses: [.bindings[]?.misses | values],
+		binding_files: [.bindings[]?.options?.files | values]};
+	def must: select(.status == "active" and .strength == "must");
+	(INDEX($now[0].rules[] | must; .id)) as $rules
+	| $before[0].rules[] | must | . as $r | $rules[$r.id] | values
+	| select(reach != ($r | reach)) | "\($r.id): was \($r | reach | tojson), is \(reach | tojson)"'
+}
+
+# rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
+# <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
+# report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
+# report is a passing stage: it is taken out whole, never switched.
+# At a release the list before is the one in the only parent of the previous release's tag (one_parent),
+# read by git: the tag's own tree holds no .github.
+rules_held() {
+	local mode=$1 today=$2 tree=$3 now=$4 standing=$5 list=$6 before=$7 standing_before=$8 list_before=$9
+	local tmp total refused bad='' was
+	case $mode in compare | report | refuse) ;; *)
+		echo "::error::'$mode' is no mode of rules_held"
+		return 1
+		;;
+	esac
+	tmp=$(mktemp -d "${TMPDIR:-/tmp}/rules-held.XXXXXX") || return 1
+	if ! book_of "$now" "$tmp/now"; then
+		echo "::error::read no rule of $now"
+		return 1
+	fi
+	total=$(jq '[.rules[] | select(.status == "active" and .strength == "must")] | length' "$tmp/now") || return 1
+	if [ "$total" = 0 ]; then
+		echo "::error::read 0 active must rules"
+		return 1
+	fi
+	refused=$(unheld "$tmp/now" "$standing" "$list" "$today" "$tree") || return 1
+	echo "read $total active must rules, $(grep -c . <<<"$refused") of them unheld"
+	[ -z "$refused" ] || sed 's/^/unheld: /' <<<"$refused"
+	# As JSON, so that no field can start a line of its own in the log.
+	jq -r '"listed: \(.rule | tojson) (\(.kind | tojson)) until \(.again_by | tojson): \(.why | tojson)"' "$list" || return 1
+	jq -r --arg today "$today" 'def day: strptime("%Y-%m-%d") | mktime;
+		select((.again_by | type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) and (.again_by | day) - ($today | day) <= 14 * 86400)
+		| "due: \(.rule | tojson), again_by \(.again_by)"' "$list" || return 1
+	if book_of "$before" "$tmp/before"; then
+		if [ ! -f "$list_before" ] || [ ! -r "$list_before" ]; then
+			# An empty list is no lines before; a list that is not there is not read as one.
+			echo "::error::the previous release's list is absent or cannot be read"
+			return 1
+		fi
+		bad=$(worse "$tmp/before" "$tmp/now" "$list_before" "$list") || return 1
+		reaches_less "$tmp/before" "$tmp/now" || return 1
+		if [ "$mode" = compare ]; then
+			# Only the rules unheld now and not before. The tree of "before" is its own.
+			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")") || return 1
+			bad+=$'\n'$(awk -F: 'NR == FNR { old[$1] = 1; next } !($1 in old)' <(echo "$was") <(echo "$refused"))
+			local fallen
+			fallen=$(lower "$standing_before" "$standing") || return 1
+			bad+=$'\n'$(awk -F: 'NR == FNR { unheld[$1] = 1; next } $1 in unheld' <(echo "$refused") <(echo "$fallen"))
+		fi
+	elif [ "$mode" != compare ] && [ ! -f "$before/rulebook.json" ] && [ -f "$before/bundle.json" ]; then
+		echo "the previous release is of the old form, so there is nothing to compare with"
+	else
+		echo "::error::cannot read the rules of $before"
+		return 1
+	fi
+	[ "$mode" != refuse ] || bad+=$'\n'$refused
+	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1
+	local status=0
+	if [ -n "$bad" ]; then
+		sed 's/^/::error::/' <<<"$bad"
+		status=1
+	fi
+	# The number is report's last line, so that a passing step does not read as every rule being held.
+	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules"
+	return "$status"
+}
