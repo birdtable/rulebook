@@ -273,6 +273,23 @@ entry .gitattributes "$(printf '* -text\n*.json -diff')"
 tag v2.0.10 "$(built release main)"
 rel attributes-a-second-line "a .gitattributes other than gragas's own" v2.0.10
 
+# The parent's rules file at the root of a release is left out of built/. Any other one is refused.
+rules="$(g rev-parse main:.gitleaks.toml)"
+longer="$({ g cat-file blob "$rules" && printf x; } | g hash-object -w --stdin)"
+# carried <case> <green or text> <mode> <blob> <path>
+carried() {
+	reset_tree
+	GIT_INDEX_FILE="$base/index" g update-index --add --cacheinfo "$3,$4,$5"
+	tag v2.0.11 "$(built release main)"
+	rel "$1" "$2" v2.0.11
+}
+carried rules-the-parents green 100644 "$rules" .gitleaks.toml
+grep -q -F 'is left out of built/' "$base/out" || { echo "pre-push-test: rules-the-parents: no line says it" >&2; bad=1; }
+carried rules-one-byte-more 'holds gitleaks.toml' 100644 "$longer" .gitleaks.toml
+carried rules-one-folder-down 'holds gitleaks.toml' 100644 "$rules" presets/.gitleaks.toml
+carried rules-executable 'not a plain 100644 file' 100755 "$rules" .gitleaks.toml
+carried rules-as-a-link 'not a plain 100644 file' 120000 "$rules" .gitleaks.toml
+
 # Refs of one push are judged one by one, a deletion of a v* tag is refused, and what a check needs
 # and cannot have is a refusal.
 push() { # <case> <green or text> <line>...

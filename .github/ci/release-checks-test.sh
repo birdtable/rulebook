@@ -211,6 +211,43 @@ locked "$entry" "$(pin one@2.3.4 "$digest")"
 chmod 000 "$lk/plugins/lock.json"
 expect 1 "an unreadable lock" lock_pins "$lk"
 
+# The release folder carries the source's rules file, the tag holds it, and t2 is the one the tag states.
+rules=$work/rules
+made=$work/made
+git init -q "$rules"
+mkdir "$made"
+r() { git -C "$rules" -c user.name=tester -c user.email=tester@example.org "$@"; }
+printf 'title = "rules"\n' >"$rules/.gitleaks.toml"
+r add .gitleaks.toml
+r commit -q -m source
+sourced=$(r rev-parse HEAD)
+expect 0 "the rules file is carried" carry_rules "$rules" "$made"
+expect 0 "byte for byte" cmp "$rules/.gitleaks.toml" "$made/.gitleaks.toml"
+expect 1 "a folder that holds one already" carry_rules "$rules" "$made"
+expect 1 "a source without one" carry_rules "$work" "$work/none"
+# tagged <name> <rules file's mode and blob, or nothing> <message>: a tag on a child of the source.
+tagged() {
+	local index=$work/rules.index
+	rm -f "$index"
+	GIT_INDEX_FILE=$index r update-index --add --cacheinfo "100644,$(r hash-object -w --stdin <<<'{}'),rulebook.json"
+	[ -z "$2" ] || GIT_INDEX_FILE=$index r update-index --add --cacheinfo "$2,.gitleaks.toml"
+	r tag -a -m "$3" "$1" "$(r commit-tree "$(GIT_INDEX_FILE=$index r write-tree)" -p "$sourced" -m release)"
+}
+blob=$(r rev-parse HEAD:.gitleaks.toml)
+stated="t2:$(printf 'a%.0s' {1..64})"
+tagged whole "100644,$blob" "$(printf 'release\n\nfingerprint: %s' "$stated")"
+tagged bare '' release
+tagged longer "100644,$(printf 'title = "rules" \n' | r hash-object -w --stdin)" release
+tagged run "100755,$blob" release
+tagged twice "100644,$blob" "$(printf 'fingerprint: %s\nfingerprint: %s' "$stated" "$stated")"
+expect 0 "the tag holds the source's rules file" carries_rules "$rules" whole "$sourced"
+for name in bare longer run; do
+	expect 1 "the tag $name" carries_rules "$rules" "$name" "$sourced"
+done
+expect 0 "the tag states its fingerprint" test "$(tag_fingerprint "$rules" whole)" = "$stated"
+expect 1 "a tag that states none" tag_fingerprint "$rules" bare
+expect 1 "a tag that states two" tag_fingerprint "$rules" twice
+
 # Every path under rulebook/ that the release scripts name is in the tree. The cases above run on their own
 # plants, so without this a renamed file would show only in a real release.
 named_in_tree() {
@@ -221,7 +258,7 @@ named_in_tree() {
 	done
 	return "$missing"
 }
-expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/workflows/release.yml
+expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/ci/tag-scan.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
 

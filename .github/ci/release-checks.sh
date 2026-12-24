@@ -190,6 +190,44 @@ records_only() {
 	fi
 }
 
+# carry_rules <clone> <folder>: copies the clone's .gitleaks.toml to the release folder's root. The scan the
+# tag push runs refuses a range that drops it, and a release's tree holds nothing but the folder.
+carry_rules() {
+	if [ ! -f "$1/.gitleaks.toml" ] || [ -L "$1/.gitleaks.toml" ]; then
+		echo "::error::the source holds no .gitleaks.toml as a plain file"
+		return 1
+	fi
+	if [ -e "$2/.gitleaks.toml" ] || [ -L "$2/.gitleaks.toml" ]; then
+		echo "::error::the release folder already holds a .gitleaks.toml"
+		return 1
+	fi
+	cp "$1/.gitleaks.toml" "$2/.gitleaks.toml"
+}
+
+# carries_rules <repo> <tag> <source>: fails unless the tag's tree holds the source's .gitleaks.toml at its
+# root, with the same mode and blob.
+carries_rules() {
+	local want got
+	want=$(git -C "$1" ls-tree "$3" -- .gitleaks.toml) || return 1
+	got=$(git -C "$1" ls-tree "refs/tags/$2^{commit}" -- .gitleaks.toml) || return 1
+	if [ -z "$want" ] || [ "$got" != "$want" ]; then
+		echo "::error::the tag $2 does not hold the source's .gitleaks.toml"
+		return 1
+	fi
+}
+
+# tag_fingerprint <repo> <tag>: the fingerprint the tag's message states, the one of the folder it was made of.
+tag_fingerprint() {
+	local message found
+	message=$(git -C "$1" for-each-ref --format='%(contents)' "refs/tags/$2") || return 1
+	found=$(sed -n -E 's/^fingerprint: (t2:[0-9a-f]{64})$/\1/p' <<<"$message")
+	if [[ ! $found =~ ^t2:[0-9a-f]{64}$ ]]; then
+		echo "::error::the tag $2 states no one fingerprint" >&2
+		return 1
+	fi
+	echo "$found"
+}
+
 # fixed_history <clone> <out>: copies history.jsonl with the new line's "when" and "plan" values masked. It
 # fails unless the old lines are untouched, exactly one line was added and both values are well formed.
 fixed_history() {
