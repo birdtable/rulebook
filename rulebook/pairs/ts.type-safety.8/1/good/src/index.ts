@@ -1,3 +1,3 @@
-import { area } from "./shape.js";
+import { area } from "left";
 
 export const size = area(2);

@@ -2,4 +2,4 @@ version: '3'
 tasks:
   lint:
     cmds:
-      - "golangci-lint run || true"
+      - "echo lint && golangci-lint run || true"

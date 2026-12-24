@@ -2,4 +2,4 @@ version: '3'
 tasks:
   test:
     cmds:
-      - "go test ./... -update"
+      - "echo test && go test ./... -update"
