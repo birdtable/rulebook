@@ -1,0 +1,62 @@
+{
+  "Resources": {
+    "OrdersDead": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {}
+    },
+    "Orders": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "OrdersDead",
+              "Arn"
+            ]
+          },
+          "maxReceiveCount": 5
+        }
+      }
+    },
+    "OrdersSource": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "Orders",
+            "Arn"
+          ]
+        }
+      }
+    },
+    "Notices": {
+      "Type": "AWS::SNS::Subscription",
+      "Properties": {
+        "Protocol": "sqs",
+        "RedrivePolicy": {
+          "deadLetterTargetArn": {
+            "Fn::GetAtt": [
+              "OrdersDead",
+              "Arn"
+            ]
+          }
+        }
+      }
+    },
+    "Outgoing": {
+      "Type": "AWS::SQS::Queue",
+      "Properties": {}
+    },
+    "DeadSource": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": {
+        "EventSourceArn": {
+          "Fn::GetAtt": [
+            "OrdersDead",
+            "Arn"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+[Service]
+ExecStart=/usr/bin/appd --poll-every 5s

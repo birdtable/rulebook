@@ -1,0 +1,9 @@
+{
+  "Resources": {
+    "Orders": { "Type": "AWS::SQS::Queue", "Properties": {} },
+    "OrdersSource": {
+      "Type": "AWS::Lambda::EventSourceMapping",
+      "Properties": { "EventSourceArn": { "Fn::GetAtt": ["Orders", "Arn"] } }
+    }
+  }
+}

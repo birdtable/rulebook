@@ -1,0 +1,9 @@
+{
+  "Resources": {
+    "Api": { "Type": "AWS::Lambda::Function", "Properties": {} },
+    "ApiErrors": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": { "MetricName": "Errors", "Dimensions": [{ "Name": "FunctionName", "Value": { "Ref": "Api" } }] }
+    }
+  }
+}

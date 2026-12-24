@@ -1,0 +1,2 @@
+[Service]
+ExecStart=/usr/bin/appd --exit-after-idle 10m

@@ -1,0 +1,6 @@
+[Unit]
+Description=app daemon
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/appd
