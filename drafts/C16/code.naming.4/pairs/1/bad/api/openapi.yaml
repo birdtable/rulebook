@@ -1,0 +1,8 @@
+openapi: 3.1.0
+info: {title: shop, version: 1.0.0}
+paths:
+  /orders:
+    get:
+      parameters:
+        - {name: client_id, in: query, schema: {type: string}}
+      responses: {'200': {description: ok}}

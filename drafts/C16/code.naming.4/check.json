@@ -1,0 +1,20 @@
+{
+  "id": "code.naming.4",
+  "job": "Split every public name (path, parameter, flag, JSON field) into words and report a word the project's term list refuses, naming the one to use.",
+  "reads": "the term list the project names, OpenAPI documents, flag declarations and JSON tags.",
+  "message": "use the term list's spelling for this concept",
+  "misses": "two spellings the list does not hold, names built at run time and private names are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "code-naming-4-document",
+      "pair": 1,
+      "pair_path": "api/openapi.yaml"
+    },
+    {
+      "entry": "code-naming-4-flag",
+      "pair": 2,
+      "pair_path": "cmd/shop/main.go"
+    }
+  ]
+}

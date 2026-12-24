@@ -1,0 +1,20 @@
+{
+  "id": "docs.glossary.3",
+  "job": "Report two declarations, in two programs of the repository, of the same set of words or of sets that share most of them, and a machine-readable code that is a sentence.",
+  "reads": "constant groups and union types of each program.",
+  "message": "define this word set once and have both programs take it",
+  "misses": "a set shared with a program in another repository or language, words written as bare literals and whether the set is documented are not checked.",
+  "ordinary": "none found",
+  "bindings": [
+    {
+      "entry": "docs-glossary-3-two-sets",
+      "pair": 1,
+      "pair_path": "cmd/shop/status.go"
+    },
+    {
+      "entry": "docs-glossary-3-sentence-code",
+      "pair": 2,
+      "pair_path": "cmd/shop/status.go"
+    }
+  ]
+}
