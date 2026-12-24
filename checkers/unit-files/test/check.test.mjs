@@ -153,7 +153,7 @@ test("a value a template fills is not judged, and says so", () => {
 test("a file with no text, or of a form the reader does not know, is not judged", () => {
 	for (const entry of ["well-formed", "identity", "socket"]) {
 		const got = run(entry, { "deploy/a.plist": null });
-		assert.deepEqual([got.findings, got.notJudged.map((n) => n.reason)], [[], ["deploy/a.plist has no text"]], entry);
+		assert.deepEqual([got.findings, got.notJudged.map((n) => n.reason)], [[], ["deploy/a.plist is there without text"]], entry);
 	}
 	const got = run("well-formed", { "deploy/a.plist": "<plist><dict><key>A</key><![CDATA[x]]></dict></plist>" });
 	assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
