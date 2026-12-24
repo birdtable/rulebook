@@ -107,7 +107,7 @@ query() {
 
 # gather <side folder> <sha> <rule>...: a clone at that commit, clean until the proof; then prove.json,
 # lines.jsonl and the queries' answers in <side>. No rule named after the sha means every rule; the one word
-# "none" means no proof and no ESLint.
+# "none" means no proof and no ESLint, and the one word "lint" means ESLint alone.
 gather() {
 	local side=$1 sha=$2 code=0
 	shift 2
@@ -117,9 +117,15 @@ gather() {
 	git -C "$side/clone" update-ref refs/remotes/origin/main "$(git rev-parse "$base_ref")"
 	: >"$side/prove.json"
 	: >"$side/lines.jsonl"
-	local proving=yes
-	[ "${1:-}" != none ] || proving=
-	[ -z "$proving" ] || preset_of "$side"
+	local proving=yes linting=yes
+	case "${1:-}" in
+	none) proving= linting= ;;
+	lint)
+		proving=
+		echo '{"planned":[],"unserved":[],"cells":[]}' >"$side/prove.json"
+		;;
+	esac
+	[ -z "$linting" ] || preset_of "$side"
 	[ -z "$(git -C "$side/clone" status --porcelain)" ] || stop "the clone of $sha is not clean"
 	ready "$side"
 	# A grid that was there before the proof must not stand for one.
@@ -130,12 +136,15 @@ gather() {
 		# 1 is a pair that failed, which its cell says.
 		[ "$code" -le 1 ] || stop "gragas prove --apply ended $code"
 		code=0
-		gr "$side" prove "$@" --level isolated --json >"$side/prove.json" || code=$?
+		gr "$side" prove "$@" --level isolated --json >"$side/answer.json" || code=$?
 		case $code in 0 | 1 | 6) ;; *) stop "gragas prove --json ended $code" ;; esac
-		jq -e '.planned == [] and (.cells | type == "array") and (.unserved | type == "array")' "$side/prove.json" >/dev/null ||
+		# The report stands under "data". Its planned and unserved are null where nothing is.
+		jq -e '.data | type == "object" and has("planned") and ((.planned // []) == [])
+			and (.cells | type == "array") and ((.unserved // []) | type == "array")' "$side/answer.json" >/dev/null ||
 			stop "the proof at $sha is not whole: planned is not empty, or the answer is of another shape"
-		eslint_run "$side" "$side/lines.jsonl"
+		jq .data "$side/answer.json" >"$side/prove.json" || stop "cannot read the proof at $sha"
 	fi
+	[ -z "$linting" ] || eslint_run "$side" "$side/lines.jsonl"
 	query "$side" 'SELECT rule_id, status, strength, standing, is_trial, is_blocked, is_unproven, is_warns FROM rule_standing ORDER BY rule_id' "$side/standing.query"
 	query "$side" 'SELECT count(*) FROM rule_standing' "$side/count.query"
 	query "$side" "SELECT rule_id FROM bindings WHERE rung = 6 AND severity <> 'off'" "$side/question.query"
@@ -195,6 +204,9 @@ standing_of() {
 			end),
 		   stops: (if $is.status != "active" or $is.strength != "must"
 				or ($proven != [] and (any($proven[]; . == $id) | not)) then [] else
+			# At HEAD an ESLint binding with neither a pair nor a case by name is one eslint.mjs does not prove.
+			[$errors[] | select($proven == [] and .tool == "eslint" and pair_of($id) == null)
+			 | "did not run: \($id): eslint \(.entry), it has neither a pair nor a case"] +
 			[$paired[] | select((.tool | IN("ast-grep", "golangci-lint", "tsc", "eslint")) and (answered($id) | not))
 			 | "did not run: \($id): \(.tool) \(.entry)"
 				+ (if .tool as $t | any($dead[]; . == $t) then ", its tool is not served" else "" end)]
@@ -240,15 +252,27 @@ held() {
 	mkdir "$work/base-book"
 	git archive "$base" rulebook | tar -x -C "$work/base-book" || stop "cannot read the rules of $base"
 	book_of "$work/base-book/rulebook" "$work/base-book/book" || stop "read no rule at the base"
+	# Each line is a rule to run at the base, and "true" where prove has a pair of it to run.
 	jq -r --arg unheld "$unheld_now" --slurpfile cases "$work/cases.json" '
 		($unheld | split("\n") | map(split(":")[0])) as $u
 		| .rules[] | .id as $id | select(any($u[]; . == $id))
-		| select(any(.bindings[]?; . as $x | .severity == "error" and .rung != 6
-			and (.pair != null or (.tool == "eslint" and any($cases[0][]; .rule == $id and .entry == $x.entry)))))
-		| $id' "$work/base-book/book" >"$work/ids" || stop "could not tell which rules to prove at the base"
-	mapfile -t ids <"$work/ids"
-	[ "${#ids[@]}" != 0 ] || ids=(none)
-	gather "$work/base" "$base" "${ids[@]}"
+		| [.bindings[]? | . as $x | select(.severity == "error" and .rung != 6
+			and (.pair != null or (.tool == "eslint" and any($cases[0][]; .rule == $id and .entry == $x.entry))))] as $p
+		| select($p != [])
+		| "\($id) \(any($p[]; .tool | IN("ast-grep", "golangci-lint", "tsc")))"' "$work/base-book/book" >"$work/ids" ||
+		stop "could not tell which rules to prove at the base"
+	local id served proves=()
+	while read -r id served; do
+		ids+=("$id")
+		[ "$served" != true ] || proves+=("$id")
+	done <"$work/ids"
+	# prove ends "not ready" when no rule it is named has a pair of a tool it serves.
+	if [ "${#ids[@]}" = 0 ]; then
+		ids=(none) proves=(none)
+	elif [ "${#proves[@]}" = 0 ]; then
+		proves=(lint)
+	fi
+	gather "$work/base" "$base" "${proves[@]}"
 	proven=$(jq -n '$ARGS.positional' --args "${ids[@]}") || stop "could not list the rules of the base"
 	standing_of "$work/base-book/book" "$work/base" "$(git rev-parse "$base^{tree}")" "$work/cases.json" "$work/base/standing.json" \
 		"$proven" || stop "no standing could be read at the base"

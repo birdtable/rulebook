@@ -14,6 +14,15 @@ ready() { echo '["none"]' >"$1/ids"; }
 preset_of() { [ ! -f "$1/clone/fix/dirties" ] || : >"$1/clone/left-behind"; }
 eslint_run() { cp "$1/clone/fix/lines.jsonl" "$2"; }
 fix_exit() { if [ -f "$1/clone/fix/$2" ]; then return "$(cat "$1/clone/fix/$2")"; fi; }
+# not_ready <side folder> <rule>...: as prove does, ends 4 where no named rule has a binding of a tool it serves.
+not_ready() {
+	local side=$1
+	shift
+	[ "$#" = 0 ] || jq -es 'any(.[]; (.id as $id | any($ARGS.positional[]; . == $id))
+		and any(.bindings[]; .tool != "eslint"))' "$side/clone/rulebook/x/y/rules/a.jsonl" --args "$@" >/dev/null || return 4
+}
+# The stand-in's prove --json is built from the engine's type names (gragas internal/core/api: Result, whose
+# "data" holds a ProofReport), not kept from a real run.
 # gr: the proof keeps the rules it was asked for, and a rule it was not asked for stands as planned, as one
 # with no grid does.
 gr() {
@@ -25,12 +34,16 @@ gr() {
 		local ids=()
 		while [ "$1" != --level ]; do ids+=("$1") && shift; done
 		echo "${side##*/}: ${ids[*]:-every rule}" >>"$top/asked"
+		not_ready "$side" "${ids[@]}" || return
 		jq -n '$ARGS.positional' --args "${ids[@]}" >"$side/ids"
 		fix_exit "$side" apply.exit
 		;;
 	prove*--json)
 		jq -n --slurpfile ids "$side/ids" --slurpfile cells "$fix/cells.jsonl" --slurpfile report "$fix/report.json" \
-			'$report[0] + {cells: [$cells[] | select($ids[0] == [] or (.rule as $r | any($ids[0][]; . == $r)))]}'
+			'{schema: 1, command: "prove", ended: "done",
+				data: ($report[0] + {cells: [$cells[] | select($ids[0] == [] or (.rule as $r | any($ids[0][]; . == $r)))]})}' \
+			>"$side/answer"
+		if [ -f "$fix/shape.jq" ]; then jq -f "$fix/shape.jq" "$side/answer"; else cat "$side/answer"; fi
 		fix_exit "$side" json.exit
 		;;
 	query*)
@@ -85,7 +98,7 @@ lay() {
 	} >fix/rows.jsonl
 	echo "$cell" >fix/cells.jsonl
 	printf '%s\n' "$cases_line" "$line" "$case_line" >fix/lines.jsonl
-	echo '{"planned":[],"unserved":["eslint"]}' >fix/report.json
+	echo '{"planned":null,"unserved":["eslint"]}' >fix/report.json
 	echo '{}' >fix/doc.json
 }
 
@@ -164,6 +177,14 @@ unproved() { put fix/lines.jsonl "$cases_line"$'\n'"${line/pass/not proved}"$'\n
 base_too=unproved
 held_case 1 "at the head, did not run: x.a.2: eslint no-var" "an ESLint pair not proved on either side" true
 held_case 1 "planned is not empty" "a case still planned" report '.planned = [{}]'
+held_case 1 "of another shape" "a proof with no data" put fix/shape.jq 'del(.data)'
+held_case 1 "of another shape" "a proof with no planned" put fix/shape.jq 'del(.data.planned)'
+held_case 0 "read at the head" "a proof with every tool served" report '.unserved = null'
+lint_red() { put fix/lines.jsonl "$cases_line"$'\n'"${line/pass/red}"$'\n'"$case_line"; }
+held_case 1 "x.a.2: planned: no check" "a base list with an ESLint rule alone" lint_red
+! grep -q '^base:' "$top/asked" || { echo "::error::rules-held: prove was asked for ESLint's rule alone"; exit 1; }
+held_case 1 "code.naming.2: eslint check-file/filename-naming-convention, it has neither" "a case by name taken out" \
+	put fix/lines.jsonl '{"cases":[]}'$'\n'"$line"
 held_case 1 "at the head, did not run: x.a.2: eslint no-var" "an ESLint pair with no line" put fix/lines.jsonl "$cases_line"$'\n'"$case_line"
 held_case 1 "x.a.2: planned: no check" "one key twice, one of them red" says_line "${line/pass/red}"
 held_case 1 "code.naming.2: planned: no check" "a case by name that fails" \
