@@ -193,4 +193,7 @@ else
   echo "::notice::no release was tagged here, so the install try did not run"
 fi
 
+# ESLint loads one of our own checks from an installed release, of a rulebook made for this try alone.
+bash .github/ci/checker-load-try.sh || failed=1
+
 exit "$failed"
