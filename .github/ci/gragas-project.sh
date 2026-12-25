@@ -8,6 +8,16 @@ export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 # The plugins the release holds.
 locked="ast-grep eslint golangci-lint markdownlint tsc"
 
+# unreleased_tsc: the trial's tsc is 5.0.0, which has no tag yet: it comes from the commit of gragas-plugins' main
+# that holds it, at the digest that repository's own hosted load approved, in the place of the released one.
+unreleased_tsc() {
+	local commit=c90dbb88d2d54aa1fc65ae39bcfa08e3f3435947 into=$work/bundles/tsc
+	git -C "$into" fetch -q --depth 1 https://github.com/birdtable/gragas-plugins "$commit"
+	git -C "$into" checkout -q "$commit"
+	[ "$(git -C "$into" rev-parse HEAD)" = "$commit" ]
+	pins=$(grep -v '^tsc@' <<<"$pins")$'\ntsc@5.0.0 sha256:ea292dd5199489d9533b372ece96a6130adbc1243af5c8cb8ccbcdab39c2061d'
+}
+
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, and the
 # golangci-lint release tools.yaml pins, first on PATH.
 fetch_tools() {
@@ -23,6 +33,7 @@ fetch_tools() {
 		[ "$(git -C "$work/bundles/$name" rev-parse "refs/tags/$tag")" = "$object" ]
 		[ "$(git -C "$work/bundles/$name" rev-parse HEAD)" = "$commit" ]
 	done <<<"$pins"
+	unreleased_tsc
 	. .github/ci/golangci-lint.sh
 	golangci_lint "$work/bin"
 	# gragas leaves out, without a word, a PATH folder its trust walk refuses, and then says node is in none. So
