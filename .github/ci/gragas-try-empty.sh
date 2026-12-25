@@ -110,4 +110,8 @@ echo "--- measure"
 set +e
 measure "$1"
 echo "measure ended $?"
+
+echo "--- the plugin host's own tests, in the measured build's Go env"
+(cd "$work/build/source" && GOTOOLCHAIN="go$(cd "$root" && . .github/ci/pins.sh && pin go)" GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1 \
+	go test -count=1 -v ./internal/host/plugin -run 'C24|OverMemory|OverTheLimit|OverTheMemory|PastTheMemory|SpinEndsOnTime|StackIsHeld|Table|Frame|Locals|Blocks') || true
 set -e

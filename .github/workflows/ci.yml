@@ -1,4 +1,5 @@
-# A hosted look at what tsc prints for a tsconfig.json, on a trial branch that does not land.
+# Hosted tries on a trial branch that does not land: the try in empty projects with the measure lines of one
+# gragas commit, and a look at what tsc prints for a tsconfig.json.
 name: ci
 
 on:
@@ -9,6 +10,14 @@ permissions:
   contents: read
 
 jobs:
+  try-empty:
+    if: ${{ !github.event.repository.private }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 55m bash .github/ci/gragas-try-empty.sh efdc08bec5e186ac3c50c115523a940b569fa909 v3.0.0
+      validate-minutes: 60
+      links: false
+      secrets-range: false
   try-tsc:
     if: ${{ !github.event.repository.private }}
     uses: birdtable/ci/.github/workflows/content.yml@main
