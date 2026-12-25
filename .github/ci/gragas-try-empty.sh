@@ -66,7 +66,9 @@ if [ "$gragas" = "$work/build/gragas" ]; then
 	stamped "$work/stamped/gragas" ""
 	gragas=$work/stamped/gragas
 else
-	engine=$("$gragas" version | awk 'NR == 1 { print $2 }')
+	# in the emptied environment gg runs it in; its answer goes into linker flags, so it has to be a version.
+	engine=$(in_project "$work" "$work/home-version" "$gragas" version </dev/null | awk 'NR == 1 { print $2 }')
+	[[ $engine =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the binary's version is not vX.Y.Z"; exit 1; }
 fi
 fetch_tools
 
