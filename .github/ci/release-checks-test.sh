@@ -274,6 +274,12 @@ expect 1 "a pin shown, and not approved" approved_at "${yes/:true/:false}" "one@
 expect 1 "a pin approved at another digest" approved_at "$yes" "one@1.0.0 ${d%?}b"
 expect 1 "a pin the answer does not show" approved_at "$yes" "one@1.0.0 $d"$'\n'"two@1.0.0 $d"
 
+two="one@1.0.0 $d"$'\n'"two@1.0.0 $d"
+half="[${yes:1:${#yes}-2},{\"name\":\"two\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"approved\":false}]"
+expect 0 "a pin neither shown nor named is nothing" already_approved "$yes" "$two" one
+expect 1 "a named pin the answer does not show" already_approved "$yes" "$two" two
+expect 1 "a plugin shown and not approved, though not named" already_approved "$half" "$two" one
+
 # The lock's digests are gragas's own, so this is bundle_sum against gragas.
 locked=$(lock_pins . folder)
 expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"

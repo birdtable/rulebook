@@ -66,9 +66,9 @@ gg() {
 
 # add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
 # ships of it, and each named plugin given the tool it runs. One approval covers every plugin, so a later call finds
-# them approved: that is taken as done only where each is shown approved at its digest. The digest of the approval
-# comes from the plan's last line unread. That is for this try alone: a throwaway hosted runner, a state folder of the
-# run's own, no secret in the job.
+# them approved: that is taken as done only where every plugin the plan shows is approved and each named one is shown
+# approved at its digest. The digest of the approval comes from the plan's last line unread. That is for this try
+# alone: a throwaway hosted runner, a state folder of the run's own, no secret in the job.
 add_plugins() {
 	local folder=$1 name ref digest install shown joined one doc shipped
 	shift
@@ -94,7 +94,7 @@ add_plugins() {
 		echo "$shown"
 		joined=$(tr -s '[:space:]' ' ' <<<"$shown")
 	else
-		approved_at "$doc" "$shipped" ||
+		already_approved "$doc" "$shipped" "$@" ||
 			{ echo "::error::add_plugins $(basename "$folder"): the plan printed no line with a digest"; return 1; }
 	fi
 	for name in "$@"; do
