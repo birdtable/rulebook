@@ -71,17 +71,21 @@ git init
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 3.0.0 \
   --parts ts --kinds cli --apply
 gragas fetch --apply
-git clone --depth 1 --branch eslint/v4.0.1 https://github.com/birdtable/gragas-plugins ../gragas-plugins
-gragas plugin add ../gragas-plugins/plugins/eslint/4.0.1 --apply
+gragas plugin approve --from-lock
 ```
 
-Approving a plugin is your own decision: it lets gragas run that plugin's code on your machine, with the grants it
-lists. Before you approve, compare the digest below with the one the
-[`RELEASES`](https://github.com/birdtable/gragas-plugins/blob/main/RELEASES) file of gragas-plugins gives for
-`eslint/v4.0.1`, and stop if they differ.
+The project's plugins are the ones the release ships, so none is added.
+
+Approving is your own decision: it lets gragas run the plugins' code on your machine, with the grants they list.
+The last command above records nothing. It shows every plugin that `.gragas/lock.json` names, with its grants and
+its digest, and ends on the line to type. One approval covers all of them, not the ESLint plugin alone, and the
+digest in that line is one over all of them. Before you type it, read the grants and compare each plugin's digest
+with the one the [`RELEASES`](https://github.com/birdtable/gragas-plugins/blob/main/RELEASES) file of
+gragas-plugins gives on that plugin's own line, the one for its tag, and stop if any differs. The one digest over all
+of them stands in no `RELEASES` file. Then type the line, with the digest it printed:
 
 ```sh
-gragas plugin approve eslint@4.0.1 --digest sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198 --apply
+gragas plugin approve --from-lock --digest sha256:<digest> --apply
 ```
 
 `gragas check` judges the files git tracks, so commit before you run it. In a project
@@ -93,8 +97,8 @@ git commit -m gragas
 gragas check
 ```
 
-The release holds plugins for other tools too. Until those your project needs are added and approved in the same way,
-`gragas check` ends 4, not ready, and names the tools it did not check.
+Where a tool your project needs has no program on your machine, `gragas check` ends 4, not ready, and names the
+tools it did not check.
 
 ## The recommended sets
 

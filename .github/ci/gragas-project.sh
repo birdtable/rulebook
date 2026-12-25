@@ -64,15 +64,28 @@ gg() {
 		"$gragas" "$@" </dev/null
 }
 
-# add_plugins <folder> <name>...: each added and approved at the locked digest, with the tool it runs.
+# add_plugins <folder> <name>...: the project's lock approved, each named plugin held to the locked digest, with the
+# tool it runs. The digest of the approval comes from the plan's last line unread. That is for this try alone: a
+# throwaway hosted runner, a state folder of the run's own, no secret in the job.
 add_plugins() {
-	local folder=$1 name ref digest install
+	local folder=$1 name ref digest install shown one
 	shift
+	gg "$folder" fetch --apply
+	shown=$(gg "$folder" plugin approve --from-lock 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
+	one=$(grep -o -e '--digest sha256:[0-9a-f]\{64\}' <<<"$shown" | tail -n 1 | sed 's/^--digest //')
+	for name in "$@"; do
+		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
+		grep -q -F "$digest" <<<"$shown" ||
+			{ echo "::error::$name: the plan does not show $ref at the lock's $digest"; return 1; }
+	done
+	shown=$(gg "$folder" plugin approve --from-lock --digest "$one" --apply 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
 	for name in "$@"; do
 		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
 		echo "--- $ref"
-		gg "$folder" plugin add "$work/bundles/$name/plugins/$name/${ref#*@}" --apply
-		gg "$folder" plugin approve "$ref" --digest "$digest" --apply
+		grep -q -F "$ref approved as $digest" <<<"$shown" ||
+			{ echo "::error::$name: $ref was not approved as the lock's $digest"; return 1; }
 		install=$(jq -r '.wiring.install // [] | @tsv' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 		[ -n "$install" ] || continue
 		local words
