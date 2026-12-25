@@ -63,6 +63,7 @@ stamped() {
 # A binary keeps its own version; one built here from a sha takes the lowest the release accepts.
 if [ "$gragas" = "$work/build/gragas" ]; then
 	engine=v$(jq -er .min_engine "$work/rulebook/rulebook.json")
+	echo "built from the sha and stamped $engine, the rulebook's min_engine"
 	stamped "$work/stamped/gragas" ""
 	gragas=$work/stamped/gragas
 else
