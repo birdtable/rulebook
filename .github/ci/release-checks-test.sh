@@ -268,6 +268,11 @@ expect 0 "every plugin the plan shows is pinned, and a pin more is nothing" show
 expect 1 "a pin with one digit changed" shown_pinned "$plan" "one@1.0.0 ${d%?}b"
 expect 1 "a plugin the lock does not pin" shown_pinned "$plan" "two@1.0.0 $d"
 expect 1 "a plan that shows no plugin" shown_pinned '[]' "one@1.0.0 $d"
+yes="[{\"name\":\"one\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"approved\":true}]"
+expect 0 "a pin shown approved at its digest" approved_at "$yes" "one@1.0.0 $d"
+expect 1 "a pin shown, and not approved" approved_at "${yes/:true/:false}" "one@1.0.0 $d"
+expect 1 "a pin approved at another digest" approved_at "$yes" "one@1.0.0 ${d%?}b"
+expect 1 "a pin the answer does not show" approved_at "$yes" "one@1.0.0 $d"$'\n'"two@1.0.0 $d"
 
 # The lock's digests are gragas's own, so this is bundle_sum against gragas.
 locked=$(lock_pins . folder)
