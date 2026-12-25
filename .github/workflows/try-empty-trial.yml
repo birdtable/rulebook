@@ -13,6 +13,29 @@ env:
   GRAGAS: 3c73bcf8233fb1555182bf71f1ae7dfecca3b3d7
 
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the guard refuses a runner that is not GitHub's own
+        run: |
+          . .github/ci/gragas-tries-lib.sh
+          red() {
+            if said=$(guard plant 2>&1); then echo "::error::$1: the guard let it pass"; exit 1; fi
+            case $said in
+            *"a GitHub-hosted runner"*) echo "$1: refused: $said" ;;
+            *) echo "::error::$1: refused on other words: $said"; exit 1 ;;
+            esac
+          }
+          (unset GITHUB_ACTIONS RUNNER_ENVIRONMENT; red "neither variable")
+          (unset RUNNER_ENVIRONMENT; GITHUB_ACTIONS=true; red "GITHUB_ACTIONS alone")
+          (GITHUB_ACTIONS=true; RUNNER_ENVIRONMENT=self-hosted; red "RUNNER_ENVIRONMENT=self-hosted")
+          guard plant
+          echo "a GitHub-hosted runner passes"
+
   by-sha:
     runs-on: ubuntu-latest
     timeout-minutes: 45
