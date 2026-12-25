@@ -36,7 +36,7 @@ jobs:
           git clone -q https://github.com/birdtable/gragas "$RUNNER_TEMP/gragas-source"
           git -C "$RUNNER_TEMP/gragas-source" checkout -q --detach "$GRAGAS"
           cd "$RUNNER_TEMP/gragas-source"
-          CGO_ENABLED=1 go build -trimpath -o "$RUNNER_TEMP/gragas" ./cmd/gragas
+          CGO_ENABLED=1 go build -trimpath -ldflags "-X main.version=v0.7.0" -o "$RUNNER_TEMP/gragas" ./cmd/gragas
       - name: the try, as a release leg would run it
         env:
           TRY_STOP_WHEN_SLOW: '1'

@@ -50,15 +50,25 @@ else
 	source=$work/build/source
 fi
 rulebook_source
-fetch_tools
 
-# stamped <out> <linker flags>: gragas of the same source, with those stamps and the commit's.
+# stamped <out> <linker flags>: gragas of the same source, with those stamps, the commit's and the version's.
 stamped() {
 	local commit
 	commit=$(git -C "$source" rev-parse HEAD)
 	(cd "$source" && GOTOOLCHAIN="go$(cd "$root" && . .github/ci/pins.sh && pin go)" GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1 \
-		go build -trimpath -ldflags "-X main.commit=$commit $2" -o "$1" ./cmd/gragas)
+		go build -trimpath -ldflags "-X main.version=${engine:?} -X main.commit=$commit $2" -o "$1" ./cmd/gragas)
 }
+
+# A build with no version stamp calls itself older than the release asks for, and every step ends "not ready".
+# A binary keeps its own version; one built here from a sha takes the lowest the release accepts.
+if [ "$gragas" = "$work/build/gragas" ]; then
+	engine=v$(jq -er .min_engine "$work/rulebook/rulebook.json")
+	stamped "$work/stamped/gragas" ""
+	gragas=$work/stamped/gragas
+else
+	engine=$("$gragas" version | awk 'NR == 1 { print $2 }')
+fi
+fetch_tools
 
 # speed: the released binary's whole check is timed as it is. The product reports no call time, so a second
 # build stamped with the report alone, no limit, times the calls, and judges that row only.
