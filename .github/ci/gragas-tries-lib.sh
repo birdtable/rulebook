@@ -5,8 +5,8 @@
 
 # guard <script>: a try approves plugins, which a runner made for the run alone may do.
 guard() {
-	if [ "${GITHUB_ACTIONS:-}" != true ]; then
-		echo "$1 approves plugins, so it runs on GitHub Actions alone" >&2
+	if [ "${GITHUB_ACTIONS:-}" != true ] || [ "${RUNNER_ENVIRONMENT:-}" != github-hosted ]; then
+		echo "$1 approves plugins, so it runs on a GitHub-hosted runner of GitHub Actions alone" >&2
 		exit 1
 	fi
 }
