@@ -1,0 +1,43 @@
+# Trial only, never merged: the standing try run both ways it will be called, on a gragas sha and on a
+# built binary, in a plain job with a read token.
+name: try-empty trial
+
+on:
+  push:
+    branches: [trial/try-empty-standing]
+
+permissions:
+  contents: read
+
+env:
+  GRAGAS: 3c73bcf8233fb1555182bf71f1ae7dfecca3b3d7
+
+jobs:
+  by-sha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/ci/gragas-try-empty.sh "$GRAGAS"
+
+  binary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: a binary to try, standing for the release archive's
+        run: |
+          git clone -q https://github.com/birdtable/gragas "$RUNNER_TEMP/gragas-source"
+          git -C "$RUNNER_TEMP/gragas-source" checkout -q --detach "$GRAGAS"
+          cd "$RUNNER_TEMP/gragas-source"
+          CGO_ENABLED=1 go build -trimpath -o "$RUNNER_TEMP/gragas" ./cmd/gragas
+      - name: the try, as a release leg would run it
+        env:
+          TRY_STOP_WHEN_SLOW: '1'
+        run: bash .github/ci/gragas-try-empty.sh "$RUNNER_TEMP/gragas" "$RUNNER_TEMP/gragas-source"
