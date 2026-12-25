@@ -58,7 +58,9 @@ released() {
 			| .owners |= map(if .owner_id == $owner then .checker_publishers = true else . end)' \
 			"$book/rulebook.json" >"$work/$1/rulebook.json"
 		cp "$work/$1/rulebook.json" "$book/rulebook.json"
-		printf '{"name":"eslint-plugin","tool":"eslint","publisher":"%s","licence":"Apache-2.0"}\n' "$owner" >"$book/checkers.jsonl"
+		# A release refuses a row that names no committed tests, so the rulebook holds the checker's own.
+		git archive HEAD checkers/eslint-plugin/test | tar -x -C "$book"
+		printf '{"name":"eslint-plugin","tool":"eslint","publisher":"%s","tests":"test","licence":"Apache-2.0"}\n' "$owner" >"$book/checkers.jsonl"
 		checkers=(--checkers ../../built)
 	fi
 	git -C "$book" add -A
