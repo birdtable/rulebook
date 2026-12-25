@@ -144,9 +144,10 @@ checked() {
 	gragas() {
 		(cd "$folder" && env -i HOME="$work/home-$row" PATH="$PATH" GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@")
 	}
-	local row=$1 folder=$2 ref digest init approve commit said="" bad code=unrun shown="" joined="" one=""
+	local row=$1 folder=$2 ref digest init approve commit said="" bad code=unrun shown="" joined="" one="" doc=""
 	mkdir "$work/home-$row"
 	read -r ref digest <<<"$(grep '^eslint@' <<<"$pins")"
+	[ -n "$ref" ] && [ -n "$digest" ] || { echo "::error::$row: the lock pins no eslint"; return 1; }
 	grep -q -F '`node_modules/` in `.gitignore`' "$page" ||
 		{ echo "::error file=$page::the page does not say to keep node_modules out of git"; return 1; }
 	echo 'node_modules/' >"$folder/.gitignore"
@@ -185,8 +186,12 @@ checked() {
 			one=$(grep -o -e 'gragas plugin approve --from-lock --digest sha256:[0-9a-f]\{64\} --apply' <<<"$joined" | tail -n 1 |
 				grep -o -e 'sha256:[0-9a-f]\{64\}') || one=""
 			[ -n "$one" ] || { echo "::error::$row: the plan printed no line with a digest"; return 1; }
-			grep -q -F "$digest" <<<"$joined" ||
-				{ echo "::error::$row: the plan does not show $ref at the lock's $digest"; return 1; }
+			# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
+			doc=$(gragas plugin approve --from-lock --json </dev/null) || { echo "$doc"; return 1; }
+			shown_pinned "$doc" "$pins" || return 1
+			# The plant: with one digit of one pin changed, the same answer is refused.
+			! shown_pinned "$doc" "${pins/"$digest"/"${digest%?}x"}" >/dev/null ||
+				{ echo "::error::$row: a changed pin passed"; return 1; }
 			;;
 		"gragas plugin approve --from-lock "*)
 			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || { echo "$shown"; return 1; }

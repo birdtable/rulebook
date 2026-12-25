@@ -455,3 +455,16 @@ rules_held() {
 	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules"
 	return "$status"
 }
+
+# shown_pinned <the plan's --json answer> <pins>: red unless every plugin the plan shows is a line of the pins, by
+# name, version and digest. Not the other way round: the lock names plugins that a release doesn't ship.
+shown_pinned() {
+	local lines line
+	lines=$(jq -er '[.. | objects | select(has("name") and has("version") and has("digest"))]
+		| if length > 0 then .[] | "\(.name)@\(.version) \(.digest)" else error("no plugin") end' <<<"$1") ||
+		{ echo "::error::the plan's answer names no plugin"; return 1; }
+	while IFS= read -r line; do
+		grep -q -x -F -e "$line" <<<"$2" ||
+			{ echo "::error::the plan shows $line, which is no line of the lock"; return 1; }
+	done <<<"$lines"
+}

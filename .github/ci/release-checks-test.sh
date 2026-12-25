@@ -262,5 +262,12 @@ expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .g
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
 
+d=sha256:$(printf 'a%.0s' {1..64})
+plan="[{\"name\":\"one\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"grants\":[{\"id\":\"one\"}]}]"
+expect 0 "every plugin the plan shows is pinned, and a pin more is nothing" shown_pinned "$plan" "one@1.0.0 $d"$'\n'"two@1.0.0 $d"
+expect 1 "a pin with one digit changed" shown_pinned "$plan" "one@1.0.0 ${d%?}b"
+expect 1 "a plugin the lock does not pin" shown_pinned "$plan" "two@1.0.0 $d"
+expect 1 "a plan that shows no plugin" shown_pinned '[]' "one@1.0.0 $d"
+
 # rules_held is tried by a file of its own.
 bash .github/ci/rule-gate-test.sh

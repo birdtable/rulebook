@@ -68,8 +68,13 @@ gg() {
 # tool it runs. The digest of the approval comes from the plan's last line unread. That is for this try alone: a
 # throwaway hosted runner, a state folder of the run's own, no secret in the job.
 add_plugins() {
-	local folder=$1 name ref digest install shown joined one
+	local folder=$1 name ref digest install shown joined one doc
 	shift
+	# A name the lock does not pin would leave nothing to search for, which any text holds.
+	for name in "$@"; do
+		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
+		[ -n "$ref" ] && [ -n "$digest" ] || { echo "::error::$name: the lock pins no such plugin"; return 1; }
+	done
 	gg "$folder" fetch --apply
 	shown=$(gg "$folder" plugin approve --from-lock 2>&1) || { echo "$shown"; return 1; }
 	echo "$shown"
@@ -78,11 +83,9 @@ add_plugins() {
 	one=$(grep -o -e 'gragas plugin approve --from-lock --digest sha256:[0-9a-f]\{64\} --apply' <<<"$joined" | tail -n 1 |
 		grep -o -e 'sha256:[0-9a-f]\{64\}') || one=""
 	[ -n "$one" ] || { echo "::error::add_plugins $(basename "$folder"): the plan printed no line with a digest"; return 1; }
-	for name in "$@"; do
-		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
-		grep -q -F "$digest" <<<"$joined" ||
-			{ echo "::error::$name: the plan does not show $ref at the lock's $digest"; return 1; }
-	done
+	# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
+	doc=$(gg "$folder" plugin approve --from-lock --json) || { echo "$doc"; return 1; }
+	shown_pinned "$doc" "$pins" || return 1
 	shown=$(gg "$folder" plugin approve --from-lock --digest "$one" --apply 2>&1) || { echo "$shown"; return 1; }
 	echo "$shown"
 	joined=$(tr -s '[:space:]' ' ' <<<"$shown")
