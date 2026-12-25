@@ -26,10 +26,10 @@
       "version": "6.0.0"
     },
     {
-      "digest": "sha256:f944e00ec4f0c773eb8fbad695315441ccbe5ab5882f159102ad438c7ff30b65",
-      "name": "markdownlint",
+      "digest": "sha256:2a127bd573cee2a502d45dedbcc72683a8ed2fd9311e65c1361a3c7abe4d63f8",
+      "name": "markdownlint-cli2",
       "source": "local",
-      "version": "3.0.1"
+      "version": "3.0.2"
     },
     {
       "digest": "sha256:f17e08cbc48e82eb2fff20e30b7d46ae3784f32831efe34e46d37173f46ce8ad",

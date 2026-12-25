@@ -157,7 +157,7 @@ try_page() (
 	set -e
 	set_up "$work/page" ts eslint
 	good page-alone "$work/page"
-	add_plugins "$work/page" ast-grep golangci-lint markdownlint tsc
+	add_plugins "$work/page" ast-grep golangci-lint markdownlint-cli2 tsc
 	committed "$work/page" plugins
 	good page-all "$work/page"
 )

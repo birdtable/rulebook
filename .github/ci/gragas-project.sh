@@ -6,7 +6,7 @@ export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
 # The plugins the release holds.
-locked="ast-grep eslint golangci-lint markdownlint tsc"
+locked="ast-grep eslint golangci-lint markdownlint-cli2 tsc"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, and the
 # golangci-lint release tools.yaml pins, first on PATH.
@@ -182,7 +182,7 @@ judged() {
 	code=0
 	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	cat "$work/check.json" "$work/check.err"
-	red=$(jq -r --arg locked "$locked markdownlint-cli2" '($locked | split(" ")) as $held | [.not_checked[]
+	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
 		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
