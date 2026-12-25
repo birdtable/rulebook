@@ -106,32 +106,6 @@ lint_side() {
   fi
 }
 
-# go_mod_pair <rule> <pair> <linter> <expected message>: the same for a pair whose sides are go.mod files. The linter
-# reports at an import, so each side gets one file that imports every module its go.mod requires, each an empty
-# package under vendor/: nothing is fetched.
-go_mod_pair() {
-  local rule=$1 pair=$2 linter=$3 expected=$4 side dir module version
-  echo "$rule pair $pair, golangci-lint $linter"
-  for side in bad good; do
-    dir=$work/go/$rule/$pair/$side
-    mkdir -p "$dir/internal/ledger" "$dir/vendor"
-    if ! sed "s/^go .*/go $want/" "rulebook/pairs/$rule/$pair/$side.mod" >"$dir/go.mod"; then
-      echo "  $side: NO PAIR FILE"; failed=1; return
-    fi
-    cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-    : >"$dir/vendor/modules.txt"
-    printf '// Package ledger imports what go.mod requires.\npackage ledger\n\n' >"$dir/internal/ledger/ledger.go"
-    while read -r module version; do
-      mkdir -p "$dir/vendor/$module"
-      printf 'package stub\n' >"$dir/vendor/$module/stub.go"
-      printf '# %s %s\n## explicit; go %s\n%s\n' "$module" "$version" "$want" "$module" >>"$dir/vendor/modules.txt"
-      printf 'import _ "%s"\n' "$module" >>"$dir/internal/ledger/ledger.go"
-    done < <(awk '$1 == "require" && NF == 3 { print $2, $3 }' "$dir/go.mod")
-    lint_side "$dir" "$side" "$linter" "$expected"
-  done
-  ran=$((ran + 1))
-}
-
 # go_cap_pair <rule> <pair>: the sides are golangci-lint configs. Each lints a file with 51 findings; the bad config
 # keeps the default cap and must report fewer of them, the good one all.
 go_cap_pair() {
@@ -169,7 +143,7 @@ go_cap_pair() {
 
 # The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
 # ends: a pair that stops it would hide every pair after it.
-given=$(grep -cE '^go_(mod_|cap_|project_)?pair ' "$0")
+given=$(grep -cE '^go_(cap_|project_)?pair ' "$0")
 tally() {
   local code=$?
   echo "golangci-lint pairs: $ran of $given ran"
@@ -177,8 +151,6 @@ tally() {
 }
 trap tally EXIT
 
-go_pair tests.isolation.6 1 internal/ledger/ledger_test.go forbidigo "tests.isolation.6: no sleep in a test"
-go_mod_pair supply.intake.1 1 gomodguard_v2 "github.com/spf13/cobra"
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
 go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
 go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"

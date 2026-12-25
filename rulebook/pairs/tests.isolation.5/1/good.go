@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"example.com/site/testenv"
 )
 
 func TestSocket(t *testing.T) {

@@ -38,6 +38,8 @@ node --test checkers/lint-reports/test/check.test.mjs
 # What every checker's folder imports, held over all of them at once.
 node --test checkers/imports.test.mjs
 node --test checkers/input.test.mjs
+node --test checkers/listed.test.mjs
+node --test checkers/bans.test.mjs
 node --test checkers/gate-records/test/check.test.mjs
 node --test checkers/baselines/test/check.test.mjs
 node --test checkers/web-budget/test/check.test.mjs
