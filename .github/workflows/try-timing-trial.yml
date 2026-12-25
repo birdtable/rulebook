@@ -1,0 +1,20 @@
+# Trial only, never merged: where the time of one check goes, in a plain job with a read token.
+name: timing trial
+
+on:
+  push:
+    branches: [trial/gragas-timing]
+
+permissions:
+  contents: read
+
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/ci/gragas-timing.sh 5d203fbb796b6e37c4ae0d997743a139dcc8175a
