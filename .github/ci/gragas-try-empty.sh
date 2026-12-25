@@ -64,12 +64,14 @@ stamped() {
 # build stamped with the report alone, no limit, times the calls, and judges that row only.
 speed() (
 	set -e
-	local began ms code=0 report=$work/call-report.json plugin op ns said=ok
+	local began ms code=0 report=$work/call-report.json plugin="" op="" ns="" said=ok
 	set_up "$work/speed" ts all
 	began=$(date +%s%N)
 	gg "$work/speed" check >"$work/speed.out" 2>&1 || code=$?
 	ms=$((($(date +%s%N) - began) / 1000000))
 	[ "$ms" -le 20000 ] || said=over
+	# a check that stops early is fast and says nothing: the time counts only beside the end code 0.
+	[ "$code" = 0 ] || said="$said, ended $code"
 	got speed-check "$said" - "$ms ms, check ended $code"
 	echo "whole check: $ms ms (limit 20000), ended $code"
 
@@ -79,7 +81,7 @@ speed() (
 	gg "$work/speed" check >"$work/timed.out" 2>&1 || code=$?
 	said="none reported"
 	if [ -s "$report" ]; then
-		read -r plugin op ns <"$report"
+		read -r plugin op ns <"$report" || [ -n "$ns" ]
 		ms=$((ns / 1000000)) said=ok
 		[ "$ms" -le 3000 ] || said=over
 		got speed-call "$said" - "$plugin $op $ms ms, check ended $code"
