@@ -165,14 +165,15 @@ configure() {
 			ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
-		[ "$part" != ts ] || printf '      - run: ast-grep scan\n'
+		printf '      - run: ast-grep scan\n'
 	} >"$folder/.github/workflows/ci.yml"
+	# ast-grep holds rules of both parts, so each project names the preset's folder and runs the scan.
+	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"
 	[ "$part" = ts ] || return 0
 	awk '/^```js$/ { block = 1; text = ""; next }
 		/^```$/ { if (block && text ~ /import rulebook from/) { printf "%s", text; exit } block = 0; next }
 		block { text = text $0 "\n" }' docs/tools/eslint.md >"$folder/eslint.config.js"
 	echo '{"extends":"gragas-rules/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
-	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"
 }
 
 # judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
