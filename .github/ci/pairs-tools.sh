@@ -188,7 +188,7 @@ RELEASE_DIR=$release node --test held/tsc/test/modes.test.mjs || failed=1
 # The page's install commands on the release built above, with pnpm and npm. Where nothing changed since the
 # last release, release.sh builds and tags none, and there is nothing new to try.
 if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
-  bash .github/ci/eslint-install-try.sh "$tagged" || failed=1
+  bash .github/ci/eslint-install-try.sh "$tagged" "$(jq -r .version "$release/rulebook.json")" || failed=1
 else
   echo "::notice::no release was tagged here, so the install try did not run"
 fi

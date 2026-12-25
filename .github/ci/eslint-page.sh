@@ -30,7 +30,6 @@ if [ "${1:-}" = command ]; then
 	exit
 fi
 
-digest=$(jq -r '.plugins[] | select(.name == "eslint") | .digest' plugins/lock.json)
 engine=$(jq -r .min_engine rulebook/rulebook.json)
 
 # agrees <page>: both commands, the gragas steps and every import of the preset are the expected ones.
@@ -48,14 +47,23 @@ agrees() {
 		fi
 	done
 	for want in "needs gragas $engine or later" "--version $version " \
-		"git clone --depth 1 --branch eslint/v$plugin https://github.com/birdtable/gragas-plugins ../gragas-plugins" \
-		"gragas plugin add ../gragas-plugins/plugins/eslint/$plugin --apply" \
-		"gragas plugin approve eslint@$plugin --digest $digest --apply"; do
+		"gragas fetch --apply"; do
 		if ! grep -q -F -e "$want" "$1"; then
 			echo "::error file=$page::the page does not say: $want"
 			return 1
 		fi
 	done
+	# Approval is two lines, each whole: the plan, which is read, and the line that records it.
+	for want in "gragas plugin approve --from-lock" "gragas plugin approve --from-lock --digest sha256:<digest> --apply"; do
+		if ! grep -q -x -F -e "$want" "$1"; then
+			echo "::error file=$page::the page has no line: $want"
+			return 1
+		fi
+	done
+	if grep -q -F "gragas plugin add" "$1"; then
+		echo "::error file=$page::the page adds a plugin in a project, which gragas refuses"
+		return 1
+	fi
 	imports=$(grep -o 'from "[^"]*/presets/eslint/eslint.config.js"' "$1" | sort -u)
 	if [ "$imports" != "from \"$name/presets/eslint/eslint.config.js\"" ]; then
 		echo "::error file=$page::the preset is imported from something other than the package $name"
@@ -68,8 +76,11 @@ plant=$(mktemp -d "${TMPDIR:-/tmp}/eslint-page.XXXXXX")
 sed 's/eslint-plugin-zod@5\.4\.0/eslint-plugin-zod@5.3.0/' "$page" >"$plant/version.md"
 sed 's/ eslint-plugin-check-file@3\.3\.2//' "$page" >"$plant/missing.md"
 sed "s#from \"$name/presets#from \"@example/other/presets#" "$page" >"$plant/import.md"
-sed "s/--digest sha256:./--digest sha256:x/" "$page" >"$plant/digest.md"
-for case in version missing import digest; do
+sed 's/ --digest sha256:<digest> --apply$/ --apply/' "$page" >"$plant/digest.md"
+sed '/^gragas plugin approve --from-lock$/d' "$page" >"$plant/plan.md"
+sed '/^gragas fetch --apply$/d' "$page" >"$plant/fetch.md"
+sed 's/^gragas fetch --apply$/&\ngragas plugin add x --apply/' "$page" >"$plant/add.md"
+for case in version missing import digest plan fetch add; do
 	if agrees "$plant/$case.md" >/dev/null; then
 		echo "::error::the plant passed: $case"
 		exit 1

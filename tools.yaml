@@ -19,7 +19,7 @@ node-linux-x64: "sha256:2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba459
 # golangci-lint: the release .github/ci/pairs-tools.sh runs, the version the golangci-lint preset names,
 #   and the sha256 of its linux_amd64 archive.
 golangci-lint: {version: 2.15.0, linux_amd64: "sha256:9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea"}
-gragas: {commit: 6441a24fafaec957f5fc2a68b62a66ba01c2cfc8}
+gragas: {commit: e6774de4b667cddf43f4dc1f00ad3d40536b34d4}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
@@ -34,5 +34,5 @@ plugins:
   conftest@3.0.4: {tag: conftest/v3.0.4, object: 289e5521ad1b09d9229f52acacdcf0c29963d2fa, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:05152e5f37da6f654552d3ddb866b6f6d16f37eecbb0f801e5586dfce9e6b009"}
   eslint@4.0.1: {tag: eslint/v4.0.1, object: 7355b6345268813b291fb205bb1f5acfd102f883, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198"}
   golangci-lint@6.0.0: {tag: golangci-lint/v6.0.0, object: 0e9a28f0c6d6e05aeea5a31d2467f55aed594e4e, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:bc9133fe681724660cb6f1cdb32cecaa1d983f25831834fdfd44fed4a92442ed"}
-  markdownlint@3.0.1: {tag: markdownlint/v3.0.1, object: 618eb019a1a800377e511ca744d39af58d006bb8, commit: 270ed85435c2addd9822f29d71ab276c4a6cbb12, digest: "sha256:f944e00ec4f0c773eb8fbad695315441ccbe5ab5882f159102ad438c7ff30b65"}
+  markdownlint-cli2@3.0.2: {tag: markdownlint-cli2/v3.0.2, object: 21bbc3532b07e1a41e2a53dd5e2bac1e95a6ec28, commit: c468d42acdc37fcd306688b0711d66892c5e9c3c, digest: "sha256:2a127bd573cee2a502d45dedbcc72683a8ed2fd9311e65c1361a3c7abe4d63f8"}
   tsc@4.0.0: {tag: tsc/v4.0.0, object: b2b7f7480137bfcbd5ddc413785cdbd82529d8d4, commit: b7e272b6fd511fae5fac1747b0cd8e2fe371e63f, digest: "sha256:f17e08cbc48e82eb2fff20e30b7d46ae3784f32831efe34e46d37173f46ce8ad"}

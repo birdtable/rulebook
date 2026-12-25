@@ -6,7 +6,9 @@
 # from a local repository that holds its tag, in the place of the public one. It runs on a hosted runner, from
 # the repository's root.
 #
-# usage: bash .github/ci/eslint-install-try.sh <bare repository with the release's tag>
+# Every row installs the version the build made, not the last published one the page names, and prints what it took.
+#
+# usage: bash .github/ci/eslint-install-try.sh <bare repository with the release's tag> <the version the build made>
 set -euo pipefail
 
 # It approves plugins, which a person's or an agent's machine never does on its own: a runner made for the run
@@ -20,7 +22,12 @@ fi
 tagged=$(cd "${1:?the repository that holds the release tag}" && pwd)
 root=$PWD
 page=docs/tools/eslint.md
-version=$(jq -r .version rulebook/rulebook.json)
+built=${2:?the version the build made}
+# The version the page names, which each of its commands is swapped from.
+page_version=$(jq -r .version rulebook/rulebook.json)
+name=$(jq -r .name rulebook/rulebook.json)
+git -C "$tagged" rev-parse -q --verify "refs/tags/v$built" >/dev/null ||
+	{ echo "::error::$tagged holds no tag v$built"; exit 1; }
 work=$(mktemp -d "${RUNNER_TEMP:?}/eslint-try.XXXXXX")
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
@@ -100,12 +107,22 @@ scaffold() {
 add() {
 	local line words
 	line=$(bash .github/ci/eslint-page.sh command "$1")
-	line=${line//github:birdtable\/rulebook#v$version/git+file://$tagged#v$version}
+	line=${line//github:birdtable\/rulebook#v$page_version/git+file://$tagged#v$built}
+	[[ $line == *"git+file://$tagged#v$built"* ]] ||
+		{ echo "::error file=$page::the release the $1 command installs was not swapped"; return 1; }
 	[ -z "${3:-}" ] || line=${line// --legacy-peer-deps/}
 	read -r -a words <<<"$line"
 	[ "${words[0]}" = "$1" ] || { echo "::error file=$page::no $1 command"; return 1; }
 	[ "$1" != pnpm ] || words[0]=$pnpm
 	(cd "$2" && "${words[@]}" --ignore-scripts)
+}
+
+# took <row> <folder>: prints the version of the release the project installed; red if it is not the built one.
+took() {
+	local got
+	got=$(jq -r .version "$2/node_modules/$name/package.json")
+	echo "row $1 took $name $got, the build made $built"
+	[ "$got" = "$built" ] || { echo "::error::$1: it installed $got, not the built $built"; return 1; }
 }
 
 # linted <row> <folder>: the good file is clean and the bad file is red by the rule it breaks.
@@ -121,40 +138,64 @@ linted() {
 		{ echo "::error::$1: the bad file is red for another reason"; return 1; }
 }
 
+# ended <row> <check's exit> <check's screen>: what the page promises of its steps alone. The installed package is
+# found, and check ends 4, not ready, for eslint, ast-grep and tsc and no other tool: gragas starts no program below
+# the project, and the page installs none outside it.
+ended() {
+	local row=$1 code=$2 joined bad tools
+	# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
+	joined=$(tr -s '[:space:]' ' ' <<<"$3")
+	echo "gragas check ended $code"
+	[ "$code" = 4 ] || { echo "::error::$row: gragas check ended $code, not 4"; return 1; }
+	tools=$(grep -o -e '[a-z0-9_-]*: [0-9]* bindings\{0,1\} not judged' <<<"$joined" | sed 's/:.*//' | LC_ALL=C sort |
+		tr '\n' ' ') || tools=""
+	[ "$tools" = "ast-grep eslint tsc " ] ||
+		{ echo "::error::$row: gragas check did not judge '$tools', not 'ast-grep eslint tsc '"; return 1; }
+	grep -q -F 'node_modules/gragas-rules/presets/' <<<"$joined" ||
+		{ echo "::error::$row: gragas check does not name the installed package's presets"; return 1; }
+	for bad in 'no installed build of release' 'was not held to the lock'; do
+		if grep -q -F "$bad" <<<"$joined"; then
+			echo "::error::$row: gragas check says '$bad'"
+			return 1
+		fi
+	done
+}
+
 # checked <row> <folder>: the page's own gragas steps in the project, after which check finds the installed
 # package. Only the sources they read from are swapped, each named in the output.
 checked() {
 	gragas() {
 		(cd "$folder" && env -i HOME="$work/home-$row" PATH="$PATH" GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@")
 	}
-	local row=$1 folder=$2 ref digest object plugin add approve commit said="" bad code=unrun
+	local row=$1 folder=$2 ref digest init approve commit said="" bad code=unrun shown="" joined="" one="" doc="" shipped=""
 	mkdir "$work/home-$row"
-	read -r ref digest <<<"$(grep '^eslint@' <<<"$pins")"
-	plugin=${ref#*@}
-	object=$(sed -n "s/^  $ref: .*object: \([^,]*\),.*/\1/p" tools.yaml)
-	[ -n "$object" ] || { echo "::error file=tools.yaml::no pin of $ref"; return 1; }
+	# A release ships two files of each plugin, so a project's digests are over those, not the lock's.
+	shipped=$(shipped_pins "$root" "$pins") || return 1
+	read -r ref digest <<<"$(grep '^eslint@' <<<"$shipped")"
+	[ -n "$ref" ] && [ -n "$digest" ] || { echo "::error::$row: the lock pins no eslint"; return 1; }
 	grep -q -F '`node_modules/` in `.gitignore`' "$page" ||
 		{ echo "::error file=$page::the page does not say to keep node_modules out of git"; return 1; }
 	echo 'node_modules/' >"$folder/.gitignore"
-	add=$(block sh 'gragas plugin add') || return 1
-	approve=$(block sh 'gragas plugin approve') || return 1
+	init=$(block sh 'gragas init') || return 1
+	approve=$(block sh 'gragas plugin approve --from-lock --digest') || return 1
 	commit=$(block sh 'gragas check') || return 1
-	grep -q -F -e "--digest $digest " <<<"$approve" ||
-		{ echo "::error file=$page::the page's digest is not the lock's, $digest, so nothing is approved"; return 1; }
 	echo "swap: the release repository https://github.com/birdtable/rulebook is $tagged"
-	add=${add//https:\/\/github.com\/birdtable\/rulebook /$tagged }
-	# Before the plugin has its tag, its folder is the rulebook's own copy. A tagged pin is read from the public
-	# tag, as the page says, with nothing to fall back to.
-	if [ "$object" = untagged ]; then
-		echo "swap: tools.yaml pins $ref untagged, so its folder is this repository's plugins/eslint/$plugin"
-		add=$(grep -v '^git clone ' <<<"$add")
-		add=${add//..\/gragas-plugins\/plugins/$root\/plugins}
-	fi
-	grep -q -F -e "--from $tagged " <<<"$add" ||
+	init=${init//https:\/\/github.com\/birdtable\/rulebook /$tagged }
+	echo "swap: the page names version $page_version, and the build made $built"
+	init=${init//--version $page_version /--version $built }
+	grep -q -F -e "--version $built " <<<"$init" ||
+		{ echo "::error file=$page::the release's version was not swapped"; return 1; }
+	grep -q -F -e "--from $tagged " <<<"$init" ||
 		{ echo "::error file=$page::the release repository was not swapped"; return 1; }
+	# The digest comes from the plan's last line unread. That is for this try alone: a throwaway hosted runner, a
+	# state folder of the run's own, no secret in the job. A project's own workflow holds the digest a person read.
 	# Without -r, read joins the lines a backslash continues.
 	# shellcheck disable=SC2162
 	while read line; do
+		if [[ $line == *'sha256:<digest>'* ]]; then
+			[ -n "$one" ] || { echo "::error::$row: no plan was read before this line"; return 1; }
+			line=${line/'sha256:<digest>'/$one}
+		fi
 		read -r -a words <<<"$line"
 		echo "\$ $line"
 		case $line in
@@ -162,22 +203,35 @@ checked() {
 			code=0
 			said=$(gragas check 2>&1) || code=$?
 			;;
+		"gragas plugin approve --from-lock")
+			shown=$(gragas plugin approve --from-lock 2>&1 </dev/null) || { echo "$shown"; return 1; }
+			echo "$shown"
+			# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
+			joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+			one=$(grep -o -e 'gragas plugin approve --from-lock --digest sha256:[0-9a-f]\{64\} --apply' <<<"$joined" | tail -n 1 |
+				grep -o -e 'sha256:[0-9a-f]\{64\}') || one=""
+			[ -n "$one" ] || { echo "::error::$row: the plan printed no line with a digest"; return 1; }
+			# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
+			doc=$(gragas plugin approve --from-lock --json </dev/null) || { echo "$doc"; return 1; }
+			shown_pinned "$doc" "$shipped" || return 1
+			# The plant: with one digit of one pin changed, the same answer is refused.
+			! shown_pinned "$doc" "${shipped/"$digest"/"${digest%?}x"}" >/dev/null ||
+				{ echo "::error::$row: a changed pin passed"; return 1; }
+			;;
+		"gragas plugin approve --from-lock "*)
+			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || { echo "$shown"; return 1; }
+			echo "$shown"
+			joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+			grep -q -F "$ref approved as $digest" <<<"$joined" ||
+				{ echo "::error::$row: $ref was not approved as $digest, the sum of the files a release ships"; return 1; }
+			;;
 		"gragas "*) gragas "${words[@]:1}" </dev/null ;;
 		"git "*) (cd "$folder" && "${words[@]}" </dev/null) ;;
 		*) echo "::error file=$page::a step that is neither git's nor gragas's: $line"; return 1 ;;
 		esac
-	done <<<"$add"$'\n'"$approve"$'\n'"$commit"
+	done <<<"$init"$'\n'"$approve"$'\n'"$commit"
 	echo "$said"
-	echo "gragas check ended $code"
-	# Without --fail-on, check lists its findings (this bare project has no hook and no CI line) and ends 0. Any
-	# other exit says that something was not judged or could not run.
-	[ "$code" = 0 ] || { echo "::error::$row: gragas check ended $code"; return 1; }
-	for bad in 'no installed build of release' 'was not held to the lock'; do
-		if grep -q -F "$bad" <<<"$said"; then
-			echo "::error::$row: gragas check says '$bad'"
-			return 1
-		fi
-	done
+	ended "$row" "$code" "$said"
 }
 
 # The rows. Each runs in a shell of its own, so that a red one hides none of the others.
@@ -185,6 +239,7 @@ row_pnpm() {
 	local project=$work/pnpm/app
 	scaffold "$project"
 	add pnpm "$project"
+	took pnpm "$project"
 	(cd "$project" && ran "$pnpm" install --frozen-lockfile --ignore-scripts)
 	linted pnpm "$project"
 	echo "--- installed packages that declare an install script"
@@ -197,6 +252,7 @@ row_npm() {
 	local project=$work/npm/app
 	scaffold "$project"
 	add npm "$project"
+	took npm "$project"
 	cp -r "$project" "$work/npm-after"
 	! (cd "$project" && ran npm ci --ignore-scripts) ||
 		echo "::warning file=$page::a plain npm ci is green after an install with the flag, which the page denies"
@@ -215,6 +271,7 @@ row_npm_override() {
 	jq --argjson add "$add_" '. + $add' "$project/package.json" >"$project/package.json.new"
 	mv "$project/package.json.new" "$project/package.json"
 	add npm "$project" without-the-flag
+	took npm_override "$project"
 	(cd "$project" && ran npm ci --ignore-scripts)
 	linted npm-override "$project"
 }

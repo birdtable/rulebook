@@ -64,24 +64,29 @@ later.
 ## Check the install with gragas
 
 In your project, with the packages installed, keep `node_modules/` in `.gitignore` and run these, with your own
-parts and kinds. The ESLint plugin is how `gragas check` finds the installed package.
+parts and kinds. `gragas check` looks for the installed package under `node_modules/`.
 
 ```sh
 git init
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 3.0.0 \
   --parts ts --kinds cli --apply
 gragas fetch --apply
-git clone --depth 1 --branch eslint/v4.0.1 https://github.com/birdtable/gragas-plugins ../gragas-plugins
-gragas plugin add ../gragas-plugins/plugins/eslint/4.0.1 --apply
+gragas plugin approve --from-lock
 ```
 
-Approving a plugin is your own decision: it lets gragas run that plugin's code on your machine, with the grants it
-lists. Before you approve, compare the digest below with the one the
-[`RELEASES`](https://github.com/birdtable/gragas-plugins/blob/main/RELEASES) file of gragas-plugins gives for
-`eslint/v4.0.1`, and stop if they differ.
+The project's plugins are the ones the release ships, so none is added.
+
+Approving is your own decision: it lets gragas run the plugins' code on your machine, with the grants they list.
+The last command above records nothing. It shows every plugin that `.gragas/lock.json` names, with its grants and
+its digest, and ends on the line to type. One approval covers all of them, not the ESLint plugin alone, and the
+digest in that line is one over all of them.
+
+A release ships two files of each plugin, its `plugin.json` and `plugin.wasm`, and these digests are over those two,
+so they are not the ones in the `RELEASES` file of gragas-plugins. What you decide on is the grants shown and the
+release you pinned. Read the grants, then type the line, with the digest it printed:
 
 ```sh
-gragas plugin approve eslint@4.0.1 --digest sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198 --apply
+gragas plugin approve --from-lock --digest sha256:<digest> --apply
 ```
 
 `gragas check` judges the files git tracks, so commit before you run it. In a project
@@ -93,8 +98,14 @@ git commit -m gragas
 gragas check
 ```
 
-The release holds plugins for other tools too. Until those your project needs are added and approved in the same way,
-`gragas check` ends 4, not ready, and names the tools it did not check.
+With these steps alone, `gragas check` finds the installed package and ends 4, not ready: it names `eslint`,
+`tsc` and `ast-grep` as not judged. gragas starts no program below the project, so the ESLint in `node_modules`
+is for your own runs. For gragas to judge them, install the three outside the project and name them in your tools
+file or under `tool-paths` in your gragas settings file, and in that settings file turn gragas's network block on
+with `sandbox: netblock` (the default is `none`). Both files are your own, not the project's. The preset and its
+plugins stay installed in the project. gragas's
+[A node tool, with ESLint as the example](https://github.com/birdtable/gragas/blob/main/docs/settings.md#a-node-tool-with-eslint-as-the-example)
+has the steps.
 
 ## The recommended sets
 

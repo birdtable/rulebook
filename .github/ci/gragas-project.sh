@@ -6,7 +6,7 @@ export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
 # The plugins the release holds.
-locked="ast-grep eslint golangci-lint markdownlint tsc"
+locked="ast-grep eslint golangci-lint markdownlint-cli2 tsc"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, and the
 # golangci-lint release tools.yaml pins, first on PATH.
@@ -64,15 +64,38 @@ gg() {
 		"$gragas" "$@" </dev/null
 }
 
-# add_plugins <folder> <name>...: each added and approved at the locked digest, with the tool it runs.
+# add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
+# ships of it, and each named plugin given the tool it runs. The digest of the approval comes from the plan's last line unread. That is for this try alone: a
+# throwaway hosted runner, a state folder of the run's own, no secret in the job.
 add_plugins() {
-	local folder=$1 name ref digest install
+	local folder=$1 name ref digest install shown joined one doc shipped
 	shift
+	# A release ships two files of each plugin, so a project's digests are over those, not the lock's.
+	shipped=$(shipped_pins "$root" "$pins") || return 1
+	# A name the lock does not pin would leave nothing to search for, which any text holds.
 	for name in "$@"; do
-		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
+		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
+		[ -n "$ref" ] && [ -n "$digest" ] || { echo "::error::$name: the lock pins no such plugin"; return 1; }
+	done
+	gg "$folder" fetch --apply
+	shown=$(gg "$folder" plugin approve --from-lock 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
+	# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
+	joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+	one=$(grep -o -e 'gragas plugin approve --from-lock --digest sha256:[0-9a-f]\{64\} --apply' <<<"$joined" | tail -n 1 |
+		grep -o -e 'sha256:[0-9a-f]\{64\}') || one=""
+	[ -n "$one" ] || { echo "::error::add_plugins $(basename "$folder"): the plan printed no line with a digest"; return 1; }
+	# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
+	doc=$(gg "$folder" plugin approve --from-lock --json) || { echo "$doc"; return 1; }
+	shown_pinned "$doc" "$shipped" || return 1
+	shown=$(gg "$folder" plugin approve --from-lock --digest "$one" --apply 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
+	joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+	for name in "$@"; do
+		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
 		echo "--- $ref"
-		gg "$folder" plugin add "$work/bundles/$name/plugins/$name/${ref#*@}" --apply
-		gg "$folder" plugin approve "$ref" --digest "$digest" --apply
+		grep -q -F "$ref approved as $digest" <<<"$joined" ||
+			{ echo "::error::$name: $ref was not approved as $digest, the sum of the files a release ships"; return 1; }
 		install=$(jq -r '.wiring.install // [] | @tsv' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 		[ -n "$install" ] || continue
 		local words
@@ -182,7 +205,7 @@ judged() {
 	code=0
 	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	cat "$work/check.json" "$work/check.err"
-	red=$(jq -r --arg locked "$locked markdownlint-cli2" '($locked | split(" ")) as $held | [.not_checked[]
+	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
 		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
