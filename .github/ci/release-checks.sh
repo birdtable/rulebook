@@ -469,6 +469,29 @@ shown_pinned() {
 	done <<<"$lines"
 }
 
+# approved_at <plan's json> <pins>: each of the pins is shown approved at its digest.
+approved_at() {
+	local ref digest
+	while read -r ref digest; do
+		jq -e --arg r "$ref" --arg d "$digest" 'any(.. | objects;
+			has("name") and has("version") and "\(.name)@\(.version)" == $r and .digest == $d and .approved == true)' \
+			<<<"$1" >/dev/null || { echo "::error::$ref is not shown approved as $digest"; return 1; }
+	done <<<"$2"
+}
+
+# already_approved <plan's json> <pins> <name>...: a plan with no digest line left to type. Every plugin it shows is
+# approved, and each named one is shown approved at its digest. The pins also name plugins that no plan shows.
+already_approved() {
+	local doc=$1 pins=$2 name
+	shift 2
+	jq -e '[.. | objects | select(has("name") and has("version") and has("digest"))]
+		| length > 0 and all(.approved == true)' <<<"$doc" >/dev/null ||
+		{ echo "::error::the plan shows a plugin that is not approved"; return 1; }
+	for name in "$@"; do
+		approved_at "$doc" "$(grep "^$name@" <<<"$pins")" || return 1
+	done
+}
+
 # bundle_sum <folder>: gragas's digest of a bundle of the files named on stdin, paths below the folder
 # (internal/pluginbundle, Digest): each in the byte order of its path as its path's length, the path, its byte count
 # and its sum, and the whole summed.

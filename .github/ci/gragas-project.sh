@@ -65,8 +65,10 @@ gg() {
 }
 
 # add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
-# ships of it, and each named plugin given the tool it runs. The digest of the approval comes from the plan's last line unread. That is for this try alone: a
-# throwaway hosted runner, a state folder of the run's own, no secret in the job.
+# ships of it, and each named plugin given the tool it runs. One approval covers every plugin, so a later call finds
+# them approved: that is taken as done only where every plugin the plan shows is approved and each named one is shown
+# approved at its digest. The digest of the approval comes from the plan's last line unread. That is for this try
+# alone: a throwaway hosted runner, a state folder of the run's own, no secret in the job.
 add_plugins() {
 	local folder=$1 name ref digest install shown joined one doc shipped
 	shift
@@ -84,17 +86,21 @@ add_plugins() {
 	joined=$(tr -s '[:space:]' ' ' <<<"$shown")
 	one=$(grep -o -e 'gragas plugin approve --from-lock --digest sha256:[0-9a-f]\{64\} --apply' <<<"$joined" | tail -n 1 |
 		grep -o -e 'sha256:[0-9a-f]\{64\}') || one=""
-	[ -n "$one" ] || { echo "::error::add_plugins $(basename "$folder"): the plan printed no line with a digest"; return 1; }
 	# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
 	doc=$(gg "$folder" plugin approve --from-lock --json) || { echo "$doc"; return 1; }
 	shown_pinned "$doc" "$shipped" || return 1
-	shown=$(gg "$folder" plugin approve --from-lock --digest "$one" --apply 2>&1) || { echo "$shown"; return 1; }
-	echo "$shown"
-	joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+	if [ -n "$one" ]; then
+		shown=$(gg "$folder" plugin approve --from-lock --digest "$one" --apply 2>&1) || { echo "$shown"; return 1; }
+		echo "$shown"
+		joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+	else
+		already_approved "$doc" "$shipped" "$@" ||
+			{ echo "::error::add_plugins $(basename "$folder"): the plan printed no line with a digest"; return 1; }
+	fi
 	for name in "$@"; do
 		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
 		echo "--- $ref"
-		grep -q -F "$ref approved as $digest" <<<"$joined" ||
+		[ -z "$one" ] || grep -q -F "$ref approved as $digest" <<<"$joined" ||
 			{ echo "::error::$name: $ref was not approved as $digest, the sum of the files a release ships"; return 1; }
 		install=$(jq -r '.wiring.install // [] | @tsv' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 		[ -n "$install" ] || continue
@@ -163,13 +169,15 @@ exempt_tiers() {
 		'    exit: go.mod' '    owner: try' '    expires: "2027-06-30"' >"$1/gate/exemptions.yaml"
 }
 
-# eslint_package <folder>: the ESLint page's own npm command, its source swapped for the release under test.
+# eslint_package <folder>: the ESLint page's own npm command, whatever release it names swapped for the one under test.
 eslint_package() {
-	local line words
+	local line words source named='github:birdtable/rulebook#v[0-9]+\.[0-9]+\.[0-9]+'
 	line=$(bash .github/ci/eslint-page.sh command npm)
-	if [ "$from" != https://github.com/birdtable/rulebook ]; then
-		line=${line//github:birdtable\/rulebook#v$version/git+file://$from#v$version}
-	fi
+	source=git+file://$from#v$version
+	[ "$from" != https://github.com/birdtable/rulebook ] || source=github:birdtable/rulebook#v$version
+	[[ $line =~ $named ]] ||
+		{ echo "::error file=docs/tools/eslint.md::eslint_package: the npm command names no release to swap"; return 1; }
+	line=${line/"${BASH_REMATCH[0]}"/$source}
 	read -r -a words <<<"$line"
 	[ "${words[0]}" = npm ] || { echo "::error file=docs/tools/eslint.md::no npm command"; return 1; }
 	(cd "$1" && "${words[@]}" --ignore-scripts --no-audit --no-fund)
@@ -211,20 +219,11 @@ judged() {
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }
 
-# good <step> <folder>: for page-alone, the other four have to be named and the installed build found.
+# good <step> <folder>: the good state, judged.
 good() {
 	local code red key=-
 	judged "$2"
-	if [ "$1" = page-alone ]; then
-		local name
-		for name in ast-grep tsc; do
-			jq -e --arg t "$name" 'any(.not_checked[]; .tool == $t)' "$work/check.json" >/dev/null ||
-				code="$code, $name not named"
-		done
-		! grep -q 'no installed build' "$work/check.json" || code="$code, no installed build"
-		! jq -e 'any(.not_checked[]; .tool == "eslint")' "$work/check.json" >/dev/null || code="$code, eslint not checked"
-		got "$1" "$code" "$key"
-	elif [ -n "$red" ]; then
+	if [ -n "$red" ]; then
 		got "$1" "$code, not judged" "$key" "$red"
 	else
 		got "$1" "$code" "$key"

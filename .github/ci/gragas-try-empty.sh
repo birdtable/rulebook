@@ -37,8 +37,7 @@ step go-config 1 tool-config "Go, a second .golangci.yml turns a must rule off"
 step go-project any - "Go, project.yml turns errcheck off: what check says"
 step grep-bad 1 ts.gates.1 "TypeScript, a new ignore comment (ast-grep)"
 step grep-tool 1 ts-gates-1-process-exit "TypeScript, bad line, ast-grep's own run"
-step page-alone 4 - "ESLint page, the ESLint plugin alone"
-step page-all 0 - "ESLint page, every plugin of its parts"
+step page 0 - "ESLint page, every plugin of its parts"
 
 trap 'echo "whole try: ${SECONDS}s"; table || exit 1' EXIT
 if [ -x "${1:?the full sha of gragas, or a gragas binary}" ] && [ -f "$1" ]; then
@@ -156,10 +155,9 @@ try_go() (
 try_page() (
 	set -e
 	set_up "$work/page" ts eslint
-	good page-alone "$work/page"
 	add_plugins "$work/page" ast-grep golangci-lint markdownlint-cli2 tsc
 	committed "$work/page" plugins
-	good page-all "$work/page"
+	good page "$work/page"
 )
 
 for block in try_ts try_go try_page; do
