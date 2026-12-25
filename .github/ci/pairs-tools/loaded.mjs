@@ -5,9 +5,10 @@
 //
 //   node loaded.mjs <ESLint preset> <golangci-lint linters --json report> <repository root>
 //
-// Bound is a binding of an active rule or a rule on trial, at a severity other than off. A rule bound at error must
-// be loaded at error; one bound at warning may be loaded at either, since the named bans of one ESLint rule share
-// its one severity. A named ban of a rule on
+// Bound is a binding of an active rule or a rule on trial, at a severity other than off. A rule in force bound at
+// error must be loaded at error; one bound at warning may be loaded at either, since the named bans of one ESLint
+// rule share its one severity. A rule on trial must be loaded as a warning, whatever its binding says
+// (gragas docs/spec.md S31), unless a ban in force holds the same ESLint rule at error. A named ban of a rule on
 // trial is not written beside enforced bans, so it is named as not counted, as is a golangci-lint setting and a
 // tool this job does not have. The count says what a preset loads, not what a project's own config leaves of it.
 import fs from "node:fs";
@@ -36,10 +37,14 @@ const eslintLoaded = async (eslint, wanted) => {
   const every = [...new Set(["src/index.ts", "src/index.tsx", ...wanted.map((b) => b.pair_path).filter(Boolean)])];
   const configs = new Map();
   for (const file of every) configs.set(file, await eslint.calculateConfigForFile(file));
-  const on = (config, rule, severity) => {
+  // The ESLint rules a ban in force holds at error.
+  const strict = new Set(wanted.filter((b) => b.status === "active" && b.severity === "error").map((b) => b.entry.split(":")[0]));
+  const on = (config, rule, status) => {
     const entry = config?.rules?.[rule];
-    const least = severity === "error" ? 2 : 1;
-    return entry !== undefined && entry[0] >= least ? entry : undefined;
+    if (entry === undefined) return undefined;
+    if (strict.has(rule)) return entry[0] === 2 ? entry : undefined;
+    if (status === "trial") return entry[0] === 1 ? entry : undefined;
+    return entry[0] >= 1 ? entry : undefined;
   };
   const held = (b) => {
     // ESLint's own default for a linter setting is warning, so only error shows that the preset wrote it.
@@ -48,10 +53,10 @@ const eslintLoaded = async (eslint, wanted) => {
       return b.severity === "error" && [...configs.values()].some((c) => c?.linterOptions?.[name] === 2);
     }
     const [rule, name] = b.entry.split(":");
-    if (name === undefined) return [...configs.values()].some((c) => on(c, rule, b.severity) !== undefined);
+    if (name === undefined) return [...configs.values()].some((c) => on(c, rule, b.status) !== undefined);
     // The preset opens each of a named ban's messages with the rules behind it and the name, "[a.b.1/name] ".
     const at = b.pair_path === undefined ? every : [b.pair_path];
-    return at.some((file) => JSON.stringify(on(configs.get(file), rule, b.severity) ?? null).includes(`/${name}]`));
+    return at.some((file) => JSON.stringify(on(configs.get(file), rule, b.status) ?? null).includes(`/${name}]`));
   };
   return new Set(wanted.filter(held).map((b) => b.entry));
 };
@@ -79,10 +84,14 @@ if (!(await reads(theirs, { entry: "no-restricted-syntax:theirs" }))) {
   throw new Error("a named ban that is written does not read as loaded");
 }
 const warned = { rules: { "no-debugger": "warn" } };
-if (await reads(warned, { entry: "no-debugger", severity: "error" })) {
-  throw new Error("a rule loaded as a warning reads as loaded at error");
-}
-if (!(await reads(warned, { entry: "no-debugger", severity: "warning" }))) {
+const failed = { rules: { "no-debugger": "error" } };
+const inForce = { entry: "no-debugger", severity: "error", status: "active" };
+const onTrial = { entry: "no-debugger", severity: "error", status: "trial" };
+if (await reads(warned, inForce)) throw new Error("a rule in force loaded as a warning reads as loaded");
+if (!(await reads(failed, inForce))) throw new Error("a rule in force loaded at error does not read as loaded");
+if (await reads(failed, onTrial)) throw new Error("a rule on trial loaded at error reads as loaded");
+if (!(await reads(warned, onTrial))) throw new Error("a rule on trial loaded as a warning does not read as loaded");
+if (!(await reads(warned, { entry: "no-debugger", severity: "warning", status: "active" }))) {
   throw new Error("a rule loaded as a warning does not read as loaded at warning");
 }
 if (golangciLoaded({ Enabled: [], Disabled: [{ name: "forbidigo" }] }).has("forbidigo")) {
