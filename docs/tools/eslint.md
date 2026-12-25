@@ -79,10 +79,11 @@ The project's plugins are the ones the release ships, so none is added.
 Approving is your own decision: it lets gragas run the plugins' code on your machine, with the grants they list.
 The last command above records nothing. It shows every plugin that `.gragas/lock.json` names, with its grants and
 its digest, and ends on the line to type. One approval covers all of them, not the ESLint plugin alone, and the
-digest in that line is one over all of them. Before you type it, read the grants and compare each plugin's digest
-with the one the [`RELEASES`](https://github.com/birdtable/gragas-plugins/blob/main/RELEASES) file of
-gragas-plugins gives on that plugin's own line, the one for its tag, and stop if any differs. The one digest over all
-of them stands in no `RELEASES` file. Then type the line, with the digest it printed:
+digest in that line is one over all of them.
+
+A release ships two files of each plugin, its `plugin.json` and `plugin.wasm`, and these digests are over those two,
+so they are not the ones in the `RELEASES` file of gragas-plugins. What you decide on is the grants shown and the
+release you pinned. Read the grants, then type the line, with the digest it printed:
 
 ```sh
 gragas plugin approve --from-lock --digest sha256:<digest> --apply

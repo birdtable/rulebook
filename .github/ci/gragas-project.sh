@@ -64,15 +64,17 @@ gg() {
 		"$gragas" "$@" </dev/null
 }
 
-# add_plugins <folder> <name>...: the project's lock approved, each named plugin held to the locked digest, with the
-# tool it runs. The digest of the approval comes from the plan's last line unread. That is for this try alone: a
+# add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
+# ships of it, and each named plugin given the tool it runs. The digest of the approval comes from the plan's last line unread. That is for this try alone: a
 # throwaway hosted runner, a state folder of the run's own, no secret in the job.
 add_plugins() {
-	local folder=$1 name ref digest install shown joined one doc
+	local folder=$1 name ref digest install shown joined one doc shipped
 	shift
+	# A release ships two files of each plugin, so a project's digests are over those, not the lock's.
+	shipped=$(shipped_pins "$root" "$pins") || return 1
 	# A name the lock does not pin would leave nothing to search for, which any text holds.
 	for name in "$@"; do
-		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
+		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
 		[ -n "$ref" ] && [ -n "$digest" ] || { echo "::error::$name: the lock pins no such plugin"; return 1; }
 	done
 	gg "$folder" fetch --apply
@@ -85,12 +87,12 @@ add_plugins() {
 	[ -n "$one" ] || { echo "::error::add_plugins $(basename "$folder"): the plan printed no line with a digest"; return 1; }
 	# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
 	doc=$(gg "$folder" plugin approve --from-lock --json) || { echo "$doc"; return 1; }
-	shown_pinned "$doc" "$pins" || return 1
+	shown_pinned "$doc" "$shipped" || return 1
 	shown=$(gg "$folder" plugin approve --from-lock --digest "$one" --apply 2>&1) || { echo "$shown"; return 1; }
 	echo "$shown"
 	joined=$(tr -s '[:space:]' ' ' <<<"$shown")
 	for name in "$@"; do
-		read -r ref digest <<<"$(grep "^$name@" <<<"$pins")"
+		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
 		echo "--- $ref"
 		grep -q -F "$ref approved as $digest" <<<"$joined" ||
 			{ echo "::error::$name: $ref was not approved as the lock's $digest"; return 1; }

@@ -269,5 +269,10 @@ expect 1 "a pin with one digit changed" shown_pinned "$plan" "one@1.0.0 ${d%?}b"
 expect 1 "a plugin the lock does not pin" shown_pinned "$plan" "two@1.0.0 $d"
 expect 1 "a plan that shows no plugin" shown_pinned '[]' "one@1.0.0 $d"
 
+# The lock's digests are gragas's own, so this is bundle_sum against gragas.
+locked=$(lock_pins . folder)
+expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
+expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
+
 # rules_held is tried by a file of its own.
 bash .github/ci/rule-gate-test.sh

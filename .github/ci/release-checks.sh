@@ -468,3 +468,29 @@ shown_pinned() {
 			{ echo "::error::the plan shows $line, which is no line of the lock"; return 1; }
 	done <<<"$lines"
 }
+
+# bundle_sum <folder>: gragas's digest of a bundle of the files named on stdin, paths below the folder
+# (internal/pluginbundle, Digest): each in the byte order of its path as its path's length, the path, its byte count
+# and its sum, and the whole summed.
+bundle_sum() {
+	local LC_ALL=C folder=$1 f
+	LC_ALL=C sort | while IFS= read -r f; do
+		[ -f "$folder/$f" ] || exit 1
+		printf '%s:%s%s:%s\n' "${#f}" "$f" "$(($(wc -c <"$folder/$f")))" "$(sha256sum "$folder/$f" | cut -d' ' -f1)"
+	done | sha256sum | sed 's/ .*//; s/^/sha256:/'
+}
+
+# shipped_pins <root> <pins>: each pinned plugin with the digest of what a release ships of it, plugin.json and
+# plugin.wasm alone, which is what a project's plan and approval show. Red where the whole folder does not sum to the
+# pin, so that the two files are the pinned plugin's.
+shipped_pins() {
+	local ref digest folder whole two
+	while read -r ref digest; do
+		folder=$1/plugins/${ref%@*}/${ref#*@}
+		whole=$(cd "$folder" && find . -type f | sed 's|^\./||' | bundle_sum .) || return 1
+		[ "$whole" = "$digest" ] ||
+			{ echo "::error::plugins/${ref%@*}/${ref#*@} sums to $whole, not to the pin's $digest" >&2; return 1; }
+		two=$(printf 'plugin.json\nplugin.wasm\n' | bundle_sum "$folder") || return 1
+		printf '%s %s\n' "$ref" "$two"
+	done <<<"$2"
+}

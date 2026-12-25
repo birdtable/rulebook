@@ -144,9 +144,11 @@ checked() {
 	gragas() {
 		(cd "$folder" && env -i HOME="$work/home-$row" PATH="$PATH" GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@")
 	}
-	local row=$1 folder=$2 ref digest init approve commit said="" bad code=unrun shown="" joined="" one="" doc=""
+	local row=$1 folder=$2 ref digest init approve commit said="" bad code=unrun shown="" joined="" one="" doc="" shipped=""
 	mkdir "$work/home-$row"
-	read -r ref digest <<<"$(grep '^eslint@' <<<"$pins")"
+	# A release ships two files of each plugin, so a project's digests are over those, not the lock's.
+	shipped=$(shipped_pins "$root" "$pins") || return 1
+	read -r ref digest <<<"$(grep '^eslint@' <<<"$shipped")"
 	[ -n "$ref" ] && [ -n "$digest" ] || { echo "::error::$row: the lock pins no eslint"; return 1; }
 	grep -q -F '`node_modules/` in `.gitignore`' "$page" ||
 		{ echo "::error file=$page::the page does not say to keep node_modules out of git"; return 1; }
@@ -188,9 +190,9 @@ checked() {
 			[ -n "$one" ] || { echo "::error::$row: the plan printed no line with a digest"; return 1; }
 			# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
 			doc=$(gragas plugin approve --from-lock --json </dev/null) || { echo "$doc"; return 1; }
-			shown_pinned "$doc" "$pins" || return 1
+			shown_pinned "$doc" "$shipped" || return 1
 			# The plant: with one digit of one pin changed, the same answer is refused.
-			! shown_pinned "$doc" "${pins/"$digest"/"${digest%?}x"}" >/dev/null ||
+			! shown_pinned "$doc" "${shipped/"$digest"/"${digest%?}x"}" >/dev/null ||
 				{ echo "::error::$row: a changed pin passed"; return 1; }
 			;;
 		"gragas plugin approve --from-lock "*)
