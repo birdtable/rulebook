@@ -6,7 +6,9 @@
 # from a local repository that holds its tag, in the place of the public one. It runs on a hosted runner, from
 # the repository's root.
 #
-# usage: bash .github/ci/eslint-install-try.sh <bare repository with the release's tag>
+# Every row installs the version the build made, not the last published one the page names, and prints what it took.
+#
+# usage: bash .github/ci/eslint-install-try.sh <bare repository with the release's tag> <the version the build made>
 set -euo pipefail
 
 # It approves plugins, which a person's or an agent's machine never does on its own: a runner made for the run
@@ -20,7 +22,12 @@ fi
 tagged=$(cd "${1:?the repository that holds the release tag}" && pwd)
 root=$PWD
 page=docs/tools/eslint.md
-version=$(jq -r .version rulebook/rulebook.json)
+built=${2:?the version the build made}
+# The version the page names, which each of its commands is swapped from.
+page_version=$(jq -r .version rulebook/rulebook.json)
+name=$(jq -r .name rulebook/rulebook.json)
+git -C "$tagged" rev-parse -q --verify "refs/tags/v$built" >/dev/null ||
+	{ echo "::error::$tagged holds no tag v$built"; exit 1; }
 work=$(mktemp -d "${RUNNER_TEMP:?}/eslint-try.XXXXXX")
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
@@ -100,12 +107,22 @@ scaffold() {
 add() {
 	local line words
 	line=$(bash .github/ci/eslint-page.sh command "$1")
-	line=${line//github:birdtable\/rulebook#v$version/git+file://$tagged#v$version}
+	line=${line//github:birdtable\/rulebook#v$page_version/git+file://$tagged#v$built}
+	[[ $line == *"git+file://$tagged#v$built"* ]] ||
+		{ echo "::error file=$page::the release the $1 command installs was not swapped"; return 1; }
 	[ -z "${3:-}" ] || line=${line// --legacy-peer-deps/}
 	read -r -a words <<<"$line"
 	[ "${words[0]}" = "$1" ] || { echo "::error file=$page::no $1 command"; return 1; }
 	[ "$1" != pnpm ] || words[0]=$pnpm
 	(cd "$2" && "${words[@]}" --ignore-scripts)
+}
+
+# took <row> <folder>: prints the version of the release the project installed; red if it is not the built one.
+took() {
+	local got
+	got=$(jq -r .version "$2/node_modules/$name/package.json")
+	echo "row $1 took $name $got, the build made $built"
+	[ "$got" = "$built" ] || { echo "::error::$1: it installed $got, not the built $built"; return 1; }
 }
 
 # linted <row> <folder>: the good file is clean and the bad file is red by the rule it breaks.
@@ -143,6 +160,10 @@ checked() {
 		{ echo "::error file=$page::the page's digest is not the lock's, $digest, so nothing is approved"; return 1; }
 	echo "swap: the release repository https://github.com/birdtable/rulebook is $tagged"
 	add=${add//https:\/\/github.com\/birdtable\/rulebook /$tagged }
+	echo "swap: the page names version $page_version, and the build made $built"
+	add=${add//--version $page_version /--version $built }
+	grep -q -F -e "--version $built " <<<"$add" ||
+		{ echo "::error file=$page::the release's version was not swapped"; return 1; }
 	# Before the plugin has its tag, its folder is the rulebook's own copy. A tagged pin is read from the public
 	# tag, as the page says, with nothing to fall back to.
 	if [ "$object" = untagged ]; then
@@ -185,6 +206,7 @@ row_pnpm() {
 	local project=$work/pnpm/app
 	scaffold "$project"
 	add pnpm "$project"
+	took pnpm "$project"
 	(cd "$project" && ran "$pnpm" install --frozen-lockfile --ignore-scripts)
 	linted pnpm "$project"
 	echo "--- installed packages that declare an install script"
@@ -197,6 +219,7 @@ row_npm() {
 	local project=$work/npm/app
 	scaffold "$project"
 	add npm "$project"
+	took npm "$project"
 	cp -r "$project" "$work/npm-after"
 	! (cd "$project" && ran npm ci --ignore-scripts) ||
 		echo "::warning file=$page::a plain npm ci is green after an install with the flag, which the page denies"
@@ -215,6 +238,7 @@ row_npm_override() {
 	jq --argjson add "$add_" '. + $add' "$project/package.json" >"$project/package.json.new"
 	mv "$project/package.json.new" "$project/package.json"
 	add npm "$project" without-the-flag
+	took npm_override "$project"
 	(cd "$project" && ran npm ci --ignore-scripts)
 	linted npm-override "$project"
 }
