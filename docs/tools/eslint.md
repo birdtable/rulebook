@@ -64,7 +64,7 @@ later.
 ## Check the install with gragas
 
 In your project, with the packages installed, keep `node_modules/` in `.gitignore` and run these, with your own
-parts and kinds. The ESLint plugin is how `gragas check` finds the installed package.
+parts and kinds. `gragas check` looks for the installed package under `node_modules/`.
 
 ```sh
 git init
@@ -98,8 +98,14 @@ git commit -m gragas
 gragas check
 ```
 
-Where a tool your project needs has no program on your machine, `gragas check` ends 4, not ready, and names the
-tools it did not check.
+With these steps alone, `gragas check` finds the installed package and ends 4, not ready: it names `eslint`,
+`tsc` and `ast-grep` as not judged. gragas starts no program below the project, so the ESLint in `node_modules`
+is for your own runs. For gragas to judge them, install the three outside the project and name them in your tools
+file or under `tool-paths` in your gragas settings file, and in that settings file turn gragas's network block on
+with `sandbox: netblock` (the default is `none`). Both files are your own, not the project's. The preset and its
+plugins stay installed in the project. gragas's
+[A node tool, with ESLint as the example](https://github.com/birdtable/gragas/blob/main/docs/settings.md#a-node-tool-with-eslint-as-the-example)
+has the steps.
 
 ## The recommended sets
 

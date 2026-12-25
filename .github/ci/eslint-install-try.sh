@@ -138,6 +138,29 @@ linted() {
 		{ echo "::error::$1: the bad file is red for another reason"; return 1; }
 }
 
+# ended <row> <check's exit> <check's screen>: what the page promises of its steps alone. The installed package is
+# found, and check ends 4, not ready, for eslint, ast-grep and tsc and no other tool: gragas starts no program below
+# the project, and the page installs none outside it.
+ended() {
+	local row=$1 code=$2 joined bad tools
+	# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
+	joined=$(tr -s '[:space:]' ' ' <<<"$3")
+	echo "gragas check ended $code"
+	[ "$code" = 4 ] || { echo "::error::$row: gragas check ended $code, not 4"; return 1; }
+	tools=$(grep -o -e '[a-z0-9_-]*: [0-9]* bindings\{0,1\} not judged' <<<"$joined" | sed 's/:.*//' | LC_ALL=C sort |
+		tr '\n' ' ') || tools=""
+	[ "$tools" = "ast-grep eslint tsc " ] ||
+		{ echo "::error::$row: gragas check did not judge '$tools', not 'ast-grep eslint tsc '"; return 1; }
+	grep -q -F 'node_modules/gragas-rules/presets/' <<<"$joined" ||
+		{ echo "::error::$row: gragas check does not name the installed package's presets"; return 1; }
+	for bad in 'no installed build of release' 'was not held to the lock'; do
+		if grep -q -F "$bad" <<<"$joined"; then
+			echo "::error::$row: gragas check says '$bad'"
+			return 1
+		fi
+	done
+}
+
 # checked <row> <folder>: the page's own gragas steps in the project, after which check finds the installed
 # package. Only the sources they read from are swapped, each named in the output.
 checked() {
@@ -200,7 +223,7 @@ checked() {
 			echo "$shown"
 			joined=$(tr -s '[:space:]' ' ' <<<"$shown")
 			grep -q -F "$ref approved as $digest" <<<"$joined" ||
-				{ echo "::error::$row: $ref was not approved as the lock's $digest"; return 1; }
+				{ echo "::error::$row: $ref was not approved as $digest, the sum of the files a release ships"; return 1; }
 			;;
 		"gragas "*) gragas "${words[@]:1}" </dev/null ;;
 		"git "*) (cd "$folder" && "${words[@]}" </dev/null) ;;
@@ -208,16 +231,7 @@ checked() {
 		esac
 	done <<<"$init"$'\n'"$approve"$'\n'"$commit"
 	echo "$said"
-	echo "gragas check ended $code"
-	# Without --fail-on, check lists its findings (this bare project has no hook and no CI line) and ends 0. Any
-	# other exit says that something was not judged or could not run.
-	[ "$code" = 0 ] || { echo "::error::$row: gragas check ended $code"; return 1; }
-	for bad in 'no installed build of release' 'was not held to the lock'; do
-		if grep -q -F "$bad" <<<"$said"; then
-			echo "::error::$row: gragas check says '$bad'"
-			return 1
-		fi
-	done
+	ended "$row" "$code" "$said"
 }
 
 # The rows. Each runs in a shell of its own, so that a red one hides none of the others.

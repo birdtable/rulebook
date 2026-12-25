@@ -95,7 +95,7 @@ add_plugins() {
 		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
 		echo "--- $ref"
 		grep -q -F "$ref approved as $digest" <<<"$joined" ||
-			{ echo "::error::$name: $ref was not approved as the lock's $digest"; return 1; }
+			{ echo "::error::$name: $ref was not approved as $digest, the sum of the files a release ships"; return 1; }
 		install=$(jq -r '.wiring.install // [] | @tsv' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 		[ -n "$install" ] || continue
 		local words
