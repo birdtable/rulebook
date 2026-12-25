@@ -1,7 +1,4 @@
-# The hosted tries of a gragas build, on a trial branch that does not land. The two inputs of each job are the
-# two words after its script: the full sha of gragas, and the rulebook as the public tag v3.0.0 or the word
-# built. The steps and wanted codes were written by reading: read a red row as the script's own fault until it
-# is shown to be gragas's.
+# A hosted look at what tsc prints for a tsconfig.json, on a trial branch that does not land.
 name: ci
 
 on:
@@ -12,11 +9,11 @@ permissions:
   contents: read
 
 jobs:
-  try-empty:
+  try-tsc:
     if: ${{ !github.event.repository.private }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 55m bash .github/ci/gragas-try-empty.sh 3c73bcf8233fb1555182bf71f1ae7dfecca3b3d7 v3.0.0
-      validate-minutes: 60
+      validate: timeout 8m bash .github/ci/tsc-showconfig.sh
+      validate-minutes: 10
       links: false
       secrets-range: false
