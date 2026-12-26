@@ -4,21 +4,31 @@
 
 ## The run
 
-A project scans with one command, from its root, with the path its `rules.yml` was placed at:
+A project scans from its root. For the release's rules, with the path its `rules.yml` was placed at:
 
 ```sh
 ast-grep scan --rule rules.yml --no-ignore hidden
 ```
 
-`--no-ignore hidden` is part of the command. Without it `ast-grep scan` skips hidden files and reports nothing,
-so these are never read: `.claude/settings.json` (`gates.hooks.5`), the hidden lefthook file names
+`--no-ignore hidden` is part of the command, in either form. Without it `ast-grep scan` skips hidden files and
+reports nothing, so these are never read: `.claude/settings.json` (`gates.hooks.5`), the hidden lefthook file names
 (`gates.hooks.3`, `gates.hooks.6`), the files under `.github/` (`gates.land.19`, the `supply.workflows` entries
 and others) and the files under `.storybook/`.
 
 In a project gragas places `rules.yml` below `.gragas/presets/ast-grep/`, and `sgconfig.yml` names that folder under
-`ruleDirs`. A project's own rules are files in another folder `sgconfig.yml` names; `gragas check` compares them with
-the release's rules. A `.gragas/presets/ast-grep/project.json` is not read. Check does not make the scan: the project's
-own gate runs the command above. The proof of an example pair names its files, so a green pair does not show that a project's run reads them.
+`ruleDirs`. A project's own rules are files in another folder `sgconfig.yml` names. The command above runs the file it
+names and no other, so a project with rules of its own scans with this one, which runs every folder under `ruleDirs`:
+
+```sh
+ast-grep scan --no-ignore hidden
+```
+
+`gragas check` judges the rules the release binds, each by its id, in the files below the folders `ruleDirs` names.
+A project's own rule, with an id of its own, is not compared. One that repeats a release rule's id, beside the placed
+file, leaves that rule not checked: an id stands once.
+
+A `.gragas/presets/ast-grep/project.json` is not read. Check does not make the scan: the project's own gate runs it.
+The proof of an example pair names its files, so a green pair does not show that a project's run reads them.
 
 ## Waivers and what stays unread
 

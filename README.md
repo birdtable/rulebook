@@ -25,16 +25,37 @@ go install github.com/birdtable/gragas/cmd/gragas@v0.6.0
 
 Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
 it is. The line here is for a command-line program written in Go and TypeScript.
-Without `--apply` it only shows the plan. Tell gragas which git to run first: `programs.git` in its
+Without `--apply`, as here, it only shows the plan. Tell gragas which git to run first: `programs.git` in its
 settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 2.0.0 \
-  --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+  --parts code,tests,go,ts,cli,gates,supply --kinds cli
 ```
 
-It writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
+Where the release's plugins are not approved on this machine yet, gragas writes nothing: the plan names them
+and prints the line that shows what they may do, with the release's hash. Run it:
+
+```sh
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 2.0.0 \
+  --content-hash t2:<hash>
+```
+
+Approving is your own decision: it lets gragas run the plugins' code on your machine, with the grants they list.
+The line above records nothing. It shows every plugin of the release, with its grants and its digest, and ends on
+the line to type. Read the grants, type that line, then set the project up:
+
+```sh
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 2.0.0 \
+  --content-hash t2:<hash> --digest sha256:<digest> --apply
+gragas init --kind project --rulebook gragas-rules \
+  --from https://github.com/birdtable/rulebook --version 2.0.0 \
+  --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+gragas fetch --apply
+```
+
+`init` writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
 
 ```json
 {"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"2.0.0"}
@@ -49,7 +70,8 @@ A project set up with a 1.x release holds `.gragas/pin.yaml`, which today's grag
 
 1. Remove `.gragas/pin.yaml`, with the `lock.yaml` and `state.yaml` beside it where they are there.
 2. Run the printed line in the repository's root. It shows the plan and ends as declined (exit 6).
-3. Run it again with `--apply` added.
+3. Approve the release's plugins as above, with the line the plan prints. Then run the line from step 2 again with
+   `--apply` added, and `gragas fetch --apply`.
 4. Commit the new files under `.gragas/`.
 5. If the project pins gragas itself in a tools file, raise it there. Nothing gragas prints says so.
 6. `.gragas/plugins`, the old list of plugins, is not used any more and may go, unless a file of yours names it.
