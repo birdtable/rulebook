@@ -122,14 +122,10 @@ gragas check
 ```
 
 With these steps alone, `gragas check` ends 4, not ready: it names `eslint`, `tsc` and `ast-grep` as not judged.
-It also says that no installed build of the release was found. A project without `gragas-rules` has nothing to mend
-there, and that line does not change how check ends.
-
 gragas starts no program below the project, so the ESLint in `node_modules` is for your own runs. For gragas to
-judge them, install the three outside the project and name them in your tools
-file or under `tool-paths` in your gragas settings file, and in that settings file turn gragas's network block on
-with `sandbox: netblock` (the default is `none`). Both files are your own, not the project's. The plugins stay
-installed in the project. gragas's
+judge them, install the three outside the project and name them in your tools file or under `tool-paths` in your
+gragas settings file, and in that settings file turn gragas's network block on with `sandbox: netblock` (the
+default is `none`). Both files are your own, not the project's. The plugins stay installed in the project. gragas's
 [A node tool, with ESLint as the example](https://github.com/birdtable/gragas/blob/main/docs/settings.md#a-node-tool-with-eslint-as-the-example)
 has the steps.
 

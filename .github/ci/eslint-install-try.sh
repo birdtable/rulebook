@@ -129,9 +129,9 @@ linted() {
 
 # ended <row> <check's exit> <check's screen> <folder>: what the page promises of its steps alone. gragas built the
 # preset, check ends 4, not ready, for eslint, ast-grep and tsc and no other tool (gragas starts no program below the
-# project, and the page installs none outside it), and it says that no installed build was found.
+# project, and the page installs none outside it), and it says nothing of an installed build.
 ended() {
-	local row=$1 code=$2 joined tools
+	local row=$1 code=$2 joined bad tools
 	# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
 	joined=$(tr -s '[:space:]' ' ' <<<"$3")
 	echo "gragas check ended $code"
@@ -142,8 +142,12 @@ ended() {
 		{ echo "::error::$row: gragas check did not judge '$tools', not 'ast-grep eslint tsc '"; return 1; }
 	[ -f "$4/.gragas/presets/eslint/eslint.config.mjs" ] ||
 		{ echo "::error::$row: init built no .gragas/presets/eslint/eslint.config.mjs"; return 1; }
-	grep -q -F 'no installed build of release' <<<"$joined" ||
-		{ echo "::error::$row: gragas check does not say that no installed build was found"; return 1; }
+	for bad in 'no installed build of release' 'was not held to the lock'; do
+		if grep -q -F "$bad" <<<"$joined"; then
+			echo "::error::$row: gragas check says '$bad'"
+			return 1
+		fi
+	done
 }
 
 # checked <row> <folder>: the page's own gragas steps in the project, after which check ends as the page says.
