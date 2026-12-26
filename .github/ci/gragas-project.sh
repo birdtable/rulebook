@@ -132,6 +132,24 @@ npm_tools() {
 	esac
 }
 
+# approve_release <folder> <init's words>...: init writes nothing until the release's plugins are approved on this
+# machine, so its plan is read first and the line it prints is run; the digest is taken unread, as in add_plugins.
+# A plan with no such line names no plugin left to approve.
+approve_release() {
+	local folder=$1 shown line one words
+	shift
+	shown=$(gg "$folder" init "$@" 2>&1) || true
+	echo "$shown"
+	line=$(tr -s '[:space:]' ' ' <<<"$shown" |
+		grep -o -e 'gragas plugin approve --from [^ ]* --version [^ ]* --content-hash t2:[0-9a-f]\{64\}' | tail -n 1) || return 0
+	read -r -a words <<<"$line"
+	shown=$(gg "$folder" "${words[@]:1}" 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
+	one=$(tr -s '[:space:]' ' ' <<<"$shown" | grep -o -e '--digest sha256:[0-9a-f]\{64\} --apply' | tail -n 1 |
+		grep -o -e 'sha256:[0-9a-f]\{64\}') || { echo "::error::approve_release: no line with a digest"; return 1; }
+	gg "$folder" "${words[@]:1}" --digest "$one" --apply
+}
+
 # set_up <folder> <ts|go> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its tools
 # configured as their pages and plugins say, committed, with the good state marked as base.
 set_up() {
@@ -147,8 +165,10 @@ set_up() {
 		printf 'package main\n\nfunc main() {}\n' >"$folder/main.go"
 	fi
 	committed "$folder" empty
-	gg "$folder" init --kind project --rulebook gragas-rules --from "$from" --version "$version" \
-		${hash:+--content-hash} ${hash:+"$hash"} --parts "$part" --kinds cli --apply
+	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
+		${hash:+--content-hash} ${hash:+"$hash"} --parts "$part" --kinds cli)
+	approve_release "$folder" "${words[@]}"
+	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
 	[ "$which" != all ] || which=$locked
@@ -204,7 +224,7 @@ configure() {
 	awk '/^```js$/ { block = 1; text = ""; next }
 		/^```$/ { if (block && text ~ /import rulebook from/) { printf "%s", text; exit } block = 0; next }
 		block { text = text $0 "\n" }' docs/tools/eslint.md >"$folder/eslint.config.js"
-	echo '{"extends":"gragas-rules/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
+	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 }
 
 # judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for

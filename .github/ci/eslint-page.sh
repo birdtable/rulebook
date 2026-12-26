@@ -64,9 +64,9 @@ agrees() {
 		echo "::error file=$page::the page adds a plugin in a project, which gragas refuses"
 		return 1
 	fi
-	imports=$(grep -o 'from "[^"]*/presets/eslint/eslint.config.js"' "$1" | sort -u)
-	if [ "$imports" != "from \"$name/presets/eslint/eslint.config.js\"" ]; then
-		echo "::error file=$page::the preset is imported from something other than the package $name"
+	imports=$(grep -o 'from "[^"]*/eslint/eslint.config.mjs"' "$1" | sort -u)
+	if [ "$imports" != "from \"./.gragas/presets/eslint/eslint.config.mjs\"" ]; then
+		echo "::error file=$page::the preset is imported from something other than the file gragas builds"
 		return 1
 	fi
 }
@@ -75,7 +75,7 @@ agrees() {
 plant=$(mktemp -d "${TMPDIR:-/tmp}/eslint-page.XXXXXX")
 sed 's/eslint-plugin-zod@5\.4\.0/eslint-plugin-zod@5.3.0/' "$page" >"$plant/version.md"
 sed 's/ eslint-plugin-check-file@3\.3\.2//' "$page" >"$plant/missing.md"
-sed "s#from \"$name/presets#from \"@example/other/presets#" "$page" >"$plant/import.md"
+sed "s#from \"./.gragas/presets#from \"@example/other/presets#" "$page" >"$plant/import.md"
 sed 's/ --digest sha256:<digest> --apply$/ --apply/' "$page" >"$plant/digest.md"
 sed '/^gragas plugin approve --from-lock$/d' "$page" >"$plant/plan.md"
 sed '/^gragas fetch --apply$/d' "$page" >"$plant/fetch.md"

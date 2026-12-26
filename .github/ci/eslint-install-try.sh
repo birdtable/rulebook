@@ -165,10 +165,11 @@ ended() {
 # package. Only the sources they read from are swapped, each named in the output.
 checked() {
 	gragas() {
-		(cd "$folder" && env -i HOME="$work/home-$row" PATH="$PATH" GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@")
+		(cd "$folder" && env -i HOME="$home" PATH="$PATH" GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@")
 	}
-	local row=$1 folder=$2 ref digest init approve commit said="" bad code=unrun shown="" joined="" one="" doc="" shipped=""
-	mkdir "$work/home-$row"
+	local row=$1 folder=$2 ref digest init release apply approve ci home said="" hash="" at="" bad code=unrun shown="" joined="" one="" doc="" shipped=""
+	mkdir "$work/home-$row" "$work/home-$row-ci"
+	home=$work/home-$row
 	# A release ships two files of each plugin, so a project's digests are over those, not the lock's.
 	shipped=$(shipped_pins "$root" "$pins") || return 1
 	read -r ref digest <<<"$(grep '^eslint@' <<<"$shipped")"
@@ -177,9 +178,14 @@ checked() {
 		{ echo "::error file=$page::the page does not say to keep node_modules out of git"; return 1; }
 	echo 'node_modules/' >"$folder/.gitignore"
 	init=$(block sh 'gragas init') || return 1
+	release=$(block sh 'gragas plugin approve --from https') || return 1
+	apply=$(block sh '--digest sha256:<digest> --apply') || return 1
+	ci=$(block sh 'gragas plugin approve --from-lock') || return 1
 	approve=$(block sh 'gragas plugin approve --from-lock --digest') || return 1
 	commit=$(block sh 'gragas check') || return 1
 	echo "swap: the release repository https://github.com/birdtable/rulebook is $tagged"
+	# One text of every block, in the page's order; a line that starts with ci: is run on a second machine.
+	init=$init$'\n'$release$'\n'$apply$'\n'ci:$'\n'$ci$'\n'$approve$'\n'$commit
 	init=${init//https:\/\/github.com\/birdtable\/rulebook /$tagged }
 	echo "swap: the page names version $page_version, and the build made $built"
 	init=${init//--version $page_version /--version $built }
@@ -192,6 +198,14 @@ checked() {
 	# Without -r, read joins the lines a backslash continues.
 	# shellcheck disable=SC2162
 	while read line; do
+		if [ "$line" = ci: ]; then
+			home=$work/home-$row-ci one=""
+			continue
+		fi
+		if [[ $line == *'t2:<hash>'* ]]; then
+			[ -n "$hash" ] || { echo "::error::$row: the plan of init printed no hash"; return 1; }
+			line=${line/'t2:<hash>'/$hash}
+		fi
 		if [[ $line == *'sha256:<digest>'* ]]; then
 			[ -n "$one" ] || { echo "::error::$row: no plan was read before this line"; return 1; }
 			line=${line/'sha256:<digest>'/$one}
@@ -225,11 +239,22 @@ checked() {
 			grep -q -F "$ref approved as $digest" <<<"$joined" ||
 				{ echo "::error::$row: $ref was not approved as $digest, the sum of the files a release ships"; return 1; }
 			;;
+		"gragas plugin approve --from "*)
+			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || { echo "$shown"; return 1; }
+			echo "$shown"
+			at=$(tr -s '[:space:]' ' ' <<<"$shown" | grep -o -e '--digest sha256:[0-9a-f]\{64\} --apply' | tail -n 1) || at=""
+			[ -z "$at" ] || one=$(grep -o -e 'sha256:[0-9a-f]\{64\}' <<<"$at")
+			;;
+		"gragas init "*)
+			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || [[ $line != *--apply ]] || { echo "$shown"; return 1; }
+			echo "$shown"
+			[ -n "$hash" ] || hash=$(grep -o -e 't2:[0-9a-f]\{64\}' <<<"$(tr -s '[:space:]' ' ' <<<"$shown")" | head -n 1) || hash=""
+			;;
 		"gragas "*) gragas "${words[@]:1}" </dev/null ;;
 		"git "*) (cd "$folder" && "${words[@]}" </dev/null) ;;
 		*) echo "::error file=$page::a step that is neither git's nor gragas's: $line"; return 1 ;;
 		esac
-	done <<<"$init"$'\n'"$approve"$'\n'"$commit"
+	done <<<"$init"
 	echo "$said"
 	ended "$row" "$code" "$said"
 }
@@ -241,10 +266,10 @@ row_pnpm() {
 	add pnpm "$project"
 	took pnpm "$project"
 	(cd "$project" && ran "$pnpm" install --frozen-lockfile --ignore-scripts)
-	linted pnpm "$project"
 	echo "--- installed packages that declare an install script"
 	(cd "$project" && node -e "$scripted")
 	checked pnpm "$project"
+	linted pnpm "$project"
 }
 
 # What the page says of npm with the flag: a plain npm ci stops. And the override written afterwards, reported.
@@ -257,8 +282,8 @@ row_npm() {
 	! (cd "$project" && ran npm ci --ignore-scripts) ||
 		echo "::warning file=$page::a plain npm ci is green after an install with the flag, which the page denies"
 	(cd "$project" && ran npm ci --ignore-scripts --legacy-peer-deps)
-	linted npm "$project"
 	checked npm "$project"
+	linted npm "$project"
 	echo "--- npm, the override added after the install"
 	(cd "$work/npm-after" && override) || echo "::warning::npm: no plain npm ci is green with the override added after"
 }
@@ -273,6 +298,7 @@ row_npm_override() {
 	add npm "$project" without-the-flag
 	took npm_override "$project"
 	(cd "$project" && ran npm ci --ignore-scripts)
+	checked npm_override "$project"
 	linted npm-override "$project"
 }
 

@@ -14,6 +14,9 @@ The rules a project's code, tests and delivery are held to, written once and che
 
 ## Set up a project
 
+On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
+program off from the network there; `gragas check` lists them as not checked.
+
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
@@ -137,14 +140,16 @@ The shared checks its CI calls from birdtable/ci (links and the secret scan) pin
 A tool's config made from the rules is not kept here: gragas writes it into a release and a project.
 `presets/golangci-lint/settings.yml` is the hand-written settings golangci-lint's config is joined with.
 
-A release's `presets/tsc/tsconfig.json`, the strict core, is one of those written files. Two hand-written files in `held/tsc/` add the module mode, and a
-TypeScript project extends the one that fits: `tsconfig.app.json` for a bundled program,
-`tsconfig.library.json` for a package that Node loads. An installed package holds `tsconfig.json` alone: see
-[the TypeScript preset](held/tsc/README.md).
+A release's `presets/tsc/tsconfig.json`, the strict core, is one of those written files. In a project gragas builds it
+at `.gragas/presets/tsc/tsconfig.json`, and the project's `tsconfig.json` extends it and sets the module mode:
+see [the TypeScript preset](held/tsc/README.md). Two hand-written files in `held/tsc/` hold the module modes.
 
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
 `cloud` (AWS, Lambda, SST).
+
+Some rules are bound only to a tool that none of the plugins above serves, so gragas does not check them:
+`gragas coverage` is the way to see which.
 
 ## Ask about a rule
 
