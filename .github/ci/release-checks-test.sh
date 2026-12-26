@@ -190,7 +190,7 @@ pin() { printf '  %s: {tag: x, object: %s, commit: %s, digest: "%s"}\n' "$1" "$o
 locked() {
 	lk=$(mktemp -d "$work/lock.XXXXXX")
 	mkdir "$lk/plugins"
-	printf '{"contract":3,"plugins":[%s]}\n' "$1" >"$lk/plugins/lock.json"
+	printf '{"contract":4,"plugins":[%s]}\n' "$1" >"$lk/plugins/lock.json"
 	printf 'plugins:\n%s\n' "$2" >"$lk/tools.yaml"
 }
 pins() { locked "$@" && lock_pins "$lk"; }

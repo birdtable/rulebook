@@ -126,7 +126,7 @@ lock_pins() {
 	local re_version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 	local re_digest='^sha256:[0-9a-f]{64}$' re_object='[0-9a-f]{40}'
 	if [ "${2:-}" = folder ]; then re_object='([0-9a-f]{40}|untagged)'; fi
-	entries=$(jq -er 'select(.contract == 3) | .plugins | select(type == "array" and length > 0)
+	entries=$(jq -er 'select(.contract == 4) | .plugins | select(type == "array" and length > 0)
 		| .[] | [.name, .version, .digest] | if all(type == "string" and test("^[^ \n]+$")) then join(" ") else error("an entry") end' "$lock") || {
 		echo "::error::cannot read plugins from $lock" >&2
 		return 1

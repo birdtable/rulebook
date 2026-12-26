@@ -45,7 +45,7 @@ fi
 
 # Each entry of the lock as "name version digest". A lock of another shape ends the job here.
 lock=plugins/lock.json
-entries=$(jq -er 'select(.contract == 3) | .plugins | select(type == "array" and length > 0)
+entries=$(jq -er 'select(.contract == 4) | .plugins | select(type == "array" and length > 0)
 	| .[] | [.name, .version, .digest] | if all(type == "string" and test("^[^ \n]+$")) then join(" ") else error("an entry") end' "$lock") ||
 	fail "$lock" "not a plugin lock this job reads, so no plugin is approved"
 
