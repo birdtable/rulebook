@@ -189,15 +189,10 @@ exempt_tiers() {
 		'    exit: go.mod' '    owner: try' '    expires: "2027-06-30"' >"$1/gate/exemptions.yaml"
 }
 
-# eslint_package <folder>: the ESLint page's own npm command, whatever release it names swapped for the one under test.
+# eslint_package <folder>: the ESLint page's own npm command.
 eslint_package() {
-	local line words source named='github:birdtable/rulebook#v[0-9]+\.[0-9]+\.[0-9]+'
+	local line words
 	line=$(bash .github/ci/eslint-page.sh command npm)
-	source=git+file://$from#v$version
-	[ "$from" != https://github.com/birdtable/rulebook ] || source=github:birdtable/rulebook#v$version
-	[[ $line =~ $named ]] ||
-		{ echo "::error file=docs/tools/eslint.md::eslint_package: the npm command names no release to swap"; return 1; }
-	line=${line/"${BASH_REMATCH[0]}"/$source}
 	read -r -a words <<<"$line"
 	[ "${words[0]}" = npm ] || { echo "::error file=docs/tools/eslint.md::no npm command"; return 1; }
 	(cd "$1" && "${words[@]}" --ignore-scripts --no-audit --no-fund)

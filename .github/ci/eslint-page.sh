@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The ESLint install commands of docs/tools/eslint.md are the line the locked ESLint plugin installs by
-# (plugin.json, /wiring/install), with the rulebook's own package at its tag before it and globals after it. The
-# page imports the preset from the package by the rulebook's name. Red where any of these differ.
+# (plugin.json, /wiring/install), with globals after it, and no package of the rulebook's. The page imports the
+# preset from the file gragas builds. Red where any of these differ.
 #
 # usage: bash .github/ci/eslint-page.sh [command pnpm|npm], from the repository's root; with command, it prints the
 # page's install command for that installer
@@ -14,7 +14,6 @@ plugin=$(jq -r '.plugins[] | select(.name == "eslint") | .version' plugins/lock.
 manifest=plugins/eslint/$plugin/plugin.json
 globals=$(jq -r '.packages["node_modules/globals"].version' .github/ci/pairs-tools/package-lock.json)
 packages=$(jq -r '[.wiring.install[] | select(test("@[0-9]+\\.[0-9]+\\.[0-9]+$"))] | join(" ")' "$manifest")
-source="$name@github:birdtable/rulebook#v$version"
 
 # command <page> <first word>: the command of the page's sh block that begins with that word, as one line.
 command_of() {
@@ -44,8 +43,8 @@ agrees() {
 	local got want imports
 	for first in pnpm npm; do
 		case $first in
-		pnpm) want="pnpm add --save-dev --save-exact $source $packages globals@$globals" ;;
-		npm) want="npm install --save-dev --save-exact --legacy-peer-deps $source $packages globals@$globals" ;;
+		pnpm) want="pnpm add --save-dev --save-exact $packages globals@$globals" ;;
+		npm) want="npm install --save-dev --save-exact --legacy-peer-deps $packages globals@$globals" ;;
 		esac
 		got=$(command_of "$1" "$first")
 		if [ "$got" != "$want" ]; then

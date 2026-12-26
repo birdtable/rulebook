@@ -11,17 +11,16 @@ TypeScript parser, so a project registers none of them again. In a project graga
 
 ## Install
 
-The release is the package `gragas-rules`. It holds the preset and brings no plugin, so one command installs
-both: the package at its tag, then ESLint and every plugin the preset imports, each at an exact version. The
-versions are those of the line the ESLint plugin of gragas prints at `gragas init`; `globals` is for the config
-below. Keep the package's folder name as installed, and name the source with its tag: the bare name would ask the
-public registry. The project's `package.json` says `"type": "module"`.
+gragas builds the preset into the project, and the preset brings no plugin, so one command installs ESLint and
+every plugin the preset imports, each at an exact version. The versions are those of the line the ESLint plugin of
+gragas prints at `gragas init`; `globals` is for the config below. The project's `package.json` says
+`"type": "module"`. A project that has `gragas-rules` installed may keep it: `gragas check` then holds it to the
+lock, and `gragas upgrade` takes the version from it.
 
 With pnpm:
 
 ```sh
-pnpm add --save-dev --save-exact "gragas-rules@github:birdtable/rulebook#v3.0.0" \
-  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+pnpm add --save-dev --save-exact eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
   @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
   eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
   @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
@@ -34,7 +33,7 @@ pnpm add --save-dev --save-exact "gragas-rules@github:birdtable/rulebook#v3.0.0"
 With npm:
 
 ```sh
-npm install --save-dev --save-exact --legacy-peer-deps "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+npm install --save-dev --save-exact --legacy-peer-deps \
   eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
   @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
   eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
@@ -67,7 +66,7 @@ later.
 ## Check the install with gragas
 
 In your project, with the packages installed, keep `node_modules/` in `.gitignore` and run these, with your own
-parts and kinds. `gragas check` looks for the installed package under `node_modules/`.
+parts and kinds.
 
 ```sh
 git init
@@ -122,12 +121,15 @@ git commit -m gragas
 gragas check
 ```
 
-With these steps alone, `gragas check` finds the installed package and ends 4, not ready: it names `eslint`,
-`tsc` and `ast-grep` as not judged. gragas starts no program below the project, so the ESLint in `node_modules`
-is for your own runs. For gragas to judge them, install the three outside the project and name them in your tools
+With these steps alone, `gragas check` ends 4, not ready: it names `eslint`, `tsc` and `ast-grep` as not judged.
+It also says that no installed build of the release was found. A project without `gragas-rules` has nothing to mend
+there, and that line does not change how check ends.
+
+gragas starts no program below the project, so the ESLint in `node_modules` is for your own runs. For gragas to
+judge them, install the three outside the project and name them in your tools
 file or under `tool-paths` in your gragas settings file, and in that settings file turn gragas's network block on
-with `sandbox: netblock` (the default is `none`). Both files are your own, not the project's. The preset and its
-plugins stay installed in the project. gragas's
+with `sandbox: netblock` (the default is `none`). Both files are your own, not the project's. The plugins stay
+installed in the project. gragas's
 [A node tool, with ESLint as the example](https://github.com/birdtable/gragas/blob/main/docs/settings.md#a-node-tool-with-eslint-as-the-example)
 has the steps.
 
