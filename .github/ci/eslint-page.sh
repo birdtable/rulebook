@@ -32,6 +32,13 @@ fi
 
 engine=$(jq -r .min_engine rulebook/rulebook.json)
 
+# whole_lines <page>: the page with each continued line joined to the one before it.
+whole_lines() {
+	awk 'held != "" { sub(/^[ \t]+/, "") }
+		sub(/[ \t]*\\$/, "") { held = held $0 " "; next }
+		{ print held $0; held = "" }' "$1"
+}
+
 # agrees <page>: both commands, the gragas steps and every import of the preset are the expected ones.
 agrees() {
 	local got want imports
@@ -53,9 +60,13 @@ agrees() {
 			return 1
 		fi
 	done
-	# Approval is two lines, each whole: the plan, which is read, and the line that records it.
-	for want in "gragas plugin approve --from-lock" "gragas plugin approve --from-lock --digest sha256:<digest> --apply"; do
-		if ! grep -q -x -F -e "$want" "$1"; then
+	# Approval is two lines, each whole: the plan, which is read, and the line that records it. A first set-up
+	# approves by the release, then writes; CI and another machine approve by the lock.
+	local release="gragas plugin approve --from https://github.com/birdtable/rulebook --version $version --content-hash t2:<hash>"
+	for want in "$release" "$release --digest sha256:<digest> --apply" \
+		"gragas init --kind project --rulebook $name --from https://github.com/birdtable/rulebook --version $version --parts ts --kinds cli --apply" \
+		"gragas plugin approve --from-lock" "gragas plugin approve --from-lock --digest sha256:<digest> --apply"; do
+		if ! grep -q -x -F -e "$want" <<<"$(whole_lines "$1")"; then
 			echo "::error file=$page::the page has no line: $want"
 			return 1
 		fi
@@ -80,7 +91,10 @@ sed 's/ --digest sha256:<digest> --apply$/ --apply/' "$page" >"$plant/digest.md"
 sed '/^gragas plugin approve --from-lock$/d' "$page" >"$plant/plan.md"
 sed '/^gragas fetch --apply$/d' "$page" >"$plant/fetch.md"
 sed 's/^gragas fetch --apply$/&\ngragas plugin add x --apply/' "$page" >"$plant/add.md"
-for case in version missing import digest plan fetch add; do
+sed '/^  --content-hash t2:<hash>$/d' "$page" >"$plant/release-plan.md"
+sed 's/^  --content-hash t2:<hash> --digest sha256:<digest> --apply$/  --content-hash t2:<hash>/' "$page" >"$plant/release-apply.md"
+sed 's/^  --parts ts --kinds cli --apply$/  --parts ts --kinds cli/' "$page" >"$plant/init.md"
+for case in version missing import digest release-plan release-apply init plan fetch add; do
 	if agrees "$plant/$case.md" >/dev/null; then
 		echo "::error::the plant passed: $case"
 		exit 1

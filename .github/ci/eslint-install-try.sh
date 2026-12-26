@@ -167,7 +167,7 @@ checked() {
 	gragas() {
 		(cd "$folder" && env -i HOME="$home" PATH="$PATH" GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@")
 	}
-	local row=$1 folder=$2 ref digest init release apply approve ci home said="" hash="" at="" bad code=unrun shown="" joined="" one="" doc="" shipped=""
+	local row=$1 folder=$2 ref digest init release apply approve ci commit home said="" hash="" at="" bad code=unrun shown="" joined="" one="" doc="" shipped=""
 	mkdir "$work/home-$row" "$work/home-$row-ci"
 	home=$work/home-$row
 	# A release ships two files of each plugin, so a project's digests are over those, not the lock's.
