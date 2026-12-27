@@ -285,13 +285,12 @@ locked=$(lock_pins . folder)
 expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
 expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 
-# A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of six versions.
-two_files="ast-grep@4.0.0 sha256:f1fcdce85c5d0e1e5f4db5fa76d6d6756f43b2cb5c2d7e6ad3959fe06ba48fd6
-conftest@3.0.4 sha256:d889be397c74aa39b1ba8bc1179b3a1d0c2ead5e1ff97e09bccd30203568272d
-eslint@4.0.1 sha256:5c1585ec11419d4c817eb375ba6778ee1dea4351360813d62c7e1d9979f7aeaa
-golangci-lint@6.0.0 sha256:a1c65009ea1f4dcfbfe9e16b17a378cb9d8f7a8a8ff8ccb290cb380f08926443
-markdownlint-cli2@3.0.2 sha256:c3eed4d652ffaba8270cebd7d7a0f56f42e427a73a6e21d3b4edd9d8f31b5602
-tsc@4.0.0 sha256:b75f6a79093562915bb5b5bd6d114af58d6a89d145a0f2de4f334086fda88dcf"
+# A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of five versions.
+two_files="ast-grep@5.0.0 sha256:9e4ad4d5038604372bddc401db7488faca5671590eebff375fbf9c5d0c548dc0
+eslint@5.0.0 sha256:013cab5589ecfb64f4d833e8c632f2e6eb5c1642f36f3065dc25a9e7a23d75b9
+golangci-lint@7.0.0 sha256:1e65d449866fe946184628f9e1abd805542c6dc4d7ee207d3ef6dd85b7afe41f
+markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
+tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
 	local ref rest pins
