@@ -8,20 +8,27 @@ export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 # The plugins the release holds.
 locked="ast-grep eslint golangci-lint markdownlint-cli2 tsc"
 
-# fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, and the
-# golangci-lint release tools.yaml pins, first on PATH.
+# fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
+# pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
 fetch_tools() {
 	local name version digest ref tag object commit
 	. .github/ci/release-checks.sh
-	pins=$(lock_pins "$root" folder)
+	pins=$(lock_pins "$root" folder) || return 1
 	mkdir -p "$work/bundles" "$work/bin"
 	while read -r ref digest; do
 		name=${ref%@*} version=${ref#*@}
-		read -r tag object commit <<<"$(sed -n -E "s#^  ${ref//./\\.}: \{tag: ([^,]+), object: ([0-9a-f]{40}), commit: ([0-9a-f]{40}),.*#\1 \2 \3#p" tools.yaml)"
+		read -r tag object commit <<<"$(sed -n -E "s#^  ${ref//./\\.}: \{tag: ([^,]+), object: ([0-9a-f]{40}|untagged), commit: ([0-9a-f]{40}),.*#\1 \2 \3#p" tools.yaml)"
 		[ -n "$commit" ] || { echo "::error file=tools.yaml::no pin of $ref"; return 1; }
-		git clone -q --depth 1 --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name"
-		[ "$(git -C "$work/bundles/$name" rev-parse "refs/tags/$tag")" = "$object" ]
-		[ "$(git -C "$work/bundles/$name" rev-parse HEAD)" = "$commit" ]
+		if [ "$object" = untagged ]; then
+			# No tag to take yet: the pinned commit alone is fetched.
+			git init -q "$work/bundles/$name" || return 1
+			git -C "$work/bundles/$name" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
+			git -C "$work/bundles/$name" checkout -q --detach "$commit" || return 1
+		else
+			git clone -q --depth 1 --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name" || return 1
+			[ "$(git -C "$work/bundles/$name" rev-parse "refs/tags/$tag")" = "$object" ] || return 1
+		fi
+		[ "$(git -C "$work/bundles/$name" rev-parse HEAD)" = "$commit" ] || return 1
 	done <<<"$pins"
 	. .github/ci/golangci-lint.sh
 	golangci_lint "$work/bin"
@@ -132,10 +139,31 @@ npm_tools() {
 	esac
 }
 
-# set_up <folder> <ts|go> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its tools
-# configured as their pages and plugins say, committed, with the good state marked as base.
+# approve_release <folder> <init's words>...: init writes nothing until the release's plugins are approved on this
+# machine, so its plan is read first and the line it prints is run; the digest is taken unread, as in add_plugins.
+# A plan with no such line names no plugin left to approve.
+approve_release() {
+	local folder=$1 shown line one words
+	shift
+	shown=$(gg "$folder" init "$@" 2>&1) || true
+	echo "$shown"
+	line=$(tr -s '[:space:]' ' ' <<<"$shown" |
+		grep -o -e 'gragas plugin approve --from [^ ]* --version [^ ]* --content-hash t2:[0-9a-f]\{64\}' | tail -n 1) || return 0
+	read -r -a words <<<"$line"
+	shown=$(gg "$folder" "${words[@]:1}" 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
+	one=$(tr -s '[:space:]' ' ' <<<"$shown" | grep -o -e '--digest sha256:[0-9a-f]\{64\} --apply' | tail -n 1 |
+		grep -o -e 'sha256:[0-9a-f]\{64\}') || { echo "::error::approve_release: no line with a digest"; return 1; }
+	gg "$folder" "${words[@]:1}" --digest "$one" --apply
+}
+
+# set_up <folder> <ts|go|react> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
+# tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
+# TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
+# hold for that kind alone. ts and go are of the kind cli.
 set_up() {
-	local folder=$1 part=$2 which=$3
+	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
+	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
@@ -147,14 +175,21 @@ set_up() {
 		printf 'package main\n\nfunc main() {}\n' >"$folder/main.go"
 	fi
 	committed "$folder" empty
-	gg "$folder" init --kind project --rulebook gragas-rules --from "$from" --version "$version" \
-		${hash:+--content-hash} ${hash:+"$hash"} --parts "$part" --kinds cli --apply
+	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
+		${hash:+--content-hash} ${hash:+"$hash"} --parts "$parts" --kinds "$kinds")
+	approve_release "$folder" "${words[@]}"
+	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
+	if [ "$parts" != "$2" ]; then react_package "$folder"; fi
 	[ "$which" != all ] || which=$locked
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $which
 	configure "$folder" "$part"
+	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
+	if [ "$parts" != "$2" ]; then
+		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
+	fi
 	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good
 	git -C "$folder" branch -f base
@@ -169,18 +204,19 @@ exempt_tiers() {
 		'    exit: go.mod' '    owner: try' '    expires: "2027-06-30"' >"$1/gate/exemptions.yaml"
 }
 
-# eslint_package <folder>: the ESLint page's own npm command, whatever release it names swapped for the one under test.
+# eslint_package <folder>: the ESLint page's own npm command.
 eslint_package() {
-	local line words source named='github:birdtable/rulebook#v[0-9]+\.[0-9]+\.[0-9]+'
+	local line words
 	line=$(bash .github/ci/eslint-page.sh command npm)
-	source=git+file://$from#v$version
-	[ "$from" != https://github.com/birdtable/rulebook ] || source=github:birdtable/rulebook#v$version
-	[[ $line =~ $named ]] ||
-		{ echo "::error file=docs/tools/eslint.md::eslint_package: the npm command names no release to swap"; return 1; }
-	line=${line/"${BASH_REMATCH[0]}"/$source}
 	read -r -a words <<<"$line"
 	[ "${words[0]}" = npm ] || { echo "::error file=docs/tools/eslint.md::no npm command"; return 1; }
 	(cd "$1" && "${words[@]}" --ignore-scripts --no-audit --no-fund)
+}
+
+# react_package <folder>: React and its types, which a React project has before any gragas line.
+react_package() {
+	(cd "$1" && npm install --save-exact --legacy-peer-deps --ignore-scripts --no-audit --no-fund \
+		react@19.3.1 @types/react@19.3.4)
 }
 
 # configure <folder> <ts|go>: the project's own tool configs and its CI, from the pages and the plugins.
@@ -196,7 +232,7 @@ configure() {
 			ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
-		printf '      - run: ast-grep scan\n'
+		printf '      - run: node_modules/.bin/ast-grep scan\n'
 	} >"$folder/.github/workflows/ci.yml"
 	# ast-grep holds rules of both parts, so each project names the preset's folder and runs the scan.
 	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"
@@ -204,18 +240,24 @@ configure() {
 	awk '/^```js$/ { block = 1; text = ""; next }
 		/^```$/ { if (block && text ~ /import rulebook from/) { printf "%s", text; exit } block = 0; next }
 		block { text = text $0 "\n" }' docs/tools/eslint.md >"$folder/eslint.config.js"
-	echo '{"extends":"gragas-rules/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
+	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 }
 
 # judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
-# nothing, "" for none. A locked plugin that was not checked is one; another tool is only printed.
+# nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
+# only printed. Sets took too,
+# the milliseconds of that check.
 judged() {
+	local began
 	code=0
+	began=$(date +%s%N)
 	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
+	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
 	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
 		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
+	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }
 

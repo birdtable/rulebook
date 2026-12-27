@@ -1,12 +1,11 @@
 # TypeScript preset
 
-A project that installs the package `gragas-rules` (see the [ESLint preset](../../docs/tools/eslint.md#install))
-extends `tsconfig.json` from it and sets the module mode itself: `tsconfig.app.json` and
-`tsconfig.library.json` are not in an installed release.
+`gragas init` builds the strict core at `.gragas/presets/tsc/tsconfig.json`. A project's `tsconfig.json` extends
+that file, with the line gragas prints, and sets the module mode itself.
 
 ```json
 {
-  "extends": "gragas-rules/presets/tsc/tsconfig.json",
+  "extends": "./.gragas/presets/tsc/tsconfig.json",
   "compilerOptions": { "module": "nodenext" },
   "include": ["src"]
 }

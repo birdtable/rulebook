@@ -24,7 +24,7 @@ if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
   sh gate/pre-push-test.sh "$tagged" "v$(jq -r .version "$release/rulebook.json")"
 fi
 made=$release/presets
-for config in golangci-lint/.golangci.yml eslint/eslint.config.js; do
+for config in golangci-lint/.golangci.yml eslint/eslint.config.mjs; do
   if [ ! -f "$made/$config" ]; then
     echo "::error::$made/$config is not there, so no pair can run"; exit 1
   fi
@@ -55,7 +55,7 @@ lint=$work/golangci-lint
 mkdir "$work/node"
 cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json .github/ci/pairs-tools/eslint.mjs .github/ci/pairs-tools/loaded.mjs "$work/node/"
 # The preset imports its plugins itself, so it is loaded from beside them.
-cp "$made/eslint/eslint.config.js" "$work/node/"
+cp "$made/eslint/eslint.config.mjs" "$work/node/"
 npm ci --prefix "$work/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 
 echo "commit $(git rev-parse HEAD)"
@@ -76,6 +76,10 @@ go_pair() {
     cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
     if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
+    fi
+    # The preset counts its paths from the git root, so each side is a repository of its own.
+    if ! git init --quiet "$dir"; then
+      echo "  $side: NO REPOSITORY"; failed=1; return
     fi
     lint_side "$dir" "$side" "$linter" "$expected"
   done
@@ -174,11 +178,11 @@ go_pair cli.config.1 1 internal/ledger/ledger.go forbidigo "read the environment
 go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide explanation"
 
 # Every ESLint binding's pair, taken from the rulebook.
-node "$work/node/eslint.mjs" "$work/node/eslint.config.js" "$work/eslint" "$PWD" || failed=1
+node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD" || failed=1
 
 # What each preset loads against what the book binds for its tool, as each tool prints its own config.
 "$lint" linters --config "$made/golangci-lint/.golangci.yml" --json >"$work/linters.json" || failed=1
-node "$work/node/loaded.mjs" "$work/node/eslint.config.js" "$work/linters.json" "$PWD" || failed=1
+node "$work/node/loaded.mjs" "$work/node/eslint.config.mjs" "$work/linters.json" "$PWD" || failed=1
 
 # Each tsc module mode's file, compiled against the release's strict core by the typescript the ESLint checker
 # locks.
