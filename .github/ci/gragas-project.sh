@@ -157,10 +157,12 @@ approve_release() {
 	gg "$folder" "${words[@]:1}" --digest "$one" --apply
 }
 
-# set_up <folder> <ts|go> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its tools
-# configured as their pages and plugins say, committed, with the good state marked as base.
+# set_up <folder> <ts|go|react> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
+# tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
+# TypeScript project that follows the parts ts and react.
 set_up() {
-	local folder=$1 part=$2 which=$3
+	local folder=$1 part=$2 which=$3 parts=$2
+	if [ "$part" = react ]; then part=ts parts=ts,react; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
@@ -173,15 +175,20 @@ set_up() {
 	fi
 	committed "$folder" empty
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --parts "$part" --kinds cli)
+		${hash:+--content-hash} ${hash:+"$hash"} --parts "$parts" --kinds cli)
 	approve_release "$folder" "${words[@]}"
 	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
+	if [ "$parts" != "$2" ]; then react_package "$folder"; fi
 	[ "$which" != all ] || which=$locked
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $which
 	configure "$folder" "$part"
+	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
+	if [ "$parts" != "$2" ]; then
+		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
+	fi
 	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good
 	git -C "$folder" branch -f base
@@ -205,6 +212,12 @@ eslint_package() {
 	(cd "$1" && "${words[@]}" --ignore-scripts --no-audit --no-fund)
 }
 
+# react_package <folder>: React and its types, which a React project has before any gragas line.
+react_package() {
+	(cd "$1" && npm install --save-exact --legacy-peer-deps --ignore-scripts --no-audit --no-fund \
+		react@19.3.1 @types/react@19.3.4)
+}
+
 # configure <folder> <ts|go>: the project's own tool configs and its CI, from the pages and the plugins.
 configure() {
 	local folder=$1 part=$2 name ref line
@@ -218,7 +231,7 @@ configure() {
 			ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
-		printf '      - run: ast-grep scan\n'
+		printf '      - run: node_modules/.bin/ast-grep scan\n'
 	} >"$folder/.github/workflows/ci.yml"
 	# ast-grep holds rules of both parts, so each project names the preset's folder and runs the scan.
 	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"
@@ -230,10 +243,14 @@ configure() {
 }
 
 # judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
-# nothing, "" for none. A locked plugin that was not checked is one; another tool is only printed.
+# nothing, "" for none. A locked plugin that was not checked is one; another tool is only printed. Sets took too,
+# the milliseconds of that check.
 judged() {
+	local began
 	code=0
+	began=$(date +%s%N)
 	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
+	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
 	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))

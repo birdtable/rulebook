@@ -20,8 +20,10 @@ In a project gragas places `rules.yml` below `.gragas/presets/ast-grep/`, and `s
 names and no other, so a project with rules of its own scans with this one, which runs every folder under `ruleDirs`:
 
 ```sh
-ast-grep scan --no-ignore hidden
+node_modules/.bin/ast-grep scan --no-ignore hidden
 ```
+
+`gragas check` asks for a CI step that runs `node_modules/.bin/ast-grep scan`; a bare `ast-grep scan` does not count.
 
 `gragas check` judges the rules the release binds, each by its id, in the files below the folders `ruleDirs` names.
 A project's own rule, with an id of its own, is not compared. One that repeats a release rule's id, beside the placed

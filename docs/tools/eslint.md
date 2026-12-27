@@ -138,9 +138,8 @@ trial, so the preset holds its entries as warnings until a release promotes it.
 ## The whole eslint.config.js
 
 The preset holds rule entries, the plugins and the parser. A project's own config adds the lines that hold
-`ts.lint-config.5` to `.8`: tests are linted without type information and without the function-length and
-non-null rules, plain scripts get the runtime's globals, root config files parse, and generated folders are not
-linted.
+`ts.lint-config.5` to `.8`: tests are linted without type information and without the function-length cap, plain
+scripts get the runtime's globals, root config files parse, and generated folders are not linted.
 
 ```js
 import js from "@eslint/js";
@@ -165,7 +164,6 @@ export default [
     files: tests,
     rules: {
       "max-lines-per-function": "off",
-      "@typescript-eslint/no-non-null-assertion": "off",
       // these two read types too, and disableTypeChecked covers typescript-eslint's rules only
       "@eslint-react/no-leaked-conditional-rendering": "off",
       "@tanstack/query/no-void-query-fn": "off",
@@ -181,6 +179,15 @@ The preset is a list, so it is spread into the config. Give it by this import: a
 
 `allowDefaultProject` takes the root config files the compiler's `include` leaves out. Add the project's own
 build, coverage, infrastructure and generated paths to `ignores`.
+
+ESLint isn't run on a folder you ignore. `gragas check` counts such a folder and goes on where git tracks no source
+file in it, as in a generated folder or a folder of Markdown alone. It fails and names the folder where git tracks a
+`.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.jsx` or `.tsx` file in it. It has three limits:
+
+- `gen/**` ignored at the root also counts the sources in a deeper `packages/a/gen`.
+- A pattern the plugin can't follow (`{src,lib}/**`, `packages/*/src/**`, a list that is imported) gives no finding,
+  so write folders out one by one.
+- An exemption is by rule, so one written for an ignored folder also covers a folder ignored later.
 
 ## Lists and exemptions a project writes
 
