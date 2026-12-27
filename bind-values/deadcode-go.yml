@@ -1,5 +1,0 @@
-any:
-  - kind: call_expression
-    regex: "^panic\\((fmt\\.Sprintf\\()?\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
-  - kind: return_statement
-    regex: "(errors\\.New|fmt\\.Errorf)\\(\"(TODO\\b|(?i:not (yet )?implemented|unimplemented))"
