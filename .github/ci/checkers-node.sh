@@ -40,6 +40,8 @@ node --test checkers/imports.test.mjs
 # The program that runs the check(input) checkers, on made-up releases and projects.
 node --test checkers/rulebook-checks/test/run.test.mjs
 node --test checkers/input.test.mjs
+node --test checkers/listed.test.mjs
+node --test checkers/bans.test.mjs
 node --test checkers/gate-records/test/check.test.mjs
 node --test checkers/baselines/test/check.test.mjs
 node --test checkers/web-budget/test/check.test.mjs

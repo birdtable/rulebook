@@ -10,7 +10,9 @@ The reasons behind `settings.yml` are here, in the file's order. A line that sta
 names what only a project knows: its runner, terminal module, adapters, paths helper or layer table. A
 project adds it in its own file beside the placed one.
 
-No test in this repository holds the settings to the register of libraries or to the rules on exclusions.
+Every ban here names a rule in force at the head of its text, and `checkers/bans.test.mjs` holds that. No test in this repository holds the settings to the register of libraries or to the rules on exclusions.
+
+The bans of the register of libraries (docs/registers/go/libraries.yaml) are not in the settings: the rules that would explain them, go.libraries, are proposed until a rule can say that it applies only where a project uses the library.
 
 ## Run and findings
 
@@ -48,11 +50,7 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 `rules.no-mocks`: tests.doubles.2: no mock library; a fake is written by hand.
 
-`rules.lib-yaml`: supply.intake.6: the register of libraries (docs/registers/go/libraries.yaml) names one library a job. Each chosen row whose ban names depguard is a rule here, lib-<row>, written by hand: each import the row denies, with the why of the module it replaces (or the row's ban.note where it replaces none) and the row's library. These rules follow the register. A project spares the package a row allows in that row's slot, for example "!**/<the one editing package>/**".
-
-`rules.no-std-log`: go.logging.1, daemon kind only: the standard `log` package is denied in the daemon folders. A project names them in the `no-std-log` slot, for example `files: ["**/internal/daemon/**"]`. The entry shipped there, `no-daemon-folder-named`, is no Go file's path, so the row reads no file until the slot is filled: a daemon whose project never fills the slot is unchecked. The denied name is `log$`, the package alone, because depguard reads `log` as a prefix that `log/slog` has too.
-
-`rules.gate-imports`: gates.own-rules.6: a gate folder imports nothing from the code it judges. A project writes the folders, the judged packages and, under `allow`, the export declared for gates in the `gate-imports` slot. The entry shipped there, `no-gate-folder-named`, is no Go file's path, so the row reads no file until the slot is filled: a project that never fills it is unchecked.
+No depguard rule here holds go.logging.1's ban on the standard `log` package in a daemon's folders, or gates.own-rules.6: only a project knows those folders. A project that wants either ban adds a depguard rule of its own name in `project.yml`, with the `files` it reads.
 
 `rules`: per-project (arch.layers.2, arch.layers.5, arch.layers.7, arch.layers.9, arch.ports.1, arch.ports.2, arch.ports.8): the layer and port rows are rendered from the project's layer table, never written here. arch.shared.8: the ban on each shared primitive's import outside its owner is rendered from the project's shared registry, never written here.
 
@@ -70,7 +68,7 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 ## forbidigo
 
-`analyze-types`: go.errors.3, go.concurrency.1, cli.config.3, cli.output.2, tests.isolation.6
+`analyze-types`: go.errors.3, go.concurrency.1, cli.config.3, cli.output.2
 
 `exclude-godoc-examples`: true by default, which skips every ban inside an Example and the whole of a test file that holds one Example alone
 
@@ -79,8 +77,6 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 `forbid [^exec\.Cmd$]`: a literal &exec.Cmd{...} then .Run() starts a program with neither call
 
 `forbid [^syscall\.\w+$]`: arch.ports.24, go.concurrency.4: every syscall name is refused, the files that may import syscall included. The one use left is syscall.SIGTERM as a value of signal.Notify, signal.NotifyContext or signal.Ignore: forbidigo reads a name and not the call around it, so the exclusion at the end of this file spares a line that is only that call. os/signal and the portable path calls stay allowed.
-
-`forbid [^syscall\.Umask$]`: supply.intake.6: each call a chosen row of the register of libraries forbids, where its ban names forbidigo, written by hand with the row's job and its library. They follow the register.
 
 `forbid [^os\.(Getuid|Geteuid|Getgid|Getegid|Getgroups|Chown|Lchown|Root\.Chown|Root\.Lchown)$]`: arch.ports.24: the identity and ownership calls of os mean a different thing on each system (Windows answers -1, or no support), so a product asks go-files and go-proc, which hold what differs.
 
@@ -107,34 +103,6 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 `replace-local`: go.layout.3: no replace lines at all.
 
 `toolchain-pattern`: a toolchain line names a release, which has its patch. The go line is not checked: no rule asks for a patch there, and `go 1.27` is right.
-
-## gomodguard_v2
-
-`blocked`: supply.intake.6: a module a chosen row of the register of libraries replaces and bans is refused in go.mod, with the row's why as the reason and the row's own module as the one to use. The rows follow the register. A repo's own blocked modules go in its own .golangci.yml, never here.
-
-The blocked modules, by the row of `docs/registers/go/libraries.yaml` that replaces them:
-
-| Row | Modules |
-|---|---|
-| `json-schema` | `github.com/kaptinlin/jsonschema`, `github.com/google/jsonschema-go`, `cuelang.org/go` |
-| `version-and-semver` | `github.com/carlmjohnson/versioninfo`, `github.com/caarlos0/go-version` |
-| `command-tree` | `github.com/alecthomas/kong`, `github.com/hashicorp/cli` |
-| `ansi-text` | `github.com/acarl005/stripansi`, `github.com/muesli/reflow`, `github.com/muesli/cancelreader` |
-| `forms-and-live-ui` | `github.com/AlecAivazis/survey`, `github.com/manifoldco/promptui`, `github.com/walles/moor`, `github.com/jackdoe/go-pager` |
-| `log` | `github.com/lmittmann/tint` |
-| `shell-quote` | `github.com/kballard/go-shellquote` |
-| `confine-to-folder` | `github.com/cyphar/filepath-securejoin`, `github.com/google/safeopen`, `github.com/containerd/continuity` |
-| `path-lock` | `github.com/alexflint/go-filemutex`, `github.com/juju/fslock`, `github.com/nightlyone/lockfile` |
-| `app-folders` | `github.com/adrg/xdg`, `github.com/kirsle/configdir` |
-| `machine-facts` | `github.com/mackerelio/go-osstat`, `github.com/prometheus/procfs`, `github.com/elastic/go-sysinfo`, `go.uber.org/automaxprocs` |
-| `login-service` | `github.com/kardianos/service`, `howett.net/plist`, `github.com/takama/daemon` |
-| `sandbox` | `github.com/elastic/go-seccomp-bpf`, `github.com/seccomp/libseccomp-golang`, `github.com/criyle/go-sandbox`, `github.com/tailscale/wf` |
-| `unix-socket-listen` | `github.com/cloudflare/tableflip`, `github.com/ory/graceful`, `github.com/pseidemann/finish`, `github.com/libp2p/go-socket-activation` |
-| `peer-identity` | `github.com/tailscale/peercred`, `github.com/natefinch/npipe` |
-| `epub-and-crawl` | `github.com/raitucarp/epub` |
-| `std-synctest` | `github.com/benbjohnson/clock`, `github.com/jonboulle/clockwork`, `github.com/coder/quartz` |
-
-`blocked`: per-project (supply.intake.11): a module its owner has retired, with the module that takes its place; the path is the project's, never written here.
 
 ## gosec
 

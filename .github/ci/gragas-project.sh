@@ -1,0 +1,302 @@
+# shellcheck shell=bash
+# A project set up as a user would, on a gragas and a rulebook the caller chose. The caller sets work, root,
+# gragas (the binary), from (the rulebook's repository) and version. Sourced after gragas-tries-lib.sh.
+
+export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
+export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
+
+# The plugins the release holds.
+locked="ast-grep eslint golangci-lint markdownlint-cli2 tsc"
+
+# fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
+# pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
+fetch_tools() {
+	local name version digest ref tag object commit
+	. .github/ci/release-checks.sh
+	pins=$(lock_pins "$root" folder) || return 1
+	mkdir -p "$work/bundles" "$work/bin"
+	while read -r ref digest; do
+		name=${ref%@*} version=${ref#*@}
+		read -r tag object commit <<<"$(sed -n -E "s#^  ${ref//./\\.}: \{tag: ([^,]+), object: ([0-9a-f]{40}|untagged), commit: ([0-9a-f]{40}),.*#\1 \2 \3#p" tools.yaml)"
+		[ -n "$commit" ] || { echo "::error file=tools.yaml::no pin of $ref"; return 1; }
+		if [ "$object" = untagged ]; then
+			# No tag to take yet: the pinned commit alone is fetched.
+			git init -q "$work/bundles/$name" || return 1
+			git -C "$work/bundles/$name" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
+			git -C "$work/bundles/$name" checkout -q --detach "$commit" || return 1
+		else
+			git clone -q --depth 1 --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name" || return 1
+			[ "$(git -C "$work/bundles/$name" rev-parse "refs/tags/$tag")" = "$object" ] || return 1
+		fi
+		[ "$(git -C "$work/bundles/$name" rev-parse HEAD)" = "$commit" ] || return 1
+	done <<<"$pins"
+	. .github/ci/golangci-lint.sh
+	golangci_lint "$work/bin"
+	# gragas leaves out, without a word, a PATH folder its trust walk refuses, and then says node is in none. So
+	# node's own program goes beside the other tools, and each folder's mode is printed to show why.
+	local real dir dirs
+	real=$(node -p process.execPath)
+	echo "node: $(command -v node), its own program $real"
+	IFS=: read -r -a dirs <<<"$PATH"
+	ls -ld "${dirs[@]}" || true
+	dir=$real
+	while [ "$dir" != / ]; do
+		ls -ld "$dir"
+		dir=$(dirname "$dir")
+	done
+	# what a person writes, before any gragas line.
+	mkdir -p "$work/bin"
+	install -m 755 "$real" "$work/bin/node"
+	export PATH="$work/bin:$work/bin/npm/bin:$PATH" GOBIN="$work/bin"
+}
+
+# machine <home>: what the gragas under test asks of a machine, written once: the network block on, which
+# eslint and tsc are read behind, and each tool's program outside the project, since none is started below it.
+machine() {
+	local dir=$1/.config/gragas
+	[ ! -f "$dir/settings.yaml" ] || return 0
+	mkdir -p "$dir"
+	printf 'version: 1\nsandbox: netblock\n' >"$dir/settings.yaml"
+	printf 'version: 1\ntools:\n  ast-grep@0.51.0: %s\n  eslint@10.16.0: %s\n  golangci-lint@%s: %s\n  markdownlint-cli2@0.24.0: %s\n  tsc@6.0.3: %s\n' \
+		"$work/bin/ast-grep" "$work/bin/npm/bin/eslint" "${lint_version:?}" "$work/bin/golangci-lint" \
+		"$work/bin/npm/bin/markdownlint-cli2" "$work/bin/npm/bin/tsc" >"$dir/tools.yaml"
+}
+
+# gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
+gg() {
+	local folder=$1
+	shift
+	machine "$work/home-$(basename "$folder")"
+	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF=base \
+		"$gragas" "$@" </dev/null
+}
+
+# add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
+# ships of it, and each named plugin given the tool it runs. One approval covers every plugin, so a later call finds
+# them approved: that is taken as done only where every plugin the plan shows is approved and each named one is shown
+# approved at its digest. The digest of the approval comes from the plan's last line unread. That is for this try
+# alone: a throwaway hosted runner, a state folder of the run's own, no secret in the job.
+add_plugins() {
+	local folder=$1 name ref digest install shown joined one doc shipped
+	shift
+	# A release ships two files of each plugin, so a project's digests are over those, not the lock's.
+	shipped=$(shipped_pins "$root" "$pins") || return 1
+	# A name the lock does not pin would leave nothing to search for, which any text holds.
+	for name in "$@"; do
+		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
+		[ -n "$ref" ] && [ -n "$digest" ] || { echo "::error::$name: the lock pins no such plugin"; return 1; }
+	done
+	gg "$folder" fetch --apply
+	shown=$(gg "$folder" plugin approve --from-lock 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
+	# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
+	joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+	one=$(grep -o -e 'gragas plugin approve --from-lock --digest sha256:[0-9a-f]\{64\} --apply' <<<"$joined" | tail -n 1 |
+		grep -o -e 'sha256:[0-9a-f]\{64\}') || one=""
+	# Every plugin that the one approval covers is held to the lock, read as fields, before it is recorded.
+	doc=$(gg "$folder" plugin approve --from-lock --json) || { echo "$doc"; return 1; }
+	shown_pinned "$doc" "$shipped" || return 1
+	if [ -n "$one" ]; then
+		shown=$(gg "$folder" plugin approve --from-lock --digest "$one" --apply 2>&1) || { echo "$shown"; return 1; }
+		echo "$shown"
+		joined=$(tr -s '[:space:]' ' ' <<<"$shown")
+	else
+		already_approved "$doc" "$shipped" "$@" ||
+			{ echo "::error::add_plugins $(basename "$folder"): the plan printed no line with a digest"; return 1; }
+	fi
+	for name in "$@"; do
+		read -r ref digest <<<"$(grep "^$name@" <<<"$shipped")"
+		echo "--- $ref"
+		[ -z "$one" ] || grep -q -F "$ref approved as $digest" <<<"$joined" ||
+			{ echo "::error::$name: $ref was not approved as $digest, the sum of the files a release ships"; return 1; }
+		install=$(jq -r '.wiring.install // [] | @tsv' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
+		[ -n "$install" ] || continue
+		local words
+		IFS=$'\t' read -r -a words <<<"$install"
+		case ${words[0]} in
+		npm) npm_tools "${words[@]:2}" ;;
+		go) [ "$name" = golangci-lint ] || "${words[@]}" ;;
+		*) echo "::error::$name: an install line that is neither npm's nor go's"; return 1 ;;
+		esac
+	done
+}
+
+# npm_tools <install line's words>: the packages of an npm install line, global under work, no install script run.
+# ast-grep's own script only puts its platform binary in place, so that is done here.
+npm_tools() {
+	local word packages=()
+	for word in "$@"; do
+		case $word in -*) ;; *) packages+=("$word") ;; esac
+	done
+	npm install --silent --ignore-scripts --no-audit --no-fund --legacy-peer-deps -g --prefix "$work/bin/npm" "${packages[@]}"
+	case ${packages[0]} in
+	@ast-grep/cli@*)
+		local root_of
+		root_of=$(npm root -g --prefix "$work/bin/npm")/@ast-grep
+		cp "$(find "$root_of" -path '*cli-linux-x64-gnu/ast-grep' -type f | head -1)" "$work/bin/ast-grep"
+		rm "$work/bin/npm/bin/ast-grep"
+		;;
+	esac
+}
+
+# approve_release <folder> <init's words>...: init writes nothing until the release's plugins are approved on this
+# machine, so its plan is read first and the line it prints is run; the digest is taken unread, as in add_plugins.
+# A plan with no such line names no plugin left to approve.
+approve_release() {
+	local folder=$1 shown line one words
+	shift
+	shown=$(gg "$folder" init "$@" 2>&1) || true
+	echo "$shown"
+	line=$(tr -s '[:space:]' ' ' <<<"$shown" |
+		grep -o -e 'gragas plugin approve --from [^ ]* --version [^ ]* --content-hash t2:[0-9a-f]\{64\}' | tail -n 1) || return 0
+	read -r -a words <<<"$line"
+	shown=$(gg "$folder" "${words[@]:1}" 2>&1) || { echo "$shown"; return 1; }
+	echo "$shown"
+	one=$(tr -s '[:space:]' ' ' <<<"$shown" | grep -o -e '--digest sha256:[0-9a-f]\{64\} --apply' | tail -n 1 |
+		grep -o -e 'sha256:[0-9a-f]\{64\}') || { echo "::error::approve_release: no line with a digest"; return 1; }
+	gg "$folder" "${words[@]:1}" --digest "$one" --apply
+}
+
+# set_up <folder> <ts|go|react> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
+# tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
+# TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
+# hold for that kind alone. ts and go are of the kind cli.
+set_up() {
+	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
+	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
+	mkdir -p "$folder/src"
+	git -C "$folder" init -q -b main
+	printf 'node_modules/\n' >"$folder/.gitignore"
+	if [ "$part" = ts ]; then
+		echo '{"name":"try","private":true,"type":"module"}' >"$folder/package.json"
+		echo 'export const answer = 42;' >"$folder/src/answer.ts"
+	else
+		printf 'module example.invalid/try\n\ngo 1.27\n' >"$folder/go.mod"
+		printf 'package main\n\nfunc main() {}\n' >"$folder/main.go"
+	fi
+	committed "$folder" empty
+	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
+		${hash:+--content-hash} ${hash:+"$hash"} --parts "$parts" --kinds "$kinds")
+	approve_release "$folder" "${words[@]}"
+	gg "$folder" init "${words[@]}" --apply
+	gg "$folder" fetch --apply
+	if [ "$part" = ts ]; then eslint_package "$folder"; fi
+	if [ "$parts" != "$2" ]; then react_package "$folder"; fi
+	[ "$which" != all ] || which=$locked
+	# shellcheck disable=SC2086
+	add_plugins "$folder" $which
+	configure "$folder" "$part"
+	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
+	if [ "$parts" != "$2" ]; then
+		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
+	fi
+	[ "$part" != go ] || exempt_tiers "$folder"
+	committed "$folder" good
+	git -C "$folder" branch -f base
+}
+
+# exempt_tiers <folder>: a new Go project has no Taskfile, so it takes the exception the finding's own words
+# offer, as a person would: the rule, why, an owner and an end day.
+exempt_tiers() {
+	mkdir -p "$1/gate"
+	printf '%s\n' 'exemptions:' '  - id: gates-command-1' '    rule: gates.command.1' '    path: .' \
+		'    reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile"' \
+		'    exit: go.mod' '    owner: try' '    expires: "2027-06-30"' >"$1/gate/exemptions.yaml"
+}
+
+# eslint_package <folder>: the ESLint page's own npm command.
+eslint_package() {
+	local line words
+	line=$(bash .github/ci/eslint-page.sh command npm)
+	read -r -a words <<<"$line"
+	[ "${words[0]}" = npm ] || { echo "::error file=docs/tools/eslint.md::no npm command"; return 1; }
+	(cd "$1" && "${words[@]}" --ignore-scripts --no-audit --no-fund)
+}
+
+# react_package <folder>: React and its types, which a React project has before any gragas line.
+react_package() {
+	(cd "$1" && npm install --save-exact --legacy-peer-deps --ignore-scripts --no-audit --no-fund \
+		react@19.3.1 @types/react@19.3.4)
+}
+
+# configure <folder> <ts|go>: the project's own tool configs and its CI, from the pages and the plugins.
+configure() {
+	local folder=$1 part=$2 name ref line
+	mkdir -p "$folder/.github/workflows"
+	{
+		printf 'on:\n  pull_request:\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gragas check\n'
+		for name in $locked; do
+			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
+			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
+			case $part:$name in
+			ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
+			esac
+		done
+		printf '      - run: node_modules/.bin/ast-grep scan\n'
+	} >"$folder/.github/workflows/ci.yml"
+	# ast-grep holds rules of both parts, so each project names the preset's folder and runs the scan.
+	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"
+	[ "$part" = ts ] || return 0
+	awk '/^```js$/ { block = 1; text = ""; next }
+		/^```$/ { if (block && text ~ /import rulebook from/) { printf "%s", text; exit } block = 0; next }
+		block { text = text $0 "\n" }' docs/tools/eslint.md >"$folder/eslint.config.js"
+	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
+}
+
+# judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
+# nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
+# only printed. Sets took too,
+# the milliseconds of that check.
+judged() {
+	local began
+	code=0
+	began=$(date +%s%N)
+	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
+	took=$((($(date +%s%N) - began) / 1000000))
+	cat "$work/check.json" "$work/check.err"
+	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
+		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
+		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
+	grep -q . "$work/check.json" || red="check printed nothing"
+	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
+}
+
+# good <step> <folder>: the good state, judged.
+good() {
+	local code red key=-
+	judged "$2"
+	if [ -n "$red" ]; then
+		got "$1" "$code, not judged" "$key" "$red"
+	else
+		got "$1" "$code" "$key"
+	fi
+}
+
+# bad <step> <folder> <rule or finding's kind> <file> <text>: the one file added to the good state, judged, and
+# taken out again. A finding that cites no rule answers by its kind.
+bad() {
+	local code red key
+	mkdir -p "$(dirname "$2/$4")"
+	printf '%s\n' "$5" >"$2/$4"
+	committed "$2" "$1"
+	judged "$2"
+	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
+	key=$(jq -r --arg k "$3" 'first(.findings[] | select(.fails == true and (.rule == $k or .kind == $k)) | $k) // "-"' "$work/check.json" 2>/dev/null) || key=-
+	if [ -n "$red" ]; then code="$code, not judged"; fi
+	got "$1" "$code" "$key" "$red"
+	git -C "$2" reset -q --hard base
+}
+
+# linted <step> <folder> <home> <file> <text> <word> <command>...: check runs no linter, so the tool itself judges
+# the one bad file; the key is <word> where the tool's answer holds it.
+linted() {
+	local step=$1 folder=$2 home=$3 file=$4 text=$5 word=$6 code=0 key=-
+	shift 6
+	mkdir -p "$(dirname "$folder/$file")"
+	printf '%s\n' "$text" >"$folder/$file"
+	in_project "$folder" "$home" "$@" >"$work/lint.out" 2>&1 || code=$?
+	cat "$work/lint.out"
+	! grep -q -F -- "$word" "$work/lint.out" || key=$word
+	got "$step" "$code" "$key"
+	rm "$folder/$file"
+}

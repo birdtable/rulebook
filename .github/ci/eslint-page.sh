@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The ESLint install commands of docs/tools/eslint.md are the line the locked ESLint plugin installs by
-# (plugin.json, /wiring/install), with the rulebook's own package at its tag before it and globals after it. The
-# page imports the preset from the package by the rulebook's name. Red where any of these differ.
+# (plugin.json, /wiring/install), with globals after it, and no package of the rulebook's. The page imports the
+# preset from the file gragas builds. Red where any of these differ.
 #
 # usage: bash .github/ci/eslint-page.sh [command pnpm|npm], from the repository's root; with command, it prints the
 # page's install command for that installer
@@ -14,7 +14,6 @@ plugin=$(jq -r '.plugins[] | select(.name == "eslint") | .version' plugins/lock.
 manifest=plugins/eslint/$plugin/plugin.json
 globals=$(jq -r '.packages["node_modules/globals"].version' .github/ci/pairs-tools/package-lock.json)
 packages=$(jq -r '[.wiring.install[] | select(test("@[0-9]+\\.[0-9]+\\.[0-9]+$"))] | join(" ")' "$manifest")
-source="$name@github:birdtable/rulebook#v$version"
 
 # command <page> <first word>: the command of the page's sh block that begins with that word, as one line.
 command_of() {
@@ -30,16 +29,22 @@ if [ "${1:-}" = command ]; then
 	exit
 fi
 
-digest=$(jq -r '.plugins[] | select(.name == "eslint") | .digest' plugins/lock.json)
 engine=$(jq -r .min_engine rulebook/rulebook.json)
+
+# whole_lines <page>: the page with each continued line joined to the one before it.
+whole_lines() {
+	awk 'held != "" { sub(/^[ \t]+/, "") }
+		sub(/[ \t]*\\$/, "") { held = held $0 " "; next }
+		{ print held $0; held = "" }' "$1"
+}
 
 # agrees <page>: both commands, the gragas steps and every import of the preset are the expected ones.
 agrees() {
 	local got want imports
 	for first in pnpm npm; do
 		case $first in
-		pnpm) want="pnpm add --save-dev --save-exact $source $packages globals@$globals" ;;
-		npm) want="npm install --save-dev --save-exact --legacy-peer-deps $source $packages globals@$globals" ;;
+		pnpm) want="pnpm add --save-dev --save-exact $packages globals@$globals" ;;
+		npm) want="npm install --save-dev --save-exact --legacy-peer-deps $packages globals@$globals" ;;
 		esac
 		got=$(command_of "$1" "$first")
 		if [ "$got" != "$want" ]; then
@@ -48,17 +53,30 @@ agrees() {
 		fi
 	done
 	for want in "needs gragas $engine or later" "--version $version " \
-		"git clone --depth 1 --branch eslint/v$plugin https://github.com/birdtable/gragas-plugins ../gragas-plugins" \
-		"gragas plugin add ../gragas-plugins/plugins/eslint/$plugin --apply" \
-		"gragas plugin approve eslint@$plugin --digest $digest --apply"; do
+		"gragas fetch --apply"; do
 		if ! grep -q -F -e "$want" "$1"; then
 			echo "::error file=$page::the page does not say: $want"
 			return 1
 		fi
 	done
-	imports=$(grep -o 'from "[^"]*/presets/eslint/eslint.config.js"' "$1" | sort -u)
-	if [ "$imports" != "from \"$name/presets/eslint/eslint.config.js\"" ]; then
-		echo "::error file=$page::the preset is imported from something other than the package $name"
+	# Approval is two lines, each whole: the plan, which is read, and the line that records it. A first set-up
+	# approves by the release, then writes; CI and another machine approve by the lock.
+	local release="gragas plugin approve --from https://github.com/birdtable/rulebook --version $version --content-hash t2:<hash>"
+	for want in "$release" "$release --digest sha256:<digest> --apply" \
+		"gragas init --kind project --rulebook $name --from https://github.com/birdtable/rulebook --version $version --parts ts --kinds cli --apply" \
+		"gragas plugin approve --from-lock" "gragas plugin approve --from-lock --digest sha256:<digest> --apply"; do
+		if ! grep -q -x -F -e "$want" <<<"$(whole_lines "$1")"; then
+			echo "::error file=$page::the page has no line: $want"
+			return 1
+		fi
+	done
+	if grep -q -F "gragas plugin add" "$1"; then
+		echo "::error file=$page::the page adds a plugin in a project, which gragas refuses"
+		return 1
+	fi
+	imports=$(grep -o 'from "[^"]*/eslint/eslint.config.mjs"' "$1" | sort -u)
+	if [ "$imports" != "from \"./.gragas/presets/eslint/eslint.config.mjs\"" ]; then
+		echo "::error file=$page::the preset is imported from something other than the file gragas builds"
 		return 1
 	fi
 }
@@ -67,9 +85,15 @@ agrees() {
 plant=$(mktemp -d "${TMPDIR:-/tmp}/eslint-page.XXXXXX")
 sed 's/eslint-plugin-zod@5\.4\.0/eslint-plugin-zod@5.3.0/' "$page" >"$plant/version.md"
 sed 's/ eslint-plugin-check-file@3\.3\.2//' "$page" >"$plant/missing.md"
-sed "s#from \"$name/presets#from \"@example/other/presets#" "$page" >"$plant/import.md"
-sed "s/--digest sha256:./--digest sha256:x/" "$page" >"$plant/digest.md"
-for case in version missing import digest; do
+sed "s#from \"./.gragas/presets#from \"@example/other/presets#" "$page" >"$plant/import.md"
+sed '/^gragas plugin approve --from-lock /s/ --digest sha256:<digest> --apply$/ --apply/' "$page" >"$plant/digest.md"
+sed '/^gragas plugin approve --from-lock$/d' "$page" >"$plant/plan.md"
+sed '/^gragas fetch --apply$/d' "$page" >"$plant/fetch.md"
+sed 's/^gragas fetch --apply$/&\ngragas plugin add x --apply/' "$page" >"$plant/add.md"
+sed '/^  --content-hash t2:<hash>$/d' "$page" >"$plant/release-plan.md"
+sed 's/^  --content-hash t2:<hash> --digest sha256:<digest> --apply$/  --content-hash t2:<hash>/' "$page" >"$plant/release-apply.md"
+sed 's/^  --parts ts --kinds cli --apply$/  --parts ts --kinds cli/' "$page" >"$plant/init.md"
+for case in version missing import digest release-plan release-apply init plan fetch add; do
 	if agrees "$plant/$case.md" >/dev/null; then
 		echo "::error::the plant passed: $case"
 		exit 1

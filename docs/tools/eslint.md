@@ -1,24 +1,27 @@
 # ESLint preset
 
-This release needs gragas 0.7.0 or later. Where no such version is released, stay on rulebook 2.0.0.
+This release needs gragas 0.7.0 or later.
 
-`eslint.config.js` is generated from the rulebook by `gragas preset`. It imports the plugins its rules name,
-registers them and sets the TypeScript parser, so a project registers none of them again. From 3.0.0 it is read
-from the installed package, `gragas-rules`, never from a copy.
+On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
+program off from the network there; `gragas check` lists them as not checked.
+
+The preset is generated from the rulebook. It imports the plugins its rules name, registers them and sets the
+TypeScript parser, so a project registers none of them again. In a project gragas builds it at
+`.gragas/presets/eslint/eslint.config.mjs`, and the project's `eslint.config.js` imports that file.
 
 ## Install
 
-The release is the package `gragas-rules`. It holds the preset and brings no plugin, so one command installs
-both: the package at its tag, then ESLint and every plugin the preset imports, each at an exact version. The
-versions are those of the line the ESLint plugin of gragas prints at `gragas init`; `globals` is for the config
-below. Keep the package's folder name as installed, and name the source with its tag: the bare name would ask the
-public registry. The project's `package.json` says `"type": "module"`.
+gragas builds the preset into the project, and the preset brings no plugin, so one command installs ESLint and
+every plugin the preset imports, each at an exact version. The versions are those of the line the ESLint plugin of
+gragas prints at `gragas init`; `globals` is for the config below. The project's `package.json` says
+`"type": "module"`. A project needs no installed `gragas-rules`: the pin in the lock holds the version. If yours has
+it, take it out of `package.json` before you run `gragas init` or `gragas upgrade`, since `gragas upgrade` takes the
+version of an installed package first.
 
 With pnpm:
 
 ```sh
-pnpm add --save-dev --save-exact "gragas-rules@github:birdtable/rulebook#v3.0.0" \
-  eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
+pnpm add --save-dev --save-exact eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
   @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
   eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
   @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
@@ -31,7 +34,7 @@ pnpm add --save-dev --save-exact "gragas-rules@github:birdtable/rulebook#v3.0.0"
 With npm:
 
 ```sh
-npm install --save-dev --save-exact --legacy-peer-deps "gragas-rules@github:birdtable/rulebook#v3.0.0" \
+npm install --save-dev --save-exact --legacy-peer-deps \
   eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
   @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
   eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
@@ -64,24 +67,50 @@ later.
 ## Check the install with gragas
 
 In your project, with the packages installed, keep `node_modules/` in `.gitignore` and run these, with your own
-parts and kinds. The ESLint plugin is how `gragas check` finds the installed package.
+parts and kinds.
 
 ```sh
 git init
-gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 3.0.0 \
-  --parts ts --kinds cli --apply
-gragas fetch --apply
-git clone --depth 1 --branch eslint/v4.0.1 https://github.com/birdtable/gragas-plugins ../gragas-plugins
-gragas plugin add ../gragas-plugins/plugins/eslint/4.0.1 --apply
+gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --parts ts --kinds cli
 ```
 
-Approving a plugin is your own decision: it lets gragas run that plugin's code on your machine, with the grants it
-lists. Before you approve, compare the digest below with the one the
-[`RELEASES`](https://github.com/birdtable/gragas-plugins/blob/main/RELEASES) file of gragas-plugins gives for
-`eslint/v4.0.1`, and stop if they differ.
+The release's plugins are not approved on this machine yet, so gragas writes nothing: the plan names them and prints
+the line that shows what they may do, with the release's hash. Run it:
 
 ```sh
-gragas plugin approve eslint@4.0.1 --digest sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198 --apply
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --content-hash t2:<hash>
+```
+
+The project's plugins are the ones the release ships, so none is added. Approving is your own decision: it lets
+gragas run the plugins' code on your machine, with the grants they list. The line above records nothing. It shows
+every plugin of the release, with its grants and its digest, and ends on the line to type. One approval covers all
+of them, and the digest in that line is one over all of them.
+
+A release ships two files of each plugin, its `plugin.json` and `plugin.wasm`, and these digests are over those two,
+so they are not the ones in the `RELEASES` file of gragas-plugins. What you decide on is the grants shown and the
+release you pinned. Read the grants, type the line, then set the project up:
+
+```sh
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --content-hash t2:<hash> --digest sha256:<digest> --apply
+gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --parts ts --kinds cli --apply
+gragas fetch --apply
+```
+
+In CI, and on another machine, the lock's plugins are approved by one digest. This shows them and ends on the line:
+
+```sh
+gragas fetch --apply
+gragas plugin approve --from-lock
+```
+
+Read the grants, and put the line in the workflow with the digest typed in it:
+
+```sh
+gragas plugin approve --from-lock --digest sha256:<digest> --apply
 ```
 
 `gragas check` judges the files git tracks, so commit before you run it. In a project
@@ -93,25 +122,29 @@ git commit -m gragas
 gragas check
 ```
 
-The release holds plugins for other tools too. Until those your project needs are added and approved in the same way,
-`gragas check` ends 4, not ready, and names the tools it did not check.
+With these steps alone, `gragas check` ends 4, not ready: it names `eslint`, `tsc` and `ast-grep` as not judged.
+gragas starts no program below the project, so the ESLint in `node_modules` is for your own runs. For gragas to
+judge them, install the three outside the project and name them in your tools file or under `tool-paths` in your
+gragas settings file, and in that settings file turn gragas's network block on with `sandbox: netblock` (the
+default is `none`). Both files are your own, not the project's. The plugins stay installed in the project. gragas's
+[A node tool, with ESLint as the example](https://github.com/birdtable/gragas/blob/main/docs/settings.md#a-node-tool-with-eslint-as-the-example)
+has the steps.
 
 ## The recommended sets
 
 `ts.lint.5` has the config extend `@eslint/js` 10.0.1 recommended and typescript-eslint 8.66.0
 `strictTypeChecked` (the versions the rule was reviewed at; install the ones above), every rule an error except `@typescript-eslint/require-await`, which is off. The rule is on
-trial, so `eslint.config.js` holds its entries as warnings until a release promotes it.
+trial, so the preset holds its entries as warnings until a release promotes it.
 
 ## The whole eslint.config.js
 
 The preset holds rule entries, the plugins and the parser. A project's own config adds the lines that hold
-`ts.lint-config.5` to `.8`: tests are linted without type information and without the function-length and
-non-null rules, plain scripts get the runtime's globals, root config files parse, and generated folders are not
-linted.
+`ts.lint-config.5` to `.8`: tests are linted without type information and without the function-length cap, plain
+scripts get the runtime's globals, root config files parse, and generated folders are not linted.
 
 ```js
 import js from "@eslint/js";
-import rulebook from "gragas-rules/presets/eslint/eslint.config.js";
+import rulebook from "./.gragas/presets/eslint/eslint.config.mjs";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -132,10 +165,6 @@ export default [
     files: tests,
     rules: {
       "max-lines-per-function": "off",
-      "@typescript-eslint/no-non-null-assertion": "off",
-      // these two read types too, and disableTypeChecked covers typescript-eslint's rules only
-      "@eslint-react/no-leaked-conditional-rendering": "off",
-      "@tanstack/query/no-void-query-fn": "off",
     },
   },
   { files: scripts, ...tseslint.configs.disableTypeChecked },
@@ -149,6 +178,28 @@ The preset is a list, so it is spread into the config. Give it by this import: a
 `allowDefaultProject` takes the root config files the compiler's `include` leaves out. Add the project's own
 build, coverage, infrastructure and generated paths to `ignores`.
 
+In a React project, two rules of other plugins need type information, which tests are linted without.
+`@tanstack/query/no-void-query-fn` finds nothing in a test file, because it has no types there.
+`@eslint-react/no-leaked-conditional-rendering` (`react.lint.7`) is exempt in `*.test.*` and `*.spec.*` files: the
+preset does not run it there, and `gragas check` lists the exemption. A `*.spec.tsx` file loses the check too, although
+the config above lints it with types. The rule is new and on trial in 4.0.0, so the check is a warning until a release
+promotes it.
+
+ESLint isn't run on a folder you ignore. `gragas check` counts such a folder, once for each bound rule, and goes on
+where git tracks no source file in it, as in a generated folder or a folder of Markdown alone. It fails and names the
+folder where git tracks a `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.jsx` or `.tsx` file in it. It has four
+limits:
+
+- The plugin takes a folder named `node_modules`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.output`,
+  `.svelte-kit`, `.turbo`, `.cache`, `.vercel` or `storybook-static` as made by a tool: ignored, it is neither counted
+  nor failed, also where git tracks sources in it.
+- `gen/**` ignored at the root also counts the sources in a deeper `packages/a/gen`.
+- A pattern the plugin can't follow (`{src,lib}/**`, `packages/*/src/**`, a list that is imported) gives no finding,
+  so write folders out one by one.
+- An exemption is by rule, so one written for an ignored folder also covers a folder ignored later.
+
+The plugin's README names two rarer ones.
+
 ## Lists and exemptions a project writes
 
 These depend on the project's own module names and paths, or on a setting the generator cannot write yet, so a
@@ -157,7 +208,7 @@ does not merge the two, so a project's own ban extends the preset's setting: set
 and every ban of the preset is lost. The names below are examples; put the project's own.
 
 ```js
-import preset from "gragas-rules/presets/eslint/eslint.config.js";
+import preset from "./.gragas/presets/eslint/eslint.config.mjs";
 
 const [severity, held] = preset.findLast((c) => c.rules?.["no-restricted-imports"]).rules["no-restricted-imports"];
 
@@ -217,7 +268,7 @@ pnpm add --save-dev --save-exact eslint-plugin-sonarjs@4.2.3
 ```
 
 and these lines in its own `eslint.config.js`, with its own limit in place of 20 (`preset` is its import of
-`eslint.config.js` from here):
+the preset):
 
 ```js
 import sonarjs from "eslint-plugin-sonarjs";

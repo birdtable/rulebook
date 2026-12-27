@@ -190,7 +190,7 @@ pin() { printf '  %s: {tag: x, object: %s, commit: %s, digest: "%s"}\n' "$1" "$o
 locked() {
 	lk=$(mktemp -d "$work/lock.XXXXXX")
 	mkdir "$lk/plugins"
-	printf '{"contract":3,"plugins":[%s]}\n' "$1" >"$lk/plugins/lock.json"
+	printf '{"contract":4,"plugins":[%s]}\n' "$1" >"$lk/plugins/lock.json"
 	printf 'plugins:\n%s\n' "$2" >"$lk/tools.yaml"
 }
 pins() { locked "$@" && lock_pins "$lk"; }
@@ -261,6 +261,46 @@ named_in_tree() {
 expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/ci/tag-scan.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
+
+d=sha256:$(printf 'a%.0s' {1..64})
+plan="[{\"name\":\"one\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"grants\":[{\"id\":\"one\"}]}]"
+expect 0 "every plugin the plan shows is pinned, and a pin more is nothing" shown_pinned "$plan" "one@1.0.0 $d"$'\n'"two@1.0.0 $d"
+expect 1 "a pin with one digit changed" shown_pinned "$plan" "one@1.0.0 ${d%?}b"
+expect 1 "a plugin the lock does not pin" shown_pinned "$plan" "two@1.0.0 $d"
+expect 1 "a plan that shows no plugin" shown_pinned '[]' "one@1.0.0 $d"
+yes="[{\"name\":\"one\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"approved\":true}]"
+expect 0 "a pin shown approved at its digest" approved_at "$yes" "one@1.0.0 $d"
+expect 1 "a pin shown, and not approved" approved_at "${yes/:true/:false}" "one@1.0.0 $d"
+expect 1 "a pin approved at another digest" approved_at "$yes" "one@1.0.0 ${d%?}b"
+expect 1 "a pin the answer does not show" approved_at "$yes" "one@1.0.0 $d"$'\n'"two@1.0.0 $d"
+
+two="one@1.0.0 $d"$'\n'"two@1.0.0 $d"
+half="[${yes:1:${#yes}-2},{\"name\":\"two\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"approved\":false}]"
+expect 0 "a pin neither shown nor named is nothing" already_approved "$yes" "$two" one
+expect 1 "a named pin the answer does not show" already_approved "$yes" "$two" two
+expect 1 "a plugin shown and not approved, though not named" already_approved "$half" "$two" one
+
+# The lock's digests are gragas's own, so this is bundle_sum against gragas.
+locked=$(lock_pins . folder)
+expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
+expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
+
+# A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of five versions.
+two_files="ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
+eslint@5.0.0 sha256:44c7407c8c25bc6c07a3c0b636deb1a6d9a4c342f3837096d0917852812641f9
+golangci-lint@7.0.0 sha256:1e65d449866fe946184628f9e1abd805542c6dc4d7ee207d3ef6dd85b7afe41f
+markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
+tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3"
+# two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
+two_files_sum() {
+	local ref rest pins
+	pins=$(while read -r ref rest; do
+		printf '%s ' "$ref"
+		(cd "plugins/${ref%@*}/${ref#*@}" && find . -type f | sed 's|^\./||' | bundle_sum .)
+	done <<<"$two_files") || return 1
+	[ "$(shipped_pins . "$pins")" = "$two_files" ]
+}
+expect 0 "a release's two files sum as gragas sums them" two_files_sum
 
 # rules_held is tried by a file of its own.
 bash .github/ci/rule-gate-test.sh

@@ -126,7 +126,7 @@ lock_pins() {
 	local re_version='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 	local re_digest='^sha256:[0-9a-f]{64}$' re_object='[0-9a-f]{40}'
 	if [ "${2:-}" = folder ]; then re_object='([0-9a-f]{40}|untagged)'; fi
-	entries=$(jq -er 'select(.contract == 3) | .plugins | select(type == "array" and length > 0)
+	entries=$(jq -er 'select(.contract == 4) | .plugins | select(type == "array" and length > 0)
 		| .[] | [.name, .version, .digest] | if all(type == "string" and test("^[^ \n]+$")) then join(" ") else error("an entry") end' "$lock") || {
 		echo "::error::cannot read plugins from $lock" >&2
 		return 1
@@ -454,4 +454,66 @@ rules_held() {
 	# The number is report's last line, so that a passing step does not read as every rule being held.
 	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules"
 	return "$status"
+}
+
+# shown_pinned <the plan's --json answer> <pins>: red unless every plugin the plan shows is a line of the pins, by
+# name, version and digest. Not the other way round: the lock names plugins that a release doesn't ship.
+shown_pinned() {
+	local lines line
+	lines=$(jq -er '[.. | objects | select(has("name") and has("version") and has("digest"))]
+		| if length > 0 then .[] | "\(.name)@\(.version) \(.digest)" else error("no plugin") end' <<<"$1") ||
+		{ echo "::error::the plan's answer names no plugin"; return 1; }
+	while IFS= read -r line; do
+		grep -q -x -F -e "$line" <<<"$2" ||
+			{ echo "::error::the plan shows $line, which is no line of the lock"; return 1; }
+	done <<<"$lines"
+}
+
+# approved_at <plan's json> <pins>: each of the pins is shown approved at its digest.
+approved_at() {
+	local ref digest
+	while read -r ref digest; do
+		jq -e --arg r "$ref" --arg d "$digest" 'any(.. | objects;
+			has("name") and has("version") and "\(.name)@\(.version)" == $r and .digest == $d and .approved == true)' \
+			<<<"$1" >/dev/null || { echo "::error::$ref is not shown approved as $digest"; return 1; }
+	done <<<"$2"
+}
+
+# already_approved <plan's json> <pins> <name>...: a plan with no digest line left to type. Every plugin it shows is
+# approved, and each named one is shown approved at its digest. The pins also name plugins that no plan shows.
+already_approved() {
+	local doc=$1 pins=$2 name
+	shift 2
+	jq -e '[.. | objects | select(has("name") and has("version") and has("digest"))]
+		| length > 0 and all(.approved == true)' <<<"$doc" >/dev/null ||
+		{ echo "::error::the plan shows a plugin that is not approved"; return 1; }
+	for name in "$@"; do
+		approved_at "$doc" "$(grep "^$name@" <<<"$pins")" || return 1
+	done
+}
+
+# bundle_sum <folder>: gragas's digest of a bundle of the files named on stdin, paths below the folder
+# (internal/pluginbundle, Digest): each in the byte order of its path as its path's length, the path, its byte count
+# and its sum, and the whole summed.
+bundle_sum() {
+	local LC_ALL=C folder=$1 f
+	LC_ALL=C sort | while IFS= read -r f; do
+		[ -f "$folder/$f" ] || exit 1
+		printf '%s:%s%s:%s\n' "${#f}" "$f" "$(($(wc -c <"$folder/$f")))" "$(sha256sum "$folder/$f" | cut -d' ' -f1)"
+	done | sha256sum | sed 's/ .*//; s/^/sha256:/'
+}
+
+# shipped_pins <root> <pins>: each pinned plugin with the digest of what a release ships of it, plugin.json and
+# plugin.wasm alone, which is what a project's plan and approval show. Red where the whole folder does not sum to the
+# pin, so that the two files are the pinned plugin's.
+shipped_pins() {
+	local ref digest folder whole two
+	while read -r ref digest; do
+		folder=$1/plugins/${ref%@*}/${ref#*@}
+		whole=$(cd "$folder" && find . -type f | sed 's|^\./||' | bundle_sum .) || return 1
+		[ "$whole" = "$digest" ] ||
+			{ echo "::error::plugins/${ref%@*}/${ref#*@} sums to $whole, not to the pin's $digest" >&2; return 1; }
+		two=$(printf 'plugin.json\nplugin.wasm\n' | bundle_sum "$folder") || return 1
+		printf '%s %s\n' "$ref" "$two"
+	done <<<"$2"
 }

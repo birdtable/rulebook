@@ -458,7 +458,7 @@ export function check(input) {
     }
     try {
       const read = inputs(reads);
-      const today = options?.today;
+      const today = options?.today ?? new Date().toISOString().slice(0, 10);
       const lines = judged({ ...read, today });
       if (entry !== "spdx" && installed(read.all, "the full list").length === 0) {
         no(`${list} holds no package: was anything installed?`);

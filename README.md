@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-Release 2.0.0 of this rulebook needs gragas 0.4.0 or later.
+Release 4.0.0 of this rulebook needs gragas 0.7.0 or later.
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
@@ -14,30 +14,57 @@ The rules a project's code, tests and delivery are held to, written once and che
 
 ## Set up a project
 
+On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
+program off from the network there; `gragas check` lists them as not checked.
+
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.6.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.7.0
 ```
 
 Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
 it is. The line here is for a command-line program written in Go and TypeScript.
-Without `--apply` it only shows the plan. Tell gragas which git to run first: `programs.git` in its
+Without `--apply`, as here, it only shows the plan. Tell gragas which git to run first: `programs.git` in its
 settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --rulebook gragas-rules \
-  --from https://github.com/birdtable/rulebook --version 2.0.0 \
-  --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+  --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --parts code,tests,go,ts,cli,gates,supply --kinds cli
 ```
 
-It writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
+Where the release's plugins are not approved on this machine yet, gragas writes nothing: the plan names them
+and prints the line that shows what they may do, with the release's hash. Run it:
+
+```sh
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --content-hash t2:<hash>
+```
+
+Approving is your own decision: it lets gragas run the plugins' code on your machine, with the grants they list.
+The line above records nothing. It shows every plugin of the release, with its grants and its digest, and ends on
+the line to type. Read the grants, type that line, then set the project up:
+
+```sh
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --content-hash t2:<hash> --digest sha256:<digest> --apply
+gragas init --kind project --rulebook gragas-rules \
+  --from https://github.com/birdtable/rulebook --version 4.0.0 \
+  --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+gragas fetch --apply
+```
+
+`init` writes the pin, `.gragas/pin.json`, one line. The release's fingerprint stands in `.gragas/lock.json`, not in the pin:
 
 ```json
-{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"2.0.0"}
+{"format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"4.0.0"}
 ```
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
+
+A project that an older gragas set up on release 2.0.0 or 3.0.0 moves with the upgrade steps in
+[gragas 0.7.0's release notes](https://github.com/birdtable/gragas/releases/tag/v0.7.0).
 
 ### A project on 1.x
 
@@ -46,7 +73,8 @@ A project set up with a 1.x release holds `.gragas/pin.yaml`, which today's grag
 
 1. Remove `.gragas/pin.yaml`, with the `lock.yaml` and `state.yaml` beside it where they are there.
 2. Run the printed line in the repository's root. It shows the plan and ends as declined (exit 6).
-3. Run it again with `--apply` added.
+3. Approve the release's plugins as above, with the line the plan prints. Then run the line from step 2 again with
+   `--apply` added, and `gragas fetch --apply`.
 4. Commit the new files under `.gragas/`.
 5. If the project pins gragas itself in a tools file, raise it there. Nothing gragas prints says so.
 6. `.gragas/plugins`, the old list of plugins, is not used any more and may go, unless a file of yours names it.
@@ -54,11 +82,11 @@ A project set up with a 1.x release holds `.gragas/pin.yaml`, which today's grag
 Then add the lines `init` printed; `check` lists those still missing. Replace any presets you copied by hand.
 
 This was tried from 1.1.0 to release 2.0.0 with gragas 0.5.0, up to the `--apply` run and the checks after it,
-on two Go libraries. Release 3.0.0 has not been tried this way.
+on two Go libraries. No later release has been tried this way.
 
 ### Parts
 
-| Layer | Parts of 2.0.0, for `--parts` |
+| Layer | Parts of 4.0.0, for `--parts` |
 |---|---|
 | Base | `arch` `code` `tests` `gates` `supply` `docs` `agents` |
 | Language | `go` `ts` `py` |
@@ -85,15 +113,16 @@ on two Go libraries. Release 3.0.0 has not been tried this way.
 
 ### Plugins
 
-Release 2.0.0 was tested with these plugins from
+Release 4.0.0 locks these plugins from
 [gragas-plugins](https://github.com/birdtable/gragas-plugins):
 
 | Plugin | Version |
 |---|---|
-| eslint | 3.2.1 |
-| ast-grep | 3.1.3 |
-| golangci-lint | 3.1.0 |
-| tsc | 3.0.0 |
+| eslint | 5.0.0 |
+| ast-grep | 5.0.0 |
+| golangci-lint | 7.0.0 |
+| markdownlint-cli2 | 4.0.0 |
+| tsc | 5.0.0 |
 
 ## What it holds
 
@@ -137,14 +166,16 @@ The shared checks its CI calls from birdtable/ci (links and the secret scan) pin
 A tool's config made from the rules is not kept here: gragas writes it into a release and a project.
 `presets/golangci-lint/settings.yml` is the hand-written settings golangci-lint's config is joined with.
 
-A release's `presets/tsc/tsconfig.json`, the strict core, is one of those written files. Two hand-written files in `held/tsc/` add the module mode, and a
-TypeScript project extends the one that fits: `tsconfig.app.json` for a bundled program,
-`tsconfig.library.json` for a package that Node loads. An installed package holds `tsconfig.json` alone: see
-[the TypeScript preset](held/tsc/README.md).
+A release's `presets/tsc/tsconfig.json`, the strict core, is one of those written files. In a project gragas builds it
+at `.gragas/presets/tsc/tsconfig.json`, and the project's `tsconfig.json` extends it and sets the module mode:
+see [the TypeScript preset](held/tsc/README.md). Two hand-written files in `held/tsc/` hold the module modes.
 
 The layers are `base` (every project), `lang` (Go, Python, TypeScript), `program` (CLI, daemon,
 service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, Postgres, stores) and
 `cloud` (AWS, Lambda, SST).
+
+Some rules are bound only to a tool that none of the plugins above serves, so gragas does not check them:
+`gragas coverage` is the way to see which.
 
 ## Ask about a rule
 

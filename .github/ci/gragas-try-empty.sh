@@ -1,0 +1,311 @@
+#!/usr/bin/env bash
+# A gragas build about to be released, tried in empty projects as a user sets one up, with the rulebook this
+# commit releases, built here. Speed first: a whole check of the new TypeScript project takes at most 60 s.
+# Its slowest plugin call is printed and not judged: its number is set from a later run. A build with a time limit
+# of 1ms has to come out red. Then a TypeScript, a Go and an ast-grep project: the good state ends 0, bad states
+# end 1, and the ESLint page's steps once more, then with a folder ignored in four ways and on a React project.
+# check runs no linter, so what it is held to is a new ignore comment with no waiver, or a tool config that turns a
+# bound rule off; each bad line without its comment is judged by the tool itself. A second .golangci.yml is refused
+# as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml is only recorded.
+# Every end code and key is printed in one table; a step that did not run is red.
+#
+# usage, from the repository's root: bash .github/ci/gragas-try-empty.sh <full gragas sha>
+#        or: bash .github/ci/gragas-try-empty.sh <gragas binary> <its source checkout>
+# A binary is tried as it is; the source is for the two builds that time the calls and plant the limit.
+# TRY_STOP_WHEN_SLOW=1 ends the run after the speed rows when speed-check is red: the run is red either way.
+set -euo pipefail
+. .github/ci/gragas-tries-lib.sh
+guard gragas-try-empty.sh
+. .github/ci/gragas-project.sh
+
+work=$(mktemp -d "${RUNNER_TEMP:?}/try-empty.XXXXXX")
+root=$PWD
+: >"$work/steps"
+: >"$work/got"
+
+step speed-check ok - "whole check of the new TypeScript project, at most 60 s"
+step speed-call any printed "slowest plugin call of that check, printed and not judged"
+step planted 4 "limit of time" "a build with a time limit of 1ms"
+step ts-good 0 - "TypeScript, good state"
+step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
+step ts-config 1 ts.compiler.1 "TypeScript, tsconfig turns a must rule off (tsc)"
+step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript, bad line, eslint's own run"
+step go-good 0 - "Go, good state"
+step go-bad 1 go.errors.1 "Go, a new ignore comment (golangci-lint)"
+step go-tool 1 "(errcheck)" "Go, bad line, golangci-lint's own run"
+step go-config 1 tool-config "Go, a second .golangci.yml turns a must rule off"
+step go-project any - "Go, project.yml turns errcheck off: what check says"
+step grep-bad 1 ts.gates.1 "TypeScript, a new ignore comment (ast-grep)"
+step grep-tool 1 ts-gates-1-process-exit "TypeScript, bad line, ast-grep's own run"
+step page 0 - "ESLint page, every plugin of its parts"
+step page-made 0 - "ESLint page, a folder of the project's own ignored by ESLint and by git"
+step page-src 1 src "ESLint page, src ignored by ESLint with a tracked source file in it"
+step page-docs 0 - "ESLint page, docs ignored by ESLint with Markdown alone in it"
+step page-pattern any judged "ESLint page, {src,lib}/** ignored: what check says of ESLint"
+step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX"
+step page-react-bad 1 react.lint.3 "that React project, one a11y rule turned off (eslint)"
+step page-react-tool 0 test-file-linted "ESLint's own run over that React project"
+
+trap 'echo "whole try: ${SECONDS}s"; table || exit 1' EXIT
+if [ -x "${1:?the full sha of gragas, or a gragas binary}" ] && [ -f "$1" ]; then
+	gragas=$(realpath "$1")
+	source=$(realpath "${2:?the source checkout of that binary}")
+else
+	build_gragas "$1"
+	gragas=$work/build/gragas
+	source=$work/build/source
+fi
+rulebook_source
+
+# stamped <out> <linker flags>: gragas of the same source, with those stamps, the commit's and the version's.
+stamped() {
+	local commit
+	commit=$(git -C "$source" rev-parse HEAD)
+	(cd "$source" && GOTOOLCHAIN="go$(cd "$root" && . .github/ci/pins.sh && pin go)" GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1 \
+		go build -trimpath -ldflags "-X main.version=${engine:?} -X main.commit=$commit $2" -o "$1" ./cmd/gragas)
+}
+
+# A build with no version stamp calls itself older than the release asks for, and every step ends "not ready".
+# A binary keeps its own version; one built here from a sha takes the lowest the release accepts.
+if [ "$gragas" = "$work/build/gragas" ]; then
+	engine=v$(jq -er .min_engine "$work/rulebook/rulebook.json")
+	echo "built from the sha and stamped $engine, the rulebook's min_engine"
+	stamped "$work/stamped/gragas" ""
+	gragas=$work/stamped/gragas
+else
+	# in the emptied environment gg runs it in; its answer goes into linker flags, so it has to be a version.
+	engine=$(in_project "$work" "$work/home-version" "$gragas" version </dev/null | awk 'NR == 1 { print $2 }')
+	[[ $engine =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the binary's version is not vX.Y.Z"; exit 1; }
+fi
+fetch_tools
+
+# speed: the released binary's whole check is timed as it is. The product reports no call time, so a second
+# build stamped with the report alone, no limit, times the calls for that row, which only records.
+speed() (
+	set -e
+	local began ms code=0 report=$work/call-report.json plugin="" op="" ns="" said=ok
+	set_up "$work/speed" ts all
+	began=$(date +%s%N)
+	gg "$work/speed" check >"$work/speed.out" 2>&1 || code=$?
+	ms=$((($(date +%s%N) - began) / 1000000))
+	[ "$ms" -le 60000 ] || said=over
+	# a check that stops early is fast and says nothing: the time counts only beside the end code 0.
+	[ "$code" = 0 ] || said="$said, ended $code"
+	got speed-check "$said" - "$ms ms, check ended $code"
+	echo "whole check: $ms ms (limit 60000), ended $code"
+
+	stamped "$work/timed/gragas" "-X main.callReport=$report"
+	gragas=$work/timed/gragas
+	code=0
+	gg "$work/speed" check >"$work/timed.out" 2>&1 || code=$?
+	said="none reported"
+	if [ -s "$report" ]; then
+		read -r plugin op ns <"$report" || [ -n "$ns" ]
+		ms=$((ns / 1000000)) said=printed
+		got speed-call "$said" printed "$plugin $op $ms ms, check ended $code"
+		echo "slowest plugin call: $plugin $op $ms ms (not judged)"
+	else
+		got speed-call "$said" - "check ended $code"
+		echo "slowest plugin call: none reported (not judged)"
+	fi
+
+	stamped "$work/planted/gragas" "-X main.callLimit=1ms"
+	gragas=$work/planted/gragas
+	code=0
+	gg "$work/speed" check >"$work/planted.out" 2>&1 || code=$?
+	local key=-
+	! grep -q 'limit of time' "$work/planted.out" || key="limit of time"
+	got planted "$code" "$key"
+)
+
+echo "--- speed"
+set +e
+speed
+echo "speed ended $?"
+set -e
+if [ "${TRY_STOP_WHEN_SLOW:-}" = 1 ] && ! awk -F '\t' '$1 == "speed-check" && $2 == "ok" { n++ } END { exit n != 1 }' "$work/got"; then
+	echo "::error::the speed-check row is red, so the other rows do not run: they would not end within the release's time"
+	exit 1
+fi
+
+# Each block is a shell of its own, so that a red one hides none of the others.
+try_ts() (
+	set -e
+	set_up "$work/ts" ts all
+	good ts-good "$work/ts"
+	bad ts-bad "$work/ts" ts.type-safety.1 src/held.ts \
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
+	bad ts-config "$work/ts" ts.compiler.1 tsconfig.json \
+		'{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"strict":false},"include":["src"]}'
+	bad grep-bad "$work/ts" ts.gates.1 gates/names.ts \
+		$'// ast-grep-ignore: ts-gates-1-process-exit\nif (process.argv.length > 2) process.exit(1);'
+	linted ts-tool "$work/ts" "$work/home-ts" src/held.ts 'export const held: any = 1;' \
+		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
+	linted grep-tool "$work/ts" "$work/home-ts" gates/names.ts 'if (process.argv.length > 2) process.exit(1);' \
+		ts-gates-1-process-exit ast-grep scan gates/names.ts
+)
+try_go() (
+	set -e
+	set_up "$work/go" go all
+	good go-good "$work/go"
+	bad go-bad "$work/go" go.errors.1 internal/ledger/ledger.go \
+		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}'
+	linted go-tool "$work/go" "$work/home-go" internal/ledger/ledger.go \
+		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
+		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
+	bad go-config "$work/go" tool-config .golangci.yml \
+		"$(yq '.linters.disable += ["errcheck"]' "$work/go/.gragas/presets/golangci-lint/.golangci.yml")"
+	bad go-project "$work/go" go.errors.1 .gragas/presets/golangci-lint/project.yml \
+		$'linters:\n  disable:\n    - errcheck'
+)
+# row <step> <function>: one row in a shell of its own, so that a red one hides none after it. One that stops
+# before its answer is red, with the last line it printed.
+row() {
+	local status
+	set +e
+	(
+		set -e
+		"$2"
+	) >"$work/row.out" 2>&1
+	status=$?
+	set -e
+	echo "--- $1"
+	cat "$work/row.out"
+	awk -F '\t' -v step="$1" '$1 == step { found = 1 } END { exit !found }' "$work/got" ||
+		got "$1" "stopped" - "ended $status: $(tail -n 1 "$work/row.out" | tr '\t|' '  ' | cut -c 1-200)"
+}
+
+# timed <step> <folder>: a good state, judged, with the time of its check beside the end code and no limit on it.
+timed() {
+	local code red took said
+	judged "$2"
+	said="$took ms, check ended $code"
+	if [ -n "$red" ]; then code="$code, not judged" said="$said; $red"; fi
+	got "$1" "$code" - "$said"
+}
+
+# put_back: the page project at base again. git leaves a folder it ignores, so that one goes by its name.
+put_back() {
+	[ -f "$work/page-ready" ] || { echo "the page project was not set up"; return 1; }
+	git -C "$work/page" reset -q --hard base
+	rm -rf "${work:?}/page/handmade"
+}
+
+# ignoring <glob>: the page's own config with that glob ignored too.
+ignoring() {
+	sed -i "s|{ ignores: \[|{ ignores: [\"$1\", |" "$work/page/eslint.config.js"
+	grep -q -F -- "{ ignores: [\"$1\", " "$work/page/eslint.config.js" ||
+		{ echo "the page's config has no ignores list to add $1 to"; return 1; }
+}
+
+page_as_is() {
+	set_up "$work/page" ts eslint
+	add_plugins "$work/page" ast-grep golangci-lint markdownlint-cli2 tsc
+	committed "$work/page" plugins
+	git -C "$work/page" branch -f base
+	: >"$work/page-ready"
+	timed page "$work/page"
+}
+
+page_made() {
+	put_back
+	ignoring 'handmade/**'
+	echo 'handmade/' >>"$work/page/.gitignore"
+	mkdir -p "$work/page/handmade"
+	echo 'export const made = 1;' >"$work/page/handmade/made.ts"
+	committed "$work/page" page-made
+	timed page-made "$work/page"
+}
+
+# The key is src only where a finding that fails holds the exception's glob for that folder.
+page_src() {
+	local code red took key
+	put_back
+	ignoring 'src/**'
+	committed "$work/page" page-src
+	judged "$work/page"
+	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
+	key=$(jq -r 'first(.findings[] | select(.fails == true and .kind == "tool-config" and (tostring | contains("**/src/**"))) | "src") // "-"' "$work/check.json" 2>/dev/null) || key=-
+	if [ -n "$red" ]; then code="$code, not judged"; fi
+	got page-src "$code" "$key" "$red"
+}
+
+page_docs() {
+	put_back
+	ignoring 'docs/**'
+	mkdir -p "$work/page/docs"
+	echo '# Notes' >"$work/page/docs/notes.md"
+	committed "$work/page" page-docs
+	good page-docs "$work/page"
+}
+
+# Any end code passes; the key is judged only where every locked plugin was checked.
+page_pattern() {
+	local code red took said key=judged
+	put_back
+	ignoring '{src,lib}/**'
+	committed "$work/page" page-pattern
+	judged "$work/page"
+	said=$(jq -r '[(.findings[]?, .not_checked[]?) | select(.tool == "eslint" or ((.msg // "") | test("eslint"; "i"))) | tostring] | join("; ")' "$work/check.json")
+	echo "of eslint: ${said:-nothing}"
+	said=$(tr '\t\n|' '   ' <<<"${said:-check says nothing of eslint}" | cut -c 1-300)
+	if [ -n "$red" ]; then key=- said="$red"; fi
+	got page-pattern "$code" "$key" "$said"
+}
+
+# A project of its own, so it is approved anew. The config is the page's, word for word.
+page_react() {
+	set_up "$work/react" react eslint
+	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
+	printf '%s\n' 'import type { ReactElement } from "react";' '' \
+		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
+		>"$work/react/src/view.tsx"
+	printf '%s\n' 'import type { ReactElement } from "react";' '' 'import { View } from "./view.js";' '' \
+		'export function Shown({ count }: { count: number }): ReactElement {' \
+		'  return <section>{count > 0 && <View count={count} />}</section>;' '}' >"$work/react/src/view.test.tsx"
+	committed "$work/react" good
+	git -C "$work/react" branch -f base
+	: >"$work/react-ready"
+	good page-react "$work/react"
+}
+
+# check lists no rule it held, so react.lint.3 is shown to be held by turning one of its entries off after the
+# rulebook's lines. bad puts the good state back.
+page_react_bad() {
+	local config
+	[ -f "$work/react-ready" ] || { echo "the React project was not set up"; return 1; }
+	config=$(awk '$0 == "];" { print "  { rules: { \"jsx-a11y-x/no-noninteractive-element-interactions\": \"off\" } }," } { print }' "$work/react/eslint.config.js")
+	grep -q -F '"jsx-a11y-x/no-noninteractive-element-interactions": "off"' <<<"$config" ||
+		{ echo "the React project's config has no closing line to add a rule before"; return 1; }
+	bad page-react-bad "$work/react" react.lint.3 eslint.config.js "$config"
+}
+
+# A run that left the test file out would not have tried it, so the key says the file was linted.
+page_react_tool() {
+	local code=0 key=-
+	[ -f "$work/react-ready" ] || { echo "the React project was not set up"; return 1; }
+	in_project "$work/react" "$work/home-react" npx --no-install eslint --format json src >"$work/lint.out" 2>&1 || code=$?
+	cat "$work/lint.out"
+	! grep -q -E '"filePath":"[^"]*/src/view\.test\.tsx"' "$work/lint.out" || key=test-file-linted
+	got page-react-tool "$code" "$key"
+}
+
+try_page() (
+	set -e
+	row page page_as_is
+	row page-made page_made
+	row page-src page_src
+	row page-docs page_docs
+	row page-pattern page_pattern
+	row page-react page_react
+	row page-react-bad page_react_bad
+	row page-react-tool page_react_tool
+)
+
+for block in try_ts try_go try_page; do
+	echo "--- $block"
+	set +e
+	"$block"
+	echo "$block ended $?"
+	set -e
+done
