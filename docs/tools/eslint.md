@@ -14,8 +14,9 @@ TypeScript parser, so a project registers none of them again. In a project graga
 gragas builds the preset into the project, and the preset brings no plugin, so one command installs ESLint and
 every plugin the preset imports, each at an exact version. The versions are those of the line the ESLint plugin of
 gragas prints at `gragas init`; `globals` is for the config below. The project's `package.json` says
-`"type": "module"`. A project that has `gragas-rules` installed may keep it: `gragas check` then holds it to the
-lock, and `gragas upgrade` takes the version from it.
+`"type": "module"`. A project needs no installed `gragas-rules`: the pin in the lock holds the version. If yours has
+it, take it out of `package.json` before you run `gragas init` or `gragas upgrade`, since `gragas upgrade` takes the
+version of an installed package first.
 
 With pnpm:
 
