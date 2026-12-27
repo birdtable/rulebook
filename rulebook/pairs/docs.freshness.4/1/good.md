@@ -1,3 +1,3 @@
 # Sync
 
-The [endpoint list](reference/endpoints.md) is generated. The nightly sync is designed, not built.
+The [endpoint list](https://example.com/reference/endpoints) is generated. The nightly sync is designed, not built.

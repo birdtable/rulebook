@@ -1,8 +1,8 @@
-{"place_id":"event-readers","shape":"paths","line":"The files that read events from another program.","example":["src/consumers/**","internal/consumers/**"]}
-{"place_id":"layers","shape":"sets","line":"The paths of each layer of the project.","example":{"core":["internal/core/**"],"domain":["internal/model/**"]}}
-{"place_id":"primitive-library","shape":"words","line":"The one library the project takes its interactive parts from.","example":["@base-ui/react"],"one":true,"exempts":true}
-{"place_id":"root-route","shape":"paths","line":"The root route file.","example":["src/routes/__root.tsx"],"exempts":true}
-{"place_id":"routes","shape":"paths","line":"The route files.","example":["src/routes/**"]}
-{"place_id":"scan-allowed","shape":"paths","line":"The migrations and exports that may scan a table.","example":["scripts/**"],"exempts":true}
-{"place_id":"schema-files","shape":"paths","line":"The typed schema module that reads the environment.","example":["src/env.ts"],"exempts":true}
-{"place_id":"views","shape":"paths","line":"The files that draw views.","example":["src/views/**"]}
+{"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
+{"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
+{"example":["@base-ui/react"],"exempts":true,"line":"The one library the project takes its interactive parts from.","one":true,"place_id":"primitive-library","shape":"words"}
+{"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
+{"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
+{"example":["scripts/**"],"exempts":true,"line":"The migrations and exports that may scan a table.","place_id":"scan-allowed","shape":"paths"}
+{"example":["src/env.ts"],"exempts":true,"line":"The typed schema module that reads the environment.","place_id":"schema-files","shape":"paths"}
+{"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
