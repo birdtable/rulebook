@@ -1,41 +1,35 @@
 {
-  "contract": 3,
+  "contract": 4,
   "plugins": [
     {
-      "digest": "sha256:64025547c11b269593a7383f8cd3d39e6f8ef97572def0b8a507747fd213f34e",
+      "digest": "sha256:409c1e3369690b642387417f384b70b506c294e04f61b5513d5d26f5677ab29a",
       "name": "ast-grep",
       "source": "local",
-      "version": "4.0.0"
+      "version": "5.0.0"
     },
     {
-      "digest": "sha256:05152e5f37da6f654552d3ddb866b6f6d16f37eecbb0f801e5586dfce9e6b009",
-      "name": "conftest",
-      "source": "local",
-      "version": "3.0.4"
-    },
-    {
-      "digest": "sha256:76da7dfe9aa9a018f8ff65b44718a5600fa39f31ff76521ec16169e2f5b50198",
+      "digest": "sha256:8c3c2587db39aa87fa868ad6c4d8598cab987dc9f839c665855fe2b566cea196",
       "name": "eslint",
       "source": "local",
-      "version": "4.0.1"
+      "version": "5.0.0"
     },
     {
-      "digest": "sha256:bc9133fe681724660cb6f1cdb32cecaa1d983f25831834fdfd44fed4a92442ed",
+      "digest": "sha256:1b0493768a8b731940cb7ec001833040a88e97309130f495b93844110df20647",
       "name": "golangci-lint",
       "source": "local",
-      "version": "6.0.0"
+      "version": "7.0.0"
     },
     {
-      "digest": "sha256:2a127bd573cee2a502d45dedbcc72683a8ed2fd9311e65c1361a3c7abe4d63f8",
+      "digest": "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b",
       "name": "markdownlint-cli2",
       "source": "local",
-      "version": "3.0.2"
+      "version": "4.0.0"
     },
     {
-      "digest": "sha256:f17e08cbc48e82eb2fff20e30b7d46ae3784f32831efe34e46d37173f46ce8ad",
+      "digest": "sha256:fc99f1fea3c056b791559ba155a09433fd0d5eb804bfcc645bd911d2cf446cf0",
       "name": "tsc",
       "source": "local",
-      "version": "4.0.0"
+      "version": "5.0.0"
     }
   ]
 }
