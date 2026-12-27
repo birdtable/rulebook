@@ -77,6 +77,10 @@ go_pair() {
     if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
+    # The preset counts its paths from the git root, so each side is a repository of its own.
+    if ! git init --quiet "$dir"; then
+      echo "  $side: NO REPOSITORY"; failed=1; return
+    fi
     lint_side "$dir" "$side" "$linter" "$expected"
   done
   ran=$((ran + 1))
