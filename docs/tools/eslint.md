@@ -180,14 +180,20 @@ The preset is a list, so it is spread into the config. Give it by this import: a
 `allowDefaultProject` takes the root config files the compiler's `include` leaves out. Add the project's own
 build, coverage, infrastructure and generated paths to `ignores`.
 
-ESLint isn't run on a folder you ignore. `gragas check` counts such a folder and goes on where git tracks no source
-file in it, as in a generated folder or a folder of Markdown alone. It fails and names the folder where git tracks a
-`.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.jsx` or `.tsx` file in it. It has three limits:
+ESLint isn't run on a folder you ignore. `gragas check` counts such a folder, once for each bound rule, and goes on
+where git tracks no source file in it, as in a generated folder or a folder of Markdown alone. It fails and names the
+folder where git tracks a `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.jsx` or `.tsx` file in it. It has four
+limits:
 
+- The plugin takes a folder named `node_modules`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.output`,
+  `.svelte-kit`, `.turbo`, `.cache`, `.vercel` or `storybook-static` as made by a tool: ignored, it is neither counted
+  nor failed, also where git tracks sources in it.
 - `gen/**` ignored at the root also counts the sources in a deeper `packages/a/gen`.
 - A pattern the plugin can't follow (`{src,lib}/**`, `packages/*/src/**`, a list that is imported) gives no finding,
   so write folders out one by one.
 - An exemption is by rule, so one written for an ignored folder also covers a folder ignored later.
+
+The plugin's README names two rarer ones.
 
 ## Lists and exemptions a project writes
 

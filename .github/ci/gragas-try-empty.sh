@@ -25,7 +25,7 @@ root=$PWD
 : >"$work/got"
 
 step speed-check ok - "whole check of the new TypeScript project, at most 60 s"
-step speed-call any - "slowest plugin call of that check, printed and not judged"
+step speed-call any printed "slowest plugin call of that check, printed and not judged"
 step planted 4 "limit of time" "a build with a call limit of 1ms"
 step ts-good 0 - "TypeScript, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
@@ -102,7 +102,7 @@ speed() (
 	if [ -s "$report" ]; then
 		read -r plugin op ns <"$report" || [ -n "$ns" ]
 		ms=$((ns / 1000000)) said=printed
-		got speed-call "$said" - "$plugin $op $ms ms, check ended $code"
+		got speed-call "$said" printed "$plugin $op $ms ms, check ended $code"
 		echo "slowest plugin call: $plugin $op $ms ms (not judged)"
 	else
 		got speed-call "$said" - "check ended $code"
@@ -246,7 +246,7 @@ page_pattern() {
 	ignoring '{src,lib}/**'
 	committed "$work/page" page-pattern
 	judged "$work/page"
-	said=$(jq -r '[(.findings[]?, .not_checked[]?) | select(.tool == "eslint") | tostring] | join("; ")' "$work/check.json")
+	said=$(jq -r '[(.findings[]?, .not_checked[]?) | select(.tool == "eslint" or ((.msg // "") | test("eslint"; "i"))) | tostring] | join("; ")' "$work/check.json")
 	echo "of eslint: ${said:-nothing}"
 	said=$(tr '\t\n|' '   ' <<<"${said:-check says nothing of eslint}" | cut -c 1-300)
 	if [ -n "$red" ]; then key=- said="$red"; fi
