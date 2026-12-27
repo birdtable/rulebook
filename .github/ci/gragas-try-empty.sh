@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # A gragas build about to be released, tried in empty projects as a user sets one up, with the rulebook this
 # commit releases, built here. Speed first: a whole check of the new TypeScript project takes at most 60 s.
-# Its slowest plugin call is printed and not judged: its number is set from a later run. A build with the product's call limit planted at 1ms has to come out red. Then a TypeScript, a Go and
-# an ast-grep project: the good state ends 0, bad states end 1, and the ESLint page's steps once more, then with a
-# folder ignored in four ways and on a React project. check runs no linter, so what it is held to is a new ignore
-# comment with no waiver, or a tool config that turns a bound rule off; each bad line without its comment is
-# judged by the tool itself. A second .golangci.yml is refused as a finding of the kind tool-config that cites
-# no rule; the same line in the preset's project.yml is only recorded.
+# Its slowest plugin call is printed and not judged: its number is set from a later run. A build with a time limit
+# of 1ms has to come out red. Then a TypeScript, a Go and an ast-grep project: the good state ends 0, bad states
+# end 1, and the ESLint page's steps once more, then with a folder ignored in four ways and on a React project.
+# check runs no linter, so what it is held to is a new ignore comment with no waiver, or a tool config that turns a
+# bound rule off; each bad line without its comment is judged by the tool itself. A second .golangci.yml is refused
+# as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml is only recorded.
 # Every end code and key is printed in one table; a step that did not run is red.
 #
 # usage, from the repository's root: bash .github/ci/gragas-try-empty.sh <full gragas sha>
@@ -25,7 +25,7 @@ root=$PWD
 
 step speed-check ok - "whole check of the new TypeScript project, at most 60 s"
 step speed-call any printed "slowest plugin call of that check, printed and not judged"
-step planted 4 "limit of time" "a build with a call limit of 1ms"
+step planted 4 "limit of time" "a build with a time limit of 1ms"
 step ts-good 0 - "TypeScript, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
 step ts-config 1 ts.compiler.1 "TypeScript, tsconfig turns a must rule off (tsc)"
@@ -256,9 +256,11 @@ page_pattern() {
 page_react() {
 	set_up "$work/react" react eslint
 	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
-	printf '%s\n' 'export function View({ count }: { count: number }) {' '  return <output>{count}</output>;' '}' \
+	printf '%s\n' 'import type { ReactElement } from "react";' '' \
+		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"
-	printf '%s\n' 'import { View } from "./view";' '' 'export function Shown({ count }: { count: number }) {' \
+	printf '%s\n' 'import type { ReactElement } from "react";' '' 'import { View } from "./view.js";' '' \
+		'export function Shown({ count }: { count: number }): ReactElement {' \
 		'  return <section>{count > 0 && <View count={count} />}</section>;' '}' >"$work/react/src/view.test.tsx"
 	committed "$work/react" good
 	git -C "$work/react" branch -f base
