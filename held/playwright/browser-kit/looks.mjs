@@ -262,10 +262,11 @@ const takesPointer = (node) => {
 export async function presses(page) {
   const controls = page.locator(pressable).filter({ visible: true });
   const seen = [];
-  for (let at = 0; at < (await controls.count()); at += 1) {
-    const control = controls.nth(at);
-    if (await control.isDisabled()) continue;
+  // Handles, not places in the list: a control that hides would move the next one into its place.
+  for (const control of await controls.elementHandles()) {
+    // First, since it also answers for one that has left the page, which the next would throw on.
     if (!(await control.evaluate(takesPointer))) continue;
+    if (await control.isDisabled()) continue;
     // A control that something covers only once the pointer is on it is left out too.
     const reached = await control.hover({ timeout: 1000 }).then(
       () => true,
