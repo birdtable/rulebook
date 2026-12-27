@@ -8,20 +8,27 @@ export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 # The plugins the release holds.
 locked="ast-grep eslint golangci-lint markdownlint-cli2 tsc"
 
-# fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, and the
-# golangci-lint release tools.yaml pins, first on PATH.
+# fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
+# pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
 fetch_tools() {
 	local name version digest ref tag object commit
 	. .github/ci/release-checks.sh
-	pins=$(lock_pins "$root" folder)
+	pins=$(lock_pins "$root" folder) || return 1
 	mkdir -p "$work/bundles" "$work/bin"
 	while read -r ref digest; do
 		name=${ref%@*} version=${ref#*@}
-		read -r tag object commit <<<"$(sed -n -E "s#^  ${ref//./\\.}: \{tag: ([^,]+), object: ([0-9a-f]{40}), commit: ([0-9a-f]{40}),.*#\1 \2 \3#p" tools.yaml)"
+		read -r tag object commit <<<"$(sed -n -E "s#^  ${ref//./\\.}: \{tag: ([^,]+), object: ([0-9a-f]{40}|untagged), commit: ([0-9a-f]{40}),.*#\1 \2 \3#p" tools.yaml)"
 		[ -n "$commit" ] || { echo "::error file=tools.yaml::no pin of $ref"; return 1; }
-		git clone -q --depth 1 --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name"
-		[ "$(git -C "$work/bundles/$name" rev-parse "refs/tags/$tag")" = "$object" ]
-		[ "$(git -C "$work/bundles/$name" rev-parse HEAD)" = "$commit" ]
+		if [ "$object" = untagged ]; then
+			# No tag to take yet: the pinned commit alone is fetched.
+			git init -q "$work/bundles/$name" || return 1
+			git -C "$work/bundles/$name" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
+			git -C "$work/bundles/$name" checkout -q --detach "$commit" || return 1
+		else
+			git clone -q --depth 1 --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name" || return 1
+			[ "$(git -C "$work/bundles/$name" rev-parse "refs/tags/$tag")" = "$object" ] || return 1
+		fi
+		[ "$(git -C "$work/bundles/$name" rev-parse HEAD)" = "$commit" ] || return 1
 	done <<<"$pins"
 	. .github/ci/golangci-lint.sh
 	golangci_lint "$work/bin"
