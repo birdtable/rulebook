@@ -48,6 +48,13 @@ test.describe("side-mends", () => {
     expect(one(items, "press-look").moved_px).toBe(4);
   });
 
+  test("a control the pointer cannot take is not pressed", async ({ page }) => {
+    const items = await seen(page, "blocked", ["web-layout-6-press"]);
+    // Of the five controls, "Keep it" alone can be pressed and read.
+    expect(one(items, "control-count").controls).toBe(1);
+    expect(items.filter((item) => item.item === "press-look")).toHaveLength(1);
+  });
+
   test("a look at a press leaves the page its transitions", async ({ page }) => {
     await page.goto(address("slow"));
     await still(page, page.locator("h1"));

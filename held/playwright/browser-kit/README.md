@@ -62,6 +62,10 @@ file says under `ran` which widths, themes and entries the run covered.
 | `web-accessibility-6-clipped-text` | web.accessibility.6 | a box cuts its text off once WCAG 1.4.12 spacing is set   |
 | `web-accessibility-6-zoom-off`     | web.accessibility.6 | the viewport stops zoom                                   |
 
+`entries` also takes `web-layout-2-long-text`, `web-layout-6-press`, `web-layout-3-shift`,
+`web-accessibility-3-heading-order`, `web-accessibility-4-status-words`,
+`web-accessibility-12-handlers`, `web-forms-1-field-markup` and `web-forms-7-link-words`.
+
 A link inside a sentence is left out at both sizes, as WCAG 2.5.8's inline exception has it.
 No finding quotes an error's message or a text of the page. An entry that could not be judged, as
 axe where none is handed in, fails the run. A journey takes Playwright's `page` from its own test.
@@ -89,6 +93,8 @@ never named as stale.
 
 ## Not judged here
 
+- A control the pointer can't reach, as one behind an open dialog, off the screen or with
+  `pointer-events: none`, is not pressed, and one that goes away under the press is not read.
 - A table that is wider than its place and is not given its own scrolling box is seen only where it
   passes a box or the window.
 - What is placed by hand (`absolute`, `fixed`), pseudo elements, frames and closed shadow roots are

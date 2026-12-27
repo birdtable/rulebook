@@ -1,3 +1,9 @@
+import { join } from "node:path";
+
+// The reporter reads a path against the working directory: these are beside this file, wherever the
+// run starts.
+const made = join(import.meta.dirname, "made");
+
 export default {
   testDir: ".",
   testMatch: [
@@ -26,8 +32,8 @@ export default {
     [
       "../../report.mjs",
       {
-        out: "made/findings.json",
-        record: "made/{project}/record.jsonl",
+        out: join(made, "findings.json"),
+        record: join(made, "{project}", "record.jsonl"),
         commit: "a".repeat(40),
       },
     ],

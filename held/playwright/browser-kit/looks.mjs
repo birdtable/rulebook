@@ -235,6 +235,27 @@ const pressable =
   "a[href], button, input[type=button], input[type=submit], input[type=reset], summary, [role=button], [role=link], [role=tab], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=switch], [role=checkbox], [role=radio]";
 
 /**
+ * Whether the pointer can reach a control where it is: not behind an open dialog, off the screen or
+ * with `pointer-events: none`. A hover would wait for such a control until the test ran out of time.
+ */
+const takesPointer = (node) => {
+  node.scrollIntoView({
+    block: "center",
+    inline: "center",
+    behavior: "instant",
+  });
+  const box = node.getClientRects()[0];
+  if (box === undefined) return false;
+  let hit = node
+    .getRootNode()
+    .elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+  while (hit && hit !== node) {
+    hit = hit.assignedSlot ?? hit.parentNode ?? hit.host;
+  }
+  return hit === node;
+};
+
+/**
  * Holds the mouse down on each control and reads its box before and during. It lets go elsewhere,
  * so that nothing is clicked.
  */
@@ -244,18 +265,29 @@ export async function presses(page) {
   for (let at = 0; at < (await controls.count()); at += 1) {
     const control = controls.nth(at);
     if (await control.isDisabled()) continue;
-    await control.hover();
+    if (!(await control.evaluate(takesPointer))) continue;
+    // A control that something covers only once the pointer is on it is left out too.
+    const reached = await control.hover({ timeout: 1000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!reached) continue;
     const before = await control.boundingBox();
+    if (before === null) continue;
+    // Read first: a control that hides when pressed is no longer the one at this place.
+    const name = await control.evaluate(eval(place));
     await page.mouse.down();
     const after = await control.boundingBox();
     await page.mouse.move(0, 0);
     await page.mouse.up();
+    // One that goes away under the press has no box to compare.
+    if (after === null) continue;
     const most = (...sides) =>
       Math.round(
         Math.max(...sides.map((side) => Math.abs(before[side] - after[side]))),
       );
     seen.push({
-      control: await control.evaluate(eval(place)),
+      control: name,
       moved_px: most("x", "y"),
       resized_px: most("width", "height"),
     });
