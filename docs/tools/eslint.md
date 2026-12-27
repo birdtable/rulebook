@@ -165,9 +165,6 @@ export default [
     files: tests,
     rules: {
       "max-lines-per-function": "off",
-      // these two read types too, and disableTypeChecked covers typescript-eslint's rules only
-      "@eslint-react/no-leaked-conditional-rendering": "off",
-      "@tanstack/query/no-void-query-fn": "off",
     },
   },
   { files: scripts, ...tseslint.configs.disableTypeChecked },
@@ -180,6 +177,13 @@ The preset is a list, so it is spread into the config. Give it by this import: a
 
 `allowDefaultProject` takes the root config files the compiler's `include` leaves out. Add the project's own
 build, coverage, infrastructure and generated paths to `ignores`.
+
+In a React project, two rules of other plugins need type information, which tests are linted without.
+`@tanstack/query/no-void-query-fn` finds nothing in a test file, because it has no types there.
+`@eslint-react/no-leaked-conditional-rendering` (`react.lint.7`) is exempt in `*.test.*` and `*.spec.*` files: the
+preset does not run it there, and `gragas check` lists the exemption. A `*.spec.tsx` file loses the check too, although
+the config above lints it with types. The rule is new and on trial in 4.0.0, so the check is a warning until a release
+promotes it.
 
 ESLint isn't run on a folder you ignore. `gragas check` counts such a folder, once for each bound rule, and goes on
 where git tracks no source file in it, as in a generated folder or a folder of Markdown alone. It fails and names the
