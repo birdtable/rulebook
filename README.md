@@ -55,13 +55,16 @@ gragas init --kind project --rulebook gragas-rules \
 gragas fetch --apply
 ```
 
-`init` writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
+`init` writes the pin, `.gragas/pin.json`, one line. The release's fingerprint stands in `.gragas/lock.json`, not in the pin:
 
 ```json
-{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"4.0.0"}
+{"format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"4.0.0"}
 ```
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
+
+A project that an older gragas set up on release 2.0.0 or 3.0.0 moves with the upgrade steps in
+[gragas 0.7.0's release notes](https://github.com/birdtable/gragas/releases/tag/v0.7.0).
 
 ### A project on 1.x
 
