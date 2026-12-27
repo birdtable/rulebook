@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-Release 2.0.0 of this rulebook needs gragas 0.4.0 or later.
+Release 4.0.0 of this rulebook needs gragas 0.7.0 or later.
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
@@ -20,7 +20,7 @@ program off from the network there; `gragas check` lists them as not checked.
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.6.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.7.0
 ```
 
 Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
@@ -30,7 +30,7 @@ settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --rulebook gragas-rules \
-  --from https://github.com/birdtable/rulebook --version 2.0.0 \
+  --from https://github.com/birdtable/rulebook --version 4.0.0 \
   --parts code,tests,go,ts,cli,gates,supply --kinds cli
 ```
 
@@ -38,7 +38,7 @@ Where the release's plugins are not approved on this machine yet, gragas writes 
 and prints the line that shows what they may do, with the release's hash. Run it:
 
 ```sh
-gragas plugin approve --from https://github.com/birdtable/rulebook --version 2.0.0 \
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 4.0.0 \
   --content-hash t2:<hash>
 ```
 
@@ -47,10 +47,10 @@ The line above records nothing. It shows every plugin of the release, with its g
 the line to type. Read the grants, type that line, then set the project up:
 
 ```sh
-gragas plugin approve --from https://github.com/birdtable/rulebook --version 2.0.0 \
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 4.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules \
-  --from https://github.com/birdtable/rulebook --version 2.0.0 \
+  --from https://github.com/birdtable/rulebook --version 4.0.0 \
   --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
 gragas fetch --apply
 ```
@@ -58,7 +58,7 @@ gragas fetch --apply
 `init` writes the pin, `.gragas/pin.json`, one line, and fills in the content hash itself:
 
 ```json
-{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"2.0.0"}
+{"content_hash":"t2:<written by gragas init>","format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"4.0.0"}
 ```
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
@@ -79,11 +79,11 @@ A project set up with a 1.x release holds `.gragas/pin.yaml`, which today's grag
 Then add the lines `init` printed; `check` lists those still missing. Replace any presets you copied by hand.
 
 This was tried from 1.1.0 to release 2.0.0 with gragas 0.5.0, up to the `--apply` run and the checks after it,
-on two Go libraries. Release 3.0.0 has not been tried this way.
+on two Go libraries. No later release has been tried this way.
 
 ### Parts
 
-| Layer | Parts of 2.0.0, for `--parts` |
+| Layer | Parts of 4.0.0, for `--parts` |
 |---|---|
 | Base | `arch` `code` `tests` `gates` `supply` `docs` `agents` |
 | Language | `go` `ts` `py` |
@@ -110,15 +110,16 @@ on two Go libraries. Release 3.0.0 has not been tried this way.
 
 ### Plugins
 
-Release 2.0.0 was tested with these plugins from
+Release 4.0.0 locks these plugins from
 [gragas-plugins](https://github.com/birdtable/gragas-plugins):
 
 | Plugin | Version |
 |---|---|
-| eslint | 3.2.1 |
-| ast-grep | 3.1.3 |
-| golangci-lint | 3.1.0 |
-| tsc | 3.0.0 |
+| eslint | 5.0.0 |
+| ast-grep | 5.0.0 |
+| golangci-lint | 7.0.0 |
+| markdownlint-cli2 | 4.0.0 |
+| tsc | 5.0.0 |
 
 ## What it holds
 
