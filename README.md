@@ -63,7 +63,7 @@ gragas fetch --apply
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
 
-A project that an older gragas set up on release 2.0.0 or 3.0.0 moves with the upgrade steps in
+A project that an older gragas set up on release 2.0.0 moves with the upgrade steps in
 [gragas 0.7.0's release notes](https://github.com/birdtable/gragas/releases/tag/v0.7.0).
 
 ### A project on 1.x
@@ -113,12 +113,12 @@ on two Go libraries. No later release has been tried this way.
 
 ### Plugins
 
-Release 4.0.0 locks these plugins from
+Release 4.0.1 locks these plugins from
 [gragas-plugins](https://github.com/birdtable/gragas-plugins):
 
 | Plugin | Version |
 |---|---|
-| eslint | 5.0.0 |
+| eslint | 5.0.1 |
 | ast-grep | 5.0.0 |
 | golangci-lint | 7.0.0 |
 | markdownlint-cli2 | 4.0.0 |
