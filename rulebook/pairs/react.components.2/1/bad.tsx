@@ -1,4 +1,4 @@
-import { Menu } from "@base-ui/react/menu";
+import * as Menu from "@radix-ui/react-dropdown-menu";
 
 export const Actions = () => (
   <Menu.Root>

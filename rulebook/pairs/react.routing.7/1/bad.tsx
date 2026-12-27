@@ -1,3 +1,5 @@
-export function RequireUser({ user }: Props) {
-  return user ? <Outlet /> : <Navigate to="/sign-in" />;
+export function requireUser({ user }: Context) {
+  if (!user) throw redirect({ to: "/sign-in" });
 }
+
+export const afterSignIn = (router: Router) => router.history.push("/");

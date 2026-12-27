@@ -1,10 +1,13 @@
 export function EditProfile({ dirty }: Props) {
-  const blocker = useBlocker(dirty);
-  useBeforeUnload((e) => dirty && e.preventDefault());
+  const blocker = useBlocker({
+    shouldBlockFn: () => dirty,
+    enableBeforeUnload: () => dirty,
+    withResolver: true,
+  });
   return (
     <>
       <ProfileForm />
-      {blocker.state === "blocked" && <DiscardDialog blocker={blocker} />}
+      {blocker.status === "blocked" && <DiscardDialog blocker={blocker} />}
     </>
   );
 }

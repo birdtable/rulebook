@@ -1,4 +1,8 @@
 export function EditProfile({ dirty }: Props) {
-  useBeforeUnload((e) => dirty && e.preventDefault());
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   return <ProfileForm />;
 }
