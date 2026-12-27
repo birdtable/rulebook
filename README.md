@@ -113,7 +113,7 @@ on two Go libraries. No later release has been tried this way.
 
 ### Plugins
 
-Release 4.0.1 locks these plugins from
+Release 4.1.0 locks these plugins from
 [gragas-plugins](https://github.com/birdtable/gragas-plugins):
 
 | Plugin | Version |
