@@ -119,7 +119,9 @@ never named as stale.
 - The 2.5.8 spacing exception is not applied.
 - web.layout.1's row count in a wide table's box, and web.accessibility.1's half about stories.
 - A spec of the project's own that doesn't go through `everyPage` is not watched.
-- An element is named by tag and place from the nearest hand-written id, so moving it changes its line.
+- An element is named by tag and place from the nearest id, so moving it changes its line. The rules
+  of `rules.mjs` take any id, a generated one too, so such a finding changes when the id does.
+  `look.mjs` and `looks.mjs` pass over an id that starts with `:` or `«` or holds three digits in a row.
   A look that keeps the last four parts of that path can name two controls alike.
 
 ## Tests
