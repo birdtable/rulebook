@@ -2,7 +2,7 @@
   "contract": 4,
   "plugins": [
     {
-      "digest": "sha256:409c1e3369690b642387417f384b70b506c294e04f61b5513d5d26f5677ab29a",
+      "digest": "sha256:cbaacb92f72e020f265732281b6b88416303d9bd6f892590debcca1a080a7557",
       "name": "ast-grep",
       "source": "local",
       "version": "5.0.0"

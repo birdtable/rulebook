@@ -256,7 +256,7 @@ judged() {
 	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
 		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
-	[ -s "$work/check.json" ] || red="check printed nothing"
+	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }
 

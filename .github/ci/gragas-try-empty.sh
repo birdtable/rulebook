@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # A gragas build about to be released, tried in empty projects as a user sets one up, with the rulebook this
 # commit releases, built here. Speed first: a whole check of the new TypeScript project takes at most 60 s.
-# Its slowest plugin call is printed and not judged: its number is set from the first run with gragas's compiler
-# in main. A build with the product's call limit planted at 1ms has to come out red. Then a TypeScript, a Go and
+# Its slowest plugin call is printed and not judged: its number is set from a later run. A build with the product's call limit planted at 1ms has to come out red. Then a TypeScript, a Go and
 # an ast-grep project: the good state ends 0, bad states end 1, and the ESLint page's steps once more, then with a
 # folder ignored in four ways and on a React project. check runs no linter, so what it is held to is a new ignore
 # comment with no waiver, or a tool config that turns a bound rule off; each bad line without its comment is
