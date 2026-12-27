@@ -157,7 +157,7 @@ env:
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `page-state`                                                                                                            | the config's pages and states                                |
 | `spacing-look`, `viewport-meta`, `target-look`, `scroll-look`, `outline-look`, `status-look`, `link-look`, `shift-look` | the sweep's looks, each with its entry on                    |
-| `contrast-look`                                                                                                         | the sweep, where axe is handed in (not run in a browser yet) |
+| `contrast-look`                                                                                                         | the sweep, where axe is handed in                            |
 | `design-list`, `design-part`, `part-look`                                                                               | the config's `parts`: `{ path, file, width }`                |
 | `route-change`, `notice-seen`, `overlay-probe`                                                                          | `seenRouteChange`, `seenNotice`, `seenOverlay` in a journey  |
 | `overlay-list`                                                                                                          | the config's `overlays`                                      |
@@ -178,9 +178,6 @@ More items, and what writes each:
 
 - The corpus (`seenCorpus`, `plant-corpus` and `corpus-plant`): a list of `plant rule` lines the project
   tracks; the journey says of each whether a check caught it or an instruction stands for it.
-
-`contrast-look` is written and was never run: axe is not
-installed where this was made, so its first run is a hosted one.
 
 `test/record/` has made-up pages in pairs. From there:
 `playwright test -c playwright.config.mjs`, then `node told-apart.mjs` and `node more.mjs`.
