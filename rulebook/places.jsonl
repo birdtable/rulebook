@@ -1,0 +1,7 @@
+{"place_id":"layers","shape":"sets","line":"The paths of each layer of the project.","example":{"core":["internal/core/**"],"domain":["internal/model/**"]}}
+{"place_id":"primitive-library","shape":"words","line":"The one library the project takes its interactive parts from.","example":["@base-ui/react"],"one":true}
+{"place_id":"root-route","shape":"paths","line":"The root route file.","example":["src/routes/__root.tsx"],"exempts":true}
+{"place_id":"routes","shape":"paths","line":"The route files.","example":["src/routes/**"]}
+{"place_id":"scan-allowed","shape":"paths","line":"The migrations and exports that may scan a table.","example":["scripts/**"],"exempts":true}
+{"place_id":"schema-files","shape":"paths","line":"The typed schema module that reads the environment.","example":["src/env.ts"],"exempts":true}
+{"place_id":"views","shape":"paths","line":"The files that draw views.","example":["src/views/**"]}
