@@ -1,6 +1,5 @@
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
-{"example":"@base-ui/react","exempts":true,"line":"The one library the project takes its interactive parts from.","one":true,"place_id":"primitive-library","shape":"words"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
 {"example":["scripts/**"],"exempts":true,"line":"The migrations and exports that may scan a table.","place_id":"scan-allowed","shape":"paths"}

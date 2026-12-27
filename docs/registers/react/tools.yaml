@@ -133,3 +133,6 @@ tools:
           Add styles that the policy blocks; replaced by the copied-in version.
     open:
       - Never run on a real React tree.
+      - >-
+        No check bans the other primitive libraries yet: gragas can't fill an item of a list inside an item,
+        which the ban needs to leave out the library a project names.
