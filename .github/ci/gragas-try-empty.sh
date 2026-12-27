@@ -42,7 +42,8 @@ step page-made 0 - "ESLint page, a folder of the project's own ignored by ESLint
 step page-src 1 src "ESLint page, src ignored by ESLint with a tracked source file in it"
 step page-docs 0 - "ESLint page, docs ignored by ESLint with Markdown alone in it"
 step page-pattern any judged "ESLint page, {src,lib}/** ignored: what check says of ESLint"
-step page-react 0 - "ESLint page as written, parts ts and react, a test file with && in its JSX"
+step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX"
+step page-react-bad 1 react.lint.3 "that React project, one a11y rule turned off (eslint)"
 step page-react-tool 0 test-file-linted "ESLint's own run over that React project"
 
 trap 'echo "whole try: ${SECONDS}s"; table || exit 1' EXIT
@@ -268,6 +269,17 @@ page_react() {
 	good page-react "$work/react"
 }
 
+# check lists no rule it held, so react.lint.3 is shown to be held by turning one of its entries off after the
+# rulebook's lines. bad puts the good state back.
+page_react_bad() {
+	local config
+	[ -f "$work/react-ready" ] || { echo "the React project was not set up"; return 1; }
+	config=$(awk '$0 == "];" { print "  { rules: { \"jsx-a11y-x/no-noninteractive-element-interactions\": \"off\" } }," } { print }' "$work/react/eslint.config.js")
+	grep -q -F '"jsx-a11y-x/no-noninteractive-element-interactions": "off"' <<<"$config" ||
+		{ echo "the React project's config has no closing line to add a rule before"; return 1; }
+	bad page-react-bad "$work/react" react.lint.3 eslint.config.js "$config"
+}
+
 # A run that left the test file out would not have tried it, so the key says the file was linted.
 page_react_tool() {
 	local code=0 key=-
@@ -286,6 +298,7 @@ try_page() (
 	row page-docs page_docs
 	row page-pattern page_pattern
 	row page-react page_react
+	row page-react-bad page_react_bad
 	row page-react-tool page_react_tool
 )
 
