@@ -389,6 +389,27 @@ test("a tree that is not the commit's ends 2, and --worktree judges it and says 
 	}
 });
 
+test("a config or a pin that is not among the commit's files ends 2, and --worktree takes it", (t) => {
+	const of = release(t, { words });
+	for (const [name, path, data] of [
+		["the config", CONFIG, config("words/bad")],
+		["the pin", PIN, '{"publishers":["acme"]}'],
+	]) {
+		for (const [how, ignored] of [["untracked", ""], ["ignored", `${path}\n`]]) {
+			const at = project(t, { "a.txt": "fine\n", ".gitignore": ignored }, "words/bad");
+			git(at, "rm", "-q", "--cached", "--ignore-unmatch", path);
+			// Not commit(), which would add the file back. An ignored one was never added.
+			git(at, "commit", "-q", "--allow-empty", "-m", "b");
+			put(at, { [path]: data });
+			const got = run(t, of, at);
+			assert.equal(got.code, 2, `${name}, ${how}: ${got.said}`);
+			assert.ok(got.lines[0].startsWith(`rulebook-checks: nothing was judged: not among the commit's files: ${path}. `), `${name}, ${how}: ${got.said}`);
+			const tree = run(t, of, at, { args: ["--config", CONFIG, "--table", of.table, "--worktree"] });
+			assert.equal(tree.code, 0, `${name}, ${how}: ${tree.said}`);
+		}
+	}
+});
+
 test("a file git does not track is not judged", (t) => {
 	const at = project(t, { "a.txt": "fine\n" }, "words/bad");
 	put(at, { "new.txt": "BAD\n" });

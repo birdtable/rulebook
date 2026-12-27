@@ -607,6 +607,10 @@ function run(args, keep) {
 	const git = gitOf(project, repository);
 	const commit = worktree ? undefined : git("rev-parse", "--verify", "--end-of-options", "HEAD^{commit}").trim();
 	const tree = trackedFiles(git, project, commit);
+	// Both were read from the disk. One that git does not track there, ignored or written by an earlier step, is no
+	// part of the commit the last line names.
+	const loose = worktree ? [] : [config, PIN].filter((path) => !Object.hasOwn(tree.files, path));
+	if (loose.length > 0) throw new Stop(`not among the commit's files: ${loose.join(", ")}. Commit what is named, or on a machine of your own pass --worktree`);
 	const folder = privateFolder(repository);
 	keep(folder);
 	const today = new Date().toISOString().slice(0, 10);

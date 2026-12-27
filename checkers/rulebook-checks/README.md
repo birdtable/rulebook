@@ -13,7 +13,8 @@ gragas prints this line and looks for it in CI. The step stands after a green `g
 1. It holds the installed release's `checkers.jsonl` to `--table`, and each check's folder to its row there.
 2. It passes over a check whose publisher `.gragas/pin.json` does not name.
 3. It reads the files of the commit that is checked out: the path and sha256 of each, and its text where it is
-   UTF-8 text of at most 32 MiB. A link is given as the words it holds.
+   UTF-8 text of at most 32 MiB. A link is given as the words it holds. The config and `.gragas/pin.json` have to be
+   among those files, so that one an earlier step wrote, or an ignored one, does not count.
 4. It writes the very bytes it compared, and what it read, into a new private folder, and starts each check in a
    process of its own there, one after another.
 
