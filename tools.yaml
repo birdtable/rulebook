@@ -31,7 +31,7 @@ gragas: {commit: 965e669404966abbc50cc0499eec47081664c9b6}
 # commit that holds it: CI approves it by its digest, a release refuses it.
 plugins:
   ast-grep@5.0.0: {tag: ast-grep/v5.0.0, object: 4cbfc1fe7b24c5f4fd2c94f4950a4a5ce2be643f, commit: 8c2b8a664a4f21bbbf582944adeebd791a9db1b8, digest: "sha256:cbaacb92f72e020f265732281b6b88416303d9bd6f892590debcca1a080a7557"}
-  eslint@5.0.0: {tag: eslint/v5.0.0, object: fcbcbbcf31aff56fdb2dfcc0423a21e142b2e317, commit: 8c2b8a664a4f21bbbf582944adeebd791a9db1b8, digest: "sha256:c51b27a06734ee50e615fe5c1196d5ac411b246f03975083d7a1e7c68d4be832"}
+  eslint@5.0.1: {tag: eslint/v5.0.1, object: 61b5086b740b327861977ef0b8781d1fd4349093, commit: 6996ec3c1ba96eed8f7dcdef1d29aa051a39bc28, digest: "sha256:6bfd9e87beb44658873b45bb0bbdf31deab413a93b23acf57babe2b86f2dd48a"}
   golangci-lint@7.0.0: {tag: golangci-lint/v7.0.0, object: 852fcb78dfd71cb237aca76360f463cca7491980, commit: 8c2b8a664a4f21bbbf582944adeebd791a9db1b8, digest: "sha256:1b0493768a8b731940cb7ec001833040a88e97309130f495b93844110df20647"}
   markdownlint-cli2@4.0.0: {tag: markdownlint-cli2/v4.0.0, object: eb07244042520b85871f14462b9c5abdb2ae46c6, commit: 8c2b8a664a4f21bbbf582944adeebd791a9db1b8, digest: "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b"}
   tsc@5.0.0: {tag: tsc/v5.0.0, object: ca7277c48a0bda3d7a55a1099dcc589482e2ce1d, commit: 8c2b8a664a4f21bbbf582944adeebd791a9db1b8, digest: "sha256:fc99f1fea3c056b791559ba155a09433fd0d5eb804bfcc645bd911d2cf446cf0"}

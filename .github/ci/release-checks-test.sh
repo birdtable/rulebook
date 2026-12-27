@@ -287,7 +287,7 @@ expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 
 # A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of five versions.
 two_files="ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
-eslint@5.0.0 sha256:44c7407c8c25bc6c07a3c0b636deb1a6d9a4c342f3837096d0917852812641f9
+eslint@5.0.1 sha256:71cb733f83847e8dbcde03f451b7962506bcb12edb6879e79d5810ec9567410b
 golangci-lint@7.0.0 sha256:1e65d449866fe946184628f9e1abd805542c6dc4d7ee207d3ef6dd85b7afe41f
 markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
 tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3"
