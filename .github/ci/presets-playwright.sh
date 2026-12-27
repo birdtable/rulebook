@@ -9,6 +9,8 @@
 # The job has 600 s. The worst case here is 545 s: 30 before this script, 5 for npm, 160 for the first try
 # (150 and 10 to kill it), 10 to wait for dpkg's lock, 40 to mend it (30 and 10), 170 for the second try
 # (160 and 10), 70 for the browsers (60 and 10) and 60 for the test.
+# The browser kit after it is not in that count: its cuts are 70 (60 and 10) and 130 (120 and 10), so with
+# both apt tries cut the job can run out of time, and is then red.
 set -eo pipefail
 . .github/ci/pins.sh
 want=$(pin node)
@@ -57,3 +59,14 @@ start=$SECONDS
 timeout --kill-after=10 60 npx --no-install playwright install chromium webkit
 echo "browsers: $((SECONDS - start)) s"
 npm test
+
+# The browser kit: its Node tests, the good page against the bad one, and the recorded run on its made-up pages.
+start=$SECONDS
+node --test browser-kit/test/*.test.mjs
+timeout --kill-after=10 60 npx --no-install playwright test browser-kit/test/pages.spec.mjs
+# A recorded run on Actions needs a check run's number, which no extra check is given. These records are of
+# made-up pages and thrown away, as their made-up commit is: 0 says no run.
+GRAGAS_CHECK_RUN=0 timeout --kill-after=10 120 npx --no-install playwright test -c browser-kit/test/record/playwright.config.mjs
+node browser-kit/test/record/told-apart.mjs
+node browser-kit/test/record/more.mjs
+echo "browser kit: $((SECONDS - start)) s"
