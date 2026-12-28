@@ -20,10 +20,10 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:74b518a4966f4023862216d8f4f603f3e1af3bc8b1f08be36d784009bb60e904",
+      "digest": "sha256:b76b72733ade98a4c8c22af44bfaae6e7ebf247eef2d6b2f7cade0aae0e0ba3f",
       "name": "eslint",
       "source": "local",
-      "version": "5.1.1"
+      "version": "5.1.2"
     },
     {
       "digest": "sha256:e09c57a7dce753f5eb982ce645916c842cd3be2014c036240bb24c7000fea9e2",

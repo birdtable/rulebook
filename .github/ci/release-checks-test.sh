@@ -285,7 +285,7 @@ expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 two_files="actionlint@5.0.0 sha256:54d3ad8db8b5a388dd670a51c6db6fc4d63fa5e4ed16db1a2d5683c2bb37bc73
 agnix@5.0.1 sha256:f1b4f9604d88bdb57db50db464d049df997217e47db3803819eaeaac857916f7
 ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
-eslint@5.1.1 sha256:5c7f05aebfdf065c9e2b76e4941c32d946f7b39cfee813ac61224c246ed3c79f
+eslint@5.1.2 sha256:39fc33ca1b2fe251f23de9319c366b41efccfcb1bdaaab9f64283435e8450eae
 golangci-lint@7.0.3 sha256:edfa7b7db2f456b233aca48b3df813683d1df6bb2041b1d79842a6823d9948a9
 markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
 tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3
