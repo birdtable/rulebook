@@ -20,6 +20,15 @@ step go-tool 1 "(errcheck)" "Go alone, bad line, golangci-lint's own run"
 step ts-good 0 - "TypeScript server, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript server, a new ignore comment (eslint)"
 step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript server, bad line, eslint's own run"
+# The pairs of the rules gragas's own checks hold, each in the sample of its language: check names the rule over
+# the bad side and not over the good one. The end code only records, since the pair's files stand in a project
+# that was not written around them.
+pairs="ts-server:gates.shared.8 ts-server:supply.secrets.4 ts-server:ts.runtime.1 go-cli:gates.ratchets.1"
+for entry in $pairs; do
+	rule=${entry#*:}
+	step "$rule-bad" any "$rule" "$rule, the pair's bad side in ${entry%:*}"
+	step "$rule-good" any none "$rule, the pair's good side in ${entry%:*}"
+done
 
 trap 'table || exit 1' EXIT
 
@@ -53,6 +62,25 @@ sample() {
 	git -C "$folder" branch -f base
 }
 
+# paired <sample>: each side of its pairs laid over the sample's good state, judged, and taken out again.
+paired() {
+	local entry rule side code red key folder=$work/$1
+	for entry in $pairs; do
+		[ "${entry%:*}" = "$1" ] || continue
+		rule=${entry#*:}
+		for side in bad good; do
+			cp -r "rulebook/pairs/$rule/1/$side/." "$folder"
+			committed "$folder" "$rule-$side"
+			judged "$folder"
+			key=$(jq -r --arg rule "$rule" 'if any(.findings[]; .rule == $rule) then $rule else "none" end' \
+				"$work/check.json" 2>/dev/null) || key=-
+			[ -z "$red" ] || code="$code, not judged"
+			got "$rule-$side" "$code" "$key" "$red"
+			git -C "$folder" reset -q --hard base
+		done
+	done
+}
+
 # Each block is a shell of its own, so that a red one hides none of the others.
 try_go() (
 	set -e
@@ -63,6 +91,8 @@ try_go() (
 	linted go-tool "$work/go-cli" "$work/home-go-cli" internal/ledger/clear.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
+	rm "$work/go-cli/internal/ledger/clear.go"
+	paired go-cli
 )
 try_ts() (
 	set -e
@@ -72,6 +102,8 @@ try_ts() (
 		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
 	linted ts-tool "$work/ts-server" "$work/home-ts-server" src/held.ts 'export const held: any = 1;' \
 		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
+	rm "$work/ts-server/src/held.ts"
+	paired ts-server
 )
 
 for block in try_go try_ts; do
