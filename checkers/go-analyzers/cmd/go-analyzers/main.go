@@ -13,6 +13,7 @@ package main
 import (
 	"os"
 
+	_ "golang.org/x/sync/errgroup"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/unitchecker"
 

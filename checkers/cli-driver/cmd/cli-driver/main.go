@@ -20,6 +20,7 @@ import (
 	"strings"
 	"syscall"
 
+	_ "github.com/birdtable/go-testkit"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/casefile"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/runfile"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/steps"
