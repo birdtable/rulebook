@@ -124,7 +124,7 @@ if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !
 }
 
 // the release this walk is of; another one, or another gragas, ends it
-const wanted = "6.1.1";
+const wanted = "7.0.0";
 console.log(`walk of ${rulebook} ${wanted} with gragas ${version}`);
 const dir = resolve(target);
 const work = `${dir}-work`;
@@ -214,6 +214,28 @@ function insertBeforeLast(text, pattern, line) {
   return lines.join("\n");
 }
 
+// The last release and the walked gragas answer on the same folder: same exit code, same findings.
+const answer = (program, cwd) => {
+  const got = run([program, "check", "--json"], cwd);
+  try {
+    const doc = JSON.parse(got.stdout);
+    const body = doc.data ?? doc;
+    if (!Array.isArray(body.findings)) throw new Error("no list of findings");
+    const { word, findings, exempt, not_checked, not_judged, suppressed } = body;
+    return { status: got.status, said: JSON.stringify({ word, findings, exempt, not_checked, not_judged, suppressed }, null, 2) };
+  } catch (e) {
+    red(`check --json can't be read: ${e.message}`, got.out);
+    return { status: got.status, said: got.out };
+  }
+};
+const same = (label, cwd) => {
+  const before = answer(process.env.GRAGAS_OLD, cwd);
+  const after = answer("gragas", cwd);
+  console.log(`SAME ${which} | ${label} | v0.11.0 ${before.status} | walked ${after.status} | findings ${before.said === after.said ? "equal" : "differ"}`);
+  if (before.status !== after.status) red(`${label}: exit ${after.status} where v0.11.0 ends ${before.status}`);
+  if (before.said !== after.said) red(`${label}: other findings than v0.11.0`, `v0.11.0:\n${before.said}\nwalked:\n${after.said}`);
+};
+
 // A step 2 or 3 that fails ends the walk: what follows would only repeat it.
 const later = [
   "step 3: follow the rulebook", "step 5: trust the plugins",
@@ -273,7 +295,7 @@ for (const line of [
 // a trial of an unreleased gragas: the build stands where the README installs the release
 if (process.env.GRAGAS_BUILT) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
 const built = must("gragas version", work);
-if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && word.endsWith("70f25aabe4b2")))) {
+if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && word.endsWith(process.env.WALK_HEAD.slice(0, 12))))) {
   red(`another gragas than ${version}`, built.out);
   end();
 }
@@ -318,27 +340,32 @@ if (plan.out.includes("write sandbox: netblock in ")) {
   appendFileSync(settings, "sandbox: netblock\n");
   console.log(`added by hand: sandbox: netblock in ${settings}`);
 }
-// The same empty project twice, each copy set up by one gragas alone: init, then
-// check with the placed files untracked and again after git add.
+// The same project twice, each copy set up by one gragas alone: init, then the
+// git add line init prints, typed as printed, then check; then check after git add -A.
 if (process.env.GRAGAS_OLD) {
-  const codes = [["gragas walked", "gragas"], ["v0.10.0", process.env.GRAGAS_OLD]].map(([name, program], i) => {
+  const pair = [["gragas walked", "gragas"], ["v0.11.0", process.env.GRAGAS_OLD]].map(([name, program], i) => {
     const copy = `${dir}-pair-${i}`;
     cpSync(dir, copy, { recursive: true, verbatimSymlinks: true });
     console.log(`\npair, ${name}, in ${copy}`);
     const does = (...words) => run([program, ...words], copy);
     const set = does(...taken.split(" ").slice(1));
+    const printed = /^[ \t]*(git add -- .+)$/m.exec(set.out)?.[1];
+    if (!printed) red(`pair: ${name}: init prints no git add line`, set.out);
+    else if (!run(printed, copy).ok) red(`pair: ${name}: the printed git add line fails`, printed);
     does("fetch", "--apply");
     const shown = does("plugin", "approve", "--from-lock");
     const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
     if (digest) does("plugin", "approve", "--from-lock", "--digest", digest, "--apply");
-    const bare = does("check");
+    const first = does("check");
     run(["git", "add", "-A"], copy);
-    return { name, init: set.status, bare: bare.status, added: does("check").status };
+    return { name, copy, init: set.status, first: first.status, added: does("check").status };
   });
-  console.log("\nPAIR (exit codes) project, gragas, init, check without git add, check after git add");
-  for (const c of codes) console.log(`PAIR ${which} | ${c.name} | ${c.init} | ${c.bare} | ${c.added}`);
-  for (const row of ["init", "bare", "added"])
-    if (codes[0][row] === 1 && codes[1][row] === 0) red(`pair: ${row} ends 1 where v0.10.0 ends 0`);
+  console.log("\nPAIR (exit codes) project, gragas, init, check after the printed git add, check after git add -A");
+  for (const c of pair) console.log(`PAIR ${which} | ${c.name} | ${c.init} | ${c.first} | ${c.added}`);
+  for (const row of ["init", "first", "added"])
+    if (pair[0][row] !== pair[1][row]) red(`pair: ${row} ends ${pair[0][row]} where v0.11.0 ends ${pair[1][row]}`);
+  // the project v0.11.0 set up, as it is, answered by both
+  same("a project v0.11.0 set up", pair[1].copy);
 }
 const applied = must([...taken.split(" "), "--json"]);
 if (!applied.ok) end();
@@ -648,6 +675,7 @@ if (faulty.ok || !namesFault(faulty.out)) {
   red(`the linter did not name ${sample.entry}`, faulty.out);
 }
 if (sample.old && faulty.out.includes(sample.old)) red(`the old findings of ${sample.old} came in with the new one`, faulty.out);
+if (process.env.GRAGAS_OLD) same("with the fault in", dir);
 
 step("step 7b: the hook refuses the commit");
 const refused = commit("the fault");
@@ -855,6 +883,7 @@ must(["gragas", "check"]);
 // a commit that the hook let through in step 7b leaves the mend to commit too
 const last = commit("mended");
 if (!last.ok && !last.out.includes("nothing to commit")) red("the commit of the mended project is refused", last.out);
+if (process.env.GRAGAS_OLD) same("the finished project", dir);
 
 for (const [words, ticket] of unseen) red(`a KNOWN row did not show (${ticket}): ${words}`);
 const total = [

@@ -7,6 +7,8 @@ on:
     branches: [trial/walk-from-nothing]
 permissions:
   contents: read
+env:
+  WALK_HEAD: b200f2714e29c504abdf40ca24287bb8477fc9ef
 defaults:
   run:
     shell: bash
@@ -49,11 +51,11 @@ jobs:
           if [ "${{ matrix.project }}" = goparts ]; then
             GOBIN=$t go install github.com/go-task/task/v3/cmd/task@v3.54.0
           fi
-      - name: gragas built from the walk head, and v0.10.0 beside it
+      - name: gragas built from the walk head, and v0.11.0 beside it
         run: |
-          GOBIN="$RUNNER_TEMP/built" go install github.com/birdtable/gragas/cmd/gragas@70f25aabe4b244c6dada20408220d1145734fa01
+          GOBIN="$RUNNER_TEMP/built" go install github.com/birdtable/gragas/cmd/gragas@"$WALK_HEAD"
           echo "GRAGAS_BUILT=$RUNNER_TEMP/built/gragas" >> "$GITHUB_ENV"
-          GOBIN="$RUNNER_TEMP/old" go install github.com/birdtable/gragas/cmd/gragas@v0.10.0
+          GOBIN="$RUNNER_TEMP/old" go install github.com/birdtable/gragas/cmd/gragas@v0.11.0
           echo "GRAGAS_OLD=$RUNNER_TEMP/old/gragas" >> "$GITHUB_ENV"
       - name: the walk
         env:
@@ -63,7 +65,7 @@ jobs:
         run: |
           install -d -m 755 "$RUNNER_TEMP/walk-node"
           install -m 755 "$(command -v node)" "$RUNNER_TEMP/walk-node/node"
-          PATH="$RUNNER_TEMP/walk-node:$PATH" node walk/walk.mjs "$PROJECT" 0.10.0 https://github.com/birdtable/rulebook gragas-rules "$RUNNER_TEMP/$PROJECT"
+          PATH="$RUNNER_TEMP/walk-node:$PATH" node walk/walk.mjs "$PROJECT" 0.11.0 https://github.com/birdtable/rulebook gragas-rules "$RUNNER_TEMP/$PROJECT"
       - name: the project's own workflow, which check reads
         if: ${{ always() }}
         env:
@@ -84,7 +86,7 @@ jobs:
         if: ${{ always() }}
         working-directory: ${{ runner.temp }}
         env:
-          VERSION: 0.10.0
+          VERSION: 0.11.0
         run: |
           install -d -m 755 "$RUNNER_TEMP/gragas-bin"
           install -m 755 "$GRAGAS_BUILT" "$RUNNER_TEMP/gragas-bin/gragas"
