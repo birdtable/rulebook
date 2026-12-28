@@ -1,9 +1,9 @@
-// Two real projects, each answered by the last release and by the walked gragas:
-// the same exit code and the same findings. HOSTED ONLY: it approves plugins,
-// for the set-up copy alone.
+// Two real projects, a copy of each set up by the last release, then answered by
+// it and by the walked gragas: the same exit code and the same findings. HOSTED
+// ONLY: it approves plugins.
 //   node real.mjs <empty folder>
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 if (process.env.GITHUB_ACTIONS !== "true") {
@@ -93,43 +93,46 @@ const same = (name, cwd) => {
   if (!before.through || !after.through) red(`${name}: no finding or row names a workflow or the Taskfile`);
 };
 
-// as it is, with its own pin: nothing approved, nothing placed
-own("gragas");
-const asIs = checkout("gragas");
-run([OLD, "fetch", "--apply"], asIs);
-same("gragas", asIs);
-if (run(["git", "status", "--porcelain"], asIs).stdout.trim()) red("gragas: the checkout changed");
-
-// a copy the last release sets up
-own("gragas-plugins");
-const copy = checkout("gragas-plugins");
 const from = "https://github.com/birdtable/rulebook";
 const version = "7.0.0";
-const init = [OLD, "init", "--kind", "project", "--from", from, "--rulebook", "gragas-rules", "--version", version, "--kinds", "library", "--parts", "go,code,gates,supply,tests"];
-let plan = run(init, copy);
-const hash = /--content-hash (t2:[0-9a-f]{64})/.exec(plan.out)?.[1];
-const approve = (words) => {
-  const shown = must([OLD, "plugin", "approve", ...words], copy);
-  const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
-  if (digest) must([OLD, "plugin", "approve", ...words, "--digest", digest, "--apply"], copy);
-};
-if (hash) {
-  approve(["--from", from, "--version", version, "--content-hash", hash]);
-  plan = run(init, copy);
-}
-const taken = /^\s+(gragas init [A-Za-z0-9 ._:\/=-]+ --apply)$/m.exec(plan.out)?.[1];
-if (!taken) red("gragas-plugins: init shows no apply line");
-else {
-  if (plan.out.includes("write sandbox: netblock in ")) appendFileSync(settings, "sandbox: netblock\n");
+const setUp = (name) => {
+  own(name);
+  const copy = checkout(name);
+  // a project's own pin and plugin lock go, so the copy is set up anew
+  rmSync(join(copy, ".gragas"), { recursive: true, force: true });
+  rmSync(join(copy, "plugins", "lock.yaml"), { force: true });
+  if (run(["git", "status", "--porcelain"], copy).stdout.trim()) {
+    must(["git", "add", "-A"], copy);
+    must(["git", "-c", "user.name=walk", "-c", "user.email=walk@example.com", "commit", "--quiet", "-m", "without its own setup"], copy);
+  }
+  const init = [OLD, "init", "--kind", "project", "--from", from, "--rulebook", "gragas-rules", "--version", version, "--kinds", "library", "--parts", "go,code,gates,supply,tests"];
+  let plan = run(init, copy);
+  const approve = (words) => {
+    const shown = must([OLD, "plugin", "approve", ...words], copy);
+    const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
+    if (digest) must([OLD, "plugin", "approve", ...words, "--digest", digest, "--apply"], copy);
+  };
+  const hash = /--content-hash (t2:[0-9a-f]{64})/.exec(plan.out)?.[1];
+  if (hash) {
+    approve(["--from", from, "--version", version, "--content-hash", hash]);
+    plan = run(init, copy);
+  }
+  const taken = /^\s+(gragas init [A-Za-z0-9 ._:\/=-]+ --apply)$/m.exec(plan.out)?.[1];
+  if (!taken) {
+    red(`${name}: init shows no apply line`);
+    return;
+  }
+  if (plan.out.includes("write sandbox: netblock in ") && !readFileSync(settings, "utf8").includes("sandbox:")) appendFileSync(settings, "sandbox: netblock\n");
   const set = must([OLD, ...taken.split(" ").slice(1)], copy);
   const printed = /^[ \t]*(git add -- .+)$/m.exec(set.out)?.[1];
-  if (!printed) red("gragas-plugins: init prints no git add line");
+  if (!printed) red(`${name}: init prints no git add line`);
   else must(printed, copy);
   must([OLD, "fetch", "--apply"], copy);
   approve(["--from-lock"]);
   must(["git", "add", "-A"], copy);
-  same("gragas-plugins", copy);
-}
+  same(name, copy);
+};
+for (const name of Object.keys(projects)) setUp(name);
 
 console.log(`\nRed steps: ${reds.length}.\n${reds.join("\n")}`);
 process.exit(reds.length ? 1 : 0);
