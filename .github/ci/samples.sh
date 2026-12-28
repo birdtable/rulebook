@@ -104,7 +104,12 @@ go_pair() {
 		mkdir -p "$dir/$(dirname "$path")"
 		printf 'module example.test/pair\n\ngo %s\n' "$(. .github/ci/pins.sh && pin go)" >"$dir/go.mod"
 		cp "$work/go-cli/.gragas/presets/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-		cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
+		# A side that is a folder is a module of its own, as in pairs-tools.sh.
+		if [ -d "rulebook/pairs/$rule/$pair/$side" ]; then
+			cp -R "rulebook/pairs/$rule/$pair/$side/." "$dir"
+		else
+			cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
+		fi
 		git init -q "$dir"
 		code=0
 		in_project "$dir" "$work/home-go-cli" golangci-lint run --config .golangci.yml --enable-only "$linter" \
