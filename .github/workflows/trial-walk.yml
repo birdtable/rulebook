@@ -67,6 +67,19 @@ jobs:
           install -m 755 "gragas_${VERSION}_linux_amd64/gragas" "$RUNNER_TEMP/gragas-bin/gragas"
           install -m 755 "$(command -v node)" "$RUNNER_TEMP/gragas-bin/node"
           echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
+      - name: a state folder made for this run
+        if: ${{ always() && matrix.project == 'web' }}
+        run: |
+          mkdir "$RUNNER_TEMP/gragas-state"
+          echo "XDG_STATE_HOME=$RUNNER_TEMP/gragas-state" >> "$GITHUB_ENV"
+      - name: approve what the lock pins at this commit
+        if: ${{ always() && matrix.project == 'web' }}
+        working-directory: ${{ runner.temp }}/web
+        run: |
+          approved=$(gragas plugin list --json | jq '[.rows[] | select(.approved)] | length')
+          [ "$approved" -eq 0 ] || { echo "a plugin is approved before this run approved one"; exit 1; }
+          gragas plugin approve --from-lock
+          gragas plugin approve --from-lock --digest sha256:9915fa11915c09ba3d37695a9d2d7516bd5f487f9048ce24d953af2bee5903a7 --apply
       - name: check, in a step after
         if: ${{ always() && matrix.project == 'web' }}
         env:
@@ -87,6 +100,11 @@ jobs:
         if: ${{ always() && matrix.project == 'web' }}
         working-directory: ${{ runner.temp }}/web
         run: node_modules/.bin/tsc --noEmit
+      - name: a pull request's shape, the merge base behind HEAD
+        if: ${{ always() && matrix.project == 'web' }}
+        env:
+          GRAGAS_BASE_REF: origin/main
+        run: node walk/pr.mjs
       - name: the red steps
         if: ${{ always() }}
         env:

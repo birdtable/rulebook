@@ -26,6 +26,16 @@ jobs:
           install -m 755 "gragas_${VERSION}_linux_amd64/gragas" "$RUNNER_TEMP/gragas-bin/gragas"
           install -m 755 "$(command -v node)" "$RUNNER_TEMP/gragas-bin/node"
           echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
+      - name: a state folder made for this run
+        run: |
+          mkdir "$RUNNER_TEMP/gragas-state"
+          echo "XDG_STATE_HOME=$RUNNER_TEMP/gragas-state" >> "$GITHUB_ENV"
+      - name: approve what the lock pins at this commit
+        run: |
+          approved=$(gragas plugin list --json | jq '[.rows[] | select(.approved)] | length')
+          [ "$approved" -eq 0 ] || { echo "a plugin is approved before this run approved one"; exit 1; }
+          gragas plugin approve --from-lock
+          gragas plugin approve --from-lock --digest sha256:9915fa11915c09ba3d37695a9d2d7516bd5f487f9048ce24d953af2bee5903a7 --apply
       - run: gragas check
         env:
           GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
