@@ -10,7 +10,8 @@ gragas prints this line and looks for it in CI. The step stands after a green `g
 
 A check that compares with the merge base, such as one of a count that may not rise, needs two things more: the whole
 history (`fetch-depth: 0` on the checkout step), and on this step `GRAGAS_BASE_REF`, the branch this one merges into,
-such as `origin/main`. Without them the run says why there is no merge base, and such a check is "not judged".
+such as `origin/main`. Without them the run says why there is no merge base, and such a check is "not judged". So it is
+where that name is a tag's and a branch's at once: write `refs/remotes/origin/main`.
 
 ## What it does
 
@@ -108,7 +109,7 @@ there.
 | `note <check>/<entry> <message>`: what a check says that is no finding. It moves no count and clears nothing | the run's |
 | `no merge base, so nothing was compared with one: <reason>` | the run's |
 | `the merge base of <ref> and HEAD is HEAD itself, so there is no change to compare` | the run's |
-| `the merge base has no <pin> and no <config>: the project had no checks there` | the run's |
+| `the merge base has no <config>, and no <pin> that names a publisher of checks: the project had no checks there` | the run's |
 | `what the entries held at the merge base is not known: <reason>` | the run's |
 | `finding <check>/<entry> <path>:<line> <message>` | 1 |
 | `expired <check>/<entry> <path>:<line> was skipped by skip <n> until <day>`, after a finding | the finding's |
@@ -144,7 +145,9 @@ not track. The last line then says so. A CI line that holds it is not the line g
 - A pull request can change the pin, the config and the CI line together. Only review of those files holds that.
 - A checkout that changes bytes, by line ends or large-file storage, is not the commit's, and ends the run.
 - What lies in a submodule is not read. A submodule is listed with no text.
-- **A first adoption is told by three signs.** The merge base has no `.gragas/pin.json`, no file of the config's own
-  name in any folder, and the change takes away no file with the config's ending. A config that was moved in another
-  way is taken for a new one, and its checks then have nothing to compare with.
+- **A first adoption is told by three signs.** The merge base has no `.gragas/pin.json` that names a publisher of
+  checks or can't be read, no file of the config's own name in any folder, and the change takes away no file with the
+  config's ending. A config that was moved in another way is taken for a new one, and its checks then have nothing to
+  compare with.
+- A project that is not at the top of its repository has no merge base here, so a check that compares is "not judged".
 - No file the CI made is read. An entry that needs one is "not judged", and says which.

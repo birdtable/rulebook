@@ -12,7 +12,7 @@ import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkd
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Stop, inside, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs";
+import { Stop, inside, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs";
 
 const FILE_BYTES = 32 * 1024 * 1024;
 const ALL_BYTES = 512 * 1024 * 1024;
@@ -514,10 +514,19 @@ function filesAt(git, commit, known) {
 	return tree.done();
 }
 
+// The full names ref stands for here. git takes the first it finds and only warns, and a tag comes before a branch.
+function namesOf(git, ref) {
+	const all = ["", "refs/", "refs/tags/", "refs/heads/", "refs/remotes/"].map((before) => before + ref).filter((name) => name.startsWith("refs/"));
+	const there = new Set(git("for-each-ref", "--format=%(refname)", ...all).split("\n"));
+	return all.filter((name) => there.has(name));
+}
+
 // The commit both sides come from, or why there is none. A cut history would answer with a wrong commit, so a shallow
 // clone is asked nothing.
 function mergeBase(git, ref) {
 	if (git("rev-parse", "--is-shallow-repository").trim() !== "false") return { why: "this clone is shallow: fetch its whole history, with fetch-depth: 0 on the checkout step" };
+	const names = namesOf(git, ref);
+	if (names.length > 1) return { why: `${ref}, which ${BASE_REF} names, is ${names.join(" and ")}: write the one that is meant in full` };
 	let tip;
 	try {
 		tip = git("rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`).trim();
@@ -537,12 +546,14 @@ function mergeBase(git, ref) {
 }
 
 // The files of the merge base, or undefined with a line that says why there are none. Whatever hinders the reading is
-// said, and never leaves a base that looks like the files of now.
-function baseOf(git, ref, commit, known) {
+// said, and never leaves a base that looks like the files of now. git lists what lies below the project's folder, by
+// the path it has now, so a project that isn't at the top could have stood elsewhere at the merge base, unseen.
+function baseOf(git, ref, commit, known, atTop) {
 	const none = (why) => say(`no merge base, so nothing was compared with one: ${why}`);
 	if ((ref ?? "") === "") return none(`${BASE_REF} is not set: on this step, set it to the branch this one merges into, such as origin/main`);
 	const fault = refFault(ref);
 	if (fault !== "") throw new Stop(`${BASE_REF} ${fault}`);
+	if (!atTop) return none("the project's folder is not the top of its repository");
 	try {
 		const found = mergeBase(git, ref);
 		if (found.why !== undefined) return none(found.why);
@@ -558,7 +569,8 @@ function baseOf(git, ref, commit, known) {
 // Why a config the merge base lacks may have stood there under another path, "" where nothing says so. One that was
 // moved together with what it names would else begin every comparison anew.
 function maybeMoved(base, config, tree) {
-	if (Object.hasOwn(base.files, PIN)) return `it has ${PIN}`;
+	const ran = Object.hasOwn(base.files, PIN) ? mayHaveRun(base.files[PIN]) : "";
+	if (ran !== "") return `its ${PIN} ${ran}`;
 	const name = config.slice(config.lastIndexOf("/") + 1);
 	const paths = Object.keys(base.files);
 	const twin = paths.find((path) => path.endsWith(`/${name}`) || path === name);
@@ -581,7 +593,7 @@ function settingsAt(base, config, entries, tree) {
 			unread(`it has no ${config}, and ${why}`);
 			return all(null);
 		}
-		say(`the merge base has no ${PIN} and no ${config}: the project had no checks there`);
+		say(`the merge base has no ${config}, and no ${PIN} that names a publisher of checks: the project had no checks there`);
 		return all({});
 	}
 	let checks;
@@ -807,7 +819,7 @@ function run(args, keep) {
 	noneLeftOver(project, tree);
 	const { publishers, skips } = pinIn(project, tree);
 	const { code, barred } = heldChecks({ release, table, publishers: new Set(publishers), entries });
-	const base = baseOf(git, ref, commit, known);
+	const base = baseOf(git, ref, commit, known, project === repository);
 	const baseSettings = settingsAt(base, config, entries, tree);
 	const folder = privateFolder(repository);
 	keep(folder);

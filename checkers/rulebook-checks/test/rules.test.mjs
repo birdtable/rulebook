@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { LEVELS, ORDINARY, OURS, STRICT, Stop, inside, isDay, isGlob, isStrict, matches, misses, pinOf, placesFault, reaches, refFault, termsOf, weighed, wellFormed } from "../rules.mjs";
+import { LEVELS, ORDINARY, OURS, STRICT, Stop, inside, isDay, isGlob, isStrict, matches, mayHaveRun, misses, pinOf, placesFault, reaches, refFault, termsOf, weighed, wellFormed } from "../rules.mjs";
 
 const TODAY = "2026-12-24";
 
@@ -378,6 +378,16 @@ test("a base ref is the name of one revision", () => {
 	for (const ref of ["main", "origin/main", "release/1.2", "a".repeat(255), "0".repeat(40), "a@b", "feature-x"]) assert.equal(refFault(ref), "", ref);
 	const odd = ["", "a".repeat(256), "a b", "a\n", "a\u00e9", "a~1", "a^", "a:b", "a?", "a*", "a[b", "a\\b", "-a", "--all", "/a", ".a", "a..b", "a@{1}", "a//b", "a/.b", "a/", "a.", "a.lock"];
 	for (const ref of odd) assert.notEqual(refFault(ref), "", JSON.stringify(ref));
+});
+
+test("a pin shows that no check ran beside it only where it is read whole and names no publishers", () => {
+	const one = (more) => JSON.stringify({ format: 1, rulebooks: [{ name: "lark", source: "npm", version: "1.2.3", ...more }], tags: [] });
+	for (const text of [one({}), "{}", '{"format":7,"other":{"a":[1]}}', '{"a":"publishers"}']) assert.equal(mayHaveRun(text), "", text);
+	for (const text of [one({ publishers: ["acme"] }), one({ publishers: [] }), '{"publishers":null}', '{"a":[{"\\u0070ublishers":1}]}']) {
+		assert.equal(mayHaveRun(text), "names a publisher of checks", text);
+	}
+	const unread = [null, "", "{", "[]", "1", "null", '{"a":{"publishers":["acme"]},"a":1}', `{"a":"${"x".repeat(2 ** 21)}"}`];
+	for (const text of unread) assert.equal(mayHaveRun(text), "can't be read", String(text).slice(0, 60));
 });
 
 test("an answer may leave out its notes, and a note has its entry and a text", () => {

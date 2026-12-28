@@ -176,6 +176,25 @@ export function pinOf(text, said) {
 	return { publishers: publishersOf(rulebooks[0], ofEntry), skips: skip.map((held, i) => skipOf(held, i + 1, said)) };
 }
 
+// Why checks may have run beside the pin with this text, null for one that is no text, or "" where none could: this
+// program runs a check only where the pin names its publisher, and here the word publishers is no member of anything.
+// The rest of the pin may have any form.
+export function mayHaveRun(text) {
+	const unread = "can't be read";
+	if (text === null || text.length > PIN_BYTES) return unread;
+	let named = false;
+	try {
+		const pin = JSON.parse(text, (name, value) => {
+			named ||= name === "publishers";
+			return value;
+		});
+		if (!isObject(pin) || twoWays(text) !== "") return unread;
+	} catch {
+		return unread;
+	}
+	return named ? "names a publisher of checks" : "";
+}
+
 // ---- places, the base ref and what a check answers
 
 const MOST_PLACES = 64;

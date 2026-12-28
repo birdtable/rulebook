@@ -725,6 +725,30 @@ test("a base that can't be read is said, and no check is given one", (t) => {
 			rmSync(join(at, ".git/objects", id.slice(0, 2), id.slice(2)), { force: true });
 			return at;
 		}, against("before"), "this clone does not hold the object"],
+		["a tag and a branch of one name", () => {
+			const at = pair();
+			git(at, "tag", "before", "HEAD");
+			return at;
+		}, against("before"), "before, which GRAGAS_BASE_REF names, is refs/tags/before and refs/heads/before: write the one that is meant in full"],
+		["a tag named as a remote's branch", () => {
+			const at = pair();
+			git(at, "update-ref", "refs/remotes/origin/main", "before");
+			git(at, "tag", "origin/main", "HEAD");
+			return at;
+		}, against("origin/main"), "origin/main, which GRAGAS_BASE_REF names, is refs/tags/origin/main and refs/remotes/origin/main"],
+		["a project below the top whose folder was moved", () => {
+			const top = folder(t);
+			git(top, "init", "-q");
+			git(top, "config", "core.autocrlf", "false");
+			const held = { [PIN]: pin(), [CONFIG]: config("tell/part"), "a.txt": "old\n" };
+			put(join(top, "apps/a"), held);
+			commit(top);
+			git(top, "branch", "before");
+			for (const path of Object.keys(held)) rmSync(join(top, "apps/a", path));
+			put(join(top, "apps/b"), { ...held, "a.txt": "new\n" });
+			commit(top);
+			return join(top, "apps/b");
+		}, against("before"), "the project's folder is not the top of its repository"],
 	];
 	for (const [name, made, more, why] of rows) {
 		const got = run(t, of, made(), more);
@@ -738,6 +762,13 @@ test("a base that can't be read is said, and no check is given one", (t) => {
 	const odd = run(t, release(t, { tell: loads }), changed(t, { "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part"), against("--all"));
 	assert.equal(odd.code, 2, odd.said);
 	assert.match(odd.said, /GRAGAS_BASE_REF is not the name of one revision/);
+});
+
+test("a base named in full is that one, whatever else has its short name", (t) => {
+	const at = changed(t, { "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part");
+	git(at, "tag", "before", "HEAD");
+	const got = run(t, release(t, { tell }), at, against("refs/heads/before"));
+	assert.equal(told(got).base.files["a.txt"], "old\n", got.said);
 });
 
 test("the files of the merge base are git's alone, whatever a place there names", (t) => {
@@ -797,10 +828,15 @@ test("a first adoption has nothing to compare with, and a config that was moved 
 	const from = (path) => ({ ...against("before"), args: ["--config", path, "--table", of.table] });
 	const note = "rulebook-checks: note count/part nothing to compare with yet";
 
-	// Without a pin at the merge base: its other files, those the change takes away, and why it is no first adoption.
+	// Without a config at the merge base: its other files, those the change takes away, and why it is no first adoption.
 	for (const [old, gone, why, place = CONFIG] of [
 		[{ "a.txt": "a\n" }, []],
 		[{ "a.txt": "a\n", "other.json": "{}", "b.md": "b\n" }, ["b.md"]],
+		[{ "a.txt": "a\n", [PIN]: pin([], {}) }, []],
+		[{ "a.txt": "a\n", [PIN]: '{"format":1,"other":"lark"}\n' }, []],
+		[{ "a.txt": "a\n", [PIN]: pin([], {}), "old/checks.json": "{}" }, [], "it has old/checks.json"],
+		[{ "a.txt": "a\n", [PIN]: pin([], {}), "settings.json": "{}" }, ["settings.json"], "settings.json, which it has, is gone"],
+		[{ "a.txt": "a\n", [PIN]: Buffer.from([0xff]) }, [], `its ${PIN} can't be read`],
 		[{ "a.txt": "a\n", "old/checks.json": "{}" }, [], "it has old/checks.json"],
 		[{ "a.txt": "a\n", "checks.json": "{}" }, [], "it has checks.json"],
 		[{ "a.txt": "a\n", "settings.json": settings("counts"), counts: "1\n" }, ["settings.json"], "settings.json, which it has, is gone"],
@@ -828,12 +864,12 @@ test("a first adoption has nothing to compare with, and a config that was moved 
 	assert.equal(rose.code, 1, rose.said);
 	assert.ok(rose.lines.includes("rulebook-checks: finding count/part elsewhere:1 the count rose"), rose.said);
 
-	for (const held of [pin(), "{"]) {
+	for (const [held, why] of [[pin(), "names a publisher of checks"], ["{", "can't be read"]]) {
 		const at = changed(t, { [PIN]: held, [CONFIG]: settings("counts"), counts: "1\n" }, { [PIN]: pin(), [CONFIG]: null, [moved]: settings("elsewhere"), counts: null, elsewhere: "9\n" });
 		const got = run(t, of, at, from(moved));
 		assert.equal(got.code, 1, got.said);
 		assert.equal(got.lines.includes(note), false, got.said);
-		assert.ok(got.said.includes(`it has no ${moved}, and it has ${PIN}`), got.said);
+		assert.ok(got.said.includes(`it has no ${moved}, and its ${PIN} ${why}`), got.said);
 		assert.ok(got.said.includes("rulebook-checks: not judged count/part the old count is not known"), got.said);
 	}
 });
