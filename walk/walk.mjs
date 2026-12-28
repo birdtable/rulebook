@@ -488,6 +488,8 @@ const reason = must(["gragas", "explain", sample.entry]);
 if (reason.ok && !reason.out.includes(sample.rule)) red(`explain did not name ${sample.rule}`, reason.out);
 
 step("step 9: the project sees itself");
+// where the person's node is, and the PATH gragas is started with
+run("command -v node; printf '%s\\n' \"$PATH\"");
 must(["gragas", "check"]);
 must(["gragas", "status"]);
 
