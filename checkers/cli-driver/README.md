@@ -85,9 +85,8 @@ Each file of `files` is written before the first step:
 The record does not hold `files`: a listing shows each file's path and digest, and never its mode. What a case started
 with is in the case file, in the tree the record names.
 
-`testdata/cases` holds, for a rule that needs a file there first, a case whose command keeps the rule and one whose
-command breaks it: cli.commands.2, cli.commands.6, cli.config.2, cli.config.10 and cli.config.12, each in the part such
-a run can show.
+`testdata/cases` holds, for each of nineteen rules, a case whose command keeps the rule and one whose command breaks it,
+each in the part such a run can show.
 
 ## What it does not see
 

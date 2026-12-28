@@ -15,12 +15,28 @@ import (
 
 func main() {
 	args := os.Args[1:]
+	rule, bad, named, err := behaviour()
+	if named {
+		code := 0
+		if err == nil {
+			code, err = keeps(rule, bad, args)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "shelf:", err)
+			code = 3
+		}
+		os.Exit(code)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "shelf:", err)
+		os.Exit(3)
+	}
 	apply := len(args) == 2 && args[1] == "--apply"
 	if len(args) != 1 && !apply {
 		fmt.Fprintln(os.Stderr, "usage: shelf <command> [--apply]")
 		os.Exit(64)
 	}
-	if err := run(args[0], apply); err != nil {
+	if err = run(args[0], apply); err != nil {
 		fmt.Fprintln(os.Stderr, "shelf:", err)
 		os.Exit(3)
 	}
