@@ -209,42 +209,42 @@
 {"description":"A repository that holds Markdown, pages or nothing, with no program to build: its checks are the commit members and a members file that says so.","dimension_id":"kind","name":"Docs-only repository","position":9,"tag_id":"kind.docs"}
 {"description":"A program with no visitor, no grant and no sign-in: every view is public data, so the rules that assume a signed-in person do not bind it.","dimension_id":"mark","name":"No identity","position":1,"tag_id":"no-identity"}
 {"description":"A page that reads one published document and writes nothing to a server: it has no live connection, no reconnect and no write, so the rules about a live server do not bind it.","dimension_id":"mark","name":"Static data","position":2,"tag_id":"static-data"}
-{"description":"a facet of the part arch before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"capability-role","position":3,"tag_id":"capability-role"}
-{"description":"a facet of the part arch before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-readers","position":4,"tag_id":"no-readers"}
-{"description":"a facet of the part tests before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"test-selection","position":5,"tag_id":"test-selection"}
-{"description":"a facet of the part go before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"go","position":10,"tag_id":"kind.go"}
-{"description":"a facet of the part go before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-database","position":6,"tag_id":"no-database"}
-{"description":"a facet of the part ts before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"ts","position":11,"tag_id":"kind.ts"}
-{"description":"a facet of the part py before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"py","position":12,"tag_id":"kind.py"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-json","position":7,"tag_id":"no-json"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-terminal","position":8,"tag_id":"no-terminal"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"single-client","position":9,"tag_id":"single-client"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"single-config-file","position":10,"tag_id":"single-config-file"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-http","position":11,"tag_id":"no-http"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-notify","position":12,"tag_id":"no-notify"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-page","position":13,"tag_id":"no-page"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-retry","position":14,"tag_id":"no-retry"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-stack","position":15,"tag_id":"no-stack"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"rebuildable-stores","position":16,"tag_id":"rebuildable-stores"}
-{"description":"a facet of the part service before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"anonymous-visitors","position":17,"tag_id":"anonymous-visitors"}
-{"description":"a facet of the part service before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-jobs","position":18,"tag_id":"no-jobs"}
-{"description":"a facet of the part web before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"canvas","position":19,"tag_id":"canvas"}
-{"description":"a facet of the part web before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"field-traffic","position":20,"tag_id":"field-traffic"}
-{"description":"a facet of the part web before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"story-without-text-surface","position":21,"tag_id":"story-without-text-surface"}
-{"description":"a facet of the part react before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"react","position":13,"tag_id":"kind.react"}
-{"description":"a facet of the part liquid before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"liquid","position":14,"tag_id":"kind.liquid"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-embedded-store","position":22,"tag_id":"no-embedded-store"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-log-or-lock-file","position":23,"tag_id":"no-log-or-lock-file"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-persistent-files","position":24,"tag_id":"no-persistent-files"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-secrets","position":25,"tag_id":"no-secrets"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-store","position":26,"tag_id":"no-store"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-store-engine","position":27,"tag_id":"no-store-engine"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-user-data","position":28,"tag_id":"no-user-data"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"not-lock-owner","position":29,"tag_id":"not-lock-owner"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"not-state-file-owner","position":30,"tag_id":"not-state-file-owner"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"read-only","position":31,"tag_id":"read-only"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"stateless","position":32,"tag_id":"stateless"}
-{"description":"a facet of the part postgres before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"postgres","position":15,"tag_id":"kind.postgres"}
+{"description":"A program that finds a port's optional capability by type assertion and does not inject it, so the rule that declares each port before its first adapter does not bind it.","dimension_id":"mark","name":"capability-role","position":3,"tag_id":"capability-role"}
+{"description":"A program whose data no other program or language reads, so it keeps no consumer contract for it.","dimension_id":"mark","name":"no-readers","position":4,"tag_id":"no-readers"}
+{"description":"A program whose test runs pick pages to run, so the rule on page-scoped test receipts binds it.","dimension_id":"mark","name":"test-selection","position":5,"tag_id":"test-selection"}
+{"description":"A program with Go code.","dimension_id":"kind","name":"go","position":10,"tag_id":"kind.go"}
+{"description":"A program with no database. No rule reads this mark.","dimension_id":"mark","name":"no-database","position":6,"tag_id":"no-database"}
+{"description":"A program with TypeScript code.","dimension_id":"kind","name":"ts","position":11,"tag_id":"kind.ts"}
+{"description":"A program with Python code.","dimension_id":"kind","name":"py","position":12,"tag_id":"kind.py"}
+{"description":"A daemon with no --json flag, so the rule on the one JSON document does not bind it.","dimension_id":"mark","name":"no-json","position":7,"tag_id":"no-json"}
+{"description":"A daemon with no terminal, so the rule on switching colour off does not bind it.","dimension_id":"mark","name":"no-terminal","position":8,"tag_id":"no-terminal"}
+{"description":"A program with one client, so the rule that keeps the outcomes of two paths equal does not bind it.","dimension_id":"mark","name":"single-client","position":9,"tag_id":"single-client"}
+{"description":"A program with one config file, so the rule that gives each setting one home file does not bind it.","dimension_id":"mark","name":"single-config-file","position":10,"tag_id":"single-config-file"}
+{"description":"A program that builds no HTTP server or client, so the rules on outbound calls and timeouts do not bind it.","dimension_id":"mark","name":"no-http","position":11,"tag_id":"no-http"}
+{"description":"A daemon that sends no notification, so the rules on its events and their rate do not bind it.","dimension_id":"mark","name":"no-notify","position":12,"tag_id":"no-notify"}
+{"description":"A daemon that serves no page, or declares that it answers an API only, so the rules on a served page do not bind it.","dimension_id":"mark","name":"no-page","position":13,"tag_id":"no-page"}
+{"description":"A program that retries nothing, so the rule on the retry policy does not bind it.","dimension_id":"mark","name":"no-retry","position":14,"tag_id":"no-retry"}
+{"description":"A program that writes no deployed stack, so the rule on a stack's image and ports does not bind it.","dimension_id":"mark","name":"no-stack","position":15,"tag_id":"no-stack"}
+{"description":"A program whose data can all be fetched or built again, so the rules on backups and restore drills do not bind it.","dimension_id":"mark","name":"rebuildable-stores","position":16,"tag_id":"rebuildable-stores"}
+{"description":"A service whose doors do not identify a visitor, so the rule that the server refuses what a page hides does not bind it.","dimension_id":"mark","name":"anonymous-visitors","position":17,"tag_id":"anonymous-visitors"}
+{"description":"A service that owns no job runs, so the rule on the job-run record does not bind it.","dimension_id":"mark","name":"no-jobs","position":18,"tag_id":"no-jobs"}
+{"description":"A program of canvas screens, which do not mirror, so the rule on direction-neutral properties does not bind it.","dimension_id":"mark","name":"canvas","position":19,"tag_id":"canvas"}
+{"description":"A site with field traffic, so the rule that judges Core Web Vitals on field data binds it.","dimension_id":"mark","name":"field-traffic","position":20,"tag_id":"field-traffic"}
+{"description":"A program with stories that show no brand or text, so the rule that renders them under a canary brand and pseudo-locale does not bind it.","dimension_id":"mark","name":"story-without-text-surface","position":21,"tag_id":"story-without-text-surface"}
+{"description":"A program with React code.","dimension_id":"kind","name":"react","position":13,"tag_id":"kind.react"}
+{"description":"A program with Liquid templates.","dimension_id":"kind","name":"liquid","position":14,"tag_id":"kind.liquid"}
+{"description":"A program that opens no embedded store, so the rules on its schema, stored forms and opening do not bind it.","dimension_id":"mark","name":"no-embedded-store","position":22,"tag_id":"no-embedded-store"}
+{"description":"A program with no format that needs a local disk, so the rule that refuses a network file system does not bind it.","dimension_id":"mark","name":"no-log-or-lock-file","position":23,"tag_id":"no-log-or-lock-file"}
+{"description":"A program with no versioned file to upgrade, so the rule on schema versions does not bind it.","dimension_id":"mark","name":"no-persistent-files","position":24,"tag_id":"no-persistent-files"}
+{"description":"A program that writes no secret, so the rule on a secret file's mode does not bind it.","dimension_id":"mark","name":"no-secrets","position":25,"tag_id":"no-secrets"}
+{"description":"A program that persists nothing, so the rules on who writes each store and on version preconditions do not bind it.","dimension_id":"mark","name":"no-store","position":26,"tag_id":"no-store"}
+{"description":"A program that names no store engine, so the rule on engine contract suites does not bind it.","dimension_id":"mark","name":"no-store-engine","position":27,"tag_id":"no-store-engine"}
+{"description":"A program that moves no user data, so the rule on flushing a copy before removing its source does not bind it.","dimension_id":"mark","name":"no-user-data","position":28,"tag_id":"no-user-data"}
+{"description":"A program that does not carry the lock implementation, so the rule on locks does not bind it.","dimension_id":"mark","name":"not-lock-owner","position":29,"tag_id":"not-lock-owner"}
+{"description":"A program that does not own the atomic write, so the rule that proves the write does not bind it.","dimension_id":"mark","name":"not-state-file-owner","position":30,"tag_id":"not-state-file-owner"}
+{"description":"A program with no effect to precede with a written intent, so the rule on writing the intent first does not bind it.","dimension_id":"mark","name":"read-only","position":31,"tag_id":"read-only"}
+{"description":"A program with no state to lose, so the rule on crash injection does not bind it.","dimension_id":"mark","name":"stateless","position":32,"tag_id":"stateless"}
+{"description":"A program that uses Postgres.","dimension_id":"kind","name":"postgres","position":15,"tag_id":"kind.postgres"}
 {"description":"**/*_test.go **/*.test.* **/*.spec.*","dimension_id":"path","tag_id":"path.s-14"}
 {"description":"Code that does the wrong thing, or loses or mixes up data.","dimension_id":"subject","name":"Bugs","position":1,"tag_id":"subject.bugs"}
 {"description":"Keeping secrets safe, keeping out whoever should not get in, and trusting nothing from outside unchecked.","dimension_id":"subject","name":"Security","position":2,"tag_id":"subject.security"}
