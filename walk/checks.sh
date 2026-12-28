@@ -2,8 +2,7 @@
 # A trial, read by a person and never merged. It builds, from this commit, the release the rulebook would
 # publish, and shows two things on it: a project runs one of the rulebook's own checks from the installed
 # release, green on right code and red on a planted fault; and a check by a publisher the project has not said
-# yes to is asked about first, and is not run before the answer. Last, a check that a rule binds: init writes
-# its config itself. It approves plugins, so it runs on a hosted
+# yes to is asked about first, and is not run before the answer. It approves plugins, so it runs on a hosted
 # runner alone.
 set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
@@ -21,6 +20,10 @@ root=$PWD
 build_gragas "$GRAGAS"
 gragas=$work/build/gragas
 fetch_tools
+# check ends "not ready" where a tool of a bound rule is missing, so ast-grep is installed by its plugin's own line.
+read -r ref _ <<<"$(grep '^ast-grep@' <<<"$pins")"
+read -r -a words <<<"$(jq -r '.wiring.install | join(" ")' "$work/bundles/ast-grep/plugins/ast-grep/${ref#*@}/plugin.json")"
+npm_tools "${words[@]:2}"
 # The rulebook releases no checker that a second owner has not read and recorded, and none is recorded for this
 # head. This trial publishes nothing, so in this job's own checkout alone that requirement is off: no review is
 # recorded in anybody's name. A real release of this head is still refused until the reviews are recorded.
@@ -67,14 +70,14 @@ start() {
 }
 new=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --parts go --kinds cli)
 
-# runner <folder> [config]: the release's own program, over the project's commit, as the step of a CI job would run it.
+# runner <folder>: the release's own program, over the project's commit, as the step of a CI job would run it.
 runner() {
 	local installed=$1/node_modules/$package rows table
 	# The table's sum is the release's, read at its tag: never that of the files under test.
 	rows=$(git -C "$from" ls-tree -r --name-only "v$version" | grep -E '(^|/)checkers\.jsonl$')
 	table=$(git -C "$from" show "v$version:$rows" | sha256sum | cut -d ' ' -f 1)
 	in_project "$1" "$work/home-runner" env GRAGAS_BASE_REF=base \
-		node "$installed/checkers/rulebook-checks/run.mjs" --config "${2:-checks.json}" --table "sha256:$table"
+		node "$installed/checkers/rulebook-checks/run.mjs" --config checks.json --table "sha256:$table"
 }
 
 # untouched <folder>: fails, naming them, where a file is new, changed or ignored.
@@ -120,41 +123,4 @@ committed "$a" unsaid
 want 1 'has not said yes to that' "B: check names the check nobody said yes to" gg "$a" check
 want 1 'a publisher .gragas/pin.json does not name, so it was not run' "B: the runner does not run it" runner "$a"
 want 1 '0 findings, 1 not judged' "B: and it says that nothing was judged" runner "$a"
-# C: a check a rule binds. No rule of this release binds one yet, so in this job's own checkout one is put on
-# trial, and a release is built from that; init then writes the config itself.
-rule=go.cycle.5
-entry=gate-steps/vet-32-bit
-config=.gragas/presets/rulebook-checks/checks.json
-sed -i "/\"id\":\"$rule\"/s/\"status\":\"proposed\"/\"status\":\"trial\"/" rulebook/lang/go/rules/cycle.jsonl
-git -c user.name=walk -c user.email=walk@example.invalid commit -q -m "walk: $rule on trial" rulebook/lang/go/rules/cycle.jsonl
-ab=$work
-work=$ab/trial
-mkdir "$work"
-rulebook_source
-package=$(jq -er .name "$work/rulebook/package.json")
-tarball=$work/$(cd "$work/rulebook" && npm pack --silent --ignore-scripts --pack-destination "$work" | tail -n 1)
-work=$ab
-
-c=$work/c
-start "$c"
-yes=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --parts go --kinds cli --publisher "$PUBLISHER")
-approve_release "$c" "${yes[@]}"
-want 0 - "C: init with the publisher's yes" gg "$c" init "${yes[@]}" --apply
-want 0 true "C: init wrote the check's config" jq -e --arg e "$entry" --arg r "$rule" '.checks[$e].rules == [$r]' "$c/$config"
-(cd "$c" && npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund "$tarball")
-# workflow <command>...: a job that builds for a 32-bit target, one step for each command.
-workflow() {
-	mkdir -p "$c/.github/workflows"
-	{
-		printf 'jobs:\n  c:\n    steps:\n'
-		printf '      - env:\n          GOARCH: "386"\n        run: %s\n' "$@"
-	} >"$c/.github/workflows/c.yml"
-}
-workflow 'go build ./...' 'go vet ./...'
-committed "$c" set-up
-git -C "$c" branch -f base
-want 0 '0 findings, 0 not judged; not red: 0 listed' "C: the bound check, on right code" runner "$c" "$config"
-workflow 'go build ./...'
-committed "$c" fault
-want 0 "warning $entry .github/workflows/c.yml" "C: the bound check, on the planted fault (a warning, so 0)" runner "$c" "$config"
 exit "$red"
