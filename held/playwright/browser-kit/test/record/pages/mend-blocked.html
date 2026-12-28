@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+button, a { min-width: 44px; min-height: 44px; }
+.skip { position: absolute; left: -999px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<a class="skip" href="#list">Skip to the list</a>
+<button type="button">Behind the question</button>
+<dialog aria-labelledby="q">
+<h2 id="q">Delete shelf A?</h2>
+<button type="button" id="keep">Keep it</button>
+<button type="button" style="pointer-events: none">Not yet</button>
+<button type="button" id="leaving">Hide on press</button>
+</dialog>
+</main>
+<script>
+document.querySelector("#leaving").addEventListener("mousedown", (event) => {
+  event.target.hidden = true;
+});
+document.querySelector("dialog").showModal();
+</script>
+</body>
+</html>
