@@ -20,16 +20,16 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:4cdd6292af9c4fe9c729c5eedb8bac70846e563861ab7da03bf8b268cb242f9e",
+      "digest": "sha256:74b518a4966f4023862216d8f4f603f3e1af3bc8b1f08be36d784009bb60e904",
       "name": "eslint",
       "source": "local",
-      "version": "5.1.0"
+      "version": "5.1.1"
     },
     {
-      "digest": "sha256:54a8df88287d1a091e8e4f79511f86cd98fd5719201be52f45d01b7fc2812ffe",
+      "digest": "sha256:55fa84d7c8f7fee926e4c1befdbf8556852b48136f2cd11967b3e094505329ec",
       "name": "golangci-lint",
       "source": "local",
-      "version": "7.0.1"
+      "version": "7.0.2"
     },
     {
       "digest": "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b",

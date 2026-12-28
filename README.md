@@ -118,9 +118,9 @@ Release 5.0.0 locks these plugins from
 
 | Plugin | Version |
 |---|---|
-| eslint | 5.1.0 |
+| eslint | 5.1.1 |
 | ast-grep | 5.0.0 |
-| golangci-lint | 7.0.1 |
+| golangci-lint | 7.0.2 |
 | markdownlint-cli2 | 4.0.0 |
 | tsc | 5.0.0 |
 | actionlint | 5.0.0 |
