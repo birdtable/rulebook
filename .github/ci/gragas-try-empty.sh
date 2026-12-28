@@ -6,7 +6,7 @@
 # end 1, and the ESLint page's steps once more, then with a folder ignored in four ways and on a React project.
 # check runs no linter, so what it is held to is a new ignore comment with no waiver, or a tool config that turns a
 # bound rule off; each bad line without its comment is judged by the tool itself. A second .golangci.yml is refused
-# as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml is only recorded.
+# as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml ends 1 naming go.errors.1.
 # Every end code and key is printed in one table; a step that did not run is red.
 #
 # usage, from the repository's root: bash .github/ci/gragas-try-empty.sh <full gragas sha>
@@ -34,7 +34,7 @@ step go-good 0 - "Go, good state"
 step go-bad 1 go.errors.1 "Go, a new ignore comment (golangci-lint)"
 step go-tool 1 "(errcheck)" "Go, bad line, golangci-lint's own run"
 step go-config 1 tool-config "Go, a second .golangci.yml turns a must rule off"
-step go-project any - "Go, project.yml turns errcheck off: what check says"
+step go-project 1 go.errors.1 "Go, project.yml turns a must rule off"
 step grep-bad 1 ts.gates.1 "TypeScript, a new ignore comment (ast-grep)"
 step grep-tool 1 ts-gates-1-process-exit "TypeScript, bad line, ast-grep's own run"
 step page 0 - "ESLint page, every plugin of its parts"
