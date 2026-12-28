@@ -22,6 +22,10 @@
 # - gragas is compiled from the commit in tools.yaml, and the previous release is the tree of the highest v* tag.
 #   The new version is the one gragas's plan names.
 # - gragas writes the release's package.json itself, from the rulebook's name, version and licence.
+# - The checkers that rulebook/checkers.jsonl has a row for are built by checkers-build.sh, each time in a clone
+#   of its own, so that no dist/ or node_modules/ of a build lies in the release's clone. The Go analyzers are
+#   source: gragas takes their folder by --go-analyzers. A release whose analyzers differ from the last tagged
+#   ones also gets the tag their Go module is taken by, on the release's commit.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
 # - The source's .gitleaks.toml is added to the folder gragas wrote, before it is tagged. So t2 is the
@@ -71,12 +75,9 @@ git=$(command -v git)
 
 summary() { echo "$1" | tee -a "${GITHUB_STEP_SUMMARY:?}"; }
 
-# This release holds no checker of ours, and rulebook/checkers.jsonl has no row. checkers/ stays in the
-# repository, and gragas refuses a release that would leave it out unsaid: the empty folder given to
-# --checkers says that none is built.
+# The checkers are built on the pinned node.
 . .github/ci/pins.sh
 pinned_node "$work"
-mkdir "$work/checkers"
 
 gsha=$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)
 git init -q --bare "$work/gragas-main"
@@ -95,7 +96,50 @@ gragas() {
 	(cd "$work/b$n/clone" && env -i HOME="$work/home$n" PATH=/usr/bin:/bin GRAGAS_GIT="$git" "$work/build/gragas" "$@")
 }
 
-# build <clone number>: makes one release there and sets version.
+# checkers <clone number>: builds the release's checkers beside that clone and sets given, what gragas release
+# is told of them, and analyzers, not empty where the Go analyzers are one of them.
+checkers() {
+	local b=$work/b$1 own
+	mkdir "$b/checkers"
+	given=(--checkers ../checkers)
+	analyzers=
+	git clone -q "$src" "$b/checkers-src"
+	git -C "$b/checkers-src" checkout -q --detach "$sha"
+	own=$(jq -rs 'map(select(.from == null) | .name) | .[]' "$b/checkers-src/rulebook/checkers.jsonl") ||
+		fail "rulebook/checkers.jsonl is not read"
+	# With no row the empty folder says that none is built.
+	[ -n "$own" ] || return 0
+	(cd "$b/checkers-src" && bash .github/ci/checkers-build.sh "$b/checkers")
+	if grep -qFx go-analyzers <<<"$own"; then
+		analyzers=1
+		given+=(--go-analyzers ../checkers-src/checkers/go-analyzers)
+	fi
+}
+
+# go_tag <clone> <release tag>: tags the Go analyzers on the release's commit as
+# checkers/go-analyzers/v<major>.<minor>.0, the major being the module path's, and sets gotag. The first is
+# v<major>.0.0, each later one the next minor, and where the release holds the last tag's analyzers, byte for
+# byte, gotag is empty.
+go_tag() {
+	local clone=$1 at=$2 major last now before minor=0
+	gotag=
+	major=$(git -C "$clone" show "$at:checkers/go-analyzers/go.mod" |
+		sed -n -E 's#^module github\.com/birdtable/rulebook/checkers/go-analyzers/v([0-9]+)$#\1#p') &&
+		[ -n "$major" ] || fail "the release holds no go.mod of the Go analyzers with a major version"
+	last=$(git -C "$src" for-each-ref --sort=-v:refname --count=1 --format='%(refname)' \
+		"refs/tags/checkers/go-analyzers/v$major.*")
+	if [ -n "$last" ]; then
+		before=$(git -C "$src" rev-parse "$last:checkers/go-analyzers") || fail "could not read $last"
+		now=$(git -C "$clone" rev-parse "$at:checkers/go-analyzers") || fail "could not read the Go analyzers of $at"
+		[ "$now" != "$before" ] || return 0
+		[[ $last =~ /v$major\.([0-9]+)\.[0-9]+$ ]] || fail "$last is not a version of the Go analyzers"
+		minor=$((BASH_REMATCH[1] + 1))
+	fi
+	gotag=checkers/go-analyzers/v$major.$minor.0
+	git -C "$clone" tag -a -m "release go-analyzers v$major.$minor.0" "$gotag" "$at^{commit}"
+}
+
+# build <clone number>: makes one release there and sets version and gotag.
 build() {
 	local n=$1
 	mkdir "$work/b$n"
@@ -114,6 +158,7 @@ build() {
 		gragas "$n" plugin approve "$ref" --digest "$digest" --apply </dev/null
 	done <<<"$pins"
 	gragas "$n" plugin list
+	checkers "$n"
 	local since=(--previous ../previous) tag
 	tag=$(previous_tag "$src") || fail "could not read the previous release's tag"
 	release_form "$work/b$n/previous" "$tag" >/dev/null || fail "cannot release after $tag"
@@ -121,7 +166,7 @@ build() {
 	# A run without --apply exits as declined, and its output says what stands in the way.
 	local plan
 	plan=$(gragas "$n" release "${since[@]}" --releases ../releases \
-		--checkers ../../checkers 2>&1) || true
+		"${given[@]}" 2>&1) || true
 	echo "$plan"
 	if grep -q -F -- "nothing to release: " <<<"$plan"; then
 		[ "$mode" != push ] || fail "gragas finds no change since the previous release"
@@ -139,7 +184,7 @@ build() {
 	echo "--- releasing"
 	local number
 	number=$(planned_number "$plan") || fail "could not read one version from the plan"
-	gragas "$n" release "${since[@]}" --releases ../releases --checkers ../../checkers \
+	gragas "$n" release "${since[@]}" --releases ../releases "${given[@]}" \
 		--apply 2>&1 | tee "$work/made$n"
 	local made=("$work/b$n/releases"/*)
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/rulebook.json" ] || fail "expected a single release folder holding rulebook.json"
@@ -160,10 +205,13 @@ build() {
 	gragas "$n" release tag "../releases/$version" --apply
 	one_parent "$work/b$n/clone" "v$version" "$sha"
 	carries_rules "$work/b$n/clone" "v$version" "$sha" || fail "the tag lacks the rules file"
+	gotag=
+	[ -z "$analyzers" ] || go_tag "$work/b$n/clone" "v$version"
+	echo "$gotag" >"$work/gotag$n"
 	echo "--- planning against the new release"
 	local again
 	again=$(gragas "$n" release --previous "../releases/$version" --releases ../releases \
-		--checkers ../../checkers 2>&1) || true
+		"${given[@]}" 2>&1) || true
 	echo "$again"
 	no_change "$again" "$version"
 }
@@ -179,6 +227,7 @@ if [ "$mode" = push ]; then
 		git -C "$work/b$n/clone" for-each-ref --format='%(contents)' "refs/tags/v$version" >>"$work/tag$n"
 	done
 	cmp "$work/tag1" "$work/tag2" || fail "the tags are not equal"
+	cmp "$work/gotag1" "$work/gotag2" || fail "the builds tag the Go analyzers differently"
 	cmp "$work/history1" "$work/history2" || fail "the masked history lines are not equal"
 fi
 
@@ -201,6 +250,7 @@ cp -r "$RELEASE_DIR" "$work/out/release"
 texts=$work/out/texts
 mkdir "$texts"
 tags=("refs/tags/v$version")
+[ -z "$gotag" ] || tags+=("refs/tags/$gotag")
 git -C "$work/b1/clone" for-each-ref --format='%(refname)%0a%(taggername) %(taggeremail)%0a%(contents)' "${tags[@]}" >"$texts/tag.txt"
 git -C "$work/b1/clone" log -1 --format='%an <%ae>%n%cn <%ce>%n%B' "v$version^{commit}" >"$texts/commit.txt"
 cp "$work/b1/clone/rulebook/rulebook.json" "$RELEASE_DIR/package.json" "$texts/"
@@ -228,7 +278,7 @@ case $mode in
 dry)
 	# The push hook's judgement of the very tag made above, before any push run makes one like it.
 	sh gate/pre-push-test.sh "$work/b1/clone" "v$version"
-	bash .github/ci/tag-scan.sh "$src" "$work/b1/clone" "v$version" "$work/tag-scan"
+	bash .github/ci/tag-scan.sh "$src" "$work/b1/clone" "v$version" "$work/tag-scan" ${gotag:+"$gotag"}
 	mv "$work/out" release-out
 	exit 0
 	;;
