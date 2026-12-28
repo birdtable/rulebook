@@ -1,9 +1,0 @@
-{
-	"own": "example.org/",
-	"modules": [
-		{
-			"module": "example.org/kit",
-			"owner": "kit"
-		}
-	]
-}

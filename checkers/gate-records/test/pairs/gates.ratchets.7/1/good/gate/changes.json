@@ -1,5 +1,0 @@
-{
-  "changes": [
-    { "raises": "pkg/shared/", "to": 3 }
-  ]
-}
