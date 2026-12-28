@@ -1,0 +1,56 @@
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: gragas and node in a folder only this account writes
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: 0.9.0
+        run: |
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/gragas_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/checksums.txt"
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz"
+          install -d -m 755 "$RUNNER_TEMP/gragas-bin"
+          install -m 755 "gragas_${VERSION}_linux_amd64/gragas" "$RUNNER_TEMP/gragas-bin/gragas"
+          install -m 755 "$(command -v node)" "$RUNNER_TEMP/gragas-bin/node"
+          echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
+      - name: golangci-lint at its pin
+        run: |
+          t=$RUNNER_TEMP/golangci
+          mkdir -p "$t"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/g.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz
+          echo "9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea  $RUNNER_TEMP/g.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+          install -m 755 "$t/golangci-lint" "$RUNNER_TEMP/gragas-bin/golangci-lint"
+      - name: a state folder made for this run
+        run: |
+          mkdir "$RUNNER_TEMP/gragas-state"
+          echo "XDG_STATE_HOME=$RUNNER_TEMP/gragas-state" >> "$GITHUB_ENV"
+      - name: approve what the lock pins at this commit
+        run: |
+          approved=$(gragas plugin list --json | jq '[.rows[] | select(.approved)] | length')
+          [ "$approved" -eq 0 ] || { echo "a plugin is approved before this run approved one"; exit 1; }
+          gragas plugin approve --from-lock
+          gragas plugin approve --from-lock --digest sha256:92ae66d1bc9e38c83ddab2313c86b3cff0d162695b6e31213e2c32a3f3850590 --apply
+      - run: gragas check
+        env:
+          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
+      - run: golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
+      - run: node_modules/.bin/ast-grep scan
