@@ -69,6 +69,10 @@ if (go) {
   // the project's own file of the preset, where check sends a person
   weaken("own-file", "errcheck off in the preset's project.yml", ".gragas/presets/golangci-lint/project.yml", off, /errcheck|go\.errors\.1\b/);
 } else {
+  if (!existsSync(join(clone, "eslint.config.mjs"))) {
+    console.log("there is no eslint.config.mjs in the clone, so this step can't weaken one");
+    process.exit(1);
+  }
   const lines = readFileSync(join(clone, "eslint.config.mjs"), "utf8").trimEnd().split("\n");
   lines.splice(lines.length - 1, 0, '  { rules: { "react-hooks/rules-of-hooks": "off" } },');
   weaken("own-file", "rules-of-hooks off in eslint.config.mjs", "eslint.config.mjs", `${lines.join("\n")}\n`, /react-hooks\/rules-of-hooks|react\.lint\.1\b/);

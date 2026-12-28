@@ -161,20 +161,14 @@ const step = (name) => {
 // these words is printed as KNOWN and fails nothing; one that no longer shows
 // up is red, and its row goes. K1: init's pnpm line for ast-grep ends on
 // ignored builds. K2: init gives no CI file to a project with no workflow.
-const lines985 = (...tools) => [
-  ["no whole sgconfig.yml", "gragas#985"],
-  ...tools.map((tool) => [`--json holds no line for ${tool}, the text plan names it`, "gragas#985"]),
-];
-const noCiLine = 'the walk can\'t write the ci line "gragas check" (goes in: an entry of the list at /jobs/gragas/steps in .github/workflows/gragas.yml, which is not there yet; after the install): it edits JSON and whole lines only';
+// K2 is held to the place init gives a ci line, not to its sentence.
+const noCiLine = "init gives the ci lines no file a person has: they stand in the docs page's workflow";
+const noCiPlace = "no CI gragas knows is set up here";
 const k2 = [[noCiLine, "K2"], ["init prints no whole CI file", "K2"]];
 const known = {
-  web: [...lines985("ast-grep", "eslint", "eslint", "markdownlint-cli2", "tsc"), ...k2, ["failed: pnpm add --save-dev --save-exact @ast-grep/cli@0.51.0", "K1"]],
-  cli: [...lines985("ast-grep", "markdownlint-cli2"), ...k2],
-  goparts: [
-    ...lines985("ast-grep", "markdownlint-cli2"),
-    ['no place for the ci line "gragas check" (goes in: no file gragas can name: no CI gragas knows is set up here; after the install)', "K2"],
-    ["init prints no whole CI file", "K2"],
-  ],
+  web: [...k2, ["failed: pnpm add --save-dev --save-exact @ast-grep/cli@0.51.0", "K1"]],
+  cli: [...k2],
+  goparts: [...k2],
 };
 const unseen = [...(known[which] ?? [])];
 let met = 0;
@@ -404,6 +398,8 @@ for (const f of whole) {
   saved.add(f.file);
   console.log(`saved whole: ${f.file}${f.note ? ` (${f.note})` : ""}`);
 }
+const ciLines = [];
+const exported = {};
 for (const line of wiring) {
   const { kind, text, where, place } = line;
   if (saved.has(place?.file)) continue;
@@ -411,6 +407,14 @@ for (const line of wiring) {
   if (kind === "run") continue; // how a person runs a tool: nothing to add
   if (line.optional) {
     console.log(`optional, left out: ${named}`);
+    continue;
+  }
+  const newCi = place?.new && place.file === ".github/workflows/gragas.yml";
+  if (kind === "ci" && (newCi || place?.unknown === noCiPlace)) {
+    ciLines.push(text);
+    // the env gragas names beside a line has to stand in that workflow too
+    const env = /GRAGAS_BASE_REF: origin\/\$\{\{.*?\}\}/.exec(where)?.[0];
+    if (env) ciLines.push(env);
     continue;
   }
   if (!place || place.unknown) {
@@ -434,7 +438,11 @@ for (const line of wiring) {
   toAdd += 1;
   const { how, file, at } = place;
   if (how === "line" || how === "head" || how === "first") put(file, how, text);
-  else if ((how === "value" || how === "entry") && file.endsWith(".json")) setAt(file, at, how, text);
+  else if ((how === "value" || how === "entry") && (file.endsWith(".json") || (place.new && file.endsWith(".jsonc")))) setAt(file, at, how, text);
+  // a file that is not there yet, written as its place says
+  else if (how === "entry" && place.new && /\.ya?ml$/.test(file) && /^\/[^/]+$/.test(at) && !existsSync(join(dir, file))) put(file, "line", `${at.slice(1)}:\n  - ${text}`);
+  else if (how === "import" && place.new) put(file, "head", text);
+  else if (how === "exported" && place.new) (exported[file] ??= []).push(text.replace(/,$/, ""));
   else {
     unnamed += 1;
     toAdd -= 1;
@@ -443,6 +451,13 @@ for (const line of wiring) {
   }
   if (place.executable) chmodSync(join(dir, file), 0o755);
   files.add(file);
+}
+for (const [file, entries] of Object.entries(exported)) put(file, "line", `\nexport default [\n  ${entries.join(",\n  ")},\n];`);
+if (ciLines.length) {
+  const docs = join(import.meta.dirname, { web: "ci-node.yml", cli: "ci-go.yml", goparts: "ci-goparts.yml" }[which] ?? "none");
+  const held = existsSync(docs) ? readFileSync(docs, "utf8") : "";
+  for (const text of ciLines) if (!held.includes(text)) red(`the docs page's workflow lacks the ci line "${text}"`);
+  red(noCiLine, ciLines.join("\n"));
 }
 // The install lines say it too: gragas starts no program below the project, so a person installs each
 // tool once more, outside it, and names it. The tools file holds for every project, a clone too.
@@ -473,7 +488,6 @@ if (outside.length) {
 }
 // A person reads the text plan too: it names config lines that --json leaves out.
 const byText = /^ {2}(\S+) needs a line, which gragas never writes: (.+?),? goes in (.+)$/gm;
-const exported = {};
 // a line worded another way must not be passed over in silence
 const named = plan.out.split("needs a line, which gragas never writes").length - 1;
 const read = [...plan.out.matchAll(byText)].length;
@@ -481,29 +495,11 @@ if (read < named) red(`the walk reads ${read} of the ${named} lines the text pla
 for (const [, tool, text, where] of plan.out.matchAll(byText)) {
   const import_ = /^a line among the imports at the top of (\S+?),?(?: |$)/.exec(where)?.[1];
   const entry = /^an entry of the list (\S+) exports/.exec(where)?.[1];
-  const [, how, pointer, keyed] = /^(an entry of the list|the value) at (\/\S+) in (\S+?)(?:,|$)/.exec(where) ?? [];
+  const keyed = /^(?:an entry of the list|the value) at \/\S+ in (\S+?)(?:,|$)/.exec(where)?.[1];
   const file = import_ ?? entry ?? keyed;
   if (wiring.some((l) => l.place?.file === file && l.text.replace(/,$/, "") === text)) continue;
   red(`--json holds no line for ${tool}, the text plan names it`, `${text} goes in ${where}`);
-  if (import_) put(import_, "head", text);
-  else if (entry) (exported[entry] ??= []).push(text);
-  else if (keyed?.endsWith(".yml") && !existsSync(join(dir, keyed))) put(keyed, "line", `${pointer.slice(1)}:\n  - ${text}`);
-  else if (keyed) {
-    try {
-      setAt(keyed, pointer, how === "the value" ? "value" : "entry", JSON.parse(text));
-    } catch (e) {
-      red(`the walk can't write ${tool}'s line into ${keyed}: ${e.message}`, text);
-      continue;
-    }
-  }
-  else {
-    red(`a program can't follow ${tool}'s line`, `${text} goes in ${where}`);
-    continue;
-  }
-  toAdd += 1;
-  files.add(file);
 }
-for (const [file, entries] of Object.entries(exported)) put(file, "line", `\nexport default [\n  ${entries.join(",\n  ")},\n];`);
 // goparts keeps its hooks in the repository, and git reads them only once the
 // person says so: after init, since the format line names a file init places
 if (which === "goparts") must(["git", "config", "core.hooksPath", "hooks"]);
