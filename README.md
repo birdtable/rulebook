@@ -55,10 +55,29 @@ gragas init --kind project --rulebook gragas-rules \
 gragas fetch --apply
 ```
 
-`init` writes the pin, `.gragas/pin.json`, one line. The release's fingerprint stands in `.gragas/lock.json`, not in the pin:
+`init` writes the pin, `.gragas/pin.json`. The release's fingerprint stands in `.gragas/lock.json`, not in the pin:
 
 ```json
-{"format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"7.0.0"}
+{
+  "format": 1,
+  "rulebooks": [
+    {
+      "name": "gragas-rules",
+      "source": "https://github.com/birdtable/rulebook",
+      "version": "7.0.0"
+    }
+  ],
+  "tags": [
+    "part:code",
+    "part:tests",
+    "part:go",
+    "part:ts",
+    "part:cli",
+    "part:gates",
+    "part:supply",
+    "kind:cli"
+  ]
+}
 ```
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
