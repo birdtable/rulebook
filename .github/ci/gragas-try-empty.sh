@@ -57,14 +57,6 @@ else
 fi
 rulebook_source
 
-# stamped <out> <linker flags>: gragas of the same source, with those stamps, the commit's and the version's.
-stamped() {
-	local commit
-	commit=$(git -C "$source" rev-parse HEAD)
-	(cd "$source" && GOTOOLCHAIN="go$(cd "$root" && . .github/ci/pins.sh && pin go)" GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1 \
-		go build -trimpath -ldflags "-X main.version=${engine:?} -X main.commit=$commit $2" -o "$1" ./cmd/gragas)
-}
-
 # A build with no version stamp calls itself older than the release asks for, and every step ends "not ready".
 # A binary keeps its own version; one built here from a sha takes the lowest the release accepts.
 if [ "$gragas" = "$work/build/gragas" ]; then
