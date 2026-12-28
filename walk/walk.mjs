@@ -139,7 +139,9 @@ if (readdirSync(dir).length > 0) throw new Error(`${dir} is not empty`);
 writeFileSync(report, "# Red steps, and what a person saw\n\n");
 
 const bin = join(process.env.HOME, ".local", "bin");
-const env = { ...process.env, VERSION: version, PATH: [bin, join(process.env.HOME, "go", "bin"), process.env.PATH].join(delimiter) };
+// A person's machine is not CI: gragas holds a check to more there. A step that stands for CI says so itself.
+const person = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CI$|GITHUB_|RUNNER_)/.test(name)));
+const env = { ...person, VERSION: version, PATH: [bin, join(process.env.HOME, "go", "bin"), process.env.PATH].join(delimiter) };
 const reds = [];
 let now = "";
 
