@@ -1,7 +1,7 @@
 # Checkers
 
-The rulebook's own checkers, one folder each, built and tested here. Every folder waits for its row in
-`rulebook/checkers.jsonl`, which has none yet, so this release holds none of them.
+The rulebook's own checkers, one folder each, built and tested here. A release holds a checker that has a
+row in `rulebook/checkers.jsonl`.
 
 | Folder | What it holds |
 |---|---|
