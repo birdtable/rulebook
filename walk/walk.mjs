@@ -456,7 +456,9 @@ for (const [file, entries] of Object.entries(exported)) put(file, "line", `\nexp
 if (ciLines.length) {
   const docs = join(import.meta.dirname, { web: "ci-node.yml", cli: "ci-go.yml", goparts: "ci-goparts.yml" }[which] ?? "none");
   const held = existsSync(docs) ? readFileSync(docs, "utf8") : "";
-  for (const text of ciLines) if (!held.includes(text)) red(`the docs page's workflow lacks the ci line "${text}"`);
+  // a whole line, alone or as a step's run: a comment or a longer command does not count
+  const lines = new Set(held.split("\n").map((l) => l.trim().replace(/^- run: /, "")));
+  for (const text of ciLines) if (!lines.has(text)) red(`the docs page's workflow lacks the ci line "${text}"`);
   red(noCiLine, ciLines.join("\n"));
 }
 // The install lines say it too: gragas starts no program below the project, so a person installs each
