@@ -64,8 +64,11 @@ const shown = (text) =>
 		.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`)
 		.replace(/##(?=\[|vso\[)/gi, "#\\u{23}");
 
-// Every line begins with the tool's name, so none begins with what a check or a path says.
-const say = (line) => process.stdout.write(`${TOOL}: ${shown(line)}\n`);
+// Every line begins with the tool's name, so none begins with what a check or a path says. It gives nothing back: a
+// caller that ends with it has no value, and not the stream's own answer.
+const say = (line) => {
+	process.stdout.write(`${TOOL}: ${shown(line)}\n`);
+};
 
 // The text of bytes, null where they are not UTF-8.
 function decoded(data) {
@@ -514,19 +517,22 @@ function filesAt(git, commit, known) {
 	return tree.done();
 }
 
-// The full names ref stands for here. git takes the first it finds and only warns, and a tag comes before a branch.
-function namesOf(git, ref) {
-	const all = ["", "refs/", "refs/tags/", "refs/heads/", "refs/remotes/"].map((before) => before + ref).filter((name) => name.startsWith("refs/"));
+// Ends the run where ref stands for more than one ref here: git takes the first it finds and only warns, and a tag comes
+// before a branch. HEAD, a commit's whole id and a ref written in full are that one, whatever else has the name.
+function oneRef(git, ref) {
+	if (ref === "HEAD") return;
+	if (/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(ref) && ref.length === (git("rev-parse", "--show-object-format").trim() === "sha1" ? 40 : 64)) return;
+	const all = [ref, `refs/${ref}`, `refs/tags/${ref}`, `refs/heads/${ref}`, `refs/remotes/${ref}`, `refs/remotes/${ref}/HEAD`].filter((name) => name.startsWith("refs/"));
 	const there = new Set(git("for-each-ref", "--format=%(refname)", ...all).split("\n"));
-	return all.filter((name) => there.has(name));
+	if (there.has(ref)) return;
+	const names = all.filter((name) => there.has(name));
+	if (names.length > 1) throw new Stop(`${BASE_REF}: ${ref} stands for more than one ref, ${names.join(" and ")}: write the ref in full, such as ${names.at(-1)}`);
 }
 
 // The commit both sides come from, or why there is none. A cut history would answer with a wrong commit, so a shallow
 // clone is asked nothing.
 function mergeBase(git, ref) {
 	if (git("rev-parse", "--is-shallow-repository").trim() !== "false") return { why: "this clone is shallow: fetch its whole history, with fetch-depth: 0 on the checkout step" };
-	const names = namesOf(git, ref);
-	if (names.length > 1) return { why: `${ref}, which ${BASE_REF} names, is ${names.join(" and ")}: write the one that is meant in full` };
 	let tip;
 	try {
 		tip = git("rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`).trim();
@@ -554,6 +560,7 @@ function baseOf(git, ref, commit, known, atTop) {
 	const fault = refFault(ref);
 	if (fault !== "") throw new Stop(`${BASE_REF} ${fault}`);
 	if (!atTop) return none("the project's folder is not the top of its repository");
+	oneRef(git, ref);
 	try {
 		const found = mergeBase(git, ref);
 		if (found.why !== undefined) return none(found.why);

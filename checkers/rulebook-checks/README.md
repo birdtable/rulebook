@@ -10,8 +10,9 @@ gragas prints this line and looks for it in CI. The step stands after a green `g
 
 A check that compares with the merge base, such as one of a count that may not rise, needs two things more: the whole
 history (`fetch-depth: 0` on the checkout step), and on this step `GRAGAS_BASE_REF`, the branch this one merges into,
-such as `origin/main`. Without them the run says why there is no merge base, and such a check is "not judged". So it is
-where that name is a tag's and a branch's at once: write `refs/remotes/origin/main`.
+such as `origin/main`. Without them the run says why there is no merge base, and such a check is "not judged". A name
+that stands for more than one ref, such as a tag's and a branch's, ends the run with 2: write the ref in full, such as
+`refs/remotes/origin/main`.
 
 ## What it does
 

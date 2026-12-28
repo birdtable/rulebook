@@ -26,9 +26,14 @@ const one = `return { findings: [{ entry, path, line: 1, message: "found" }], no
 // A check that throws while it loads, so that the output says whether it was loaded.
 const LOADED = `throw new Error("was loaded");\n`;
 const loads = { "check.mjs": `${LOADED}${body(none)["check.mjs"]}` };
-// A check that sends back what it is given or finds, in a form the runner's output does not change.
-const sends = "return { findings: [{ entry, path, line: 1, message: Buffer.from(JSON.stringify(seen)).toString(\"base64\") }], notJudged: [] };";
-const sent = (line) => JSON.parse(Buffer.from(line.split(" ").at(-1), "base64"));
+// A check that sends back what it is given or finds, in a form the runner's output does not change: as many findings as
+// it takes, each shorter than the longest message the runner prints whole.
+const sends = 'return { findings: Buffer.from(JSON.stringify(seen)).toString("base64").match(/.{1,1500}/g).map((message) => ({ entry, path, line: 1, message })), notJudged: [] };';
+const sent = (got, id) => {
+	const parts = got.lines.filter((line) => line.startsWith(`rulebook-checks: finding ${id} `));
+	assert.notEqual(parts.length, 0, got.said);
+	return JSON.parse(Buffer.from(parts.map((line) => line.split(" ").at(-1)).join(""), "base64"));
+};
 const next = (id) => `; next: gragas explain rulebook-checks ${id}`;
 const FOUND = "rulebook-checks: finding words/bad a.txt:1 holds the word";
 // The line that says an entry of a whole check is not judged, and why.
@@ -150,7 +155,7 @@ export function check({ entries: [{ entry }] }) {
 ` };
 	const got = run(t, release(t, { odd }), project(t, { "a.txt": "a\n", "A.txt": "b\n" }, "odd/part"), { input: "a word" });
 	assert.equal(got.code, 1, got.said);
-	const seen = sent(got.lines[0]);
+	const seen = sent(got, "odd/part");
 	assert.ok(seen.module.endsWith("/checks/odd/check.mjs"), seen.module);
 	assert.ok(seen.module.startsWith(pathToFileURL(seen.at).href), `${seen.at} does not hold ${seen.module}`);
 	assert.deepEqual(seen.texts, ["0", "1", "2", "3"]);
@@ -200,7 +205,7 @@ test("a check is given every tracked file with its digest, and text only where t
 	git(at, "commit", "-q", "-m", "b");
 	const got = run(t, release(t, { tell }), at);
 	assert.equal(got.code, 1, got.said);
-	const { entries, files, sha256, links, submodules } = sent(got.lines[0]);
+	const { entries, files, sha256, links, submodules } = sent(got, "tell/part");
 	assert.deepEqual(Object.keys(files).sort(), [CONFIG, PIN, "a.txt", "big.txt", "bytes.bin", "sub", "zero.bin"].sort());
 	assert.equal(files["a.txt"], "\ufeffa\r\n");
 	for (const path of ["big.txt", "bytes.bin", "sub", "zero.bin"]) assert.equal(files[path], null, path);
@@ -228,7 +233,7 @@ test("a link is handed over as the words it holds, and what it leads to is not o
 	const got = run(t, release(t, { tell, words }), at);
 	assert.equal(got.code, 1, got.said);
 	assert.equal(got.lines.some((l) => l.startsWith("rulebook-checks: finding words/")), false, got.said);
-	assert.deepEqual(sent(got.lines[0]), [null, hex(to), { away: to }]);
+	assert.deepEqual(sent(got, "tell/part"), [null, hex(to), { away: to }]);
 });
 
 test("a command line, a config or a pin that can't be taken ends 2, and no check is loaded", (t) => {
@@ -649,7 +654,7 @@ test("a waivers file ends the run with 2 whatever it is, and says where an excep
 
 // A check that hands its whole input over as a finding, and the input it handed over.
 const tell = { "check.mjs": `export function check(input) {\n\tconst entry = input.entries[0].entry;\n\tconst path = "a.txt";\n\tconst seen = input;\n\t${sends}\n}\n` };
-const told = (got) => sent(got.lines.find((line) => line.startsWith("rulebook-checks: finding tell/part ")) ?? assert.fail(got.said));
+const told = (got) => sent(got, "tell/part");
 const against = (ref) => ({ env: { GRAGAS_BASE_REF: ref } });
 
 // A project whose branch before holds old, and whose commit holds now beside it. A path of now set to null is gone.
@@ -725,17 +730,6 @@ test("a base that can't be read is said, and no check is given one", (t) => {
 			rmSync(join(at, ".git/objects", id.slice(0, 2), id.slice(2)), { force: true });
 			return at;
 		}, against("before"), "this clone does not hold the object"],
-		["a tag and a branch of one name", () => {
-			const at = pair();
-			git(at, "tag", "before", "HEAD");
-			return at;
-		}, against("before"), "before, which GRAGAS_BASE_REF names, is refs/tags/before and refs/heads/before: write the one that is meant in full"],
-		["a tag named as a remote's branch", () => {
-			const at = pair();
-			git(at, "update-ref", "refs/remotes/origin/main", "before");
-			git(at, "tag", "origin/main", "HEAD");
-			return at;
-		}, against("origin/main"), "origin/main, which GRAGAS_BASE_REF names, is refs/tags/origin/main and refs/remotes/origin/main"],
 		["a project below the top whose folder was moved", () => {
 			const top = folder(t);
 			git(top, "init", "-q");
@@ -764,11 +758,47 @@ test("a base that can't be read is said, and no check is given one", (t) => {
 	assert.match(odd.said, /GRAGAS_BASE_REF is not the name of one revision/);
 });
 
-test("a base named in full is that one, whatever else has its short name", (t) => {
-	const at = changed(t, { "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part");
-	git(at, "tag", "before", "HEAD");
-	const got = run(t, release(t, { tell }), at, against("refs/heads/before"));
-	assert.equal(told(got).base.files["a.txt"], "old\n", got.said);
+test("a base ref that stands for more than one ref ends 2 and names them, and one that is one ref is taken", (t) => {
+	const of = release(t, { tell });
+	const loaded = release(t, { tell: loads });
+	const made = (...refs) => {
+		const at = changed(t, { "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part");
+		for (const [name, to] of refs) git(at, "update-ref", name, to);
+		return at;
+	};
+	const remote = ["refs/remotes/origin/main", "before"];
+	const tag = ["refs/tags/origin/main", "HEAD"];
+	const branch = ["refs/heads/origin/main", "HEAD"];
+	for (const [name, at, ref, names] of [
+		["a tag beside the remote's branch", made(remote, tag), "origin/main", ["refs/tags/origin/main", "refs/remotes/origin/main"]],
+		["a local branch beside the remote's", made(remote, branch), "origin/main", ["refs/heads/origin/main", "refs/remotes/origin/main"]],
+		["all three", made(remote, tag, branch), "origin/main", ["refs/tags/origin/main", "refs/heads/origin/main", "refs/remotes/origin/main"]],
+		["a tag beside a local branch", made(["refs/tags/before", "HEAD"]), "before", ["refs/tags/before", "refs/heads/before"]],
+		["a tag beside a remote with a head", made(["refs/remotes/origin/HEAD", "before"], ["refs/tags/origin", "HEAD"]), "origin", ["refs/tags/origin", "refs/remotes/origin/HEAD"]],
+	]) {
+		const got = run(t, loaded, at, against(ref));
+		assert.equal(got.code, 2, `${name}: ${got.said}`);
+		assert.deepEqual(got.lines, [`rulebook-checks: nothing was judged: GRAGAS_BASE_REF: ${ref} stands for more than one ref, ${names.join(" and ")}: write the ref in full, such as ${names.at(-1)}`], name);
+	}
+	const both = made(remote, tag, branch);
+	for (const [name, at, ref] of [
+		["the remote's branch alone", made(remote), "origin/main"],
+		["a folder of refs with that name beside it", made(remote, ["refs/tags/origin/main/a", "HEAD"]), "origin/main"],
+		["the ref in full beside the two", both, "refs/remotes/origin/main"],
+		["a commit's id beside a tag and a branch of that name", (() => {
+			const id = git(both, "rev-parse", "before");
+			git(both, "update-ref", `refs/tags/${id}`, "HEAD");
+			git(both, "update-ref", `refs/heads/${id}`, "HEAD");
+			return both;
+		})(), git(both, "rev-parse", "before")],
+	]) {
+		const got = run(t, of, at, against(ref));
+		assert.equal(got.code, 1, `${name}: ${got.said}`);
+		assert.equal(told(got).base.files["a.txt"], "old\n", `${name}: ${got.said}`);
+	}
+	const unlisted = run(t, release(t, { tell: loads }, [['git("for-each-ref"', 'git("no-such-command"']]), made(remote), against("origin/main"));
+	assert.equal(unlisted.code, 2, unlisted.said);
+	assert.match(unlisted.lines[0], /^rulebook-checks: nothing was judged: git no-such-command ended with 1/);
 });
 
 test("the files of the merge base are git's alone, whatever a place there names", (t) => {
