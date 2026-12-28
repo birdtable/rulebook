@@ -209,7 +209,7 @@ const setUp = (name, make, parts = "go,code,gates,supply,tests") => {
 for (const name of Object.keys(projects)) setUp(name);
 
 
-// An exemptions row with no path, on a small made project that is at 0: it still
+// An exemptions row with no path, on a small made project that is at 0: it
 // clears a finding of a tool's config, and clears no operating-system file.
 // Only the walked gragas is asked and printed.
 const made = (name) => {

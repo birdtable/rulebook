@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 env:
-  WALK_HEAD: head-of-the-next-drain-not-yet-known
+  WALK_HEAD: 49879d13585efcc92542d3abef8933f8d5c7a181
 defaults:
   run:
     shell: bash
