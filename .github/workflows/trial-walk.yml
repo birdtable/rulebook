@@ -42,7 +42,7 @@ jobs:
       - name: the walk
         env:
           PROJECT: ${{ matrix.project }}
-        run: node walk/walk.mjs "$PROJECT" 0.8.0 https://github.com/birdtable/rulebook birdtable "$RUNNER_TEMP/$PROJECT"
+        run: node walk/walk.mjs "$PROJECT" 0.8.0 https://github.com/birdtable/rulebook gragas-rules "$RUNNER_TEMP/$PROJECT"
       - name: the red steps
         if: ${{ always() }}
         env:

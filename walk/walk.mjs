@@ -243,9 +243,28 @@ step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
 const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", "4.1.0", "--kinds", sample.kinds, "--tools", sample.tools];
 if (sample.parts) init.push("--parts", sample.parts);
-if (!must(init).ok) end();
+// The rulebook's README: the run without --apply shows the plan, and where the release's plugins are not
+// approved it prints the line that shows them. That line ends on the one that records the approval.
+let plan = run(init);
+const hash = /gragas plugin approve --from \S+ --version 4\.1\.0\s+(?:\\\s+)?--content-hash (t2:[0-9a-f]{64})/.exec(plan.out)?.[1];
+if (hash) {
+  const trust = ["gragas", "plugin", "approve", "--from", from, "--version", "4.1.0", "--content-hash", hash];
+  const shown = must(trust);
+  const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
+  if (!digest) {
+    red("plugin approve prints no line that records the approval", shown.out);
+    end();
+  }
+  if (!must([...trust, "--digest", digest, "--apply"]).ok) end();
+  plan = run(init);
+}
+if (!plan.ok) {
+  red(`failed: ${init.join(" ")}`, plan.out);
+  end();
+}
 const applied = must([...init, "--apply", "--json"]);
 if (!applied.ok) end();
+if (!must(["gragas", "fetch", "--apply"]).ok) end();
 let wiring = [];
 let whole = [];
 try {
