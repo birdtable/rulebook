@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 env:
-  WALK_HEAD: b200f2714e29c504abdf40ca24287bb8477fc9ef
+  WALK_HEAD: 9af7f6ba8eb6c9bab935e5f636166f948943eec9
 defaults:
   run:
     shell: bash
