@@ -38,7 +38,7 @@ cases() {
 
 # The tsc pairs whose two sides differ in the casing of a path alone, as "<rule> <pair>". Only a disk that folds
 # case tells the option apart: on one that does not, tsc finds no file at the other casing whatever it says.
-# prove-tsc-macos.sh runs them through tsc on such a disk, in the casing job of pairs.yml.
+# prove-tsc.sh makes such a disk and runs every tsc pair through tsc on it.
 casing_pairs=("ts.compiler.3 8")
 casing_pair() {
   local each
@@ -63,7 +63,7 @@ elsewhere() {
           .bindings |= map(select(.tool != "tsc" or .pair != $n)) else . end' "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
         cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
         cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
-        echo "run by prove-tsc-macos.sh, not by prove: $rule pair $pair"
+        echo "run by tsc-pairs.sh, not by prove: $rule pair $pair"
       done
     done
     return 0
