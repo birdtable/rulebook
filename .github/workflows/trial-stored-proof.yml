@@ -38,6 +38,19 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/gragas-state"
           echo "XDG_STATE_HOME=$RUNNER_TEMP/gragas-state" >> "$GITHUB_ENV"
+      # gragas starts nothing from a folder that group or others can write, and the runner's own go is in one
+      - name: what gragas is told of this runner, and go and golangci-lint where only this account writes
+        run: |
+          cp -R "$(go env GOROOT)" "$RUNNER_TEMP/goroot"
+          chmod -R go-w "$RUNNER_TEMP/goroot" "$RUNNER_TEMP/tools"
+          echo "GOROOT=$RUNNER_TEMP/goroot" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/goroot/bin" >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/gragas-config/gragas"
+          printf 'version: 1\ntools:\n  golangci-lint@2.15.0: %s\n' "$RUNNER_TEMP/tools/golangci-lint" > "$RUNNER_TEMP/gragas-config/gragas/tools.yaml"
+          chmod -R go-w "$RUNNER_TEMP/gragas-config"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/gragas-config" >> "$GITHUB_ENV"
+          echo "GRAGAS_GIT=$(command -v git)" >> "$GITHUB_ENV"
+          echo "GRAGAS_BASE_REF=main" >> "$GITHUB_ENV"
       - name: a rulebook of one rule, one binding and one released plugin, made by v0.10.0
         run: |
           gragas=$RUNNER_TEMP/old/gragas
@@ -67,6 +80,8 @@ jobs:
           "$gragas" rule promote go.errors.1 --decision wrap --apply
           "$gragas" bind go.errors.1 golangci-lint errcheck --target source --severity error --rung 1 --run-point commit \
             --pair 1 --pair-path internal/ledger/ledger.go --apply
+          "$gragas" preset --apply
+          echo '.gragas/state.json' > .gitignore
           git add -A
           git commit -q -m "one rule, one binding, one plugin"
       - name: v0.10.0 proves, and its check gives 0
@@ -74,6 +89,8 @@ jobs:
         run: |
           gragas=$RUNNER_TEMP/old/gragas
           "$gragas" prove --apply
+          jq . proof/grid.json
+          grep -q 'go.errors.1' proof/grid.json || { echo "the proof holds no cell of go.errors.1"; exit 1; }
           git add -A
           git commit -q -m "the stored proof"
           code=0; "$gragas" check || code=$?
@@ -82,7 +99,8 @@ jobs:
       - name: the newer build's check gives 1 and names the old proof
         working-directory: ${{ runner.temp }}/book
         run: |
-          [ -z "$(git status --porcelain)" ]
+          git status --short
+          git diff --quiet HEAD
           code=0; "$RUNNER_TEMP/new/gragas" check > "$RUNNER_TEMP/finding.txt" 2>&1 || code=$?
           cat "$RUNNER_TEMP/finding.txt"
           echo "EXIT new check: $code (expected 1)"
