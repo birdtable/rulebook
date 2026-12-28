@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, renameSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { threeRuns, workflowFile } from "./ci.mjs";
+import { plain } from "./announced.mjs";
 
 if (process.env.GITHUB_ACTIONS !== "true") {
   console.error("walk: hosted runs only, it approves plugins");
@@ -221,7 +222,7 @@ const answer = (program, cwd) => {
     const doc = JSON.parse(got.stdout);
     const body = doc.data ?? doc;
     if (!Array.isArray(body.findings)) throw new Error("no list of findings");
-    const { word, findings, exempt, not_checked, not_judged, suppressed } = body;
+    const { word, findings, exempt, not_checked, not_judged, suppressed } = plain(body, program);
     return { status: got.status, said: JSON.stringify({ word, findings, exempt, not_checked, not_judged, suppressed }, null, 2) };
   } catch (e) {
     red(`check --json can't be read: ${e.message}`, got.out);
@@ -231,9 +232,9 @@ const answer = (program, cwd) => {
 const same = (label, cwd) => {
   const before = answer(process.env.GRAGAS_OLD, cwd);
   const after = answer("gragas", cwd);
-  console.log(`SAME ${which} | ${label} | v0.11.0 ${before.status} | walked ${after.status} | findings ${before.said === after.said ? "equal" : "differ"}`);
-  if (before.status !== after.status) red(`${label}: exit ${after.status} where v0.11.0 ends ${before.status}`);
-  if (before.said !== after.said) red(`${label}: other findings than v0.11.0`, `v0.11.0:\n${before.said}\nwalked:\n${after.said}`);
+  console.log(`SAME ${which} | ${label} | v0.12.0 ${before.status} | walked ${after.status} | findings ${before.said === after.said ? "equal" : "differ"}`);
+  if (before.status !== after.status) red(`${label}: exit ${after.status} where v0.12.0 ends ${before.status}`);
+  if (before.said !== after.said) red(`${label}: other findings than v0.12.0`, `v0.12.0:\n${before.said}\nwalked:\n${after.said}`);
 };
 
 // A step 2 or 3 that fails ends the walk: what follows would only repeat it.
@@ -343,7 +344,7 @@ if (plan.out.includes("write sandbox: netblock in ")) {
 // The same project twice, each copy set up by one gragas alone: init, then the
 // git add line init prints, typed as printed, then check; then check after git add -A.
 if (process.env.GRAGAS_OLD) {
-  const pair = [["gragas walked", "gragas"], ["v0.11.0", process.env.GRAGAS_OLD]].map(([name, program], i) => {
+  const pair = [["gragas walked", "gragas"], ["v0.12.0", process.env.GRAGAS_OLD]].map(([name, program], i) => {
     const copy = `${dir}-pair-${i}`;
     cpSync(dir, copy, { recursive: true, verbatimSymlinks: true });
     console.log(`\npair, ${name}, in ${copy}`);
@@ -363,9 +364,9 @@ if (process.env.GRAGAS_OLD) {
   console.log("\nPAIR (exit codes) project, gragas, init, check after the printed git add, check after git add -A");
   for (const c of pair) console.log(`PAIR ${which} | ${c.name} | ${c.init} | ${c.first} | ${c.added}`);
   for (const row of ["init", "first", "added"])
-    if (pair[0][row] !== pair[1][row]) red(`pair: ${row} ends ${pair[0][row]} where v0.11.0 ends ${pair[1][row]}`);
-  // the project v0.11.0 set up, as it is, answered by both
-  same("a project v0.11.0 set up", pair[1].copy);
+    if (pair[0][row] !== pair[1][row]) red(`pair: ${row} ends ${pair[0][row]} where v0.12.0 ends ${pair[1][row]}`);
+  // the project v0.12.0 set up, as it is, answered by both
+  same("a project v0.12.0 set up", pair[1].copy);
 }
 const applied = must([...taken.split(" "), "--json"]);
 if (!applied.ok) end();
@@ -676,6 +677,32 @@ if (faulty.ok || !namesFault(faulty.out)) {
 }
 if (sample.old && faulty.out.includes(sample.old)) red(`the old findings of ${sample.old} came in with the new one`, faulty.out);
 if (process.env.GRAGAS_OLD) same("with the fault in", dir);
+// an exemptions row for one folder clears nothing outside it; the file's own row does
+if (process.env.GRAGAS_OLD && sample.fault[0].endsWith(".go")) {
+  const file = join(dir, "gate", "exemptions.yaml");
+  const had = existsSync(file) ? readFileSync(file, "utf8") : null;
+  const day = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
+  const row = (path) => `exemptions:\n  - id: walk-folder\n    rule: go.errors.1\n    path: ${path}\n    reason: "a row of the walk"\n    exit: go.mod\n    owner: walk\n    expires: "${day}"\n`;
+  mkdirSync(dirname(file), { recursive: true });
+  const holds = (program) => {
+    const got = run([program, "check", "--json"], dir);
+    try {
+      const doc = JSON.parse(got.stdout);
+      return JSON.stringify((doc.data ?? doc).findings).includes(sample.fault[1]);
+    } catch (e) {
+      red(`check --json can't be read: ${e.message}`, got.out);
+      return null;
+    }
+  };
+  for (const [path, wanted] of [["tools", true], [sample.fault[1], false]]) {
+    writeFileSync(file, row(path));
+    const [before, after] = [holds(process.env.GRAGAS_OLD), holds("gragas")];
+    console.log(`ROW ${which} | path ${path} | finding of the fault: v0.12.0 ${before} | walked ${after}`);
+    if (after !== wanted) red(`a row for ${path}: the walked gragas ${after ? "keeps" : "clears"} the finding`);
+  }
+  if (had === null) rmSync(file);
+  else writeFileSync(file, had);
+}
 
 step("step 7b: the hook refuses the commit");
 const refused = commit("the fault");

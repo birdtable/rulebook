@@ -12,6 +12,8 @@ if (process.env.GITHUB_ACTIONS !== "true") {
 }
 process.stdout._handle?.setBlocking(true);
 
+import { plain } from "./announced.mjs";
+
 const OLD = process.env.GRAGAS_OLD;
 const NEW = process.env.GRAGAS_BUILT;
 const HEAD = process.env.WALK_HEAD;
@@ -76,7 +78,8 @@ const answer = (program, cwd) => {
   const got = run([program, "check", "--json"], cwd);
   try {
     const doc = JSON.parse(got.stdout);
-    const { schema, contract, command, ...body } = doc.data ?? doc;
+    const { schema, contract, command, ...rest } = doc.data ?? doc;
+    const body = plain(rest, program);
     const rows = JSON.stringify([body.findings ?? [], body.not_checked ?? []]);
     return { status: got.status, said: JSON.stringify(body, null, 2), through: own_files.test(rows) };
   } catch (e) {
@@ -87,9 +90,9 @@ const answer = (program, cwd) => {
 const same = (name, cwd) => {
   const before = answer(OLD, cwd);
   const after = answer(NEW, cwd);
-  console.log(`SAME ${name} | v0.11.0 ${before.status} | walked ${after.status} | findings ${before.said === after.said ? "equal" : "differ"} | names a workflow or Taskfile: ${before.through} ${after.through}`);
-  if (before.status !== after.status) red(`${name}: exit ${after.status} where v0.11.0 ends ${before.status}`);
-  if (before.said !== after.said) red(`${name}: other findings than v0.11.0`);
+  console.log(`SAME ${name} | v0.12.0 ${before.status} | walked ${after.status} | findings ${before.said === after.said ? "equal" : "differ"} | names a workflow or Taskfile: ${before.through} ${after.through}`);
+  if (before.status !== after.status) red(`${name}: exit ${after.status} where v0.12.0 ends ${before.status}`);
+  if (before.said !== after.said) red(`${name}: other findings than v0.12.0`);
   if (!before.through || !after.through) red(`${name}: no finding or row names a workflow or the Taskfile`);
 };
 
