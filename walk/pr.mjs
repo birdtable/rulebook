@@ -46,15 +46,20 @@ const harmless = run(["gragas", "check"]);
 if (harmless.status !== 0) wrong.push(`a harmless change: check ended ${harmless.status}, 0 wanted`);
 if (harmless.out.includes("the merge base is HEAD")) wrong.push("a harmless change: the merge base is HEAD");
 
-// Go's weaker rule is one linter switched off in the settings file CI runs
+// web: the project's own eslint.config.mjs is made weaker. Go: the file gragas
+// built, which CI runs, is edited by hand; check may refuse it as changed
+// without a word on errcheck, so the file's name counts there too.
 const file = go ? ".gragas/presets/golangci-lint/.golangci.yml" : "eslint.config.mjs";
 const config = join(clone, file);
 const text = readFileSync(config, "utf8").trimEnd();
 let weakened;
 if (go) {
-  weakened = /^ {2}disable:\s*$/m.test(text)
-    ? text.replace(/^( {2}disable:\s*)$/m, "$1\n    - errcheck")
-    : text.replace(/^linters:\s*$/m, "linters:\n  disable:\n    - errcheck");
+  // the plugin writes it as JSON
+  const settings = JSON.parse(text);
+  const linters = (settings.linters ??= {});
+  linters.disable = [...new Set([...(linters.disable ?? []), "errcheck"])];
+  if (linters.enable) linters.enable = linters.enable.filter((name) => name !== "errcheck");
+  weakened = JSON.stringify(settings, null, 2);
 } else {
   const lines = text.split("\n");
   lines.splice(lines.length - 1, 0, '  { rules: { "react-hooks/rules-of-hooks": "off" } },');
@@ -68,7 +73,7 @@ writeFileSync(config, `${weakened}\n`);
 commit("a rule made weaker", file);
 const weaker = run(["gragas", "check"]);
 if (weaker.status !== 1) wrong.push(`a rule switched off: check ended ${weaker.status}, 1 wanted`);
-const named = go ? /errcheck|go\.errors\.1\b/ : /react-hooks\/rules-of-hooks|react\.lint\.1\b/;
+const named = go ? /errcheck|go\.errors\.1\b|presets\/golangci-lint\/\.golangci\.yml/ : /react-hooks\/rules-of-hooks|react\.lint\.1\b/;
 if (!named.test(weaker.out)) wrong.push("a rule switched off: check does not name it");
 
 console.log(wrong.length ? wrong.join("\n") : "both as wanted: 0, then 1 with the rule named");
