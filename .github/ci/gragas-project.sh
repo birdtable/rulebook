@@ -279,14 +279,14 @@ good() {
 	fi
 }
 
-# bad <step> <folder> <rule or finding's kind> <file> <text>: the one file added to the good state, judged, and
+# bad <step> <folder> <rule or finding's kind> <file> <text> [<tool of other parts>]: the one file added to the good state, judged, and
 # taken out again. A finding that cites no rule answers by its kind.
 bad() {
 	local code red key
 	mkdir -p "$(dirname "$2/$4")"
 	printf '%s\n' "$5" >"$2/$4"
 	committed "$2" "$1"
-	judged "$2"
+	judged "$2" "${6:-}"
 	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
 	key=$(jq -r --arg k "$3" 'first(.findings[] | select(.fails == true and (.rule == $k or .kind == $k)) | $k) // "-"' "$work/check.json" 2>/dev/null) || key=-
 	if [ -n "$red" ]; then code="$code, not judged"; fi

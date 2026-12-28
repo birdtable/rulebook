@@ -9,11 +9,13 @@ set -euo pipefail
 guard samples.sh
 . .github/ci/gragas-project.sh
 
-# A Go sample is told that ESLint is of other parts, which is right. The plant: such a row of golangci-lint still
-# counts, or a Go sample with nothing checked would be green.
-planted=$(echo '{"not_checked":[{"tool":"golangci-lint","left":{"other_parts":true},"msg":"planted"}]}' |
-	unchecked /dev/stdin eslint)
-[ "$planted" = planted ] || { echo "::error::a golangci-lint row of other parts did not count"; exit 1; }
+# A Go sample is told that ESLint is of other parts, and a TypeScript one that golangci-lint is, which is right.
+# The plants: such a row of the sample's own linter still counts, or a sample with nothing checked would be green.
+for pair in golangci-lint:eslint eslint:golangci-lint; do
+	planted=$(echo '{"not_checked":[{"tool":"'"${pair%:*}"'","left":{"other_parts":true},"msg":"planted"}]}' |
+		unchecked /dev/stdin "${pair#*:}")
+	[ "$planted" = planted ] || { echo "::error::a ${pair%:*} row of other parts did not count"; exit 1; }
+done
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/samples.XXXXXX")
 root=$PWD
@@ -175,7 +177,7 @@ try_go() (
 	sample go-cli go code,tests,go,cli,gates,supply cli
 	good go-good "$work/go-cli" eslint
 	bad go-bad "$work/go-cli" go.errors.1 internal/ledger/clear.go \
-		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}'
+		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}' eslint
 	linted go-tool "$work/go-cli" "$work/home-go-cli" internal/ledger/clear.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
@@ -185,12 +187,12 @@ try_go() (
 try_ts() (
 	set -e
 	sample ts-server ts code,tests,ts,service,gates,supply service
-	good ts-good "$work/ts-server"
+	good ts-good "$work/ts-server" golangci-lint
 	bad ts-bad "$work/ts-server" ts.type-safety.1 src/held.ts \
-		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
 	linted ts-tool "$work/ts-server" "$work/home-ts-server" src/held.ts 'export const held: any = 1;' \
 		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
-	paired ts-server
+	paired ts-server golangci-lint
 	eslint_pairs ts-server code,tests,ts,service,gates,supply ts-pairs-eslint
 	tsc_pairs
 )
@@ -198,9 +200,9 @@ try_ts() (
 try_react() (
 	set -e
 	sample react-web ts code,tests,ts,web,react,gates,supply web-app
-	good react-good "$work/react-web"
+	good react-good "$work/react-web" golangci-lint
 	bad react-bad "$work/react-web" ts.type-safety.1 src/held.ts \
-		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
 	linted react-tool "$work/react-web" "$work/home-react-web" src/rows.tsx \
 		'export const Rows = ({ names }: { names: string[] }) => names.map((name, at) => <li key={at}>{name}</li>);' \
 		react/no-array-index-key npx --no-install eslint src/rows.tsx
@@ -209,9 +211,9 @@ try_react() (
 try_astro() (
 	set -e
 	sample astro-site ts code,tests,ts,web,astro,gates,supply site
-	good astro-good "$work/astro-site"
+	good astro-good "$work/astro-site" golangci-lint
 	bad astro-bad "$work/astro-site" ts.type-safety.1 src/held.ts \
-		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
 )
 
 for block in try_go try_ts try_react try_astro; do
