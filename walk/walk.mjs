@@ -257,7 +257,10 @@ if (which !== "goparts") {
   cpSync(join(import.meta.dirname, "sample-ci.yml"), join(dir, ".github", "workflows", "ci.yml"));
 }
 // goparts follows the gates, so it has the tiers they ask for, as its owner would write them
-if (which === "goparts") cpSync(join(import.meta.dirname, "goparts-Taskfile.yml"), join(dir, "Taskfile.yml"));
+if (which === "goparts") {
+  for (const [src, dst] of [["goparts-Taskfile.yml", "Taskfile.yml"], ["goparts-hooks", "hooks"], ["goparts-main_test.go", "main_test.go"]])
+    cpSync(join(import.meta.dirname, src), join(dir, dst), { recursive: true });
+}
 for (const command of sample.after ?? []) must(command);
 writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
 if (!commit("the project").ok) red("the first commit failed");

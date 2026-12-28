@@ -3,13 +3,31 @@ version: "3"
 tasks:
   pre-commit:
     cmds:
-      - golangci-lint run ./...
+      - golangci-lint fmt --diff
+      - go mod tidy -diff
   pre-push:
     cmds:
-      - go test ./...
+      - cmd: go vet ./...
+        timeout: 10m
+      - cmd: go build ./...
+        timeout: 10m
+      - cmd: golangci-lint run --allow-parallel-runners --config .gragas/presets/golangci-lint/.golangci.yml
+        timeout: 10m
+      - cmd: gitleaks git --redact .
+        timeout: 5m
   full:
     cmds:
-      - go test -race ./...
+      - cmd: gotestsum -- ./... | tee "${TMPDIR:-/tmp}/tests.log" && ! grep -q 'DONE 0 tests' "${TMPDIR:-/tmp}/tests.log"
+        set: [pipefail]
+        timeout: 10m
+      - cmd: govulncheck ./...
+        timeout: 10m
+      - cmd: gragas check
+        timeout: 10m
+  landing:
+    cmds:
+      - task: pre-push
+      - task: full
   release:
     cmds:
       - go build ./...

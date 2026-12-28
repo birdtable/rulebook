@@ -51,7 +51,7 @@ jobs:
       - name: the project's own workflow, which check reads
         if: ${{ always() }}
         env:
-          CI_FILE: ${{ matrix.project == 'web' && 'ci-node.yml' || 'ci-go.yml' }}
+          CI_FILE: ${{ matrix.project == 'web' && 'ci-node.yml' || matrix.project == 'cli' && 'ci-go.yml' || 'ci-goparts.yml' }}
         working-directory: ${{ runner.temp }}/${{ matrix.project }}
         run: |
           mkdir -p .github/workflows
@@ -86,7 +86,7 @@ jobs:
           approved=$(gragas plugin list --json | jq '[.rows[] | select(.approved)] | length')
           [ "$approved" -eq 0 ] || { echo "a plugin is approved before this run approved one"; exit 1; }
           gragas plugin approve --from-lock
-          gragas plugin approve --from-lock --digest sha256:9915fa11915c09ba3d37695a9d2d7516bd5f487f9048ce24d953af2bee5903a7 --apply
+          gragas plugin approve --from-lock --digest sha256:92ae66d1bc9e38c83ddab2313c86b3cff0d162695b6e31213e2c32a3f3850590 --apply
       - name: check, in a step after
         if: ${{ always() }}
         env:
