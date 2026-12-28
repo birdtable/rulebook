@@ -20,6 +20,8 @@ if (process.env.GITHUB_ACTIONS !== "true") {
 // The log is a pipe, and process.exit drops what a pipe has not taken yet.
 process.stdout._handle?.setBlocking(true);
 
+// golangci-lint as init prints it: without --config its own defaults are tried
+const presetLint = ["golangci-lint", "run", "--config", ".gragas/presets/golangci-lint/.golangci.yml"];
 const goLint = {
   rule: "go.errors.1",
   entry: "errcheck",
@@ -70,7 +72,7 @@ const samples = {
     kinds: "cli",
     parts: "code,go,cli",
     tools: "golangci-lint,go-vet,ast-grep",
-    lint: ["golangci-lint", "run"],
+    lint: presetLint,
     ...goLint,
   },
   // a Go project that follows the general parts, and no part of a program
@@ -82,7 +84,7 @@ const samples = {
     kinds: "cli",
     parts: "go,code,gates,supply,tests",
     tools: "golangci-lint,go-vet,ast-grep",
-    lint: ["golangci-lint", "run"],
+    lint: presetLint,
     ...goLint,
   },
   // a Go project with linter settings of its own and findings from before
@@ -163,9 +165,11 @@ const lines985 = (...tools) => [
   ["no whole sgconfig.yml", "gragas#985"],
   ...tools.map((tool) => [`--json holds no line for ${tool}, the text plan names it`, "gragas#985"]),
 ];
+const noCiLine = 'the walk can\'t write the ci line "gragas check" (goes in: an entry of the list at /jobs/gragas/steps in .github/workflows/gragas.yml, which is not there yet; after the install): it edits JSON and whole lines only';
+const k2 = [[noCiLine, "K2"], ["init prints no whole CI file", "K2"]];
 const known = {
-  web: [...lines985("ast-grep", "eslint", "eslint", "markdownlint-cli2", "tsc"), ["failed: pnpm add --save-dev --save-exact @ast-grep/cli@0.51.0", "K1"]],
-  cli: lines985("ast-grep", "markdownlint-cli2"),
+  web: [...lines985("ast-grep", "eslint", "eslint", "markdownlint-cli2", "tsc"), ...k2, ["failed: pnpm add --save-dev --save-exact @ast-grep/cli@0.51.0", "K1"]],
+  cli: [...lines985("ast-grep", "markdownlint-cli2"), ...k2],
   goparts: [
     ...lines985("ast-grep", "markdownlint-cli2"),
     ['no place for the ci line "gragas check" (goes in: no file gragas can name: no CI gragas knows is set up here; after the install)', "K2"],
@@ -177,7 +181,19 @@ let met = 0;
 
 // A red step is kept and the walk goes on, so one run shows every gap. The
 // word match on "next step" is rough: a person reads each line of the list.
+// gragas#986, mended in the release after 0.8.1: check asks cli for tiers though
+// it does not follow the gates. Only where that is all that ends check.
+const onlyNoTaskfile = (seen) => {
+  const rows = /Findings that end the check\nkind[^\n]*\n([\s\S]*?)\n\n/.exec(seen)?.[1].split("\n");
+  return rows?.length === 1 && /^tier-contract +Taskfile\.yml .*there is no Taskfile\.yml/.test(rows[0]);
+};
 const red = (what, seen = "") => {
+  if (which === "cli" && onlyNoTaskfile(seen)) {
+    met += 1;
+    console.log(`KNOWN (gragas#986): ${what}`);
+    appendFileSync(report, `- KNOWN (gragas#986) ${now}: ${what}\n`);
+    return;
+  }
   const at = unseen.findIndex(([words]) => words === what);
   if (at >= 0) {
     const [[, ticket]] = unseen.splice(at, 1);
@@ -500,7 +516,14 @@ for (const [, tool, text, where] of plan.out.matchAll(byText)) {
   files.add(file);
 }
 for (const [file, entries] of Object.entries(exported)) put(file, "line", `\nexport default [\n  ${entries.join(",\n  ")},\n];`);
+// goparts keeps its hooks in the repository, and git reads them only once the
+// person says so: after init, since the format line names a file init places
+if (which === "goparts") must(["git", "config", "core.hooksPath", "hooks"]);
 const lint = () => run(sample.lint);
+// init prints no whole CI file for these (K2): a user takes the docs page's, with
+// the tools' own steps, before committing
+if (which === "web" || which === "cli")
+  cpSync(join(import.meta.dirname, which === "web" ? "ci-node.yml" : "ci-go.yml"), join(dir, ".github", "workflows", "ci.yml"));
 if (sample.old) {
   // without this the green below says nothing: the old code must hold findings
   const found = run(["golangci-lint", "run", "--no-config", "--default=none", "--enable=errcheck"]);
