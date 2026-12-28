@@ -182,13 +182,16 @@ let met = 0;
 // A red step is kept and the walk goes on, so one run shows every gap. The
 // word match on "next step" is rough: a person reads each line of the list.
 // gragas#986, mended in the release after 0.8.1: check asks cli for tiers though
-// it does not follow the gates. Only where that is all that ends check.
+// it does not follow the gates. Only where that is all that ends check, and only
+// for a red that says check should have ended 0: a check that misses a fault
+// prints the same one finding.
+const wantedGreen = /^(failed: gragas check$|check is still red |the commit of the (wired|mended) project is refused$)/;
 const onlyNoTaskfile = (seen) => {
   const rows = /Findings that end the check\nkind[^\n]*\n([\s\S]*?)\n\n/.exec(seen)?.[1].split("\n");
   return rows?.length === 1 && /^tier-contract +Taskfile\.yml .*there is no Taskfile\.yml/.test(rows[0]);
 };
 const red = (what, seen = "") => {
-  if (which === "cli" && onlyNoTaskfile(seen)) {
+  if (which === "cli" && wantedGreen.test(what) && onlyNoTaskfile(seen)) {
     met += 1;
     console.log(`KNOWN (gragas#986): ${what}`);
     appendFileSync(report, `- KNOWN (gragas#986) ${now}: ${what}\n`);
