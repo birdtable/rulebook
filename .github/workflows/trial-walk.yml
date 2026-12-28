@@ -49,12 +49,6 @@ jobs:
           if [ "${{ matrix.project }}" = goparts ]; then
             GOBIN=$t go install github.com/go-task/task/v3/cmd/task@v3.54.0
           fi
-      - name: gragas built from its main, not yet released
-        run: |
-          GOBIN="$RUNNER_TEMP/built" go install github.com/birdtable/gragas/cmd/gragas@53b8b0033a2c7ff1bbeef3fa90331bd41dab1a62
-          echo "GRAGAS_BUILT=$RUNNER_TEMP/built/gragas" >> "$GITHUB_ENV"
-          GOBIN="$RUNNER_TEMP/old" go install github.com/birdtable/gragas/cmd/gragas@v0.9.0
-          echo "GRAGAS_OLD=$RUNNER_TEMP/old/gragas" >> "$GITHUB_ENV"
       - name: the walk
         env:
           PROJECT: ${{ matrix.project }}
@@ -86,8 +80,12 @@ jobs:
         env:
           VERSION: 0.9.0
         run: |
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/gragas_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/checksums.txt"
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz"
           install -d -m 755 "$RUNNER_TEMP/gragas-bin"
-          install -m 755 "$GRAGAS_BUILT" "$RUNNER_TEMP/gragas-bin/gragas"
+          install -m 755 "gragas_${VERSION}_linux_amd64/gragas" "$RUNNER_TEMP/gragas-bin/gragas"
           install -m 755 "$(command -v node)" "$RUNNER_TEMP/gragas-bin/node"
           echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
       - name: a state folder made for this run

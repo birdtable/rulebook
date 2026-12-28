@@ -124,7 +124,7 @@ if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !
 }
 
 // the release this walk is of; another one, or another gragas, ends it
-const wanted = "6.1.0";
+const wanted = "6.1.1";
 console.log(`walk of ${rulebook} ${wanted} with gragas ${version}`);
 const dir = resolve(target);
 const work = `${dir}-work`;
@@ -546,10 +546,10 @@ if (which === "goparts") {
     }
   }
 }
-// Before the page's workflow goes in, on a build not yet released: (a) no
+// Before the page's workflow goes in: (a) no
 // workflow at all has to be green; (c) init's own CI lines as the only workflow
 // are printed beside the last release's answer, and count for nothing.
-if (process.env.GRAGAS_BUILT) {
+{
   const flows = join(dir, ".github", "workflows");
   const held = join(work, "flows");
   const had = existsSync(flows);
@@ -564,10 +564,13 @@ if (process.env.GRAGAS_BUILT) {
   if (existsSync(join(work, "digest"))) text = text.replace(/--digest sha256:[0-9a-f]{64}/, `--digest ${readFileSync(join(work, "digest"), "utf8")}`);
   writeFileSync(join(flows, "ci.yml"), text);
   console.log(text);
-  console.log("c, the build:");
+  console.log("c, the gragas walked:");
   run(["gragas", "check"]);
-  console.log("c, the last release on the same project:");
-  run([process.env.GRAGAS_OLD, "check"]);
+  // beside a build not yet released, the last release answers on the same project
+  if (process.env.GRAGAS_OLD) {
+    console.log("c, the last release on the same project:");
+    run([process.env.GRAGAS_OLD, "check"]);
+  }
   rmSync(flows, { recursive: true });
   if (had) renameSync(held, flows);
 }
