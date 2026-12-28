@@ -228,3 +228,29 @@ test("web-parts-16: icons are no kit, and a kit with no design-system place is n
 	const got = check({ entries: [{ entry: "web-parts-16-manifest" }], files: { "package.json": '{"dependencies":{"vaul":"1.0.0"}}' } });
 	assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
 });
+
+const why = (entry, files, before, places) => check({ entries: [{ entry, places: { ...PLACES, ...places } }], files, before }).notJudged.map((n) => n.reason).join("; ");
+
+test("ts-compiler-2: a compiler file the base does not hold is named", () => {
+	const files = { "tsconfig.json": "{}", "tsconfig.new.json": "{}" };
+	assert.match(why("ts-compiler-2", files, { "tsconfig.json": "{}" }), /tsconfig\.new\.json is not at the merge base/);
+});
+
+test("supply-age-5-pins: with no package.json the pins are not judged", () => {
+	assert.match(why("supply-age-5-pins", { "pnpm-lock.yaml": "lockfileVersion: '9.0'\n" }), /no package\.json/);
+});
+
+test("supply-licences-5: with no manifest nothing is required or judged", () => {
+	const got = check({ entries: [{ entry: "supply-licences-5", places: PLACES, made: { "shared-modules": { path: "node_modules/", files: [] } } }], files: {} });
+	assert.match(got.notJudged.map((n) => n.reason).join("; "), /no package\.json or go\.mod/);
+});
+
+test("web-parts-16-manifest: an empty list of kits is not judged", () => {
+	const got = check({ entries: [{ entry: "web-parts-16-manifest", options: { "ui-kits": [] }, places: PLACES }], files: { "package.json": "{}" } });
+	assert.equal(got.notJudged.length, 1);
+});
+
+test("supply-install-11-version: a node range that is no text is named", () => {
+	const files = { "package.json": '{"engines":{"node":18}}', "go.mod": "go 1.25\n" };
+	assert.match(why("supply-install-11-version", files), /engines\.node is not a text/);
+});

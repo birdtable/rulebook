@@ -105,6 +105,7 @@ function compilerFlagsKept(x) {
 	if (!x.before) throw new NotJudged("there is no merge base");
 	const both = configs(x).filter((path) => own(x.before, path));
 	if (both.length === 0) throw new NotJudged("no compiler file is at both ends, so nothing is compared");
+	for (const path of configs(x).filter((p) => !own(x.before, p))) x.skip(`${path} is not at the merge base, so its flags are not compared`);
 	for (const path of both) {
 		const was = options(x.before, path);
 		const is = options(x.files, path);
@@ -301,8 +302,7 @@ function families(x) {
 function familyPins(x) {
 	const all = families(x);
 	const lock = lockFile(x);
-	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
-		const held = jsonc(x.files[path], path);
+	for (const { path, held } of manifests(x)) {
 		// A peer is rightly a range: it says what the package works with, not what is installed.
 		for (const section of DEPENDENCIES.filter((s) => s !== "peerDependencies")) {
 			for (const [name, spec] of Object.entries(held[section] ?? {})) {
@@ -368,6 +368,7 @@ function requiredShared(x) {
 	const shared = [x.set["shared-packages"] ?? []].flat();
 	if (shared.length === 0) throw new NotJudged("the place shared-packages names no module");
 	const found = new Map();
+	if (matching(x.files, ["**/package.json", "**/go.mod"], x.set.skip).length === 0) throw new NotJudged("there is no package.json or go.mod");
 	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
 		const held = jsonc(x.files[path], path);
 		for (const section of DEPENDENCIES) {
@@ -509,6 +510,7 @@ const NOT_A_KIT = ["@radix-ui/colors", "@radix-ui/react-icons"];
 // Only the design system's own manifest may declare a UI kit.
 function oneUiKit(x) {
 	const kits = [x.set["ui-kits"]].flat();
+	if (kits.length === 0) throw new NotJudged("the option ui-kits names no kit");
 	const isKit = (name) => !NOT_A_KIT.includes(name) && kits.some((k) => (k.endsWith("*") ? name.startsWith(k.slice(0, -1)) : k === name));
 	const found = manifests(x).flatMap(({ path, held }) => [...declared(held, DEPENDENCIES)].filter(isKit).map((name) => ({ path, name })));
 	if (found.length === 0) return;
@@ -814,6 +816,7 @@ function languageVersions(x) {
 		} else {
 			const range = jsonc(text, path).engines?.node;
 			found = typeof range === "string";
+			if (range !== undefined && !found) x.skip(`${path}: engines.node is not a text`);
 			if (found) judge("node", path, range, lineOf(text, '"engines"'));
 		}
 		if (found) seen += 1;

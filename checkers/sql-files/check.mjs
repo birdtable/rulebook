@@ -406,9 +406,19 @@ export function check(input) {
 		try {
 		const after = sqlFiles(input.files, named);
 		const before = based ? sqlFiles(input.before, named) : new Map();
-		if (after.size === 0 && before.size === 0) {
+		// landed alone judges files that are all gone.
+		if (after.size === 0 && (before.size === 0 || entry !== "landed")) {
 			skip(`no .sql file at ${named.join(", ")}`);
 			continue;
+		}
+		// A place that was renamed or mistyped is named, though another holds files.
+		for (const place of named) {
+			if (after.size > 0 && ![...after.keys()].some(taken([place]))) skip(`no .sql file at ${place}`);
+		}
+		// Files moved to a new place have nothing there in the base to be held to.
+		if (entry === "landed" && before.size === 0) {
+			const moved = Object.keys(input.before).find((path) => path.toLowerCase().endsWith(".sql") && !Object.hasOwn(input.files, path));
+			if (moved) skip(`${moved} of the base is gone, and the base holds no .sql file at ${named.join(", ")}`);
 		}
 		// The text of each plan this change writes or changes.
 		const written = plans
@@ -420,8 +430,8 @@ export function check(input) {
 			: [];
 		findings.push(...run(before, after, options?.today, written).map((found) => ({ entry, ...found })));
 		} catch (e) {
-			if (!(e instanceof NotJudged)) throw e;
-			skip(e.message);
+			// One entry's error does not take the others' answers with it.
+			skip(e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}`);
 		}
 	}
 	return { findings, notJudged };

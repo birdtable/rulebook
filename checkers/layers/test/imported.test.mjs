@@ -66,3 +66,26 @@ test("a Go package that holds an entry file is entered as a whole", () => {
 	const out = one("arch-layers-5", files, { placed, imports: { ...rest, "mod/b/use.go": ["mod/a/api/api.go", "mod/a/api/types.go"] } });
 	assert.deepEqual(paths(out), []);
 });
+
+const unjudgedOver = (entry, files, imports, placed, reason) => {
+	const out = one(entry, files, { imports, placed });
+	assert.deepEqual(out.findings, []);
+	assert.match(out.notJudged.map((n) => n.reason).join("; "), reason);
+};
+
+test("an impure option that is no list is not judged", () => {
+	unjudgedOver("arch-ports-1", { "src/core/a.ts": "" }, { "src/core/a.ts": ["fs"] }, { ...places, impure: "fs" }, /impure/);
+});
+
+test("a library table that is a list is not judged", () => {
+	unjudgedOver("arch-ports-1", { "src/core/a.ts": "" }, { "src/core/a.ts": ["pg"] }, { ...places, "library-adapters": ["pg"] }, /library-adapters/);
+});
+
+test("an empty list of storage clients is not judged", () => {
+	const placed = { ...places, layers: { entry: ["src/routes/**"] }, "storage-clients": [] };
+	unjudgedOver("store-seams-1", { "src/routes/a.ts": "" }, { "src/routes/a.ts": ["pg"] }, placed, /storage-clients/);
+});
+
+test("one adapter a library, with no source file, is not judged", () => {
+	unjudgedOver("arch-ports-6", { "package.json": "{}" }, {}, places, /no source file/);
+});

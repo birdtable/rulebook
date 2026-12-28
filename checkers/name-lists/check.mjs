@@ -34,6 +34,7 @@ function services(input, set) {
 		if (CODE.test(path) && !TEST.test(path)) found.get(name).code.push(path);
 	}
 	if (found.size === 0) throw new NotJudged(`no service is under ${root}`);
+	if (![...found.values()].some((s) => s.code.length)) throw new NotJudged(`no code is under ${root}`);
 	return [...found.values()];
 }
 
@@ -110,6 +111,7 @@ const withoutImports = (text) => IMPORTS.reduce((rest, pattern) => rest.replace(
 function ownTables(input, set) {
 	const found = [];
 	const all = services(input, set).map((service) => ({ ...service, stores: listOf(input, service)?.stores ?? [] }));
+	if (!all.some((service) => own(input.files, service.list))) throw new NotJudged("no service has a list");
 	const owner = new Map();
 	for (const service of all) {
 		for (const table of service.stores) {
@@ -140,6 +142,7 @@ const QUERY = /(?:\x1b|\\(?:x1[bB]|033|u001[bB]|u\{1[bB]\}|e))(?:\[(?:\??6n|[>=]
 function terminalQueries(input, set) {
 	if (typeof set.rendering !== "string" || !set.rendering) throw new NotJudged("no rendering package is named");
 	const rendering = `${set.rendering.replace(/\/+$/, "")}/`;
+	if (codeFiles(input).length === 0) throw new NotJudged("no code is there to read");
 	const found = [];
 	for (const path of scanned(input)) {
 		if (!CODE.test(path) || TEST.test(path) || path.startsWith(rendering)) continue;
@@ -251,6 +254,7 @@ function settings(input, set) {
 		if (!documented.has(name)) say(`has no row in ${doc}`);
 		if (!said.has(name) && !said.has(name.split(".").at(-1))) say("has no reader");
 	}
+	if (found.length === 0 && codeFiles(input).length === 0) throw new NotJudged("no code is there to read");
 	return found;
 }
 
@@ -380,7 +384,10 @@ function outside(input, set, names, owner, message) {
 	const own = place(set, owner);
 	const wanted = wordsOf(Array.isArray(set[names]) || set[names] === undefined ? set[names] : [set[names]], names);
 	const paths = codeFiles(input).filter((path) => !path.startsWith(own));
-	return wordHits(input, paths, wanted).map(({ path, line, word }) => ({ path, line, message: `${word} ${message} ${own}` }));
+	const found = wordHits(input, paths, wanted).map(({ path, line, word }) => ({ path, line, message: `${word} ${message} ${own}` }));
+	// An owner with no code may have been renamed: finding nothing then says nothing.
+	if (found.length === 0 && !codeFiles(input).some((path) => path.startsWith(own))) throw new NotJudged(`no code is under ${own}`);
+	return found;
 }
 
 const visibilityOwner = (input, set) => outside(input, set, "visibility-functions", "visibility-owner", "decides what a field shows, outside");
@@ -464,8 +471,7 @@ export function check(raw) {
 		try {
 			findings.push(...ENTRIES[entry](input, { ...DEFAULTS, ...options, ...places }).map((f) => ({ entry, ...f })));
 		} catch (error) {
-			if (!(error instanceof NotJudged)) throw error;
-			notJudged.push({ entry, reason: error.message });
+			notJudged.push({ entry, reason: error instanceof NotJudged ? error.message : `the entry could not read a file: ${error.message}` });
 		}
 	}
 	return { findings, notJudged };

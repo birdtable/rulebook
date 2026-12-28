@@ -17,3 +17,9 @@ test("with no report the files are still placed, and the shortfall is not judged
 	const out = one("arch-layers-3", { "src/loose.ts": "" });
 	assert.deepEqual([out.findings.length, out.notJudged.length], [1, 1]);
 });
+
+test("a skipped option written as one word skips that folder only", () => {
+	const placed = { layers: { core: ["src/core/**"] }, skipped: "generated" };
+	const out = one("arch-layers-3", { "gen/a.ts": "" }, { imports: { "gen/a.ts": [] }, placed });
+	assert.deepEqual(out.findings.map((f) => f.path), ["gen/a.ts"]);
+});

@@ -39,3 +39,10 @@ The settings each entry reads, with their defaults, are `DEFAULTS` at the top of
 
 The places `shared-packages` (their names), `package-families` (one word a family), `module-visibility` (`name=public` or `name=private`) and `design-system` (the paths of the design system's own package.json) are the project's to fill. A place left unset takes the name its tool gives the file (`tsconfig*.json`, `package.json`, `pnpm-workspace.yaml`, `.browserslistrc`).
 `ts-compiler-4` passes a project whose files write no flag as true or false: nothing there wants a reason.
+
+## Misses
+
+- A family of `package-families` that no manifest and no lock file holds passes.
+- A manifest with no `engines.node`, `go` line or `requires-python` passes where another states a version.
+- `supply-install-8-lock` reads the projects the lock file holds, so a package.json of none is not asked.
+- `ts-compiler-4` reads a flag that starts its own line, so one in an object written on one line is passed.

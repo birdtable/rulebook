@@ -60,3 +60,31 @@ test("a budget with every byte limit removed is a finding", () => {
 	assert.equal(got.findings.length, 1);
 	assert.match(got.findings[0].message, /app is gone/);
 });
+
+const places = { lists: ["l.json"], limits: "l.json", manifest: "package.json", banned: "banned.json" };
+const judge = (entry, files, before) => check({ entries: [{ entry, places }], files, before });
+const reason = (got) => got.notJudged[0]?.reason ?? "";
+
+test("a file the merge base lacks is not judged, and named", () => {
+	const manifest = '{"dependencies":{"a":"1"}}';
+	for (const [entry, path, files] of [
+		["allowed-list-shrinks", "l.json", { "l.json": '["x"]' }],
+		["byte-budget-shrinks", "l.json", { "l.json": '[{"name":"app","limit":"10 kB"}]' }],
+		["dependency-count-shrinks", "package.json", { "package.json": manifest }],
+		["banned-present-shrinks", "package.json", { "package.json": manifest, "banned.json": '["a"]' }],
+	]) {
+		assert.equal(reason(judge(entry, files, {})), `${path} is not in the merge base`);
+	}
+});
+
+test("dependencies that are no object are not judged", () => {
+	const was = { "package.json": '{"dependencies":{"a":"1"}}' };
+	const got = judge("banned-present-shrinks", { "package.json": '{"dependencies":["left-pad"]}', "banned.json": '["left-pad"]' }, was);
+	assert.match(reason(got), /package\.json/);
+});
+
+test("a banned name that is no text is not judged", () => {
+	const manifest = '{"dependencies":{"a":"1"}}';
+	const got = judge("banned-present-shrinks", { "package.json": manifest, "banned.json": '[{"name":"a"}]' }, { "package.json": manifest });
+	assert.match(reason(got), /banned\.json/);
+});

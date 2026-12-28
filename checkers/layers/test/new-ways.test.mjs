@@ -19,3 +19,8 @@ test("a library's subpath counts as the library", () => {
 	const out = one("arch-ports-15", files, { before, imports: { "src/adapter/mail.ts": ["mailer"], "src/core/a.ts": ["mailer/send"] } });
 	assert.deepEqual(out.findings.map((f) => f.path), ["src/core/a.ts"]);
 });
+
+test("a tree with no manifest is not judged for new libraries", () => {
+	const out = one("arch-ports-15", { "src/port/a.ts": null, "docs/architecture.md": "# a\n" }, { before: { "src/port/a.ts": null }, imports: {} });
+	assert.match(out.notJudged.map((n) => n.reason).join("; "), /no manifest/);
+});

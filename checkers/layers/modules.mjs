@@ -46,7 +46,7 @@ export function json(files, path) {
 
 export const sources = (x) =>
 	Object.keys(x.files)
-		.filter((p) => x.set.sources.some((e) => p.endsWith(e)) && !dirname(p).split("/").some((part) => x.set.skipped.includes(part)))
+		.filter((p) => x.set.sources.some((e) => p.endsWith(e)) && !dirname(p).split("/").some((part) => list(x.set.skipped).includes(part)))
 		.sort();
 
 // {"layers": [the layers it enforces, where the project's rules were read], "files": {path it parsed: [what it imports, a tracked path or a

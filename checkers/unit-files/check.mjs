@@ -238,6 +238,13 @@ function parsed(path, text) {
 	}
 }
 
+// The dict a property list of a job holds; another top value would read as a job with no key.
+function job(path, text) {
+	const held = parsed(path, text);
+	if (typeof held !== "object" || Array.isArray(held)) throw new NotJudged(`${path}: its top value is not a dict`);
+	return held;
+}
+
 // The files at the place `files` of one kind, a template's own suffix left off.
 function placed(x, kinds) {
 	const named = [x.places?.files ?? []].flat();
@@ -295,7 +302,7 @@ function templated(x) {
 function identity(x) {
 	each(x, ["service", "plist"], (path, text) => {
 		if (kind(path) === "plist") {
-			const user = parsed(path, text).UserName;
+			const user = job(path, text).UserName;
 			if (user?.value === "root") x.at(path, user.line, "daemon.units.2: UserName is root");
 			return;
 		}
@@ -352,7 +359,7 @@ function socket(x) {
 	each(x, ["service", "plist"], (path, text) => {
 		const name = path.replace(TEMPLATE_SUFFIX, "").replace(/^.*\//, "").replace(/\.(service|plist)$/, "");
 		if (kind(path) === "plist") {
-			const held = parsed(path, text);
+			const held = job(path, text);
 			// A job that the clock starts is no daemon.
 			if (held.Sockets || held.StartInterval || held.StartCalendarInterval || !(held.KeepAlive || held.RunAtLoad)) return;
 		} else {
@@ -402,6 +409,11 @@ export function check(input) {
 			continue;
 		}
 		const { suffix, read, run } = ENTRIES[entry];
+		const wrong = Object.entries(places ?? {}).find(([name, value]) => name !== "files" && ![value].flat().every((p) => typeof p === "string" && p !== ""));
+		if (wrong) {
+			notJudged.push({ entry, reason: `the place ${wrong[0]} is not a path or a list of paths` });
+			continue;
+		}
 		if (run) {
 			try {
 				run({

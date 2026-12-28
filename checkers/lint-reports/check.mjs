@@ -43,6 +43,7 @@ function report(x) {
 		// A built file may bear a tracked file's name: the shortest root is the project's.
 		const under = at >= 0 ? parts.slice(0, at).join("/") : undefined;
 		if (under !== undefined && (root === undefined || under.length < root.length)) root = under;
+		if (!Array.isArray(row.messages)) throw new NotJudged(`${path}: ${row.filePath} has no list of messages`);
 		return { full: parts.join("/"), messages: row.messages };
 	});
 	if (root === undefined) throw new NotJudged(`${path} names no file of the project`);
@@ -66,7 +67,7 @@ function typed(x) {
 
 function testRules(x) {
 	const { path, config } = printed(x);
-	for (const name of x.set.testRules) {
+	for (const name of list(x, "testRules")) {
 		if (!own(config.rules, name)) continue;
 		const severity = [config.rules[name]].flat()[0];
 		if (severity !== 0 && severity !== "off") x.at(path, 1, `${name} is on for the test file`);
@@ -83,9 +84,12 @@ function rootConfigs(x) {
 }
 
 function parse(x) {
+	const unlinted = [];
 	for (const [file, row] of rootConfigs(x)) {
+		if (!row || row.messages.some((m) => !m.fatal && /^File ignored\b/.test(m.message))) unlinted.push(file);
 		for (const m of row?.messages ?? []) if (m.fatal) x.at(file, m.line ?? 1, `the file does not parse: ${m.message}`);
 	}
+	if (unlinted.length) throw new NotJudged(`the linter did not lint ${unlinted.join(", ")}`);
 }
 
 function ignored(x) {

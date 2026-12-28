@@ -174,3 +174,13 @@ test("the rule's own good example passes", () => {
   const read = () => text;
   assert.deepEqual(check({ base: JSON.parse(text).extends, files: ["tsconfig.json"], read }), []);
 });
+
+test("compilerOptions that are no object fail", () => {
+  for (const compilerOptions of [5, true, null]) {
+    assert.deepEqual(found({ "tsconfig.json": { extends: base, compilerOptions } }), ["tsconfig.json: its compilerOptions is not an object"]);
+  }
+});
+
+test("a named file that cannot be parsed is named", () => {
+  assert.throws(() => found({ "tsconfig.app.json": "{" }), /tsconfig\.app\.json: /);
+});

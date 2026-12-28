@@ -30,3 +30,4 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 - A test or a story is asked of an owner, not of each module; a story only where the owner holds a component file.
 - A part's example is a file with "example" or ".stories." in its name.
 - Prose in a table is a text of more than `words` words.
+- A place `modules` or `parts` that matches no folder passes, as a project with no new one does.

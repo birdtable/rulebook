@@ -58,3 +58,21 @@ test("a built file named like a tracked one does not move the project's root", (
 	const got = check({ entries: [{ entry: "ts-lint-config-8", options: { ...OPTIONS, outputs: ["build"] }, made }], files });
 	assert.deepEqual(got.findings.map((f) => f.path), ["build/index.js"]);
 });
+
+test("an empty list of test rules is not judged", () => {
+	const made = named({ "printed.json": '{"rules":{"max-lines-per-function":[2]}}' });
+	const got = check({ entries: [{ entry: "ts-lint-config-5-rules", options: { testRules: [] }, made }], files: {} });
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});
+
+test("a report row with no list of messages is not judged", () => {
+	const made = named({ "report.json": JSON.stringify([{ filePath: "/p/vite.config.ts" }]) });
+	const got = run("ts-lint-config-7-parse", { "vite.config.ts": "" }, made);
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});
+
+test("a root config the linter did not lint is not judged as parsing", () => {
+	const got = run("ts-lint-config-7-parse", { "vite.config.ts": "", "a.ts": "" }, named({ "report.json": rows("/p/a.ts") }));
+	assert.equal(got.notJudged.length, 1);
+	assert.match(got.notJudged[0].reason, /vite\.config\.ts/);
+});

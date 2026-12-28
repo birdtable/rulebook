@@ -13,6 +13,17 @@ const DEFAULTS = {
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
+// An option of another type would match nothing, or everything, and pass.
+function typed(set) {
+	for (const key of ["styles", "sources", "skip", "defined"]) {
+		if (!Array.isArray(set[key]) || !set[key].every((v) => typeof v === "string")) throw new NotJudged(`the option ${key} is not a list of texts`);
+	}
+	for (const key of ["attribute", "essential"]) {
+		if (typeof set[key] !== "string" || set[key] === "") throw new NotJudged(`the option ${key} is not a text`);
+	}
+	return set;
+}
+
 function glob(pattern) {
 	const body = pattern
 		.split(/(\*\*\/|\*\*|\*)/)
@@ -215,10 +226,12 @@ function prefix(x) {
 		throw new NotJudged(`${parameters} is not JSON`);
 	}
 	if (!declared?.scope) throw new NotJudged(`${parameters} declares no scoping mechanism`);
+	if (typeof declared.scope !== "string") throw new NotJudged(`${parameters}: the scoping mechanism is not a text`);
 	if (declared.scope !== "prefix") return;
 	if (!declared.prefix) throw new NotJudged(`${parameters} declares no prefix`);
-	for (const { path, rules: list } of sheets(x)) {
-		if (path.endsWith(".module.css")) continue;
+	const global = sheets(x).filter((s) => !s.path.endsWith(".module.css"));
+	if (global.length === 0) throw new NotJudged("there is no stylesheet but module sheets");
+	for (const { path, rules: list } of global) {
 		for (const r of list) {
 			for (const selector of r.selectors) {
 				const first = /\.(-?[_a-zA-Z][\w-]*)/.exec(selector.replace(/\[[^\]]*\]|"[^"]*"|'[^']*'/g, ""))?.[1];
@@ -374,7 +387,7 @@ export function check(input) {
 		// An entry's name starts with its rule's id, and so does every message it writes.
 		const rule = entry.split("-", 3).join(".");
 		try {
-			run({ set: { ...DEFAULTS, ...options, ...places }, files: input.files, before: input.before, at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
+			run({ set: typed({ ...DEFAULTS, ...options, ...places }), files: input.files, before: input.before, at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
 		} catch (e) {
 			// A file of another shape than the entry reads costs that entry only.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}` });

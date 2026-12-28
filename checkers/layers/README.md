@@ -64,6 +64,8 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
   `skipped` option (`generated`, `node_modules`, `testdata`, `vendor`) is placed in a layer.
 - arch.ports.15: that the port an adapter is on exists is not held: a row in `library-adapters` is enough. A
   library added to `devDependencies`, or only as an indirect requirement of `go.mod`, is not seen.
+- arch.ports.15: `port-files` patterns that match no file, as after a folder is renamed, find no new port and
+  are not told: a project with no port yet looks the same.
 - arch.ports.15: a port is new where its file is; a port added to an old file is not seen. A section is a
   heading with the file's name. That the document had the section before the code is not seen.
 - arch.ports.8: that the file under the ports folder declares an interface is not seen, and UI that reaches

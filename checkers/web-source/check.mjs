@@ -29,7 +29,6 @@ function componentFolders(x) {
 	if (!x.before) throw new NotJudged("there is no merge base");
 	const roots = [x.set["component-folders"] ?? []].flat().map((p) => p.replace(/\/+$/, ""));
 	if (roots.length === 0) throw new NotJudged("the place component-folders names no folder");
-	let asked = 0;
 	for (const root of roots) {
 		const folders = new Map();
 		for (const path of Object.keys(x.files).filter((p) => p.startsWith(`${root}/`))) {
@@ -37,7 +36,8 @@ function componentFolders(x) {
 			if (rest.length === 0) continue;
 			folders.set(name, [...(folders.get(name) ?? []), rest.join("/")]);
 		}
-		asked += folders.size;
+		// A root renamed or misspelt must not hide behind another that has folders.
+		if (folders.size === 0) x.skip(`the place component-folders: ${root} holds no component folder`);
 		const old = Object.keys(x.before);
 		for (const [name, held] of folders) {
 			if (old.some((p) => p.startsWith(`${root}/${name}/`))) continue;
@@ -51,7 +51,6 @@ function componentFolders(x) {
 			if (lacks.length) x.at(`${root}/${name}`, 1, `the new component folder lacks its ${lacks.join(", ")}`);
 		}
 	}
-	if (asked === 0) throw new NotJudged("there is no component folder");
 }
 
 function storyFiles(x) {
@@ -129,8 +128,15 @@ function locales(x) {
 		}
 	};
 	const folder = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+	const held = new Set(base.map(folder));
+	for (const path of paths.filter((p) => !held.has(folder(p)))) x.skip(`${path} has no message file of the base language ${x.set.base} beside it`);
+	const messages = (from) => {
+		const found = read(from);
+		if (found === null || typeof found !== "object" || Array.isArray(found) || Object.keys(found).length === 0) throw new NotJudged(`${from} holds no message`);
+		return found;
+	};
 	const out = base.flatMap((from) =>
-		paths.filter((p) => p !== from && folder(p) === folder(from)).map((path) => ({ path, base: read(from), other: read(path) })),
+		paths.filter((p) => p !== from && folder(p) === folder(from)).map((path) => ({ path, base: messages(from), other: read(path) })),
 	);
 	if (out.length === 0) throw new NotJudged("there is no locale beside the base language");
 	return out;
@@ -185,6 +191,7 @@ export function check(input) {
 				set: { ...DEFAULTS, ...options, ...places },
 				files: input.files,
 				before: input.before,
+				skip: (reason) => notJudged.push({ entry, reason }),
 				at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }),
 			});
 		} catch (e) {

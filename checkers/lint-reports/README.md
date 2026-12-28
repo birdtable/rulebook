@@ -18,4 +18,6 @@ a place (`fills` of `/made/<name>`). `printed` is the JSON of `eslint --print-co
 that of `eslint --format json`. `configs`
 and `outputs` are patterns of the project's root config files and output folders. `testRules` names the two rules.
 
+Where `configs` names several files, one that was renamed or removed is not told while another still matches.
+
 Only the one printed file is judged. An output folder that holds nothing when the linter runs gives no finding.

@@ -49,6 +49,8 @@ function glob(pattern) {
 }
 
 const list = (v) => [v].flat();
+// A list a place or an option fills. An empty one would judge nothing.
+const filledList = (x, name) => some(list(x.set[name]), `the list ${name}`);
 const dirname = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
 const skipped = (x, p) => dirname(p).split("/").some((part) => x.set.skipped.includes(part));
 const kept = (x, files) => Object.keys(files).filter((p) => !skipped(x, p)).sort();
@@ -101,8 +103,11 @@ export const ENTRIES = {
 		const generated = new Set(x.filled("generatedFiles") ? json(x.files, x.set.generatedFiles) : []);
 		const written = Object.fromEntries(Object.keys(x.files).filter((p) => !isTest(p) && !generated.has(p)).map((p) => [p, true]));
 		const fresh = [...folders(x, written)].filter(([f]) => like.some((r) => r.test(f)) && !had.has(f));
-		for (const m of list(x.set.manifests)) {
-			if (!own(x.files, m) || !own(old, m)) continue;
+		for (const m of filledList(x, "manifests")) {
+			if (!own(x.files, m) || !own(old, m)) {
+				x.skip(`${m} is not ${own(x.files, m) ? "at the merge base" : "there"}, so its new dependencies are not judged`);
+				continue;
+			}
 			const was = new Set(required(old, m));
 			for (const name of required(x.files, m)) if (!was.has(name)) fresh.push([name, m]);
 		}
@@ -132,8 +137,8 @@ export const ENTRIES = {
 		const lanes = new Map();
 		for (const m of modules) lanes.set(m.module, (lanes.get(m.module) ?? new Set()).add(m.owner));
 		for (const [module, by] of lanes) if (by.size > 1) x.at(x.set.shared, module, `${module} has ${by.size} owner lanes`);
-		if (!named.own) throw new NotJudged(`${x.set.shared} does not say which module paths are the project's own`);
-		for (const m of list(x.set.manifests)) {
+		if (typeof named.own !== "string" || !named.own) throw new NotJudged(`${x.set.shared} does not say which module paths are the project's own`);
+		for (const m of filledList(x, "manifests")) {
 			for (const name of required(x.files, m)) {
 				if (name.startsWith(named.own) && !lanes.has(name)) x.at(m, name, `${name} is shared and is not in the named set`);
 			}
@@ -141,6 +146,7 @@ export const ENTRIES = {
 	},
 	"arch-structure-1": (x) => {
 		const had = folders(x, base(x));
+		some(kept(x, x.files).filter((p) => source(x, p)), "the tree");
 		const now = folders(x, x.files);
 		for (const [folder, at] of now) {
 			if (x.set.forbidden.includes(folder.split("/").at(-1))) x.at(at, "", `${folder} is a package named for no one thing`);
@@ -157,7 +163,8 @@ export const ENTRIES = {
 		const old = base(x);
 		const rows = (text) => lines(text).map((l) => JSON.parse(l));
 		if (x.filled("registries")) {
-			for (const path of list(x.set.registries)) {
+			filledList(x, "rowParts");
+			for (const path of filledList(x, "registries")) {
 				const was = new Set(rows(old[path] ?? "").map((r) => r.id));
 				for (const row of rows(read(x.files, path)).filter((r) => !was.has(r.id))) {
 					for (const part of x.set.rowParts) {
@@ -169,7 +176,7 @@ export const ENTRIES = {
 			}
 		} else x.skip("the place registries is not filled");
 		if (x.filled("parts")) {
-			const like = list(x.set.parts).map(glob);
+			const like = filledList(x, "parts").map(glob);
 			const had = folders(x, old);
 			for (const [folder, at] of folders(x, x.files)) {
 				if (had.has(folder) || !like.some((r) => r.test(folder))) continue;
@@ -185,7 +192,7 @@ export const ENTRIES = {
 		const stack = json(x.files, x.set.stack)[project.kind];
 		if (!stack) throw new NotJudged(`${x.set.stack} has no list for a ${project.kind}`);
 		const allowed = new Set([...stack, ...(project.exceptions ?? [])]);
-		for (const m of list(x.set.manifests)) {
+		for (const m of filledList(x, "manifests")) {
 			for (const name of required(x.files, m)) {
 				if (x.set.frameworks.includes(name) && name !== project.framework) x.at(m, `"${name}"`, `${name} is a second framework beside ${project.framework}`);
 				else if (!allowed.has(name)) x.at(m, `"${name}"`, `${name} is outside the stack of a ${project.kind}`);
@@ -201,6 +208,7 @@ export const ENTRIES = {
 			if (!tree.some((p) => p.startsWith(`${folder}/`))) x.at(x.set.template, folder, `${folder} is required by the template and is not there`);
 		}
 		for (const [place, names] of places) {
+			if (!Array.isArray(names)) throw new NotJudged(`${x.set.template}: the place ${place} holds no list of names`);
 			const seen = new Set();
 			for (const p of tree.filter((p) => p.startsWith(`${place}/`))) {
 				const [name, ...rest] = p.slice(place.length + 1).split("/");
@@ -215,7 +223,8 @@ export const ENTRIES = {
 			const entries = lines(read(x.files, file));
 			if (!generated) {
 				const was = new Set(lines(base(x)[file] ?? ""));
-				if (own(x.before, file) && entries.some((e) => !was.has(e))) x.at(file, "", `${file} is written by hand; add a file to ${folder}`);
+				if (!own(x.before, file)) x.skip(`${file} is not at the merge base, so it is not compared`);
+				else if (entries.some((e) => !was.has(e))) x.at(file, "", `${file} is written by hand; add a file to ${folder}`);
 				continue;
 			}
 			const held = new Set(Object.keys(x.files).filter((p) => p.startsWith(`${folder}/`)).map((p) => p.slice(folder.length + 1)));
@@ -245,6 +254,10 @@ function context(input, options, places, made, found, unjudged, entry) {
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
 			if (all[key] === undefined) throw new NotJudged(`the place ${String(key)} is not filled`);
+			const like = DEFAULTS[key];
+			if (like !== undefined && (Array.isArray(like) ? !Array.isArray(all[key]) : typeof all[key] !== typeof like)) {
+				throw new NotJudged(`the option ${String(key)} is not a ${Array.isArray(like) ? "list" : typeof like}`);
+			}
 			return all[key];
 		},
 	});
