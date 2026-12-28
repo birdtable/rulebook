@@ -66,9 +66,13 @@ const bookLines = () =>
   fs
     .globSync("*/*/rules/*.jsonl", { cwd: path.join(root, "rulebook") })
     .sort()
-    .flatMap((file) => fs.readFileSync(path.join(root, "rulebook", file), "utf8").split("\n"))
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+    .flatMap((file) =>
+      fs
+        .readFileSync(path.join(root, "rulebook", file), "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => ({ ...JSON.parse(line), part: file.split("/")[1] })),
+    );
 
 const plugin = async (key) => {
   const cut = key.lastIndexOf("/");
@@ -210,7 +214,9 @@ const lint = async (binding, cwd, rule, at) => {
 const lines = bookLines();
 const rules = new Map(lines.map((r) => [r.id, r]));
 const pairs = new Set(lines.flatMap((r) => (r.pairs ?? []).map((p) => `${r.id} ${p.number}`)));
-const bindings = lines.flatMap((r) =>
+// PAIR_PARTS, where set, is the parts a preset was built for: only their rules' bindings are run.
+const parts = process.env.PAIR_PARTS?.split(",");
+const bindings = lines.filter((r) => parts === undefined || parts.includes(r.part)).flatMap((r) =>
   (r.bindings ?? [])
     .filter((b) => b.tool === "eslint")
     .map(({ value, ...b }) => ({

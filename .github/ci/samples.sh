@@ -37,6 +37,8 @@ while read -r _ rule pair _; do
 	step "lint-$rule-$pair" 0 - "golangci-lint pair, bad red and good clean"
 done <<<"$go_pairs"
 
+step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its built config"
+
 trap 'table || exit 1' EXIT
 
 build_gragas "$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)"
@@ -113,6 +115,18 @@ go_pair() {
 	got "lint-$rule-$pair" "$end" - "$note"
 }
 
+# eslint_pairs <sample> <parts> <step>: pairs-tools' ESLint run, with the config built for the sample beside the
+# packages it imports, over the bindings of the sample's parts.
+eslint_pairs() {
+	local end=0 node=$work/eslint-node-$1
+	mkdir "$node"
+	cp .github/ci/pairs-tools/{package.json,package-lock.json,eslint.mjs} "$node/"
+	cp "$work/$1/.gragas/presets/eslint/eslint.config.mjs" "$node/"
+	npm ci --prefix "$node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+	PAIR_PARTS=$2 node "$node/eslint.mjs" "$node/eslint.config.mjs" "$node/run" "$root" || end=1
+	got "$3" "$end" -
+}
+
 # Each block is a shell of its own, so that a red one hides none of the others.
 try_go() (
 	set -e
@@ -137,6 +151,7 @@ try_ts() (
 		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
 	rm "$work/ts-server/src/held.ts"
 	paired ts-server
+	eslint_pairs ts-server code,tests,ts,service,gates,supply ts-pairs-eslint
 )
 
 for block in try_go try_ts; do
