@@ -77,6 +77,8 @@ paired() {
 	for entry in $pairs; do
 		[ "${entry%:*}" = "$1" ] || continue
 		rule=${entry#*:}
+		# A pair the rulebook does not hold leaves its rows "not run", and the rest goes on.
+		[ -d "rulebook/pairs/$rule/1" ] || continue
 		for side in bad good; do
 			cp -r "rulebook/pairs/$rule/1/$side/." "$folder"
 			committed "$folder" "$rule-$side"
