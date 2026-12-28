@@ -19,7 +19,6 @@
 {"description":"[] [] [\"cli\"]","scope_id":"s-19"}
 {"description":"[] [] [\"ts\"]","scope_id":"s-21"}
 {"description":"[] [] [\"daemon\" \"no-json\"]","scope_id":"s-22"}
-{"description":"[] [] [\"library\" \"go\"]","scope_id":"s-23"}
 {"description":"[] [] [\"single-config-file\"]","scope_id":"s-24"}
 {"description":"[] [] [\"single-client\"]","scope_id":"s-25"}
 {"description":"[] [] [\"daemon\" \"no-terminal\"]","scope_id":"s-26"}

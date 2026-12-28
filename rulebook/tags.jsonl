@@ -207,42 +207,54 @@
 {"description":"Pages built ahead of time and served as files, with little or no code in the browser.","dimension_id":"kind","name":"Static site","position":7,"tag_id":"kind.site"}
 {"description":"A service run on a cloud provider's managed functions, tables and queues.","dimension_id":"kind","name":"Cloud service","position":8,"tag_id":"kind.cloud-service"}
 {"description":"A repository that holds Markdown, pages or nothing, with no program to build: its checks are the commit members and a members file that says so.","dimension_id":"kind","name":"Docs-only repository","position":9,"tag_id":"kind.docs"}
-{"description":"A program with no visitor, no grant and no sign-in: every view is public data, so the rules that assume a signed-in person do not bind it.","dimension_id":"kind","name":"No identity","position":10,"tag_id":"kind.no-identity"}
-{"description":"A page that reads one published document and writes nothing to a server: it has no live connection, no reconnect and no write, so the rules about a live server do not bind it.","dimension_id":"kind","name":"Static data","position":11,"tag_id":"kind.static-data"}
-{"description":"a facet of the part arch before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"capability-role","position":12,"tag_id":"kind.capability-role"}
-{"description":"a facet of the part arch before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-readers","position":13,"tag_id":"kind.no-readers"}
-{"description":"a facet of the part tests before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"test-selection","position":14,"tag_id":"kind.test-selection"}
-{"description":"a facet of the part go before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"go","position":15,"tag_id":"kind.go"}
-{"description":"a facet of the part go before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-database","position":16,"tag_id":"kind.no-database"}
-{"description":"a facet of the part ts before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"ts","position":17,"tag_id":"kind.ts"}
-{"description":"a facet of the part py before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"py","position":18,"tag_id":"kind.py"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-json","position":19,"tag_id":"kind.no-json"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-terminal","position":20,"tag_id":"kind.no-terminal"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"single-client","position":21,"tag_id":"kind.single-client"}
-{"description":"a facet of the part cli before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"single-config-file","position":22,"tag_id":"kind.single-config-file"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-http","position":23,"tag_id":"kind.no-http"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-notify","position":24,"tag_id":"kind.no-notify"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-page","position":25,"tag_id":"kind.no-page"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-retry","position":26,"tag_id":"kind.no-retry"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-stack","position":27,"tag_id":"kind.no-stack"}
-{"description":"a facet of the part daemon before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"rebuildable-stores","position":28,"tag_id":"kind.rebuildable-stores"}
-{"description":"a facet of the part service before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"anonymous-visitors","position":29,"tag_id":"kind.anonymous-visitors"}
-{"description":"a facet of the part service before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-jobs","position":30,"tag_id":"kind.no-jobs"}
-{"description":"a facet of the part web before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"canvas","position":31,"tag_id":"kind.canvas"}
-{"description":"a facet of the part web before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"field-traffic","position":32,"tag_id":"kind.field-traffic"}
-{"description":"a facet of the part web before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"story-without-text-surface","position":33,"tag_id":"kind.story-without-text-surface"}
-{"description":"a facet of the part react before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"react","position":34,"tag_id":"kind.react"}
-{"description":"a facet of the part liquid before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"liquid","position":35,"tag_id":"kind.liquid"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-embedded-store","position":36,"tag_id":"kind.no-embedded-store"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-log-or-lock-file","position":37,"tag_id":"kind.no-log-or-lock-file"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-persistent-files","position":38,"tag_id":"kind.no-persistent-files"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-secrets","position":39,"tag_id":"kind.no-secrets"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-store","position":40,"tag_id":"kind.no-store"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-store-engine","position":41,"tag_id":"kind.no-store-engine"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"no-user-data","position":42,"tag_id":"kind.no-user-data"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"not-lock-owner","position":43,"tag_id":"kind.not-lock-owner"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"not-state-file-owner","position":44,"tag_id":"kind.not-state-file-owner"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"read-only","position":45,"tag_id":"kind.read-only"}
-{"description":"a facet of the part store before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"stateless","position":46,"tag_id":"kind.stateless"}
-{"description":"a facet of the part postgres before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"postgres","position":47,"tag_id":"kind.postgres"}
+{"description":"A program with no visitor, no grant and no sign-in: every view is public data, so the rules that assume a signed-in person do not bind it.","dimension_id":"mark","name":"No identity","position":1,"tag_id":"no-identity"}
+{"description":"A page that reads one published document and writes nothing to a server: it has no live connection, no reconnect and no write, so the rules about a live server do not bind it.","dimension_id":"mark","name":"Static data","position":2,"tag_id":"static-data"}
+{"description":"a facet of the part arch before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"capability-role","position":3,"tag_id":"capability-role"}
+{"description":"a facet of the part arch before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-readers","position":4,"tag_id":"no-readers"}
+{"description":"a facet of the part tests before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"test-selection","position":5,"tag_id":"test-selection"}
+{"description":"a facet of the part go before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"go","position":10,"tag_id":"kind.go"}
+{"description":"a facet of the part go before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-database","position":6,"tag_id":"no-database"}
+{"description":"a facet of the part ts before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"ts","position":11,"tag_id":"kind.ts"}
+{"description":"a facet of the part py before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"py","position":12,"tag_id":"kind.py"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-json","position":7,"tag_id":"no-json"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-terminal","position":8,"tag_id":"no-terminal"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"single-client","position":9,"tag_id":"single-client"}
+{"description":"a facet of the part cli before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"single-config-file","position":10,"tag_id":"single-config-file"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-http","position":11,"tag_id":"no-http"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-notify","position":12,"tag_id":"no-notify"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-page","position":13,"tag_id":"no-page"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-retry","position":14,"tag_id":"no-retry"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-stack","position":15,"tag_id":"no-stack"}
+{"description":"a facet of the part daemon before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"rebuildable-stores","position":16,"tag_id":"rebuildable-stores"}
+{"description":"a facet of the part service before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"anonymous-visitors","position":17,"tag_id":"anonymous-visitors"}
+{"description":"a facet of the part service before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-jobs","position":18,"tag_id":"no-jobs"}
+{"description":"a facet of the part web before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"canvas","position":19,"tag_id":"canvas"}
+{"description":"a facet of the part web before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"field-traffic","position":20,"tag_id":"field-traffic"}
+{"description":"a facet of the part web before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"story-without-text-surface","position":21,"tag_id":"story-without-text-surface"}
+{"description":"a facet of the part react before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"react","position":13,"tag_id":"kind.react"}
+{"description":"a facet of the part liquid before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"liquid","position":14,"tag_id":"kind.liquid"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-embedded-store","position":22,"tag_id":"no-embedded-store"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-log-or-lock-file","position":23,"tag_id":"no-log-or-lock-file"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-persistent-files","position":24,"tag_id":"no-persistent-files"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-secrets","position":25,"tag_id":"no-secrets"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-store","position":26,"tag_id":"no-store"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-store-engine","position":27,"tag_id":"no-store-engine"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"no-user-data","position":28,"tag_id":"no-user-data"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"not-lock-owner","position":29,"tag_id":"not-lock-owner"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"not-state-file-owner","position":30,"tag_id":"not-state-file-owner"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"read-only","position":31,"tag_id":"read-only"}
+{"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"stateless","position":32,"tag_id":"stateless"}
+{"description":"a facet of the part postgres before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"postgres","position":15,"tag_id":"kind.postgres"}
 {"description":"**/*_test.go **/*.test.* **/*.spec.*","dimension_id":"path","tag_id":"path.s-14"}
+{"description":"Code that does the wrong thing, or loses or mixes up data.","dimension_id":"subject","name":"Bugs","position":1,"tag_id":"subject.bugs"}
+{"description":"Keeping secrets safe, keeping out whoever should not get in, and trusting nothing from outside unchecked.","dimension_id":"subject","name":"Security","position":2,"tag_id":"subject.security"}
+{"description":"How tests are written and run, and whether they can be trusted.","dimension_id":"subject","name":"Testing","position":3,"tag_id":"subject.testing"}
+{"description":"How code reads: names, comments, size and formatting.","dimension_id":"subject","name":"Style","position":4,"tag_id":"subject.style"}
+{"description":"Where code lives and which part may use which.","dimension_id":"subject","name":"Design","position":5,"tag_id":"subject.design"}
+{"description":"What a person meets on a command line or a screen.","dimension_id":"subject","name":"Ease of use","position":6,"tag_id":"subject.ease-of-use"}
+{"description":"What is written down for people and agents to read.","dimension_id":"subject","name":"Docs","position":7,"tag_id":"subject.docs"}
+{"description":"How a program behaves once it is live.","dimension_id":"subject","name":"Running","position":8,"tag_id":"subject.running"}
+{"description":"What other programs rely on, and how it changes without breaking them.","dimension_id":"subject","name":"Compatibility","position":9,"tag_id":"subject.compatibility"}
+{"description":"What runs on a change before it is accepted, when it runs, and what may switch it off.","dimension_id":"subject","name":"Checks","position":10,"tag_id":"subject.checks"}
+{"description":"How work is planned, reviewed and handed on.","dimension_id":"subject","name":"Teamwork","position":11,"tag_id":"subject.teamwork"}
+{"description":"What you build on from others, and what you ship to others.","dimension_id":"subject","name":"Libraries and releases","position":12,"tag_id":"subject.libraries-releases"}

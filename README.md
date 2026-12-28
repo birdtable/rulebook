@@ -108,8 +108,13 @@ on two Go libraries. No later release has been tried this way.
 | `site` | Pages built ahead of time and served as files |
 | `cloud-service` | A service on a cloud provider's managed functions, tables and queues |
 | `docs` | A repository of Markdown or pages, with no program to build |
-| `no-identity` | A program with no sign-in: every view is public |
-| `static-data` | A page that reads one published document and writes nothing |
+
+### Marks
+
+A mark says what a program has or does without, such as `no-identity` (no sign-in: every view is public) or
+`no-jobs`. `gragas init` has no flag for marks: write each one by hand into the `tags` of `.gragas/pin.json`,
+as `mark:<name>`. The names are the rows of [`rulebook/tags.jsonl`](rulebook/tags.jsonl) whose `dimension_id`
+is `mark`.
 
 ### Plugins
 
@@ -146,7 +151,7 @@ The book itself is under `rulebook/`: the rules, one line a rule, and the tables
 |---|---|
 | `<layer>/<part>/rules/<concern>.jsonl` | The rules, one line each: statement, strength, status, tags, scopes, reasoning, sources, relations, exemptions, pairs and the tool settings that hold it. |
 | `sources.jsonl` | The standards, guides, studies and vendor documents that back rules. |
-| `dimensions.jsonl`, `tags.jsonl`, `tag_relations.jsonl`, `tag_matchers.jsonl` | The parts, concerns and kinds of program, and how they are grouped, related and matched. |
+| `dimensions.jsonl`, `tags.jsonl`, `tag_relations.jsonl`, `tag_matchers.jsonl` | The parts, concerns, kinds of program and subjects, and how they are grouped, related and matched. |
 | `scopes.jsonl`, `scope_tags.jsonl` | Where rules apply. |
 | `tools.jsonl` | The tools rules name, and the parts each is for. |
 | `pairs/<rule>/<n>/` | A bad and a good example of a rule. |
@@ -184,6 +189,14 @@ Some rules are bound only to a tool that none of the plugins above serves, so gr
 
 `gragas explain <id>` says what holds a rule, and `gragas coverage` lists the rules tools hold and
 those none hold.
+
+Every rule in force says what it is about: one or two subjects, such as `subject.security` or `subject.testing`,
+in its `tags`. The subjects are the rows of [`rulebook/tags.jsonl`](rulebook/tags.jsonl) whose `dimension_id` is
+`subject`, each with a sentence that says what it covers. To list the rules of one:
+
+```sh
+gragas query "SELECT rule_id FROM rule_tags WHERE tag_id = 'subject.security'"
+```
 
 ## Contributing
 

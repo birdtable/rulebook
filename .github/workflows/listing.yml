@@ -1,0 +1,30 @@
+# The rules of six made-up projects (.github/ci/listing.sh says what it proves), listed by the gragas
+# tools.yaml pins. It approves plugins, so it runs on a hosted runner alone. By push of the listing-test
+# branch, since a dispatch needs this file on main first; after that by dispatch.
+name: listing
+on:
+  workflow_dispatch:
+  push:
+    branches: [listing-test]
+# The shared concurrency block, explained in birdtable/ci docs/own-ci.md. Newer runs replace older ones for
+# some pull requests only; any other run gets a group to itself.
+concurrency:
+  group: >-
+    ${{ github.event_name != 'pull_request' && github.ref_type == 'tag' && format('listing-release-{0}', github.ref_name)
+    || github.event_name != 'pull_request' && format('listing-{0}', github.run_id)
+    || github.event.action == 'labeled' && !contains(fromJSON('["ci:full","ci:os","ci:race-all"]'), github.event.label.name) && format('listing-label-{0}', github.run_id)
+    || github.event.action == 'edited' && !github.event.changes.title && !github.event.changes.body && format('listing-unread-{0}', github.run_id)
+    || startsWith(github.head_ref, 'drain-') && (github.event.pull_request.draft != true && github.event.action != 'synchronize' || contains(github.event.pull_request.labels.*.name, 'ci:full')) && format('listing-{0}', github.ref)
+    || !startsWith(github.head_ref, 'drain-') && contains(github.event.pull_request.labels.*.name, 'ci:full') && format('listing-ci-full-{0}', github.ref)
+    || format('listing-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && (startsWith(github.head_ref, 'drain-') || contains(github.event.pull_request.labels.*.name, 'ci:full')) }}
+permissions:
+  contents: read
+jobs:
+  listing:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 28m bash .github/ci/listing.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
