@@ -1,9 +1,9 @@
 # The golangci-lint and tsc proof, over the example pairs: gragas prove once for each tool, which runs all of
-# a tool's cases in one pass, and tsc itself over each tsc pair. gragas prove shows 14 of the 16 tsc examples;
-# tsc itself shows all 16; allowUnusedLabels and allowUnreachableCode are shown by tsc alone;
-# forceConsistentCasingInFileNames has no example. golangci-lint takes longer than an extra check may, so it is
+# a tool's cases in one pass, and tsc itself over each tsc pair. gragas prove shows 14 of the 17 tsc examples;
+# allowUnusedLabels and allowUnreachableCode are shown by tsc alone; forceConsistentCasingInFileNames is shown by
+# tsc on macOS alone, in the casing job, whose disk folds case. golangci-lint takes longer than an extra check may, so it is
 # the call's validate command; tsc is an extra check. By dispatch alone, once at a release head.
-# prove-golangci-lint.sh, prove-tsc.sh and pairs-tools.sh say what they do.
+# prove-golangci-lint.sh, prove-tsc.sh, prove-tsc-macos.sh and pairs-tools.sh say what they do.
 name: pairs
 on:
   workflow_dispatch:
@@ -37,3 +37,21 @@ jobs:
       validate-minutes: 15
       links: false
       secrets-range: false
+  # Every tsc pair through tsc on a disk that folds case, for the casing pair: the shared workflow's runners are
+  # Linux, whose disk does not.
+  casing:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the Node tools.yaml pins
+        id: pins
+        run: . .github/ci/pins.sh && echo "node=$(pin node)" >>"$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.pins.outputs.node }}
+          package-manager-cache: false
+      - name: the tsc pairs
+        run: .github/ci/prove-tsc-macos.sh

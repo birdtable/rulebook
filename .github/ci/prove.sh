@@ -36,12 +36,38 @@ cases() {
     | select(.tool == $t and .pair != null)] | length' rulebook/*/*/rules/*.jsonl --args "$@"
 }
 
-# elsewhere <tool>: the golangci-lint plugin takes no pair of folders, so an example that is a folder, with its
+# The tsc pairs whose two sides differ in the casing of a path alone, as "<rule> <pair>". Only a disk that folds
+# case tells the option apart: on one that does not, tsc finds no file at the other casing whatever it says.
+# prove-tsc-macos.sh runs them through tsc on such a disk, in the casing job of pairs.yml.
+casing_pairs=("ts.compiler.3 8")
+casing_pair() {
+  local each
+  for each in "${casing_pairs[@]}"; do
+    [ "$each" != "$1 $2" ] || return 0
+  done
+  return 1
+}
+
+# elsewhere <tool>: for tsc, the casing pairs above. The golangci-lint plugin takes no pair of folders, so an example that is a folder, with its
 # go.mod and stand-ins, is run by pairs-tools.sh through golangci-lint itself, in the pairs-tools job that
 # verdict needs. Its binding loses its pair number in the job's checkout. Only a pair pairs-tools.sh names in a
 # go_pair line does: any other folder stays with prove and turns it red.
 elsewhere() {
   local rule pair file
+  if [ "$1" = tsc ]; then
+    # The whole binding leaves the job's checkout: one with no pair would be a cell that is not a pass.
+    for rule in "${casing_pairs[@]}"; do
+      read -r rule pair <<<"$rule"
+      for file in rulebook/*/*/rules/*.jsonl; do
+        jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
+          .bindings |= map(select(.tool != "tsc" or .pair != $n)) else . end' "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
+        cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
+        cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
+        echo "run by prove-tsc-macos.sh, not by prove: $rule pair $pair"
+      done
+    done
+    return 0
+  fi
   [ "$1" = golangci-lint ] || return 0
   while read -r _ rule pair _; do
     [ -d "rulebook/pairs/$rule/$pair/bad" ] || continue
