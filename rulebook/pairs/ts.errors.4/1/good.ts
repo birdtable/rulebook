@@ -1,1 +1,1 @@
-export const log = (s: string): string => s;
+export const log = (s: string): void => console.log(s);
