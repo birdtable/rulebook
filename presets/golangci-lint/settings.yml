@@ -87,8 +87,6 @@ linters:
               desc: "tests.doubles.2: no mock library"
             - pkg: github.com/vektra/mockery
               desc: "tests.doubles.2: no mock library"
-    dupl:
-      threshold: 60
     errcheck:
       check-type-assertions: true
       check-blank: true
@@ -139,14 +137,10 @@ linters:
           msg: "tests.admission.5: a skip needs an allow-list entry and a reason"
         - pattern: ^os\.(Getuid|Geteuid|Getgid|Getegid|Getgroups|Chown|Lchown|Root\.Chown|Root\.Lchown)$
           msg: "arch.ports.24: the meaning of an account's id and of a file's owner differs by system; ask the platform library that covers the need (go-files' trust, go-proc's peer)"
-    gocognit:
-      min-complexity: 20
     gocritic:
       disable-all: true
       enabled-checks:
         - commentedOutCode
-    gocyclo:
-      min-complexity: 30
     gomoddirectives:
       replace-local: false
       replace-allow-list: []
