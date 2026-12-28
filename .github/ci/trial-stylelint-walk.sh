@@ -23,6 +23,32 @@ pinned_node "$work"
 
 say() { echo "$*" | tee -a "${GITHUB_STEP_SUMMARY:?}"; }
 
+# Which of the bound rules stylelint itself reaches in a .scss and an .astro file. It asks neither gragas nor the
+# release, and runs first, so that a red run below still prints it. Each rule's bad pair, under its own entry alone.
+rules_part() {
+	local alone rule status pair entry value kind code hit
+	npm_tools --save-dev --save-exact stylelint@18.2.0
+	echo "=== bad pairs as .css, .scss and .astro, each entry alone"
+	while IFS=$'\t' read -r rule status pair entry value; do
+		[ -f "rulebook/pairs/$rule/$pair/bad.css" ] || continue
+		alone=$work/reach/$rule-$pair-$entry
+		mkdir -p "$alone"
+		echo "export default $value;" >"$alone/stylelint.config.mjs"
+		cp "rulebook/pairs/$rule/$pair/bad.css" "$alone/a.css"
+		cp "$alone/a.css" "$alone/a.scss"
+		{ printf -- '---\n---\n<style>\n'; cat "$alone/a.css"; printf '</style>\n'; } >"$alone/a.astro"
+		for kind in css scss astro; do
+			code=0
+			(cd "$alone" && "$work/bin/npm/bin/stylelint" --config stylelint.config.mjs --formatter json --output-file "$kind.json" "a.$kind") >"$alone/$kind.out" 2>&1 || code=$?
+			hit=$(jq --arg e "$entry" '[.[].warnings[] | select(.rule == $e)] | length' "$alone/$kind.json" 2>/dev/null) || hit="no report"
+			echo "reach $rule $status pair $pair $entry .$kind: reported $hit, exit $code"
+		done
+	done < <(jq -r 'select(has("bindings")) | . as $r | .bindings[] | select(.tool == "stylelint" and .pair != null)
+		| [$r.id, $r.status, (.pair | tostring), .entry, ({rules: {(.entry): (.value // true)}} | tojson)] | @tsv' \
+		rulebook/*/*/rules/*.jsonl)
+}
+rules_part || say "- the reach of the rules was not read whole"
+
 samples_setup
 new=$version
 old=$(. .github/ci/release-checks.sh && previous_tag "$root")
