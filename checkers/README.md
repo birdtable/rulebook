@@ -62,3 +62,8 @@ Every `check(input)` reads its input through `input.mjs`, a file each checker's 
   base's settings took is still there and taken no more.
 - A check answers `{findings, notJudged, notes?}`. A note, `{entry, message}`, is a line that is no finding.
 - `places` holds what a project says where its files lie. `options.today`, `YYYY-MM-DD` in UTC, is the runner's day.
+- `baseOptions` and `basePlaces` are what the same entry held at the merge base. `{}` is that it held none there, as
+  in a project's first change with checks. `null` is that it can't be known, so a check that needs it leaves its entry
+  not judged. Both are left out where there is no `base`.
+- An answer is `{findings, notJudged, notes?}`. A note, `{entry, message}`, is for what a reader should know and is no
+  finding, such as that there was nothing to compare with yet. It is printed, and changes no count and no exit code.

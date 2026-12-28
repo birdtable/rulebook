@@ -24,15 +24,22 @@ function held() {
 
 const tableOf = (rows) => Object.freeze(Object.assign(Object.create(null), Object.fromEntries(rows)));
 
-// The tracked files as the runner wrote them, so that nothing a check does to them reaches its next entry.
+// A text by its number. The files of now and of the merge base that hold the same one share it.
+const texts = new Map();
+function text(at) {
+	if (at === null) return null;
+	if (!texts.has(at)) texts.set(at, readFileSync(join(here, "texts", String(at)), "utf8"));
+	return texts.get(at);
+}
+
+// The files of one commit as the runner wrote them, so that nothing a check does to them reaches its next entry.
 function treeOf({ files, sha256, links, submodules }) {
-	const text = (at) => (at === null ? null : readFileSync(join(here, "texts", String(at)), "utf8"));
-	return Object.freeze({
+	return {
 		files: tableOf(files.map(([path, at]) => [path, text(at)])),
 		sha256: tableOf(sha256),
 		links: tableOf(links),
 		submodules: Object.freeze(submodules),
-	});
+	};
 }
 
 async function ask(name) {
@@ -47,6 +54,8 @@ async function ask(name) {
 	if (typeof module.check !== "function") return { unloaded: "it has no check(input)" };
 	const input = JSON.parse(readFileSync(join(here, "input.json"), "utf8"));
 	const tree = treeOf(input);
+	if (input.base !== undefined) tree.base = Object.freeze(treeOf(input.base));
+	Object.freeze(tree);
 	const answers = [];
 	for (const entry of input.entries[name]) {
 		const part = entry.entry;

@@ -10,9 +10,9 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path";
+import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Stop, inside, termsOf, waiversOf, weighed } from "./rules.mjs";
+import { Stop, inside, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs";
 
 const FILE_BYTES = 32 * 1024 * 1024;
 const ALL_BYTES = 512 * 1024 * 1024;
@@ -26,7 +26,10 @@ const PERMISSION = "--permission";
 const TOOL = "rulebook-checks";
 const TABLE = "checkers.jsonl";
 const PIN = ".gragas/pin.json";
-const WAIVERS = ".gragas/waivers.jsonl";
+// The variable gragas check takes the branch from that this one merges into.
+const BASE_REF = "GRAGAS_BASE_REF";
+// No exception is read from these. One that is there would be taken for one that counts.
+const LEFT_OVER = [".gragas/waivers.jsonl", ".gragas/waivers.yaml"];
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const USAGE = "run.mjs --config <file> --table sha256:<digest> [--worktree]";
@@ -37,7 +40,7 @@ const KEPT = ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "SYSTEMROOT", "WINDIR", "
 // The variables by which node takes in code before the first line of this program.
 const BEFORE_US = ["NODE_OPTIONS", "NODE_COMPILE_CACHE"];
 // What an entry may hold beside its options in a later form. A config that needs one is not for this program.
-const NOT_YET = ["made", "made_by", "one", "places"];
+const NOT_YET = ["made", "made_by", "one"];
 
 // One file can't be read as it has to be. `missing` says that nothing is there.
 class Unread extends Error {
@@ -61,8 +64,11 @@ const shown = (text) =>
 		.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu, (c) => `\\u{${c.codePointAt(0).toString(16)}}`)
 		.replace(/##(?=\[|vso\[)/gi, "#\\u{23}");
 
-// Every line begins with the tool's name, so none begins with what a check or a path says.
-const say = (line) => process.stdout.write(`${TOOL}: ${shown(line)}\n`);
+// Every line begins with the tool's name, so none begins with what a check or a path says. It gives nothing back: a
+// caller that ends with it has no value, and not the stream's own answer.
+const say = (line) => {
+	process.stdout.write(`${TOOL}: ${shown(line)}\n`);
+};
 
 // The text of bytes, null where they are not UTF-8.
 function decoded(data) {
@@ -258,17 +264,19 @@ function read(root, path, said = path) {
 	}
 }
 
-// One entry of the config: "<check>/<part>", its terms, which stay here, and the options its check is given. The day
-// is the run's own, never the config's.
+// One entry of the config: "<check>/<part>", its terms, which stay here, and the options and places its check is given.
+// The day is the run's own, never the config's.
 function entryOf(id, held) {
 	const [checker, part, more] = id.split("/");
 	if (more !== undefined || !SLUG.test(checker) || !SLUG.test(part ?? "")) throw new Stop(`the config: ${id} is not <check>/<part>`);
 	if (!isObject(held)) throw new Stop(`the config: ${id} has no options`);
-	const { terms, options } = termsOf(id, held);
+	const { terms, options: { places = {}, ...options } } = termsOf(id, held);
+	const fault = placesFault(places);
+	if (fault !== "") throw new Stop(`the config: ${id} ${fault}`);
 	if (Object.hasOwn(options, "today")) throw new Stop(`the config: ${id} sets today, which is the day of the run`);
 	const unknown = NOT_YET.filter((name) => Object.hasOwn(options, name));
 	if (unknown.length > 0) throw new Stop(`the config: ${id} holds ${unknown.join(" and ")}, which this program does not know: it is an older one than the config, so install the release the pin names`);
-	return { id, checker, part, terms, options };
+	return { id, checker, part, terms, options, places };
 }
 
 function configured(data, said) {
@@ -276,13 +284,6 @@ function configured(data, said) {
 	if (Object.keys(others).length > 0) throw new Stop(`${said} holds ${Object.keys(others).join(" and ")}, which this program does not know`);
 	if (!isObject(checks) || Object.keys(checks).length === 0) throw new Stop(`${said} switches on no check`);
 	return Object.keys(checks).sort(byBytes).map((id) => entryOf(id, checks[id]));
-}
-
-// The publishers of checks a person of the project said yes to. They can only refuse.
-function publishersOf(project) {
-	const { publishers = [] } = parsed(read(project, PIN), PIN);
-	if (!Array.isArray(publishers) || publishers.some((p) => typeof p !== "string")) throw new Stop(`${PIN}: publishers is not a list of names`);
-	return new Set(publishers);
 }
 
 // ---- the checks, as the installed release holds them
@@ -387,14 +388,18 @@ function gitOf(project, repository) {
 	const program = gitProgram(repository);
 	const env = { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" };
 	const flags = ["--no-replace-objects", "--no-optional-locks", "--literal-pathspecs", "-c", "core.fsmonitor=false"];
-	return (...args) => {
-		const ran = spawnSync(program, [...flags, ...args], { cwd: project, env, maxBuffer: ALL_BYTES, windowsHide: true, shell: false });
+	const bytes = (input, ...args) => {
+		const ran = spawnSync(program, [...flags, ...args], { cwd: project, env, input, maxBuffer: ALL_BYTES, windowsHide: true, shell: false });
 		if (ran.error) throw new Stop(`git could not be run (${ran.error.code})`);
-		if (ran.status !== 0) throw new Stop(`git ${args[0]} ended with ${ran.status}: ${ran.stderr.toString("utf8").trim().slice(0, 400)}`);
-		const text = decoded(ran.stdout);
+		if (ran.status !== 0) throw Object.assign(new Stop(`git ${args[0]} ended with ${ran.status}: ${ran.stderr.toString("utf8").trim().slice(0, 400)}`), { status: ran.status });
+		return ran.stdout;
+	};
+	const git = (...args) => {
+		const text = decoded(bytes("", ...args));
 		if (text === null) throw new Stop(`git ${args[0]} gave a path that is not UTF-8`);
 		return text;
 	};
+	return Object.assign(git, { bytes });
 }
 
 const LINK = "120000";
@@ -415,24 +420,46 @@ function listed(git, commit) {
 
 const tableOf = (map) => Object.freeze(Object.assign(Object.create(null), Object.fromEntries(map)));
 
-// The tracked files as the checks are given them. commit is the commit whose files they have to be. Without
-// one they are taken as the working tree has them, and a file that is gone is left out. Nothing here can be
-// changed by a check, so each finds what the first one found.
-function trackedFiles(git, project, commit) {
+// The files of one commit, added one by one, in the form the checks are given them. Nothing in it can be changed by a
+// check, so each finds what the first one found.
+function newTree() {
 	const files = new Map();
 	const sha256 = new Map();
 	const links = new Map();
 	const submodules = [];
-	const changed = [];
 	let bytes = 0;
+	return {
+		module(path, id) {
+			files.set(path, null);
+			sha256.set(path, hexOf(id));
+			submodules.push(path);
+		},
+		file(path, one) {
+			bytes += one.text === null ? 0 : Buffer.byteLength(one.text);
+			if (bytes > ALL_BYTES) throw new Stop(`the tracked files hold more than ${ALL_BYTES} bytes of text`);
+			files.set(path, one.text);
+			sha256.set(path, one.sha256);
+			if (typeof one.link === "string") links.set(path, one.link);
+		},
+		done: () => Object.freeze({ files: tableOf(files), sha256: tableOf(sha256), links: tableOf(links), submodules: Object.freeze(submodules) }),
+	};
+}
+
+// A file and a link can have the same bytes, and only one of them has a text.
+const heldAs = (mode, id) => `${mode === LINK ? "link" : "file"} ${id}`;
+
+// The tracked files as the checks are given them. commit is the commit whose files they have to be. Without
+// one they are taken as the working tree has them, and a file that is gone is left out. known takes each file whose
+// bytes are those git holds, by heldAs.
+function trackedFiles(git, project, commit, known) {
+	const tree = newTree();
+	const changed = [];
 	const rows = listed(git, commit);
 	if (rows.length === 0) throw new Stop("git tracks no file here");
 	if (rows.length > MOST_FILES) throw new Stop(`git tracks more than ${MOST_FILES} files here`);
 	for (const { mode, id, path } of rows) {
 		if (mode === MODULE) {
-			files.set(path, null);
-			sha256.set(path, hexOf(id));
-			submodules.push(path);
+			tree.module(path, id);
 			continue;
 		}
 		let one;
@@ -445,53 +472,207 @@ function trackedFiles(git, project, commit) {
 			continue;
 		}
 		if (one.blob !== id) changed.push(path);
-		bytes += one.text === null ? 0 : Buffer.byteLength(one.text);
-		if (bytes > ALL_BYTES) throw new Stop(`the tracked files hold more than ${ALL_BYTES} bytes of text`);
-		files.set(path, one.text);
-		sha256.set(path, one.sha256);
-		if (typeof one.link === "string") links.set(path, one.link);
+		else known.set(heldAs(mode, id), one);
+		tree.file(path, one);
 	}
 	if (commit !== undefined && changed.length > 0) {
 		throw new Stop(`${changed.length} tracked files are not the commit's (${some(changed)}): something changed them after the checkout, or the checkout itself did. On a machine of your own --worktree judges them as they are`);
 	}
-	return Object.freeze({ files: tableOf(files), sha256: tableOf(sha256), links: tableOf(links), submodules: Object.freeze(submodules) });
+	return tree.done();
 }
 
-// The project's waivers. A tracked file is taken as it was held to the commit and is not opened again. One that is
-// there without text, or is not the commit's, ends the run: read as no waivers, or left out, it would say nothing.
-function waiversIn(project, tree, worktree) {
-	let text;
-	if (Object.hasOwn(tree.files, WAIVERS)) text = tree.files[WAIVERS];
-	else {
-		try {
-			look(join(project, WAIVERS), WAIVERS);
-		} catch (e) {
-			if (e instanceof Unread && e.missing) return [];
-			throw e instanceof Unread ? new Stop(e.message) : e;
-		}
-		if (!worktree) throw new Stop(`not among the commit's files: ${WAIVERS}. Commit it, or on a machine of your own pass --worktree`);
-		text = textOf(read(project, WAIVERS));
+// The bytes of the objects git holds under ids, each held to its name.
+function blobsOf(git, ids) {
+	const out = new Map();
+	if (ids.length === 0) return out;
+	const data = git.bytes(`${ids.join("\n")}\n`, "cat-file", "--batch");
+	let at = 0;
+	for (const id of ids) {
+		const end = data.indexOf("\n", at);
+		const [name, kind, size] = data.subarray(at, Math.max(end, at)).toString("latin1").split(" ");
+		if (name !== id || kind !== "blob" || !/^[0-9]+$/.test(size ?? "")) throw new Stop(`this clone does not hold the object ${id}`);
+		at = end + 1 + Number(size);
+		const blob = data.subarray(end + 1, at++);
+		if (blob.length !== Number(size) || blobHash(id, blob.length).update(blob).digest("hex") !== id) throw new Stop(`git gave other bytes for the object ${id}`);
+		out.set(id, blob);
 	}
-	if (text === null) throw new Stop(`${WAIVERS} is no plain file of text`);
-	return waiversOf(text, WAIVERS);
+	return out;
+}
+
+// The files of the merge base, as trackedFiles gives those of now. A project that was not there yet has none.
+function filesAt(git, commit, known) {
+	const rows = listed(git, commit);
+	if (rows.length > MOST_FILES) throw new Stop(`git tracks more than ${MOST_FILES} files there`);
+	const blobs = blobsOf(git, [...new Set(rows.filter(({ mode, id }) => mode !== MODULE && !known.has(heldAs(mode, id))).map(({ id }) => id))]);
+	const tree = newTree();
+	for (const { mode, id, path } of rows) {
+		if (mode === MODULE) {
+			tree.module(path, id);
+			continue;
+		}
+		const data = blobs.get(id);
+		const read = () => (mode === LINK ? { sha256: hexOf(data), text: null, link: textOf(data) } : { sha256: hexOf(data), text: data.length <= FILE_BYTES ? textOf(data) : null });
+		tree.file(path, known.get(heldAs(mode, id)) ?? read());
+	}
+	return tree.done();
+}
+
+// Ends the run where ref is not one ref of this clone. HEAD and a commit's whole id are taken as they are. The commit
+// git reads for ref is the one that ref holds, and a name that is no ref's is a commit's first digits or one git keeps
+// itself, such as FETCH_HEAD.
+function oneRef(git, ref) {
+	if (ref === "HEAD") return;
+	if (/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(ref) && ref.length === (git("rev-parse", "--show-object-format").trim() === "sha1" ? 40 : 64)) return;
+	const all = [ref, `refs/${ref}`, `refs/tags/${ref}`, `refs/heads/${ref}`, `refs/remotes/${ref}`, `refs/remotes/${ref}/HEAD`].filter((name) => name.startsWith("refs/"));
+	const there = new Map(git("for-each-ref", "--format=%(refname) %(objectname)", ...all).split("\n").map((line) => line.split(" ")));
+	const full = ref.startsWith("refs/");
+	if (full && !there.has(ref)) throw new Stop(`${BASE_REF}: this clone has no ref ${ref}: fetch it, or name one it has`);
+	const names = full ? [ref] : all.filter((name) => there.has(name));
+	if (names.length > 1) throw new Stop(`${BASE_REF}: ${ref} stands for more than one ref, ${names.join(" and ")}: write the ref in full, such as ${names.at(-1)}`);
+	const tip = tipOf(git, ref);
+	if (tip === undefined) return;
+	if (names.length === 0) {
+		const digits = /^(?:.+-g)?([0-9a-f]{4,64})$/i.exec(ref)?.[1].toLowerCase();
+		if ((digits !== undefined && tip.startsWith(digits)) || ["@", "FETCH_HEAD", "ORIG_HEAD", "MERGE_HEAD"].includes(ref)) return;
+		throw new Stop(`${BASE_REF}: git finds a commit for ${ref}, and no ref of this clone has that very name: write a ref as git for-each-ref lists it, or a commit's full id`);
+	}
+	if (tipOf(git, there.get(names[0])) !== tip) throw new Stop(`${BASE_REF}: git reads another commit for ${ref} than ${names[0]} holds: write the commit's full id`);
+}
+
+// The commit git reads for a name, undefined where it finds none.
+function tipOf(git, name) {
+	try {
+		return git("rev-parse", "--verify", "--end-of-options", `${name}^{commit}`).trim();
+	} catch (e) {
+		if (!(e instanceof Stop)) throw e;
+		return undefined;
+	}
+}
+
+// The commit both sides come from, or why there is none. A cut history would answer with a wrong commit, so a shallow
+// clone is asked nothing.
+function mergeBase(git, ref) {
+	if (git("rev-parse", "--is-shallow-repository").trim() !== "false") return { why: "this clone is shallow: fetch its whole history, with fetch-depth: 0 on the checkout step" };
+	const tip = tipOf(git, ref);
+	if (tip === undefined) return { why: `this clone has no commit ${ref}, which ${BASE_REF} names: fetch it` };
+	let bases;
+	try {
+		bases = git("merge-base", "--all", tip, "HEAD").split("\n").filter((line) => line !== "");
+	} catch (e) {
+		// 1 is git's answer for two histories with no commit in common.
+		if (e.status !== 1) throw e;
+		bases = [];
+	}
+	return bases.length === 1 ? { commit: bases[0] } : { why: `${ref} and HEAD have ${bases.length === 0 ? "no merge base" : "more than one merge base"}` };
+}
+
+// The files of the merge base, or undefined with a line that says why there are none. Whatever hinders the reading is
+// said, and never leaves a base that looks like the files of now. git lists what lies below the project's folder, by
+// the path it has now, so a project that isn't at the top could have stood elsewhere at the merge base, unseen.
+function baseOf(git, ref, commit, known, atTop) {
+	const none = (why) => say(`no merge base, so nothing was compared with one: ${why}`);
+	if ((ref ?? "") === "") return none(`${BASE_REF} is not set: on this step, set it to the branch this one merges into, such as origin/main`);
+	const fault = refFault(ref);
+	if (fault !== "") throw new Stop(`${BASE_REF} ${fault}`);
+	if (!atTop) return none("the project's folder is not the top of its repository");
+	oneRef(git, ref);
+	try {
+		const found = mergeBase(git, ref);
+		if (found.why !== undefined) return none(found.why);
+		const tree = filesAt(git, found.commit, known);
+		if (found.commit === commit) say(`the merge base of ${ref} and HEAD is HEAD itself, so there is no change to compare`);
+		return tree;
+	} catch (e) {
+		if (!(e instanceof Stop)) throw e;
+		return none(e.message);
+	}
+}
+
+// Why a config the merge base lacks may have stood there under another path, "" where nothing says so. One that was
+// moved together with what it names would else begin every comparison anew.
+function maybeMoved(base, config, tree) {
+	const ran = Object.hasOwn(base.files, PIN) ? mayHaveRun(base.files[PIN]) : "";
+	if (ran !== "") return `its ${PIN} ${ran}`;
+	const name = config.slice(config.lastIndexOf("/") + 1);
+	const paths = Object.keys(base.files);
+	const twin = paths.find((path) => path.endsWith(`/${name}`) || path === name);
+	if (twin !== undefined) return `it has ${twin}`;
+	const gone = paths.find((path) => extname(path) === extname(config) && !Object.hasOwn(tree.files, path));
+	return gone === undefined ? "" : `${gone}, which it has, is gone`;
+}
+
+// By entry the options and places the config gave it at the merge base, as baseOptions and basePlaces: {} where it gave
+// none, null where that can't be known, which is said. Without a merge base no entry has either.
+function settingsAt(base, config, entries, tree) {
+	const out = new Map();
+	if (base === undefined) return out;
+	const all = (value) => new Map(entries.map(({ id }) => [id, { baseOptions: value, basePlaces: value }]));
+	const said = `${config} at the merge base`;
+	const unread = (why) => say(`what the entries held at the merge base is not known: ${why}`);
+	if (!Object.hasOwn(base.files, config)) {
+		const why = maybeMoved(base, config, tree);
+		if (why !== "") {
+			unread(`it has no ${config}, and ${why}`);
+			return all(null);
+		}
+		say(`the merge base has no ${config}, and no ${PIN} that names a publisher of checks: the project had no checks there`);
+		return all({});
+	}
+	let checks;
+	try {
+		if (base.files[config] === null) throw new Stop(`${said} is no plain file of text`);
+		({ checks } = parsed(Buffer.from(base.files[config]), said));
+		if (!isObject(checks)) throw new Stop(`${said} holds no checks`);
+	} catch (e) {
+		if (!(e instanceof Stop)) throw e;
+		unread(e.message);
+		return all(null);
+	}
+	for (const { id } of entries) {
+		const held = Object.hasOwn(checks, id) ? checks[id] : {};
+		if (!isObject(held)) {
+			unread(`${said}: ${id} has no options`);
+			out.set(id, { baseOptions: null, basePlaces: null });
+			continue;
+		}
+		const { rules, level, files, exempt, places = {}, ...baseOptions } = held;
+		const fault = placesFault(places);
+		if (fault !== "") unread(`${said}: ${id} ${fault}`);
+		out.set(id, { baseOptions, basePlaces: fault === "" ? places : null });
+	}
+	return out;
+}
+
+// The publishers of checks a person of the project said yes to, which can only refuse, and the project's skips. A
+// tracked pin is taken as it was held to the commit and is not opened again. run has refused one that isn't tracked,
+// but with --worktree.
+function pinIn(project, tree) {
+	const text = Object.hasOwn(tree.files, PIN) ? tree.files[PIN] : textOf(read(project, PIN));
+	if (text === null) throw new Stop(`${PIN} is no plain file of text`);
+	return pinOf(text, PIN);
+}
+
+// Ends the run where a file of LEFT_OVER is there, tracked or not, whatever it is.
+function noneLeftOver(project, tree) {
+	for (const path of LEFT_OVER) {
+		let there = Object.keys(tree.files).some((one) => one === path || one.startsWith(`${path}/`));
+		try {
+			look(join(project, path), path);
+			there = true;
+		} catch (e) {
+			if (!(e instanceof Unread)) throw e;
+			if (!e.missing) throw new Stop(e.message);
+		}
+		if (there) throw new Stop(`${path} is not read: delete it. An exception is a line of skip in ${PIN}`);
+	}
 }
 
 // ---- judging
 
-// Whether a check's answer has the form every check gives, for the one part it was asked.
-function wellFormed(answer, part) {
-	if (!isObject(answer) || !Array.isArray(answer.findings) || !Array.isArray(answer.notJudged)) return false;
-	const text = (v) => typeof v === "string" && v !== "";
-	return (
-		answer.findings.every((f) => isObject(f) && f.entry === part && text(f.path) && Number.isInteger(f.line) && f.line >= 0 && text(f.message)) &&
-		answer.notJudged.every((n) => isObject(n) && n.entry === part && text(n.reason))
-	);
-}
-
 // The private folder, with all that a check's process reads: the program that loads it, the held checks, and
 // the input. Each text is a file of its own under a number of the runner's, so no path of the project's is made
 // there, and no one string holds them all. It holds plain files alone, which this program wrote.
-function laid(folder, { code, asks, tree }) {
+function laid(folder, { code, asks, tree, base }) {
 	const put = (path, data) => {
 		const at = join(folder, path);
 		mkdirSync(dirname(at), { recursive: true, mode: 0o700 });
@@ -502,13 +683,23 @@ function laid(folder, { code, asks, tree }) {
 	put("one.mjs", readPlain(dirname(fileURLToPath(import.meta.url)), "one.mjs"));
 	for (const [name, files] of code) for (const [path, data] of files) put(`checks/${name}/${path}`, data);
 	mkdirSync(join(folder, "texts"), { mode: 0o700 });
-	let texts = 0;
-	const files = Object.entries(tree.files).map(([path, text]) => {
-		if (text === null) return [path, null];
-		put(`texts/${texts}`, text);
-		return [path, texts++];
+	// Each text once, by its digest: most files are the merge base's too.
+	const numbers = new Map();
+	const numbered = ({ files, sha256, links, submodules }) => ({
+		files: Object.entries(files).map(([path, text]) => {
+			if (text === null) return [path, null];
+			const sum = sha256[path];
+			if (!numbers.has(sum)) {
+				put(`texts/${numbers.size}`, text);
+				numbers.set(sum, numbers.size);
+			}
+			return [path, numbers.get(sum)];
+		}),
+		sha256: Object.entries(sha256),
+		links: Object.entries(links),
+		submodules,
 	});
-	const input = { entries: Object.fromEntries(asks), files, sha256: Object.entries(tree.sha256), links: Object.entries(tree.links), submodules: tree.submodules };
+	const input = { entries: Object.fromEntries(asks), ...numbered(tree), ...(base === undefined ? {} : { base: numbered(base) }) };
 	put("input.json", JSON.stringify(input));
 }
 
@@ -546,8 +737,9 @@ function asked(folder, name) {
 // could not judge, and nothing else: it is set here alone, and never told by the words.
 function judged(got, entries) {
 	const findings = [];
+	const notes = [];
 	const notJudged = [];
-	const none = (reason) => ({ findings: [], notJudged: entries.map(({ id }) => ({ id, reason: `${reason}; next: gragas explain ${TOOL} ${id}` })) });
+	const none = (reason) => ({ findings: [], notes: [], notJudged: entries.map(({ id }) => ({ id, reason: `${reason}; next: gragas explain ${TOOL} ${id}` })) });
 	if (got.unloaded !== undefined) return none(`the check gave nothing: ${got.unloaded}`);
 	const byPart = new Map();
 	for (const one of got.answers) {
@@ -562,39 +754,43 @@ function judged(got, entries) {
 		else if (!wellFormed(answer, part)) explained("the check gave an answer of another form");
 		else {
 			for (const { path, line, message } of answer.findings) findings.push({ id, path, line, message });
+			for (const { message } of answer.notes ?? []) notes.push({ id, message });
 			for (const { reason } of answer.notJudged) explained(reason, true);
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notes, notJudged };
 }
 
 // Judges the entries of one check after another, and says what each check found when it ends, so that what one
 // does takes nothing from another. Gives back the counts and the first entry with a red finding.
-function judge({ folder, code, barred, entries, tree, waivers, today }) {
+function judge({ folder, code, barred, entries, tree, base, baseSettings, skips, today }) {
 	const termsBy = new Map(entries.map(({ id, terms }) => [id, terms]));
 	const byCheck = new Map();
 	for (const entry of entries) byCheck.set(entry.checker, [...(byCheck.get(entry.checker) ?? []), entry]);
 	const asks = [...byCheck]
 		.filter(([name]) => !barred.has(name))
-		.map(([name, its]) => [name, its.map(({ part, options }) => ({ entry: part, options: { ...options, today }, places: {}, made: {} }))]);
-	laid(folder, { code, asks, tree });
-	const count = { findings: 0, listed: 0, waived: 0, outside: 0, notJudged: 0, first: undefined };
+		.map(([name, its]) => [name, its.map(({ id, part, options, places }) => ({ entry: part, options: { ...options, today }, places, ...baseSettings.get(id), made: {} }))]);
+	laid(folder, { code, asks, tree, base });
+	const count = { findings: 0, listed: 0, skipped: 0, outside: 0, notJudged: 0, first: undefined };
 	for (const [name, its] of byCheck) {
-		const { findings, notJudged } = barred.has(name)
-			? { findings: [], notJudged: its.map(({ id }) => ({ id, reason: barred.get(name) })) }
+		const { findings, notes, notJudged } = barred.has(name)
+			? { findings: [], notes: [], notJudged: its.map(({ id }) => ({ id, reason: barred.get(name) })) }
 			: judged(asked(folder, name), its);
 		const outside = new Map();
 		for (const { id, path, line, message } of findings) {
 			const terms = termsBy.get(id);
-			const { as, by, late = [] } = weighed(path, terms, waivers, today);
+			const { as, by, late = [], wide = [] } = weighed(id, path, terms, skips, today);
 			if (as === "outside") outside.set(id, (outside.get(id) ?? 0) + 1);
-			else if (as === "waived") say(`waived ${id} ${path}:${line} by ${by.map((w) => `${w.id} until ${w.expiry}`).join(", ")}`);
+			else if (as === "skipped") say(`skipped ${id} ${path}:${line} by ${by.map(({ n, until }) => `skip ${n}${until === undefined ? ", no last day" : ` until ${until}`}`).join("; ")}`);
 			else say(`${as === "listed" ? terms.level : "finding"} ${id} ${path}:${line} ${message}`);
-			for (const w of late) say(`expired ${id} ${path}:${line} was waived by ${w.id} until ${w.expiry}`);
+			for (const { n, until } of late) say(`expired ${id} ${path}:${line} was skipped by skip ${n} until ${until}`);
+			for (const { n } of wide) say(`kept ${id} ${path}:${line} skip ${n} does not excuse it: write a line with until that names this file in its in`);
 			count[as === "finding" ? "findings" : as]++;
 			if (as === "finding") count.first ??= id;
 		}
 		for (const [id, n] of outside) say(`outside ${id}: ${n}`);
+		// No finding and no verdict: it moves no count, and no term and no skip is held to it.
+		for (const { id, message } of notes) say(`note ${id} ${message}`);
 		for (const { id, own, reason } of notJudged) {
 			const { level } = termsBy.get(id);
 			const red = own !== true || level === "error";
@@ -626,27 +822,32 @@ function privateFolder(repository) {
 }
 
 function run(args, keep) {
+	const ref = process.env[BASE_REF];
 	clearEnvironment();
 	if (!process.allowedNodeEnvironmentFlags.has(PERMISSION)) throw new Stop(`this node has no ${PERMISSION}: run a newer one`);
 	const { config, table, worktree } = commandLine(args);
 	const project = realpathSync.native(process.cwd());
 	const release = realpathSync.native(fileURLToPath(new URL("../..", import.meta.url)));
 	const entries = configured(read(project, config), config);
-	const { code, barred } = heldChecks({ release, table, publishers: publishersOf(project), entries });
 	const repository = repositoryOf(project);
 	const git = gitOf(project, repository);
 	const commit = worktree ? undefined : git("rev-parse", "--verify", "--end-of-options", "HEAD^{commit}").trim();
-	const tree = trackedFiles(git, project, commit);
-	// Both were read from the disk. One that git does not track there, ignored or written by an earlier step, is no
-	// part of the commit the last line names.
+	const known = new Map();
+	const tree = trackedFiles(git, project, commit, known);
+	// One that git does not track there, ignored or written by an earlier step, is no part of the commit the last line
+	// names.
 	const loose = worktree ? [] : [config, PIN].filter((path) => !Object.hasOwn(tree.files, path));
 	if (loose.length > 0) throw new Stop(`not among the commit's files: ${loose.join(", ")}. Commit what is named, or on a machine of your own pass --worktree`);
-	const waivers = waiversIn(project, tree, worktree);
+	noneLeftOver(project, tree);
+	const { publishers, skips } = pinIn(project, tree);
+	const { code, barred } = heldChecks({ release, table, publishers: new Set(publishers), entries });
+	const base = baseOf(git, ref, commit, known, project === repository);
+	const baseSettings = settingsAt(base, config, entries, tree);
 	const folder = privateFolder(repository);
 	keep(folder);
 	const today = new Date().toISOString().slice(0, 10);
-	const { findings, listed, waived, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, waivers, today });
-	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${waived} waived, ${outside} outside`);
+	const { findings, listed, skipped, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, base, baseSettings, skips, today });
+	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${skipped} skipped, ${outside} outside`);
 	if (first !== undefined) say(`gragas explain ${TOOL} ${first} says which rule asks for it`);
 	say(worktree ? "the working tree was judged, not a commit" : `judged: the commit ${commit}`);
 	return findings + notJudged > 0 ? 1 : 0;
