@@ -18,10 +18,10 @@ if (!process.env.GITHUB_ACTIONS) {
 const [which, walked, target] = process.argv.slice(2);
 const samples = {
   cli: {
-    rule: "go.errors.1",
-    entry: "errcheck",
+    rule: "go.errors.2",
+    entry: "errorlint",
     // the same breach in two folders of their own
-    breach: ["legacy", "other"].map((at) => ({ at, file: `${at}/fault.go`, text: `package ${at}\n\nimport "os"\n\n// Forget removes a file and drops what the system answered.\nfunc Forget(path string) {\n\tos.Remove(path)\n}\n` })),
+    breach: ["legacy", "other"].map((at) => ({ at, file: `${at}/fault.go`, text: `package ${at}\n\nimport "errors"\n\nvar errGone = errors.New("gone")\n\n// Gone compares an error by identity, which a wrapped one fails.\nfunc Gone(err error) bool {\n\treturn err == errGone\n}\n` })),
     built: ".gragas/presets/golangci-lint/.golangci.yml",
     lint: "golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml",
   },
@@ -181,8 +181,8 @@ if (which === "web") {
   };
 
   const grep = copyOf("ast-grep");
-  lay(grep, "levels.ts", 'export default { rules: { "no-console": "warn" } };\n');
-  commit(grep, "a warn level in two packages");
+  lay(grep, "eslint.config.ts", 'export default { rules: { "no-console": "warn" } };\n');
+  commit(grep, "a warn level in the ESLint config of two packages");
   const grepNamed = () => {
     const got = run("pnpm exec ast-grep scan --json=compact", grep);
     const at = got.stdout.indexOf("[");
@@ -233,9 +233,9 @@ if (which === "web") {
   });
 }
 
-// rows 3 and 4: the own file is the Go project's .golangci.yml, and ESLint's
-// own lines are not asked about
-const own = which === "cli" ? ".golangci.yml" : "eslint.config.js";
+// rows 3 and 4: the own file is the one golangci-lint's preset keeps for the
+// project, and ESLint's own config, whose lines are not asked about
+const own = which === "cli" ? ".gragas/presets/golangci-lint/project.yml" : "eslint.config.mjs";
 const mine = copyOf("own");
 if (which === "cli") {
   write(mine, own, `version: "2"
@@ -366,7 +366,14 @@ const approveLock = (project) => {
   const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out.replace(/\s+/g, " "))?.[1];
   if (digest) run(`gragas plugin approve --from-lock --digest ${digest} --apply`, project);
 };
-const oldForm = (name, project) => {
+// a project the last release set up bare has the wiring still to add
+const onlyWiring = (project) => {
+  const got = run("gragas check --json", project);
+  const doc = JSON.parse(got.stdout);
+  const body = doc.data ?? doc;
+  return Array.isArray(body.findings) && body.findings.every((f) => f.kind === "wiring-missing" || f.entity === "sgconfig.yml");
+};
+const oldForm = (name, project, folder = false) => {
   console.log(`\n## ${name}: ${project}`);
   // a change the person made in a file the lock names
   const lock = JSON.parse(read(project, ".gragas/lock.json"));
@@ -399,14 +406,23 @@ const oldForm = (name, project) => {
   const agents = written.map((plugin) => run(`gragas init --kind project --agents ${plugin} --apply`, project));
   approveLock(project);
   commit(project, "set up anew");
-  const next = run("gragas check", project);
+  if (folder) {
+    // no release serves ast-grep for a project in a folder, so init says so
+    row(name, {
+      "check is refused": first.status === 4,
+      "the one refusal says the numbered steps": said.every((w) => first.out.includes(w)),
+      "init says ast-grep is not served in a folder": made.status === 4 && made.out.includes("is not served yet for a project in a folder"),
+      "the line of my own is in the copy kept": readFileSync(kept, "utf8").includes(mark),
+    });
+    return;
+  }
   row(name, {
     "check is refused": first.status === 4,
     "the one refusal says the numbered steps": said.every((w) => first.out.includes(w)),
     "init ends 0": made.status === 0,
     "step 4 ends 0": agents.every((a) => a.status === 0),
     "the line of my own is in the copy kept": readFileSync(kept, "utf8").includes(mark),
-    "the next check ends 0": next.status === 0,
+    "the next check asks for nothing but wiring": onlyWiring(project),
   });
 };
 oldForm("old form of the pin, at the root", copyOf("old-form", `${from}-pair-1`));
@@ -419,7 +435,7 @@ cpSync(`${from}-pair-1`, app, without);
 if (existsSync(join(app, ".github"))) renameSync(join(app, ".github"), join(holder, ".github"));
 run("git init --quiet", holder);
 commit(holder, "a project in a folder");
-oldForm("old form of the pin, in a folder", app);
+oldForm("old form of the pin, in a folder", app, true);
 
 // a project in the new form at the root, and one in the old form in a folder below
 const both = copyOf("both-forms");

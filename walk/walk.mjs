@@ -229,6 +229,15 @@ const answer = (program, cwd) => {
   }
 };
 const same = (label, cwd) => {
+  // neither release reads the other's pin, so there is nothing to compare
+  const refuses = (program, words) => {
+    const got = run([program, "check", "--json"], cwd);
+    return got.status === 4 && got.out.includes(words);
+  };
+  if (refuses(process.env.GRAGAS_OLD, "has no rulebooks member") || refuses("gragas", "set the project up anew")) {
+    console.log(`SAME ${which} | ${label} | not compared: a release refuses this pin`);
+    return;
+  }
   const before = answer(process.env.GRAGAS_OLD, cwd);
   const after = answer("gragas", cwd);
   console.log(`SAME ${which} | ${label} | v0.11.0 ${before.status} | walked ${after.status} | findings ${before.said === after.said ? "equal" : "differ"}`);
