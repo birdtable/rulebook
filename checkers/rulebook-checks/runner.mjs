@@ -551,10 +551,10 @@ function judged(got, entries) {
 	if (got.unloaded !== undefined) return none(`the check gave nothing: ${got.unloaded}`);
 	const byPart = new Map();
 	for (const one of got.answers) {
-		if (!isObject(one) || !entries.some((e) => e.part === one.part) || byPart.has(one.part)) return none("the check answered what it was not asked, or one entry twice");
+		if (!isObject(one) || !entries.some((e) => e.part === one.part) || byPart.has(one.part)) return none("the check gave nothing: the check answered what it was not asked, or one entry twice");
 		byPart.set(one.part, one);
 	}
-	if (byPart.size !== entries.length) return none("the check left an entry without an answer");
+	if (byPart.size !== entries.length) return none("the check gave nothing: the check left an entry without an answer");
 	for (const { id, part } of entries) {
 		const { answer, broke } = byPart.get(part);
 		const explained = (reason, own = false) => notJudged.push({ id, own, reason: `${reason}; next: gragas explain ${TOOL} ${id}` });

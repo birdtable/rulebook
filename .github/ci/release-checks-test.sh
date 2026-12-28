@@ -37,28 +37,24 @@ expect 0 "picks the largest version" taken largest
 b tag -a -m x v3.13.0
 expect 1 "a larger version lacking bundle.json" taken larger
 
-form() { [ "$(release_form "$1" v2.0.0 "$2")" = "$3" ]; }
-mkdir "$work/old" "$work/new" "$work/neither"
-printf '{}\n' >"$work/old/bundle.json"
+form() { [ "$(release_form "$1" v2.0.0)" = "$2" ]; }
+mkdir "$work/new" "$work/neither"
 printf '{}\n' >"$work/new/rulebook.json"
-expect 0 "the old form and a higher major: a first release" form "$work/old" 3.0.0 first
-expect 1 "the old form and no higher major" release_form "$work/old" v2.0.0 2.1.0
-# hooks/pre-push asks a pushed release for one file, and release_form has to take a folder that holds that file
-# for the new form.
+# hooks/pre-push asks a pushed release for one file, and release_form has to take a folder that holds that file.
 same_mark() {
 	local mark
 	mark=$(sed -n -E 's/.*cat-file -t "\$4:([^"]+)".*/\1/p' "$1")
 	[ -n "$mark" ] || { echo "$1 asks a release for no one file"; return 1; }
 	rm -f "$work/marked"/*
 	printf '{}\n' >"$work/marked/$mark"
-	form "$work/marked" 3.0.0 previous
+	form "$work/marked" previous
 }
 mkdir "$work/marked"
 expect 0 "the push hook's mark of a release is release_form's" same_mark hooks/pre-push
 echo '[ "$(real cat-file -t "$4:bundle.json")" = blob ]' >"$work/hook"
-expect 1 "a hook that asks for the old form's mark" same_mark "$work/hook"
-expect 0 "the new form: planned against it" form "$work/new" 2.1.0 previous
-expect 1 "neither form" release_form "$work/neither" v2.0.0 3.0.0
+expect 1 "a hook that asks for another file" same_mark "$work/hook"
+expect 0 "a folder with rulebook.json: planned against it" form "$work/new" previous
+expect 1 "no rulebook.json" release_form "$work/neither" v2.0.0
 
 repo=$work/repo
 git init -q "$repo"
@@ -285,12 +281,15 @@ locked=$(lock_pins . folder)
 expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
 expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 
-# A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of five versions.
-two_files="ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
-eslint@5.0.0 sha256:44c7407c8c25bc6c07a3c0b636deb1a6d9a4c342f3837096d0917852812641f9
-golangci-lint@7.0.0 sha256:1e65d449866fe946184628f9e1abd805542c6dc4d7ee207d3ef6dd85b7afe41f
+# A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of eight versions.
+two_files="actionlint@5.0.0 sha256:54d3ad8db8b5a388dd670a51c6db6fc4d63fa5e4ed16db1a2d5683c2bb37bc73
+agnix@5.0.0 sha256:8118d10befe6bc0c58e851b36226623afb249adfe198f84dd6e7fb155eedae30
+ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
+eslint@5.1.1 sha256:5c7f05aebfdf065c9e2b76e4941c32d946f7b39cfee813ac61224c246ed3c79f
+golangci-lint@7.0.2 sha256:e451b3bbd26267e1036e429c4a7af29425c04336d61d46e8c199c1ba92d43b40
 markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
-tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3"
+tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3
+zizmor@4.0.0 sha256:5628c59e9e602f6708dc8155404410ac5cfbde1e95efc6f0e36c7f6adcdf6156"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
 	local ref rest pins

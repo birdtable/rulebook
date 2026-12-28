@@ -26,7 +26,7 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 ## depguard
 
-`rules.cli-flags`: cli.config.7: flag parsing lives in cmd/ and the command packages only.
+`rules.cli-flags`: cli.config.7: flag parsing lives in cmd/, the command packages and a `main.go` at the git root only.
 
 `rules.cli-flags.deny`: per-project: also "!**/<command package>/**"
 
@@ -110,6 +110,13 @@ No depguard rule here holds go.logging.1's ban on the standard `log` package in 
 
 `config.global.nosec`: cli.process.1, gates.exemptions.1: a #nosec comment silences nothing; a suppression is a nolint with its reason, counted.
 
+G703 (a path from outside reaches a file function) stays on in every file, `main.go` too: gosec cannot tell a path typed on a command line from one in a request, and a small service has its handler in that file. Write it so that it passes:
+
+- A program that reads files of one folder opens the folder and reads through it: `root, err := os.OpenRoot(".")`, then `root.ReadFile(name)`. `..`, an absolute path and a link that leaves the folder are refused.
+- A program that has to open any file its caller names takes `//nolint:gosec` on that line, with the reason that the path is the caller's own command line and that the program runs with the caller's rights. It is counted like every other. Not for a program that a server starts, or that has more rights than its caller.
+
+These quiet gosec and confine nothing: `os.OpenRoot(filepath.Dir(p))` with `filepath.Base(p)`, where whoever gives the path picks the folder; `filepath.Rel`, whose answer can begin with `..`; and `filepath.Clean`, which quiets G304 alone.
+
 ## govet
 
 `enable [waitgroup]`: go.concurrency.2 (on top of the default analyzers, code.format.2)
@@ -172,19 +179,19 @@ No depguard rule here holds go.logging.1's ban on the standard `log` package in 
 
 `rules [_test\.go$]`: go.errors.1, code.idioms.3, code.size.3, code.duplication.1: non-test code only; a test's table of cases repeats by design. supply.scans.3: a test reads and writes its own temp folders and testdata, builds its inputs from planted values, and plants credential-shaped strings that the secret scan reads with every file; G104 is errcheck's, as above.
 
-`rules [(^|/)cmd/|_test\.go$]`: go.errors.3, go.errors.4: main and tests may panic and exit.
+`rules [(^|/)cmd/|^main\.go$|_test\.go$]`: go.errors.3, go.errors.4: main and tests may panic and exit. A `main.go` at the git root counts as main; revive's deep-exit still refuses an exit outside `func main` and `init` there.
 
-`rules [(^|/)cmd/[^/]+/main\.go$|_test\.go$]`: go.concurrency.1: a root context is made in main and in tests.
+`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$|_test\.go$]`: go.concurrency.1: a root context is made in main and in tests.
 
-`rules [(^|/)cmd/[^/]+/main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$]`: cli.config.3: the config package and main read the environment; only the config package's own files, not a package below it. A test reads it with std.
+`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$]`: cli.config.3: the config package and main read the environment; only the config package's own files, not a package below it. A test reads it with std.
 
-`rules [(^|/)cmd/[^/]+/main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$]`: per-project: add the terminal module path.
+`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$]`: per-project: add the terminal module path.
 
 `rules [_test\.go$]`: cli.process.1: a test starts the programs it tests with std; the runner's own files and a project's other callers are named here.
 
 `rules [arch\.ports\.24, go\.concurrency\.4: no syscall name]`: arch.ports.24, go.concurrency.4: syscall.SIGTERM as a value of signal.Notify, signal.NotifyContext or signal.Ignore. The source is the whole line, so a second name, a statement after a ";" or a call split over lines stays a finding.
 
-`rules [(^|/)cmd/[^/]+/main\.go$]`: per-project: the runner package's files, as one rule each:
+`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$]`: per-project: the runner package's files, as one rule each:
 
 ```yaml
   - path: (^|/)<runner package>/[^/]+\.go$
@@ -192,9 +199,9 @@ No depguard rule here holds go.logging.1's ban on the standard `log` package in 
     text: "cli\\.process\\.1: a program starts through the runner"
 ```
 
-`rules [(^|/)cmd/[^/]+/main\.go$]`: cli.errors.3: main wires the process streams into run.
+`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$]`: cli.errors.3: main wires the process streams into run.
 
-`rules [(^|/)cmd/[^/]+/main\.go$]`: per-project: add the terminal module path.
+`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$]`: per-project: add the terminal module path.
 
 `rules [(^|/)cmd/|(^|/)internal/cli/]`: cli.output.2: only the command path is checked: cmd/ and the command tree under internal/cli/.
 

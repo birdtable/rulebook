@@ -1,0 +1,2 @@
+#!/bin/sh
+go vet ./... && exec sh scripts/check-links.sh

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcels</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+header { height: 48px; }
+nav a { display: inline-block; min-width: 44px; min-height: 44px; }
+button { min-width: 44px; min-height: 44px; }
+.card { width: 12rem; min-height: 2.5rem; overflow: hidden; }
+</style>
+</head>
+<body>
+<header data-part="topbar">Depot</header>
+<nav><a href="#invoices">Invoices</a></nav>
+<main tabindex="-1">
+<h1 tabindex="-1">Parcels</h1>
+<div class="card">Three parcels wait for a signature today</div>
+<button type="button">Send</button>
+</main>
+<script>
+addEventListener("hashchange", () => {
+  const heading = document.querySelector("h1");
+  heading.textContent = "Invoices";
+  document.title = "Invoices";
+  heading.focus();
+});
+</script>
+</body>
+</html>

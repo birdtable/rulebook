@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+button, input { min-width: 44px; min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<depot-join></depot-join>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const root = $("depot-join").attachShadow({ mode: "open" });
+root.innerHTML = '<form novalidate><label>Address <input id="email" name="email" type="email"></label>' +
+  '<label><input id="news" name="email_updates" type="checkbox">News</label>' +
+  '<p id="wrong">Give an address with an @.</p><button type="submit">Join</button></form>';
+root.querySelector("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const field = root.querySelector("#email");
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-errormessage", "wrong");
+  field.value = "";
+  root.querySelector("#news").checked = false;
+  field.focus();
+});
+</script>
+</body>
+</html>

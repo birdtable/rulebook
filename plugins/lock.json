@@ -2,22 +2,34 @@
   "contract": 4,
   "plugins": [
     {
+      "digest": "sha256:7d57333f09b0613cedc45840bf537813e85c99929d787e0d8a328eff3c7eadfc",
+      "name": "actionlint",
+      "source": "local",
+      "version": "5.0.0"
+    },
+    {
+      "digest": "sha256:cea30f3db0e2fde0ab3ace8869c4a3cb5cca1576e67d4fcb1961083340f3c1b2",
+      "name": "agnix",
+      "source": "local",
+      "version": "5.0.0"
+    },
+    {
       "digest": "sha256:cbaacb92f72e020f265732281b6b88416303d9bd6f892590debcca1a080a7557",
       "name": "ast-grep",
       "source": "local",
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:c51b27a06734ee50e615fe5c1196d5ac411b246f03975083d7a1e7c68d4be832",
+      "digest": "sha256:74b518a4966f4023862216d8f4f603f3e1af3bc8b1f08be36d784009bb60e904",
       "name": "eslint",
       "source": "local",
-      "version": "5.0.0"
+      "version": "5.1.1"
     },
     {
-      "digest": "sha256:1b0493768a8b731940cb7ec001833040a88e97309130f495b93844110df20647",
+      "digest": "sha256:55fa84d7c8f7fee926e4c1befdbf8556852b48136f2cd11967b3e094505329ec",
       "name": "golangci-lint",
       "source": "local",
-      "version": "7.0.0"
+      "version": "7.0.2"
     },
     {
       "digest": "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b",
@@ -30,6 +42,12 @@
       "name": "tsc",
       "source": "local",
       "version": "5.0.0"
+    },
+    {
+      "digest": "sha256:863e3f7492a5927ad403444841a179f8b97f4060a75f95032366ee4366f23afe",
+      "name": "zizmor",
+      "source": "local",
+      "version": "4.0.0"
     }
   ]
 }
