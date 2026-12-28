@@ -9,7 +9,7 @@ permissions:
   contents: read
 env:
   # the head walked, set before a push
-  WALK_HEAD: bdd97f8f489830b6077b00deccda1c52e599615d
+  WALK_HEAD: 2f430b9552097e1e4b264072a25f94ce9cd1cc83
   # the release whose projects hold the pin in its old form
   LAST: v0.12.0
 defaults:
