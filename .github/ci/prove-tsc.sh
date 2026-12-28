@@ -34,6 +34,8 @@ set +e
 (set -e; prove_tool tsc)
 code=$?
 set -e
+# prove took the casing pair's binding out of the records; tsc-pairs.sh reads them as committed.
+git checkout -q -- rulebook/*/*/rules/*.jsonl
 # This rulebook keeps no generated preset, so this thrown-away checkout is told to keep them, for tsc-pairs.sh to
 # read the one gragas writes. Only now, so that prove reads the rulebook as committed.
 jq '.presets_in_tree = true' rulebook/rulebook.json >"$work/rulebook.json"
