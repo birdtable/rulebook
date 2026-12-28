@@ -54,6 +54,15 @@ build_gragas() {
 	(cd "$work/pin" && bash .github/ci/gragas-build.sh "$work/build")
 }
 
+# stamped <out> <linker flags>: gragas of the source at $source, with those stamps, the commit's and the
+# version's, which is $engine. The go it is built with is the one the checkout at $root pins.
+stamped() {
+	local commit
+	commit=$(git -C "$source" rev-parse HEAD)
+	(cd "$source" && GOTOOLCHAIN="go$(cd "$root" && . .github/ci/pins.sh && pin go)" GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1 \
+		go build -trimpath -ldflags "-X main.version=${engine:?} -X main.commit=$commit $2" -o "$1" ./cmd/gragas)
+}
+
 # rulebook_source: builds the release this commit would publish, as release.sh really builds it, and sets
 # from (the bare repository that holds its tag), version and hash (none: init reads the tag's own).
 rulebook_source() {
