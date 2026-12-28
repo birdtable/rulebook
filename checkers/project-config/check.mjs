@@ -1,7 +1,7 @@
 // The rulebook's checks over a project's manifest and compiler files.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { posix } from "node:path";
-import { leadsToFile, NotJudged, openInput, scanned } from "./input.mjs";
+import { leadsToFile, NotJudged, openInput, scanned, renamed } from "./input.mjs";
 
 const DEFAULTS = {
 	tsconfigs: ["**/tsconfig*.json"],
@@ -9,7 +9,7 @@ const DEFAULTS = {
 	workspace: "pnpm-workspace.yaml",
 	browsers: ".browserslistrc",
 	testPlugins: ["@vitest/eslint-plugin", "eslint-plugin-playwright"],
-	skip: ["**/node_modules/**", "**/dist/**", "before/**"],
+	skip: ["**/node_modules/**", "**/dist/**"],
 	"ui-kits": ["@headlessui/react", "radix-ui", "react-aria-components", "cmdk", "vaul", "@mui/*", "@radix-ui/*", "@ark-ui/*"],
 };
 
@@ -104,12 +104,11 @@ const on = (opts, flag) => opts[flag] ?? (STRICT.includes(flag) ? (opts.strict ?
 // A compiler file the settings at the merge base took, still in the tree and taken no more, is compared by nothing.
 function leftOut(x) {
 	if (x.had === null || x.was === null) return x.skip("the settings at the merge base can't be read");
-	// Neither is there where the runner hands over no settings of the merge base.
-	if (x.had === undefined && x.was === undefined) return;
 	const old = { ...DEFAULTS, ...x.was, ...x.had };
 	const now = matching(x.files, x.set.tsconfigs, x.set.skip);
 	for (const path of matching(x.before, [old.tsconfigs].flat(), old.skip)) {
-		if (own(x.files, path) && !now.includes(path)) x.skip(`${path} was read by the settings at the merge base and is read no more`);
+		if (!own(x.files, path)) x.skip(`${path} is at the merge base and is gone, so its flags are not compared`);
+		else if (!now.includes(path)) x.skip(`${path} was read by the settings at the merge base and is read no more`);
 	}
 }
 
@@ -379,6 +378,8 @@ function direct(lock) {
 
 // A change moves one family at most, and every member of it that the project had and still has.
 function familyMoves(x) {
+	const why = renamed(x.had, "package-families", x.set["package-families"]);
+	if (why) x.skip(why);
 	const all = families(x);
 	if (!x.before) throw new NotJudged("there is no merge base");
 	const now = direct(lockFile(x));

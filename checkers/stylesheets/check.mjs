@@ -132,7 +132,8 @@ const seconds = (word) => {
 	return found ? Number(found[1]) / (found[2].toLowerCase() === "s" ? 1 : 1000) : undefined;
 };
 
-const longest = (value) => Math.max(0, ...split(value, ",").map((one) => one.split(/\s+/).map(seconds).find((s) => s !== undefined) ?? 0));
+// A time held in a variable or worked out is not known, and counts as motion.
+const longest = (value) => Math.max(0, ...split(value, ",").map((one) => (/(var|calc)\(/.test(one) ? Infinity : (one.split(/\s+/).map(seconds).find((s) => s !== undefined) ?? 0))));
 
 // Whether a declaration starts an animation or a transition that moves.
 function moves(d) {
@@ -151,11 +152,14 @@ function stops(d, kind) {
 }
 
 const reduced = (at) => at.some((a) => /prefers-reduced-motion\s*:\s*reduce/.test(a));
+// A block under a second condition stops the motion only where that one holds too.
+const alone = /^@media\s*((only\s+)?(screen|all)\s+and\s+)?\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)$/i;
+const everywhere = (at) => at.some((a) => alone.test(a)) && at.every((a) => alone.test(a) || !/^@(media|supports|container)\b/i.test(a));
 const unasked = (at) => at.some((a) => /prefers-reduced-motion\s*:\s*no-preference/.test(a));
 
 function reducedMotion(x) {
 	const all = sheets(x);
-	const stopped = all.flatMap((s) => s.rules.filter((r) => reduced(r.at)));
+	const stopped = all.flatMap((s) => s.rules.filter((r) => everywhere(r.at)));
 	const element = (s) => /::?(before|after|marker|placeholder|backdrop)\b/.exec(s)?.[1] ?? "";
 	// A universal selector reaches only its own kind of element, and beats a class only with !important.
 	const reaches = (s, d, selector) => s === selector || (/^\*(::?(before|after|marker|placeholder|backdrop))?$/.test(s) && element(s) === element(selector) && d.value.includes("!important"));
@@ -356,8 +360,10 @@ function leftOut(x) {
 	// Neither is there where the runner hands over no settings of the merge base.
 	if (x.had === undefined && x.was === undefined) return;
 	const old = { ...DEFAULTS, ...x.was, ...x.had };
-	const now = matching(x.files, x.set.styles, x.set.skip);
-	for (const path of matching(x.before, [old.styles].flat(), old.skip)) {
+	// The files tokens() reads: the generated ones too.
+	const taken = (files, set) => matching(files, [set.styles, set.sources].flat(), set.skip.filter((s) => s !== "**/generated/**"));
+	const now = taken(x.files, x.set);
+	for (const path of taken(x.before, old)) {
 		if (own(x.files, path) && !now.includes(path)) x.skip(`${path} was read by the settings at the merge base and is read no more`);
 	}
 }

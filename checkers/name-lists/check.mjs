@@ -10,7 +10,7 @@ const TEST = /(_test\.go$|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)(test|tests|testdat
 
 // A table a statement writes. UPDATE counts only with its SET, since "update" is also a word of prose.
 const WRITES = [
-	/\binsert\s+into\s+["`]?([A-Za-z_][\w.]*)/gi,
+	/\binsert\s+(?:or\s+(?:replace|ignore)\s+)?into\s+["`]?([A-Za-z_][\w.]*)/gi,
 	/\bdelete\s+from\s+["`]?([A-Za-z_][\w.]*)/gi,
 	/\bupdate\s+["`]?([A-Za-z_][\w.]*)["`]?\s+set\b/gi,
 ];

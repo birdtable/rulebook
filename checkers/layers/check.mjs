@@ -46,7 +46,7 @@ export const ENTRIES = {
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // The places and options that hold path patterns: tables of them, or lists of them.
-const PATTERNS = ["layers", "library-adapters", "domain-modules", "port-files", "module-manifests", "manifests"];
+const PATTERNS = ["layers", "library-adapters", "domain-modules", "port-files", "module-manifests", "manifests", "app-shell"];
 
 function context(input, options, places, made, found, unjudged, notes, entry, had) {
 	// A place the program has not filled leaves the entry unjudged.

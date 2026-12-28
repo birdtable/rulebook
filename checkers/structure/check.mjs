@@ -184,6 +184,7 @@ export const ENTRIES = {
 		if (!named) x.at(path, "", `${fresh[0]} is new and the change names no door`);
 	},
 	"arch-structure-2": (x) => {
+		x.moved("parts", "registries");
 		const old = base(x);
 		const rows = (text) => lines(text).map((l) => JSON.parse(l));
 		if (x.filled("registries")) {

@@ -105,15 +105,17 @@ function ready({ keys, heads }) {
 	return [[line, `Type=${type} counts as started before it can serve; use Type=notify and send READY=1`]];
 }
 
-function keepAlive(text) {
-	// A comment keeps its line breaks, so that the lines after it keep their numbers.
-	const bare = text.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ""));
-	const alive = /<key>\s*KeepAlive\s*<\/key>\s*(<true\s*\/>|<dict>[\s\S]*?<\/dict>)/.exec(bare);
-	if (alive && (alive[1].startsWith("<true") || /<key>\s*SuccessfulExit\s*<\/key>\s*<true\s*\/>/.test(alive[1]))) {
-		const line = bare.slice(0, alive.index).split("\n").length;
-		return [[line, "KeepAlive restarts it after a clean exit; set KeepAlive to { SuccessfulExit: false }"]];
+function keepAlive(path, text) {
+	let held;
+	try {
+		held = job(path, text.replace(/^\uFEFF/, ""));
+	} catch (e) {
+		if (!(e instanceof Fault)) throw e;
+		throw new NotJudged(`${path}: line ${e.line} is not a property list this reads`);
 	}
-	return [];
+	const alive = held.KeepAlive;
+	if (alive?.value !== true && alive?.value?.SuccessfulExit?.value !== true) return [];
+	return [[alive.line, "KeepAlive restarts it after a clean exit; set KeepAlive to { SuccessfulExit: false }"]];
 }
 
 // A unit file has a section; a property list starts as XML. A binary property list is neither.
@@ -245,12 +247,18 @@ function job(path, text) {
 	return held;
 }
 
+// A place that takes no tracked file is named, so that another place of the list does not hide it.
+function hollow(files, name, named, skip) {
+	for (const place of named.filter((p) => under(files, [p]).length === 0)) skip(`the place ${name}: ${place} holds no tracked file`);
+}
+
 // The files at the place `files` of one kind, a template's own suffix left off.
 function placed(x, kinds) {
 	const named = [x.places?.files ?? []].flat();
 	if (named.length === 0 || !named.every((place) => typeof place === "string" && place !== "")) throw new NotJudged("the place files is not filled");
 	const paths = under(x.files, named).filter((path) => kinds.includes(kind(path)));
 	if (paths.length === 0) throw new NotJudged(`no ${kinds.map((k) => `.${k}`).join(" or ")} file at ${named.join(", ")}`);
+	hollow(x.files, "files", named, x.skip);
 	return paths;
 }
 
@@ -334,6 +342,7 @@ function trustLine(x) {
 	if (named.length === 0) throw new NotJudged("the place daemon-notes is not filled");
 	const paths = under(x.files, named).filter((path) => path.endsWith(".md"));
 	if (paths.length === 0) throw new NotJudged(`no .md file at ${named.join(", ")}`);
+	hollow(x.files, "daemon-notes", named, x.skip);
 	const heads = [];
 	for (const path of paths) {
 		const lines = textOf(x.files, path).split("\n");
@@ -386,7 +395,7 @@ export const ENTRIES = {
 	ready: unit(ready),
 	"keep-alive": {
 		suffix: ".plist",
-		read: (text) => (/^\uFEFF?\s*</.test(text) ? keepAlive(text) : undefined),
+		read: (text, path) => (/^\uFEFF?\s*</.test(text) ? keepAlive(path, text) : undefined),
 	},
 };
 
@@ -435,15 +444,16 @@ export function check(input) {
 			notJudged.push({ entry, reason: "the place files is not filled" });
 			continue;
 		}
-		const paths = under(input.files, named).filter((path) => path.endsWith(suffix));
+		const paths = under(input.files, named).filter((path) => `.${kind(path)}` === suffix);
 		if (paths.length === 0) {
 			notJudged.push({ entry, reason: `no ${suffix} file at ${named.join(", ")}` });
 			continue;
 		}
+		hollow(input.files, "files", named, (reason) => notJudged.push({ entry, reason }));
 		for (const path of paths) {
 			let found;
 			try {
-				found = read(input.files[path]);
+				found = read(input.files[path], path);
 			} catch (e) {
 				if (!(e instanceof NotJudged)) throw e;
 				notJudged.push({ entry, reason: e.message });

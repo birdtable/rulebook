@@ -1,7 +1,7 @@
 // The rulebook's checks over what the project's CI had ESLint write earlier in the job:
 // its JSON report and the printed config of a named file.
 // check(input) reads nothing but input: an entry's `made` holds those files, `files` the tracked ones.
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, renamed } from "./input.mjs";
 
 const DEFAULTS = { testRules: ["max-lines-per-function", "@typescript-eslint/no-non-null-assertion"] };
 
@@ -79,6 +79,8 @@ function rootConfigs(x) {
 	const patterns = list(x, "configs").map(glob);
 	const named = Object.keys(x.files).filter((p) => patterns.some((r) => r.test(p))).sort();
 	if (named.length === 0) throw new NotJudged("there is no root config file");
+	const why = renamed(x.had, "configs", x.set.configs);
+	if (why) x.skip(why);
 	for (const gone of Object.keys(x.before ?? {}).sort()) {
 		if (!own(x.files, gone) && patterns.some((r) => r.test(gone))) x.skip(`${gone} is a root config at the merge base and is gone or renamed`);
 	}
@@ -122,7 +124,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places, made } of input.entries) {
+	for (const { entry, options, places, basePlaces, made } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -133,6 +135,7 @@ export function check(input) {
 				set: { ...DEFAULTS, ...options, ...places },
 				files: input.files ?? {},
 				before: input.before,
+				had: basePlaces,
 				skip: (reason) => notJudged.push({ entry, reason }),
 				made: made ?? {},
 				at: (path, line, message) => findings.push({ entry, path, line, message }),

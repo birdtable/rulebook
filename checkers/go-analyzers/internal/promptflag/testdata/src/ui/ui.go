@@ -11,6 +11,9 @@ func Ask(question, flag string) string {
 	return answer
 }
 
+// Confirm takes the flag first.
+func Confirm(flag, question string) bool { return false }
+
 // Pick asks with flags that may each answer.
 func Pick(question string, flags ...string) {}
 

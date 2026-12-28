@@ -95,7 +95,8 @@ export const ENTRIES = {
 		const now = dependencies(x);
 		const had = new Set(own(before, path) ? dependencies(x, before) : []);
 		if (!had.size && !now.length) throw new NotJudged(`${path} holds no dependency, before or now`);
-		if (!atBase(x, before, "manifest", path)) return;
+		// Without the base's manifest every dependency is new; a moved one is still not judged.
+		atBase(x, before, "manifest", path);
 		for (const name of now) {
 			if (banned.includes(name) && !had.has(name)) x.at(path, lineOf(x.text(path), JSON.stringify(name)), `${name}: banned and newly present: use what replaces it`);
 		}

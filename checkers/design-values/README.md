@@ -13,3 +13,5 @@ One module, `check.mjs`, holding the checks of the token file and the brand reco
 
 The places `tokens` (the token file) and `brand` (the brand record) are the project's to name. The options each entry reads, with their defaults, are `DEFAULTS`
 at the top of `check.mjs`. `test/pairs/<entry>/` holds the good and the bad project of each entry.
+
+An SVG's `color`, `flood-color` and `lighting-color`, and an attribute split over two lines, are not read.

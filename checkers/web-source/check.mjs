@@ -55,9 +55,15 @@ function componentFolders(x) {
 	}
 }
 
+// A pattern that takes no file is named, so that another of the list does not hide it.
+function hollow(x, key) {
+	for (const pattern of [x.set[key]].flat().filter((p) => matching(x.files, [p]).length === 0)) x.skip(`the ${key} pattern ${pattern} matches nothing`);
+}
+
 function storyFiles(x) {
 	const pages = matching(x.files, x.set.pages).filter((p) => !/\.(stories|test)\.[jt]sx$/.test(p));
 	if (pages.length === 0) throw new NotJudged("there is no page file");
+	hollow(x, "pages");
 	for (const page of pages) {
 		const stem = page.replace(/\.[jt]sx$/, "");
 		if (![".stories.tsx", ".stories.jsx"].some((end) => own(x.files, stem + end))) x.at(page, 1, "the page has no story file beside it");
@@ -122,6 +128,7 @@ function locales(x) {
 	const paths = matching(x.files, x.set.messages);
 	const base = paths.filter((p) => p.endsWith(`/${x.set.base}.json`) || p === `${x.set.base}.json`);
 	if (base.length === 0) throw new NotJudged(`no message file of the base language ${x.set.base}`);
+	hollow(x, "messages");
 	const read = (path) => {
 		try {
 			return JSON.parse(x.files[path]);
@@ -151,14 +158,21 @@ function lineOf(text, needle) {
 
 const same = (a, b) => a.size === b.size && [...a].every((v) => b.has(v));
 
+const nested = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// The keys of the base language, at any depth, that the other lacks.
+const missing = (base, other, above = "") =>
+	Object.entries(base).flatMap(([key, value]) => {
+		if (nested(value)) return missing(value, nested(other) && own(other, key) ? other[key] : {}, `${above}${key}.`);
+		return own(other, key) ? [] : [`${above}${key}`];
+	});
+
 export const ENTRIES = {
 	"web-parts-20": componentFolders,
 	"web-testing-8-file": storyFiles,
 	"web-content-10-keys": (x) => {
 		for (const { path, base, other } of locales(x)) {
-			for (const key of Object.keys(base)) {
-				if (!own(other, key)) x.at(path, 1, `${key} of the base language is missing`);
-			}
+			for (const key of missing(base, other)) x.at(path, 1, `${key} of the base language is missing`);
 		}
 	},
 	"web-content-10-placeholders": (x) => {

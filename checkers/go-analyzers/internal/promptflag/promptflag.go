@@ -63,7 +63,7 @@ func run(pass *analysis.Pass) (any, error) {
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.CallExpr:
-				if at, ok := calls[spec.Func(gotest.Callee(pass.TypesInfo, n))]; ok && at > len(n.Args) {
+				if at, ok := calls[spec.Func(gotest.Callee(pass.TypesInfo, n))]; ok && (at > len(n.Args) || spread(pass, n)) {
 					report(pass, n, "name the flag or argument that answers this question, as a constant")
 				}
 			case *ast.SelectorExpr:
@@ -90,6 +90,15 @@ func run(pass *analysis.Pass) (any, error) {
 		})
 	}
 	return nil, nil
+}
+
+// spread reports whether the call's arguments are the values of one call, so that none of them is written.
+func spread(pass *analysis.Pass, call *ast.CallExpr) bool {
+	if len(call.Args) != 1 {
+		return false
+	}
+	values, ok := pass.TypesInfo.TypeOf(call.Args[0]).(*types.Tuple)
+	return ok && values.Len() > 1
 }
 
 func isStdin(obj types.Object) bool {

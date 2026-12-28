@@ -395,7 +395,11 @@ export const ENTRIES = {
 		};
 		for (const path of Object.keys(before).filter(decision)) {
 			const old = before[path];
-			if (own(x.files, path) && words(x.files[path]) === words(old)) continue;
+			if (own(x.files, path) && words(x.files[path]) === words(old)) {
+				// The status line is not among the words: an accepted decision stays accepted, or is superseded.
+				if (/^accepted\b/i.test(statusOf(old) ?? "") && !/^(accepted|superseded by)\b/i.test(statusOf(x.files[path]) ?? "")) at(path, "an accepted decision's status is taken back");
+				continue;
+			}
 			const status = statusOf(old);
 			if (status === undefined) {
 				if (posix.basename(path) !== "README.md") x.skip(`${path} changed and states no status this can read`);
@@ -424,14 +428,16 @@ export const ENTRIES = {
 			} else if (/^[A-Z]+-\d+$/.test(to)) x.at(from, 1, message);
 			else if (/[a-z].*-|-.*[a-z]/i.test(to)) x.skip(`${from} names ${to}, which is no record`);
 		};
-		const named = "[`\\[*]*([\\w-]+)";
+		const named = "[`\\[*]*([^\\s`\\[\\]*(),:;']*[^\\s`\\[\\]*(),:;'.])";
+		const bare = (name) => name.replace(/\.md$/, "");
+		const literal = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 		for (const [id, { path }] of all) {
 			const text = x.files[path];
 			for (const [, old] of text.matchAll(new RegExp(`\\bSupersedes ${named}`, "g"))) {
-				link(path, old, new RegExp(`superseded by [\`\\[*]*${id}(?![\\w-])`, "i"), `${old} is not marked as superseded by ${id}`);
+				link(path, bare(old), new RegExp(`superseded by [\`\\[*]*${literal(id)}(?![\\w-])`, "i"), `${bare(old)} is not marked as superseded by ${id}`);
 			}
 			for (const [, next] of text.matchAll(new RegExp(`^Status: superseded by ${named}`, "gim"))) {
-				link(path, next, new RegExp(`Supersedes [\`\\[*]*${id}(?![\\w-])`), `${next} does not say it supersedes ${id}`);
+				link(path, bare(next), new RegExp(`Supersedes [\`\\[*]*${literal(id)}(?![\\w-])`), `${bare(next)} does not say it supersedes ${id}`);
 			}
 		}
 	},

@@ -62,13 +62,15 @@ function textOf(file) {
 function tags(html) {
 	const blank = (s) => s.replace(/[^\n]/g, " ");
 	// In one pass, so that a `<!--` inside a script's string opens no comment.
-	const text = html.replace(/<!--[\s\S]*?-->|(<(script|style)\b(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)(?=<\/\2)/gi, (all, open, name, body) =>
+	const text = html.replace(/<!--(?:>|->|[\s\S]*?--!?>)|(<(script|style)\b(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)(?=<\/\2)/gi, (all, open, name, body) =>
 		open ? open + blank(body) : blank(all),
 	);
 	return [...text.matchAll(/<([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g)].map((m) => {
 		const attributes = {};
 		for (const a of m[2].matchAll(/([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
-			attributes[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? "";
+			// Of two attributes of one name a browser takes the first.
+			const name = a[1].toLowerCase();
+			if (!Object.hasOwn(attributes, name)) attributes[name] = a[2] ?? a[3] ?? a[4] ?? "";
 		}
 		return { name: m[1].toLowerCase(), attributes, line: lineAt(text, m.index) };
 	});
@@ -133,6 +135,21 @@ const origin = (url) => {
 	}
 };
 
+// The origin other than the page's own that an address loads from, as a browser resolves it. Both schemes: on a
+// page of the other one, "https:/host" names a host.
+function foreign(url, base) {
+	for (const scheme of ["https:", "http:"]) {
+		const page = `${scheme}//self.invalid/`;
+		try {
+			const to = new URL(url, base === undefined ? page : new URL(base, page));
+			if (/^https?:$/.test(to.protocol) && to.hostname !== "self.invalid") return to.origin;
+		} catch {
+			return url;
+		}
+	}
+	return undefined;
+}
+
 function origins(x) {
 	const listed = own(x.files, x.set.origins) ? json(x.files, x.set.origins) : [];
 	if (!Array.isArray(listed)) throw new NotJudged(`${x.set.origins} is not a list of origins`);
@@ -141,9 +158,11 @@ function origins(x) {
 	if (shown.length === 0) throw new NotJudged(`${x.made.out.path} holds no page or stylesheet`);
 	for (const file of shown) {
 		const { path } = file;
-		for (const { url, line } of loads(path, textOf(file))) {
-			if (!/^(https?:)?\/\//i.test(url)) continue;
-			if (!allowed.has(origin(url))) x.at(path, line, `loads ${url}, whose origin is not on the allow list`);
+		const text = textOf(file);
+		const base = path.endsWith(".html") ? tags(text).find((t) => t.name === "base" && t.attributes.href)?.attributes.href : undefined;
+		for (const { url, line } of loads(path, text)) {
+			const from = foreign(url, base);
+			if (from !== undefined && !allowed.has(from)) x.at(path, line, `loads ${url}, whose origin is not on the allow list`);
 		}
 	}
 }

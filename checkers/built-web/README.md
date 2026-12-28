@@ -21,3 +21,5 @@ The settings each entry reads, with their defaults, are `DEFAULTS` at the top of
 
 Not seen: an origin named only in `image-set("…")`, in an `import` inside a page's script, or a script in
 `<iframe src="javascript:…">`.
+
+A built file in no class has no budget. An address in `srcdoc` or in `href="javascript:"` is not seen.

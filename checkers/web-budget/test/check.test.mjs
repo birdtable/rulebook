@@ -74,7 +74,8 @@ test("a file the merge base lacks is green, and named in a note", () => {
 		["banned-present-shrinks", "package.json", { "package.json": manifest, "banned.json": '["a"]' }],
 	]) {
 		const got = judge(entry, files, {});
-		assert.deepEqual([got.findings, got.notJudged], [[], []], entry);
+		// A banned dependency is newly present whatever the base holds.
+		assert.deepEqual([got.findings.length, got.notJudged], [entry === "banned-present-shrinks" ? 1 : 0, []], entry);
 		assert.deepEqual(got.notes.map((n) => n.message), [`${path} is not at the merge base: nothing to compare with`]);
 	}
 });
