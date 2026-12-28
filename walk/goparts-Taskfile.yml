@@ -1,0 +1,15 @@
+version: "3"
+
+tasks:
+  pre-commit:
+    cmds:
+      - golangci-lint run ./...
+  pre-push:
+    cmds:
+      - go test ./...
+  full:
+    cmds:
+      - go test -race ./...
+  release:
+    cmds:
+      - go build ./...

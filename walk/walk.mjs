@@ -62,6 +62,7 @@ const samples = {
     configs: ["eslint.config.js", "eslint.config.mjs", "eslint.config.ts"],
     off: (text) => insertBeforeLast(text, /^\s*\]\)?;?\s*$/, '  { rules: { "@typescript-eslint/no-explicit-any": "off" } },'),
   },
+  // no Taskfile.yml: cli does not follow the gates, and check asks for the tiers still (gragas#986)
   cli: {
     make: [["go", "mod", "init", "example.com/count"]],
     source: [["main.go", "main.go"]],
@@ -130,6 +131,9 @@ if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !
   process.exit(2);
 }
 
+// the release this walk is of; another one, or another gragas, ends it
+const wanted = "6.0.0";
+console.log(`walk of ${rulebook} ${wanted} with gragas ${version}`);
 const dir = resolve(target);
 const work = `${dir}-work`;
 const report = `${dir}-findings.md`;
@@ -252,6 +256,8 @@ if (which !== "goparts") {
   mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
   cpSync(join(import.meta.dirname, "sample-ci.yml"), join(dir, ".github", "workflows", "ci.yml"));
 }
+// goparts follows the gates, so it has the tiers they ask for, as its owner would write them
+if (which === "goparts") cpSync(join(import.meta.dirname, "goparts-Taskfile.yml"), join(dir, "Taskfile.yml"));
 for (const command of sample.after ?? []) must(command);
 writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
 if (!commit("the project").ok) red("the first commit failed");
@@ -271,6 +277,11 @@ for (const line of [
 ]) {
   if (!must(line, work).ok) end();
 }
+const built = must("gragas version", work);
+if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}`)) {
+  red(`another gragas than ${version}`, built.out);
+  end();
+}
 
 // The README says gragas does not look for git on PATH: a person names it in the settings file.
 const git = run("command -v git").stdout.trim();
@@ -282,14 +293,15 @@ console.log(`added by hand: ${settings} names git as ${git}`);
 
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
-const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", "5.0.0", "--kinds", sample.kinds, "--tools", sample.tools];
+const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", wanted, "--kinds", sample.kinds, "--tools", sample.tools];
 if (sample.parts) init.push("--parts", sample.parts);
 // The rulebook's README: the run without --apply shows the plan, and where the release's plugins are not
 // approved it prints the line that shows them. That line ends on the one that records the approval.
 let plan = run(init);
-const hash = /gragas plugin approve --from \S+ --version 5\.0\.0\s+(?:\\\s+)?--content-hash (t2:[0-9a-f]{64})/.exec(plan.out)?.[1];
+const shows = new RegExp(`gragas plugin approve --from \\S+ --version ${wanted.replaceAll(".", "\\.")}\\s+(?:\\\\\\s+)?--content-hash (t2:[0-9a-f]{64})`);
+const hash = shows.exec(plan.out)?.[1];
 if (hash) {
-  const trust = ["gragas", "plugin", "approve", "--from", from, "--version", "5.0.0", "--content-hash", hash];
+  const trust = ["gragas", "plugin", "approve", "--from", from, "--version", wanted, "--content-hash", hash];
   const shown = must(trust);
   const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
   if (!digest) {
@@ -313,6 +325,12 @@ if (plan.out.includes("write sandbox: netblock in ")) {
 }
 const applied = must([...taken.split(" "), "--json"]);
 if (!applied.ok) end();
+const pinned = JSON.parse(readFileSync(join(dir, ".gragas", "pin.json"), "utf8")).version;
+console.log(`the project pins ${rulebook} ${pinned}`);
+if (pinned !== wanted) {
+  red(`another release than ${wanted}`, `pinned ${pinned}`);
+  end();
+}
 if (!must(["gragas", "fetch", "--apply"]).ok) end();
 let wiring = [];
 let whole = [];
