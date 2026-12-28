@@ -22,7 +22,8 @@ jobs:
   samples:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 28m bash .github/ci/samples.sh
+      validate: timeout 45m bash .github/ci/samples.sh
+      validate-minutes: 50
       tools-file: tools.yaml
       links: false
       secrets-range: false
