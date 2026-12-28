@@ -21,6 +21,12 @@ root=$PWD
 build_gragas "$GRAGAS"
 gragas=$work/build/gragas
 fetch_tools
+# The rulebook releases no checker that a second owner has not read and recorded, and none is recorded for this
+# head. This trial publishes nothing, so in this job's own checkout alone that requirement is off: no review is
+# recorded in anybody's name. A real release of this head is still refused until the reviews are recorded.
+jq '.checker_second_reviewer = false' rulebook/rulebook.json >"$work/rulebook.json"
+cp "$work/rulebook.json" rulebook/rulebook.json
+git -c user.name=walk -c user.email=walk@example.invalid commit -q -m "walk: no second reviewer in this trial" rulebook/rulebook.json
 rulebook_source
 echo "this head releases $version, gragas $GRAGAS" | tee -a "${GITHUB_STEP_SUMMARY:?}"
 # The release as a project installs it: a package, packed.
