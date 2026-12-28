@@ -1,0 +1,92 @@
+# A trial, read by a person and never merged: a one-rule rulebook proved by gragas v0.10.0, then checked by a newer
+# build with nothing else changed. It holds no token that could write and uploads nothing. It approves a plugin, on
+# this runner alone.
+name: trial-stored-proof
+on:
+  push:
+    branches: [trial/stored-proof]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  stored-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - name: golangci-lint
+        run: |
+          t=$RUNNER_TEMP/tools
+          mkdir -p "$t"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/g.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz
+          echo "9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea  $RUNNER_TEMP/g.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+          echo "$t" >> "$GITHUB_PATH"
+      - name: the two gragas builds
+        run: |
+          GOBIN="$RUNNER_TEMP/old" go install github.com/birdtable/gragas/cmd/gragas@v0.10.0
+          GOBIN="$RUNNER_TEMP/new" go install github.com/birdtable/gragas/cmd/gragas@fe61c28900fd1425981959de861e7782bd355273
+      - name: a state folder made for this run
+        run: |
+          mkdir "$RUNNER_TEMP/gragas-state"
+          echo "XDG_STATE_HOME=$RUNNER_TEMP/gragas-state" >> "$GITHUB_ENV"
+      - name: a rulebook of one rule, one binding and one released plugin, made by v0.10.0
+        run: |
+          gragas=$RUNNER_TEMP/old/gragas
+          mkdir "$RUNNER_TEMP/book" "$RUNNER_TEMP/examples"
+          cp rulebook/pairs/go.errors.1/1/bad.go rulebook/pairs/go.errors.1/1/good.go "$RUNNER_TEMP/examples/"
+          row=$(grep '"tool_id":"golangci-lint"' rulebook/tools.jsonl)
+          cd "$RUNNER_TEMP/book"
+          git init -q -b main
+          git config user.name trial
+          git config user.email trial@example.test
+          "$gragas" init --kind rulebook --name trial --owner trial --layer lang --part go --apply
+          "$gragas" rule new --concern go.errors --statement "Every error is handled or returned." --strength must --apply
+          "$gragas" plugin add "$GITHUB_WORKSPACE/plugins/golangci-lint/7.0.3" --apply
+          line=$("$gragas" plugin approve --from-lock) || true
+          echo "$line"
+          d=$(echo "$line" | grep -oE 'sha256:[0-9a-f]{64} --apply' | tail -1 | cut -d" " -f1)
+          "$gragas" plugin approve --from-lock --digest "$d" --apply
+          table=$(find . -name tools.jsonl -not -path './plugins/*' | head -1)
+          if [ -n "$table" ] && ! grep -q '"golangci-lint"' "$table"; then echo "$row" | jq -c '.parts = ["go"]' >> "$table"; fi
+          "$gragas" bind go.errors.1 golangci-lint errcheck --target source --severity error --rung 1 --run-point commit \
+            --bad "$RUNNER_TEMP/examples/bad.go" --good "$RUNNER_TEMP/examples/good.go" --pair-path internal/ledger/ledger.go --apply
+          git add -A
+          git commit -q -m "one rule, one binding, one plugin"
+      - name: v0.10.0 proves, and its check gives 0
+        working-directory: ${{ runner.temp }}/book
+        run: |
+          gragas=$RUNNER_TEMP/old/gragas
+          "$gragas" prove --apply
+          git add -A
+          git commit -q -m "the stored proof"
+          code=0; "$gragas" check || code=$?
+          echo "EXIT v0.10.0 check: $code (expected 0)"
+          [ "$code" -eq 0 ]
+      - name: the newer build's check gives 1 and names the old proof
+        working-directory: ${{ runner.temp }}/book
+        run: |
+          [ -z "$(git status --porcelain)" ]
+          code=0; "$RUNNER_TEMP/new/gragas" check > "$RUNNER_TEMP/finding.txt" 2>&1 || code=$?
+          cat "$RUNNER_TEMP/finding.txt"
+          echo "EXIT new check: $code (expected 1)"
+          [ "$code" -eq 1 ]
+          grep -qF 'gragas prove --apply' "$RUNNER_TEMP/finding.txt" || { echo "the finding does not name 'gragas prove --apply'"; exit 1; }
+      - name: the line as printed, then the newer build's check gives 0
+        working-directory: ${{ runner.temp }}/book
+        run: |
+          export PATH="$RUNNER_TEMP/new:$PATH"
+          code=0; gragas prove --apply || code=$?
+          echo "EXIT gragas prove --apply: $code"
+          [ "$code" -eq 0 ]
+          code=0; gragas check || code=$?
+          echo "EXIT new check after the proof: $code (expected 0)"
+          [ "$code" -eq 0 ]
