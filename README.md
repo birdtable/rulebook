@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-Release 6.1.1 of this rulebook needs gragas 0.7.0 or later.
+Release 7.0.0 of this rulebook needs gragas 0.10.0 or later.
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
@@ -30,7 +30,7 @@ settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --rulebook gragas-rules \
-  --from https://github.com/birdtable/rulebook --version 6.1.1 \
+  --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --parts code,tests,go,ts,cli,gates,supply --kinds cli
 ```
 
@@ -38,7 +38,7 @@ Where the release's plugins are not approved on this machine yet, gragas writes 
 and prints the line that shows what they may do, with the release's hash. Run it:
 
 ```sh
-gragas plugin approve --from https://github.com/birdtable/rulebook --version 6.1.1 \
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash>
 ```
 
@@ -47,10 +47,10 @@ The line above records nothing. It shows every plugin of the release, with its g
 the line to type. Read the grants, type that line, then set the project up:
 
 ```sh
-gragas plugin approve --from https://github.com/birdtable/rulebook --version 6.1.1 \
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules \
-  --from https://github.com/birdtable/rulebook --version 6.1.1 \
+  --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
 gragas fetch --apply
 ```
@@ -58,7 +58,7 @@ gragas fetch --apply
 `init` writes the pin, `.gragas/pin.json`, one line. The release's fingerprint stands in `.gragas/lock.json`, not in the pin:
 
 ```json
-{"format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"6.1.1"}
+{"format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"7.0.0"}
 ```
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
@@ -86,7 +86,7 @@ on two Go libraries. No later release has been tried this way.
 
 ### Parts
 
-| Layer | Parts of 6.1.1, for `--parts` |
+| Layer | Parts of 7.0.0, for `--parts` |
 |---|---|
 | Base | `arch` `code` `tests` `gates` `supply` `docs` `agents` |
 | Language | `go` `ts` `py` |
@@ -118,19 +118,19 @@ is `mark`.
 
 ### Plugins
 
-Release 6.1.1 locks these plugins from
+Release 7.0.0 locks these plugins from
 [gragas-plugins](https://github.com/birdtable/gragas-plugins):
 
 | Plugin | Version |
 |---|---|
-| eslint | 5.1.1 |
+| eslint | 5.1.3 |
 | ast-grep | 5.0.0 |
-| golangci-lint | 7.0.2 |
+| golangci-lint | 7.0.3 |
 | markdownlint-cli2 | 4.0.0 |
 | tsc | 5.0.0 |
-| actionlint | 5.0.0 |
-| agnix | 5.0.0 |
-| zizmor | 4.0.0 |
+| actionlint | 6.0.0 |
+| agnix | 5.0.1 |
+| zizmor | 5.0.0 |
 
 ## What it holds
 
