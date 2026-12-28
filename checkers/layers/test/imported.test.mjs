@@ -5,8 +5,8 @@ import { one, places } from "./run.mjs";
 const paths = (out) => out.findings.map((f) => f.path);
 
 test("a Go core package that runs a process is found, and its test is not", () => {
-	const files = { "src/core/a.go": "package core\n", "src/core/a_test.go": "package core\n" };
-	const out = one("arch-ports-1", files, { imports: { "src/core/a.go": ["net/url", "os/exec"], "src/core/a_test.go": ["os"] } });
+	const files = { "src/core/a.go": "package core\n", "src/core/a_test.go": "package core\n", "src/adapter/a.go": "package adapter\n" };
+	const out = one("arch-ports-1", files, { imports: { "src/core/a.go": ["net/url", "os/exec"], "src/core/a_test.go": ["os"], "src/adapter/a.go": [] } });
 	assert.deepEqual(paths(out), ["src/core"]);
 	assert.deepEqual(out.notJudged, []);
 });
@@ -47,7 +47,8 @@ test("a package the project itself declares needs no adapter", () => {
 		"shared/go.mod": "module example.com/shared\n",
 		"src/core/a.ts": "",
 	};
-	const got = { imports: { "src/core/a.ts": ["@acme/shared"] } };
+	const placed = { ...places, manifests: ["**/go.mod", "**/package.json", "go.mod", "package.json"] };
+	const got = { imports: { "src/core/a.ts": ["@acme/shared"] }, placed };
 	assert.deepEqual(paths(one("arch-ports-6", files, got)), []);
 	assert.deepEqual(paths(one("arch-ports-15", files, { ...got, before: { "package.json": "{}" } })), []);
 });

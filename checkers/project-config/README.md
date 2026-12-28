@@ -42,7 +42,5 @@ The places `shared-packages` (their names), `package-families` (one word a famil
 
 ## Misses
 
-- A family of `package-families` that no manifest and no lock file holds passes.
-- A manifest with no `engines.node`, `go` line or `requires-python` passes where another states a version.
-- `supply-install-8-lock` reads the projects the lock file holds, so a package.json of none is not asked.
-- `ts-compiler-4` reads a flag that starts its own line, so one in an object written on one line is passed.
+- A manifest with no `engines.node`, `go` line or `requires-python` passes where another states a version: no
+  input says that it should state one.

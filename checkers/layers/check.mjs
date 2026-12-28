@@ -1,6 +1,7 @@
 // The rulebook's checks of a project's declared layers and modules against its paths and imports.
 // check(input) reads nothing but input: the runner reads the files and fills `before` and each entry's `made`.
 import { NotJudged, openInput } from "./input.mjs";
+import { unmatched } from "./modules.mjs";
 import { exactlyOne } from "./exactly-one.mjs";
 import { family } from "./family.mjs";
 import { enforced } from "./enforced.mjs";
@@ -44,16 +45,26 @@ export const ENTRIES = {
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
+// The places and options that hold path patterns: tables of them, or lists of them.
+const PATTERNS = ["layers", "library-adapters", "domain-modules", "port-files", "module-manifests", "manifests"];
+
 function context(input, options, places, made, found, unjudged, entry) {
 	// A place the program has not filled leaves the entry unjudged.
-	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
+	const written = { ...options, ...places };
+	const read = new Set();
+	const set = new Proxy({ ...DEFAULTS, ...written }, {
 		get(all, key) {
+			if (own(written, key) && PATTERNS.includes(key)) read.add(key);
 			if (all[key] === undefined) throw new NotJudged(`the place ${String(key)} is not filled`);
 			return all[key];
 		},
 	});
 	return {
 		set,
+		// A pattern the entry read that matches no file and no folder judges nothing.
+		unmatched() {
+			for (const key of read) for (const pattern of unmatched(input.files, written[key])) unjudged.push({ entry, reason: `the ${key} pattern ${pattern} matches nothing` });
+		},
 		files: input.files,
 		before: input.before,
 		made: made ?? {},
@@ -79,7 +90,9 @@ export function check(input) {
 		}
 		const found = [];
 		try {
-			ENTRIES[entry](context(input, options, places, made, found, notJudged, entry));
+			const x = context(input, options, places, made, found, notJudged, entry);
+			ENTRIES[entry](x);
+			x.unmatched();
 		} catch (e) {
 			// One entry's broken file does not take the others' findings with it.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });

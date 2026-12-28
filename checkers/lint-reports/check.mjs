@@ -79,6 +79,9 @@ function rootConfigs(x) {
 	const patterns = list(x, "configs").map(glob);
 	const named = Object.keys(x.files).filter((p) => patterns.some((r) => r.test(p))).sort();
 	if (named.length === 0) throw new NotJudged("there is no root config file");
+	for (const gone of Object.keys(x.before ?? {}).sort()) {
+		if (!own(x.files, gone) && patterns.some((r) => r.test(gone))) x.skip(`${gone} is a root config at the merge base and is gone or renamed`);
+	}
 	const { rows } = report(x);
 	return named.map((file) => [file, rows.find((r) => r.file === file)]);
 }
@@ -129,6 +132,8 @@ export function check(input) {
 			run({
 				set: { ...DEFAULTS, ...options, ...places },
 				files: input.files ?? {},
+				before: input.before,
+				skip: (reason) => notJudged.push({ entry, reason }),
 				made: made ?? {},
 				at: (path, line, message) => findings.push({ entry, path, line, message }),
 			});

@@ -11,7 +11,7 @@ const check = (input) => checkInput(asRunner(input));
 
 const pairs = fileURLToPath(new URL("pairs", import.meta.url));
 const OPTIONS = {};
-const PLACES = { "shared-packages": ["@acme/shared"], "package-families": ["@acme/ui-*", "other"], "module-visibility": ["@acme/shared=private"], "gate-tiers": ["push", "land"], "instruction-limit": "200 bytes",
+const PLACES = { "shared-packages": ["@acme/shared"], "package-families": ["@acme/ui-*"], "module-visibility": ["@acme/shared=private"], "gate-tiers": ["push", "land"], "instruction-limit": "200 bytes",
 	"connection-limit": "infra/budget.json#/limit", "connection-users": ["infra/budget.json#/api/concurrency*infra/budget.json#/api/pool"], "session-tests": ["db/*.test.sql"],
 	"key-lifetime": "infra/queue.json#/keyLifetime", "return-times": ["infra/queue.json#/deadLetterRetention"], "go-versions": ["1.25", "1.26"],
 	"design-system": ["packages/design/package.json"] };
@@ -253,4 +253,21 @@ test("web-parts-16-manifest: an empty list of kits is not judged", () => {
 test("supply-install-11-version: a node range that is no text is named", () => {
 	const files = { "package.json": '{"engines":{"node":18}}', "go.mod": "go 1.25\n" };
 	assert.match(why("supply-install-11-version", files), /engines\.node is not a text/);
+});
+
+test("a family and a shared package that nothing holds are named, a one-line flag is read, a package of no project is named", () => {
+	const lock = "lockfileVersion: '9.0'\nimporters:\n  .: {}\n";
+	const got = check({
+		entries: [
+			{ entry: "supply-age-5-pins", places: { "package-families": ["gone*"] } },
+			{ entry: "supply-licences-5", places: { "shared-packages": ["@x/gone"], "module-visibility": [] } },
+			{ entry: "supply-install-8-lock" },
+			{ entry: "ts-compiler-4" },
+		],
+		files: { "package.json": "{}", "pnpm-lock.yaml": lock, "other/package.json": "{}", "tsconfig.json": '{"compilerOptions": {"strict": false}}' },
+		made: {},
+	});
+	const reasons = got.notJudged.map((n) => n.reason).join("; ");
+	for (const want of ["the family gone*", "the shared package @x/gone", "other/package.json is in no project"]) assert.ok(reasons.includes(want), reasons);
+	assert.ok(got.findings.some((f) => f.message.startsWith("strict is off")), JSON.stringify(got.findings));
 });

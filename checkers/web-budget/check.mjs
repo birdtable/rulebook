@@ -60,6 +60,14 @@ export const ENTRIES = {
 		const was = limits(x, path, before);
 		// Judged while either side holds a limit, so that removing every one is found.
 		x.some([...now, ...was], path);
+		for (const [name, limit] of now) {
+			if (was.has(name)) continue;
+			try {
+				bytes(limit, path);
+			} catch (error) {
+				x.skip(error.message);
+			}
+		}
 		for (const [name, limit] of was) {
 			const line = () => lineOf(x.text(path), JSON.stringify(name));
 			if (!now.has(name)) x.at(path, 1, `${name} is gone, its limit was ${limit}: a budget only shrinks`);

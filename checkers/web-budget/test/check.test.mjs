@@ -88,3 +88,12 @@ test("a banned name that is no text is not judged", () => {
 	const got = judge("banned-present-shrinks", { "package.json": manifest, "banned.json": '[{"name":"a"}]' }, { "package.json": manifest });
 	assert.match(reason(got), /banned\.json/);
 });
+
+test("a new limit that is no byte size is named", () => {
+	const got = check({
+		entries: [{ entry: "byte-budget-shrinks", places: { limits: "s.json" } }],
+		files: { "s.json": '[{"name":"a","limit":"1 kB"},{"name":"b","limit":"lots"}]' },
+		base: { files: { "s.json": '[{"name":"a","limit":"1 kB"}]' } },
+	});
+	assert.match(got.notJudged[0]?.reason ?? "", /lots/);
+});

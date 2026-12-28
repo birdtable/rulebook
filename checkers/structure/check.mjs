@@ -63,6 +63,14 @@ function base(x) {
 	return x.before;
 }
 
+// A pattern that matches none of the paths judges nothing.
+function unmatched(x, patterns, paths, what) {
+	for (const pattern of patterns) {
+		const r = glob(pattern);
+		if (!paths.some((p) => r.test(p))) x.skip(`the ${what} ${pattern} matches nothing`);
+	}
+}
+
 // Every folder above a source file, each with the first such file.
 function folders(x, files) {
 	const out = new Map();
@@ -100,6 +108,7 @@ export const ENTRIES = {
 		const old = base(x);
 		const like = list(x.set.modules).map(glob);
 		const had = folders(x, old);
+		unmatched(x, list(x.set.modules), [...had.keys(), ...folders(x, x.files).keys()], "modules place");
 		const generated = new Set(x.filled("generatedFiles") ? json(x.files, x.set.generatedFiles) : []);
 		const written = Object.fromEntries(Object.keys(x.files).filter((p) => !isTest(p) && !generated.has(p)).map((p) => [p, true]));
 		const fresh = [...folders(x, written)].filter(([f]) => like.some((r) => r.test(f)) && !had.has(f));
@@ -118,6 +127,7 @@ export const ENTRIES = {
 	"arch-layers-12": (x) => {
 		const owners = Object.entries(json(x.files, x.set.owners)).map(([pattern, owner]) => [glob(pattern), owner]);
 		const held = new Map();
+		unmatched(x, Object.keys(json(x.files, x.set.owners)), Object.keys(x.files), "owners pattern");
 		for (const p of some(kept(x, x.files).filter((p) => source(x, p)), "the tree")) {
 			const by = [...new Set(owners.filter(([r]) => r.test(p)).map(([, o]) => o))];
 			if (by.length !== 1) x.at(p, "", by.length ? `${p} has ${by.length} owners` : `${p} has no owner`);
@@ -178,6 +188,7 @@ export const ENTRIES = {
 		if (x.filled("parts")) {
 			const like = filledList(x, "parts").map(glob);
 			const had = folders(x, old);
+			unmatched(x, list(x.set.parts), [...folders(x, x.files).keys()], "parts place");
 			for (const [folder, at] of folders(x, x.files)) {
 				if (had.has(folder) || !like.some((r) => r.test(folder))) continue;
 				if (!names(read(x.files, x.set.catalogue), folder)) x.at(at, "", `${folder} arrived without its catalogue row`);
@@ -210,7 +221,9 @@ export const ENTRIES = {
 		for (const [place, names] of places) {
 			if (!Array.isArray(names)) throw new NotJudged(`${x.set.template}: the place ${place} holds no list of names`);
 			const seen = new Set();
-			for (const p of tree.filter((p) => p.startsWith(`${place}/`))) {
+			const under = tree.filter((p) => p.startsWith(`${place}/`));
+			if (!under.length) x.skip(`${x.set.template}: the place ${place} matches nothing`);
+			for (const p of under) {
 				const [name, ...rest] = p.slice(place.length + 1).split("/");
 				if (!rest.length || names.includes(name) || seen.has(name)) continue;
 				seen.add(name);
@@ -228,6 +241,7 @@ export const ENTRIES = {
 				continue;
 			}
 			const held = new Set(Object.keys(x.files).filter((p) => p.startsWith(`${folder}/`)).map((p) => p.slice(folder.length + 1)));
+			if (!held.size && !entries.length) x.skip(`${folder} holds no file, so ${file} lists nothing to compare`);
 			if (new Set(entries).size !== entries.length || entries.length !== held.size || !entries.every((e) => held.has(e))) x.at(file, "", `${file} is written by hand; add a file to ${folder}`);
 		}
 	},

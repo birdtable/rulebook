@@ -76,3 +76,12 @@ test("a root config the linter did not lint is not judged as parsing", () => {
 	assert.equal(got.notJudged.length, 1);
 	assert.match(got.notJudged[0].reason, /vite\.config\.ts/);
 });
+
+test("a root config renamed among several is named", () => {
+	const got = check({
+		entries: [{ entry: "ts-lint-config-7-ignored", places: { configs: ["*.config.js"] }, made: { report: { path: "r.json", text: '[{"filePath":"/w/a.config.js","messages":[]}]' } } }],
+		files: { "a.config.js": "" },
+		base: { files: { "a.config.js": "", "b.config.js": "" } },
+	});
+	assert.match(got.notJudged[0]?.reason ?? "", /b\.config\.js/);
+});

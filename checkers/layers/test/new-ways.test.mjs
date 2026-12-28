@@ -24,3 +24,9 @@ test("a tree with no manifest is not judged for new libraries", () => {
 	const out = one("arch-ports-15", { "src/port/a.ts": null, "docs/architecture.md": "# a\n" }, { before: { "src/port/a.ts": null }, imports: {} });
 	assert.match(out.notJudged.map((n) => n.reason).join("; "), /no manifest/);
 });
+
+test("a port-files pattern that matches nothing is named", () => {
+	const files = { "package.json": "{}", "src/a.ts": "" };
+	const got = one("arch-ports-15", files, { before: files, imports: {} });
+	assert.ok(got.notJudged.some((n) => n.reason === "the port-files pattern src/port/** matches nothing"), JSON.stringify(got));
+});

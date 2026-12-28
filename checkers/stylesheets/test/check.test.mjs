@@ -134,3 +134,13 @@ test("web-tokens-13: with module sheets alone nothing is judged", () => {
 	const got = check({ entries: [{ entry: "web-tokens-13", places: PLACES }], files: { "ui.json": '{"styles":{"scope":"prefix","prefix":"x-"}}', "a.module.css": ".p {}" } });
 	assert.equal(got.notJudged.length, 1);
 });
+
+test("a misspelled scoping mechanism is not judged", () => {
+	const got = check({ entries: [{ entry: "web-tokens-13", places: PLACES }], files: { "ui.json": '{"styles":{"scope":"prefx","prefix":"a-"}}', "a.css": ".p {}" } });
+	assert.match(got.notJudged[0]?.reason ?? "", /prefx/);
+});
+
+test("a styles pattern that matches nothing is named", () => {
+	const got = check({ entries: [{ entry: "web-accessibility-5", options: { styles: ["a.css", "gone/*.css"] } }], files: { "a.css": ".p {}" } });
+	assert.deepEqual(got.notJudged.map((n) => n.reason), ["the styles pattern gone/*.css matches nothing"]);
+});

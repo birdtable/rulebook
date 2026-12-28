@@ -19,4 +19,4 @@ Token reads are `var()` only: a theme class is not followed, so the unread entry
 
 The places `ui-parameters`, `tokens-css` and `tokens-go` are the project's to name. The options each entry reads, with their defaults, are `DEFAULTS` at the top of `check.mjs`. `test/pairs/<entry>/` holds the good and the bad project of each entry.
 
-Not found: a scoping mechanism spelt wrong is read as another mechanism than the prefix, which `web-tokens-13` does not check.
+Any scoping mechanism but `prefix`, a misspelled one included, is not judged by `web-tokens-13`.

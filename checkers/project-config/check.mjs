@@ -120,13 +120,16 @@ function compilerReasons(x) {
 	for (const path of configs(x)) {
 		const lines = x.files[path].split("\n");
 		lines.forEach((line, i) => {
-			const found = /^\s*"(\w+)"\s*:\s*(true|false)/.exec(line);
-			if (!found || !FLAGS.includes(found[1])) return;
-			const above = [];
-			for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) above.push(lines[j]);
-			const reason = [line.slice(found[0].length), ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
-			if (found[2] === "false" && !reason) x.at(path, i + 1, `${found[1]} is off with no "off:" reason`);
-			if (found[2] === "true" && reason) x.at(path, i + 1, `${found[1]} is on and still has an "off:" reason`);
+			// Every flag of the line, so that an object written on one line is read; none of a comment.
+			const code = line.replace(/\/\*.*?\*\/|\/\/.*$/g, "");
+			for (const found of code.matchAll(/"(\w+)"\s*:\s*(true|false)/g)) {
+				if (!FLAGS.includes(found[1])) continue;
+				const above = [];
+				for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) above.push(lines[j]);
+				const reason = [line, ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
+				if (found[2] === "false" && !reason) x.at(path, i + 1, `${found[1]} is off with no "off:" reason`);
+				if (found[2] === "true" && reason) x.at(path, i + 1, `${found[1]} is on and still has an "off:" reason`);
+			}
 		});
 	}
 }
@@ -318,6 +321,10 @@ function familyPins(x) {
 		const name = key.slice(0, cut);
 		if (cut > 0 && all.some((f) => f.has(name))) versions.set(name, [...(versions.get(name) ?? []), key.slice(cut + 1)]);
 	}
+	const known = [...versions.keys(), ...manifests(x).flatMap(({ held }) => [...declared(held, DEPENDENCIES)])];
+	for (const family of all) {
+		if (!known.some(family.has)) x.skip(`no manifest and no lock file holds the family ${family.word}`);
+	}
 	for (const [name, held] of versions) {
 		if (held.length > 1) x.at(LOCK, lineOf(x.files[LOCK], name), `supply.age.5: ${name} is held in ${held.length} versions: ${held.join(", ")}`);
 	}
@@ -407,6 +414,9 @@ function sharedLicences(x) {
 			return [word.slice(0, cut), visibility];
 		}),
 	);
+	for (const name of [x.set["shared-packages"]].flat()) {
+		if (!required.has(name)) x.skip(`no package.json or go.mod requires the shared package ${name}`);
+	}
 	for (const [name, where] of required) {
 		if (!listed.has(name)) x.at(where.path, where.line, `supply.licences.5: the visibility of ${name} is not listed`);
 	}
@@ -436,7 +446,12 @@ const declared = (held, sections) => new Set(sections.flatMap((s) => Object.keys
 
 // The lock file's direct list of each project is what its manifest declares, both ways.
 function lockedDirect(x) {
-	for (const { folder, path, held, manifest: m } of projects(x, lockFile(x))) {
+	const all = projects(x, lockFile(x));
+	const read = new Set(all.map((p) => p.path));
+	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
+		if (!read.has(path)) x.skip(`${path} is in no project of ${LOCK}`);
+	}
+	for (const { folder, path, held, manifest: m } of all) {
 		const wanted = declared(m, INSTALLED);
 		const locked = declared(held, DEPENDENCIES);
 		// The package manager may write a peer into the list or leave it out.

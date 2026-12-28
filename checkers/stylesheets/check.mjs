@@ -227,7 +227,7 @@ function prefix(x) {
 	}
 	if (!declared?.scope) throw new NotJudged(`${parameters} declares no scoping mechanism`);
 	if (typeof declared.scope !== "string") throw new NotJudged(`${parameters}: the scoping mechanism is not a text`);
-	if (declared.scope !== "prefix") return;
+	if (declared.scope !== "prefix") throw new NotJudged(`${parameters}: the scoping mechanism ${declared.scope} is not one this entry checks; it checks "prefix"`);
 	if (!declared.prefix) throw new NotJudged(`${parameters} declares no prefix`);
 	const global = sheets(x).filter((s) => !s.path.endsWith(".module.css"));
 	if (global.length === 0) throw new NotJudged("there is no stylesheet but module sheets");
@@ -386,8 +386,20 @@ export function check(input) {
 		}
 		// An entry's name starts with its rule's id, and so does every message it writes.
 		const rule = entry.split("-", 3).join(".");
+		const written = { ...options, ...places };
+		const read = new Set();
 		try {
-			run({ set: typed({ ...DEFAULTS, ...options, ...places }), files: input.files, before: input.before, at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
+			const set = new Proxy(typed({ ...DEFAULTS, ...written }), {
+				get(all, key) {
+					if ((key === "styles" || key === "sources") && own(written, key)) read.add(key);
+					return all[key];
+				},
+			});
+			run({ set, files: input.files, before: input.before, at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
+			// A pattern the project wrote that matches no file judges nothing.
+			for (const key of read) {
+				for (const pattern of written[key].filter((p) => !matching(input.files, [p], []).length)) notJudged.push({ entry, reason: `the ${key} pattern ${pattern} matches nothing` });
+			}
 		} catch (e) {
 			// A file of another shape than the entry reads costs that entry only.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}` });

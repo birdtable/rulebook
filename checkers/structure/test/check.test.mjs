@@ -153,3 +153,31 @@ test("an option of another type than its default is not judged", () => {
 	const got = check({ entries: [{ entry: "arch-structure-10", options: { words: "many" }, places }], files: { "layers.json": row, "generated.json": "[]" } });
 	assert.match(reasons(got), /words is not a number/);
 });
+
+test("a modules or parts place that matches no folder is named", () => {
+	const files = { "src/a.ts": "", "package.json": "{}" };
+	const got = check({
+		entries: [
+			{ entry: "arch-decisions-2", places: { modules: ["gone/*"], manifests: ["package.json"], records: "docs/", generatedFiles: "g.json" } },
+			{ entry: "arch-structure-2", places: { parts: ["other/*"], catalogue: "c.md" } },
+		],
+		files: { ...files, "g.json": "[]" },
+		base: { files },
+	});
+	const reasons = got.notJudged.map((n) => n.reason);
+	assert.ok(reasons.includes("the modules place gone/* matches nothing"), reasons.join("; "));
+	assert.ok(reasons.includes("the parts place other/* matches nothing"), reasons.join("; "));
+});
+
+test("an owners pattern, a template place and a list folder that match nothing are named", () => {
+	const got = check({
+		entries: [
+			{ entry: "arch-layers-12", places: { owners: "o.json" } },
+			{ entry: "arch-structure-6", places: { template: "t.json" } },
+			{ entry: "arch-structure-9", places: { lists: "l.json" } },
+		],
+		files: { "o.json": '{"**": "a", "gone/**": "b"}', "t.json": '{"places": {"nowhere": ["x"]}}', "l.json": '[{"file": "list.txt", "folder": "gone", "generated": true}]', "list.txt": "" },
+	});
+	const reasons = got.notJudged.map((n) => n.reason).join("; ");
+	for (const want of ["the owners pattern gone/** matches nothing", "the place nowhere matches nothing", "gone holds no file"]) assert.ok(reasons.includes(want), reasons);
+});
