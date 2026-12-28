@@ -271,3 +271,11 @@ test("a family and a shared package that nothing holds are named, a one-line fla
 	for (const want of ["the family gone*", "the shared package @x/gone", "other/package.json is in no project"]) assert.ok(reasons.includes(want), reasons);
 	assert.ok(got.findings.some((f) => f.message.startsWith("strict is off")), JSON.stringify(got.findings));
 });
+
+test("a url in a line hides no flag, and one reason beside two flags is named", () => {
+	const run = (text) => check({ entries: [{ entry: "ts-compiler-4" }], files: { "tsconfig.json": text }, made: {} });
+	const url = run('{"$schema":"https://json.schemastore.org/tsconfig","compilerOptions":{"strict":false}}');
+	assert.ok(url.findings.some((f) => f.message.startsWith("strict is off")), JSON.stringify(url));
+	const two = run('{"compilerOptions": {"strict": false, "noImplicitAny": false}} // off: a reason');
+	assert.ok(two.notJudged.some((n) => n.reason.includes("several flags")), JSON.stringify(two));
+});

@@ -48,7 +48,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 // The places and options that hold path patterns: tables of them, or lists of them.
 const PATTERNS = ["layers", "library-adapters", "domain-modules", "port-files", "module-manifests", "manifests"];
 
-function context(input, options, places, made, found, unjudged, entry) {
+function context(input, options, places, made, found, unjudged, notes, entry) {
 	// A place the program has not filled leaves the entry unjudged.
 	const written = { ...options, ...places };
 	const read = new Set();
@@ -63,13 +63,23 @@ function context(input, options, places, made, found, unjudged, entry) {
 		set,
 		// A pattern the entry read that matches no file and no folder judges nothing.
 		unmatched() {
-			for (const key of read) for (const pattern of unmatched(input.files, written[key])) unjudged.push({ entry, reason: `the ${key} pattern ${pattern} matches nothing` });
+			for (const key of read) {
+				const gone = unmatched(input.files, written[key]);
+				// A list of manifests may be a shipped one naming every kind: one that matches is enough.
+				const enough = key === "manifests" && gone.length < [written[key]].flat().length;
+				for (const pattern of gone) {
+					if (enough) notes.push({ entry, message: `the ${key} pattern ${pattern} matches nothing` });
+					else unjudged.push({ entry, reason: `the ${key} pattern ${pattern} matches nothing` });
+				}
+			}
 		},
 		files: input.files,
 		before: input.before,
 		made: made ?? {},
 		filled: (name) => places?.[name] !== undefined,
 		skip: (reason) => unjudged.push({ entry, reason }),
+		// A line that is no finding.
+		note: (message) => notes.push({ entry, message }),
 		at(path, needle, message) {
 			const at = needle && own(input.files, path) ? input.files[path].indexOf(needle) : -1;
 			const line = at < 0 ? 1 : input.files[path].slice(0, at).split("\n").length;
@@ -83,6 +93,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
+	const notes = [];
 	for (const { entry, options, places, made } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
@@ -90,7 +101,7 @@ export function check(input) {
 		}
 		const found = [];
 		try {
-			const x = context(input, options, places, made, found, notJudged, entry);
+			const x = context(input, options, places, made, found, notJudged, notes, entry);
 			ENTRIES[entry](x);
 			x.unmatched();
 		} catch (e) {
@@ -100,5 +111,5 @@ export function check(input) {
 		// What was found before a part could not be judged is still found.
 		findings.push(...found);
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

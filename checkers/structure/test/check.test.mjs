@@ -181,3 +181,13 @@ test("an owners pattern, a template place and a list folder that match nothing a
 	const reasons = got.notJudged.map((n) => n.reason).join("; ");
 	for (const want of ["the owners pattern gone/** matches nothing", "the place nowhere matches nothing", "gone holds no file"]) assert.ok(reasons.includes(want), reasons);
 });
+
+test("one manifest of the list is enough, none is named", () => {
+	const manifests = ["package.json", "go.mod"];
+	const run = (files) => check({ entries: [{ entry: "arch-structure-4", places: { manifests, parameters: "p.json", stack: "s.json" } }], files: { "s.json": '{"web": []}', "p.json": '{"kind": "web", "framework": "react"}', ...files }, base: { files } });
+	const one = run({ "package.json": "{}" });
+	assert.ok(one.notes?.some((n) => n.message === "go.mod is not there"), JSON.stringify(one));
+	assert.ok(!one.notJudged.some((n) => n.reason.includes("go.mod")), JSON.stringify(one));
+	const none = run({ "a.txt": "" });
+	assert.ok(none.notJudged.some((n) => n.reason.endsWith("no manifest to read")), JSON.stringify(none));
+});

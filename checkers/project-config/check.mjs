@@ -116,17 +116,30 @@ function compilerFlagsKept(x) {
 }
 
 // A reason is the comment on the flag's line or just above it, and starts with "off:".
+// A line's text and its comments. A "//" inside a string starts none.
+function parted(line) {
+	let code = "";
+	let comment = "";
+	for (const [token] of line.matchAll(/"(?:\\.|[^"\\])*"|\/\*.*?(?:\*\/|$)|\/\/.*$|[\s\S]/g)) {
+		if (token.startsWith("//") || token.startsWith("/*")) comment += token;
+		else code += token;
+	}
+	return { code, comment };
+}
+
 function compilerReasons(x) {
 	for (const path of configs(x)) {
 		const lines = x.files[path].split("\n");
 		lines.forEach((line, i) => {
 			// Every flag of the line, so that an object written on one line is read; none of a comment.
-			const code = line.replace(/\/\*.*?\*\/|\/\/.*$/g, "");
-			for (const found of code.matchAll(/"(\w+)"\s*:\s*(true|false)/g)) {
-				if (!FLAGS.includes(found[1])) continue;
-				const above = [];
-				for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) above.push(lines[j]);
-				const reason = [line, ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
+			const { code, comment } = parted(line);
+			const flags = [...code.matchAll(/"(\w+)"\s*:\s*(true|false)/g)].filter((found) => FLAGS.includes(found[1]));
+			if (!flags.length) return;
+			const above = [];
+			for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) above.push(lines[j]);
+			const reason = [comment, ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
+			if (reason && flags.length > 1) return x.skip(`${path}:${i + 1} holds several flags and one "off:" reason: write each flag on a line of its own`);
+			for (const found of flags) {
 				if (found[2] === "false" && !reason) x.at(path, i + 1, `${found[1]} is off with no "off:" reason`);
 				if (found[2] === "true" && reason) x.at(path, i + 1, `${found[1]} is on and still has an "off:" reason`);
 			}

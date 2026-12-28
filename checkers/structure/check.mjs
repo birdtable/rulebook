@@ -51,6 +51,19 @@ function glob(pattern) {
 const list = (v) => [v].flat();
 // A list a place or an option fills. An empty one would judge nothing.
 const filledList = (x, name) => some(list(x.set[name]), `the list ${name}`);
+
+// The manifests that are there. The list may be a shipped one naming every kind, so one that is there is
+// enough: the others are said, and one the merge base holds and the change takes away is not judged.
+function manifests(x) {
+	const all = filledList(x, "manifests");
+	const held = all.filter((m) => own(x.files, m));
+	if (!held.length) throw new NotJudged(`${all.join(", ")} is not there: no manifest to read`);
+	for (const m of all.filter((m) => !own(x.files, m))) {
+		if (own(x.before ?? {}, m)) x.skip(`${m} is not there and is at the merge base`);
+		else x.note(`${m} is not there`);
+	}
+	return held;
+}
 const dirname = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
 const skipped = (x, p) => dirname(p).split("/").some((part) => x.set.skipped.includes(part));
 const kept = (x, files) => Object.keys(files).filter((p) => !skipped(x, p)).sort();
@@ -112,9 +125,9 @@ export const ENTRIES = {
 		const generated = new Set(x.filled("generatedFiles") ? json(x.files, x.set.generatedFiles) : []);
 		const written = Object.fromEntries(Object.keys(x.files).filter((p) => !isTest(p) && !generated.has(p)).map((p) => [p, true]));
 		const fresh = [...folders(x, written)].filter(([f]) => like.some((r) => r.test(f)) && !had.has(f));
-		for (const m of filledList(x, "manifests")) {
-			if (!own(x.files, m) || !own(old, m)) {
-				x.skip(`${m} is not ${own(x.files, m) ? "at the merge base" : "there"}, so its new dependencies are not judged`);
+		for (const m of manifests(x)) {
+			if (!own(old, m)) {
+				x.skip(`${m} is not at the merge base, so its new dependencies are not judged`);
 				continue;
 			}
 			const was = new Set(required(old, m));
@@ -148,7 +161,7 @@ export const ENTRIES = {
 		for (const m of modules) lanes.set(m.module, (lanes.get(m.module) ?? new Set()).add(m.owner));
 		for (const [module, by] of lanes) if (by.size > 1) x.at(x.set.shared, module, `${module} has ${by.size} owner lanes`);
 		if (typeof named.own !== "string" || !named.own) throw new NotJudged(`${x.set.shared} does not say which module paths are the project's own`);
-		for (const m of filledList(x, "manifests")) {
+		for (const m of manifests(x)) {
 			for (const name of required(x.files, m)) {
 				if (name.startsWith(named.own) && !lanes.has(name)) x.at(m, name, `${name} is shared and is not in the named set`);
 			}
@@ -203,7 +216,7 @@ export const ENTRIES = {
 		const stack = json(x.files, x.set.stack)[project.kind];
 		if (!stack) throw new NotJudged(`${x.set.stack} has no list for a ${project.kind}`);
 		const allowed = new Set([...stack, ...(project.exceptions ?? [])]);
-		for (const m of filledList(x, "manifests")) {
+		for (const m of manifests(x)) {
 			for (const name of required(x.files, m)) {
 				if (x.set.frameworks.includes(name) && name !== project.framework) x.at(m, `"${name}"`, `${name} is a second framework beside ${project.framework}`);
 				else if (!allowed.has(name)) x.at(m, `"${name}"`, `${name} is outside the stack of a ${project.kind}`);
@@ -263,7 +276,7 @@ export const ENTRIES = {
 	},
 };
 
-function context(input, options, places, made, found, unjudged, entry) {
+function context(input, options, places, made, found, unjudged, notes, entry) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
@@ -282,6 +295,8 @@ function context(input, options, places, made, found, unjudged, entry) {
 		made: made ?? {},
 		filled: (name) => places?.[name] !== undefined,
 		skip: (reason) => unjudged.push({ entry, reason }),
+		// A line that is no finding.
+		note: (message) => notes.push({ entry, message }),
 		at(path, needle, message) {
 			const line = needle && own(input.files, path) ? lineOf(input.files[path], needle) : 1;
 			found.push({ entry, path, line, message });
@@ -294,6 +309,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
+	const notes = [];
 	for (const { entry, options, places, made } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
@@ -301,12 +317,12 @@ export function check(input) {
 		}
 		const found = [];
 		try {
-			ENTRIES[entry](context(input, options, places, made, found, notJudged, entry));
+			ENTRIES[entry](context(input, options, places, made, found, notJudged, notes, entry));
 			findings.push(...found);
 		} catch (e) {
 			// One entry's broken file does not take the others' findings with it.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }
