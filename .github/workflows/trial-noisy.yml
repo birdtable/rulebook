@@ -1,0 +1,52 @@
+# A trial, read once and never merged. It reads public repositories, holds no token that could write and uploads
+# nothing. The pairs call approves the rulebook's plugins, on its runner alone; the other job approves none.
+name: trial-noisy
+on:
+  push:
+    branches: [trial/noisy-checks]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 28m .github/ci/prove-golangci-lint.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
+  list:
+    needs: pairs
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 4e5f03b3e23339c64bc21b6f7b1a98880df547ed
+          path: .base
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - name: the tools
+        run: |
+          t=$RUNNER_TEMP/tools
+          mkdir -p "$t"
+          fetch() { curl -fsSL --retry 3 -o "$1" "$2"; echo "$3  $1" | sha256sum -c -; }
+          fetch "$RUNNER_TEMP/a.zip" https://github.com/ast-grep/ast-grep/releases/download/0.51.0/app-x86_64-unknown-linux-gnu.zip \
+            a7eead5552d3a8daad70f5d50d935da44bd0c138e946b5b0a96b1d38169fa639
+          unzip -q "$RUNNER_TEMP/a.zip" ast-grep -d "$t"
+          fetch "$RUNNER_TEMP/g.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz \
+            9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+      - name: before and after
+        run: node .github/ci/trial-noisy.mjs "$GITHUB_WORKSPACE/.base" "$RUNNER_TEMP/projects" "$RUNNER_TEMP/tools"
