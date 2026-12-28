@@ -5,8 +5,8 @@
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
-# The plugins the release holds.
-locked="ast-grep eslint golangci-lint markdownlint-cli2 tsc"
+# The plugins whose tool a sample project runs. agnix is locked too, and no sample's parts bind a rule of it.
+locked="actionlint ast-grep eslint golangci-lint markdownlint-cli2 tsc zizmor"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
 # pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
@@ -32,6 +32,12 @@ fetch_tools() {
 	done <<<"$pins"
 	. .github/ci/golangci-lint.sh
 	golangci_lint "$work/bin"
+	# zizmor's plugin names no install line, so its release is taken, held to its sum. actionlint's plugin names one.
+	local zizmor=zizmor-x86_64-unknown-linux-gnu.tar.gz
+	curl --fail --silent --show-error --location --output "$work/bin/$zizmor" \
+		"https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/$zizmor" || return 1
+	echo "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b  $work/bin/$zizmor" | sha256sum --check --quiet || return 1
+	tar -xzf "$work/bin/$zizmor" -C "$work/bin" || return 1
 	# gragas leaves out, without a word, a PATH folder its trust walk refuses, and then says node is in none. So
 	# node's own program goes beside the other tools, and each folder's mode is printed to show why.
 	local real dir dirs
@@ -57,8 +63,8 @@ machine() {
 	[ ! -f "$dir/settings.yaml" ] || return 0
 	mkdir -p "$dir"
 	printf 'version: 1\nsandbox: netblock\n' >"$dir/settings.yaml"
-	printf 'version: 1\ntools:\n  ast-grep@0.51.0: %s\n  eslint@10.16.0: %s\n  golangci-lint@%s: %s\n  markdownlint-cli2@0.24.0: %s\n  tsc@6.0.3: %s\n' \
-		"$work/bin/ast-grep" "$work/bin/npm/bin/eslint" "${lint_version:?}" "$work/bin/golangci-lint" \
+	printf 'version: 1\ntools:\n  actionlint@1.7.12: %s\n  zizmor@1.32.0: %s\n  ast-grep@0.51.0: %s\n  eslint@10.16.0: %s\n  golangci-lint@%s: %s\n  markdownlint-cli2@0.24.0: %s\n  tsc@6.0.3: %s\n' \
+		"$work/bin/actionlint" "$work/bin/zizmor" "$work/bin/ast-grep" "$work/bin/npm/bin/eslint" "${lint_version:?}" "$work/bin/golangci-lint" \
 		"$work/bin/npm/bin/markdownlint-cli2" "$work/bin/npm/bin/tsc" >"$dir/tools.yaml"
 }
 
@@ -224,12 +230,12 @@ configure() {
 	local folder=$1 part=$2 name ref line
 	mkdir -p "$folder/.github/workflows"
 	{
-		printf 'on:\n  pull_request:\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gragas check\n'
+		printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gragas check\n'
 		for name in $locked; do
 			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
 			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 			case $part:$name in
-			ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
+			*:actionlint | *:zizmor | ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
 		printf '      - run: node_modules/.bin/ast-grep scan\n'
@@ -243,28 +249,35 @@ configure() {
 	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 }
 
-# judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
+# unchecked <answer> <tool>: the words of each tool not checked that count. The one row let through is that of
+# <tool>, "" for none, where check says that the tool is of other parts than the project's.
+unchecked() {
+	jq -r --arg locked "$locked" --arg other "$2" '($locked | split(" ")) as $held | [.not_checked[]
+		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
+		| select((.tool == $other and .left.other_parts == true) | not)
+		| .msg] | join("; ")' "$1"
+}
+
+# judged <folder> [<tool of other parts>]: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
 # nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
 # only printed. Sets took too,
-# the milliseconds of that check.
+# the milliseconds of that check. run_point, where set, is the run point the check is run at.
 judged() {
 	local began
 	code=0
 	began=$(date +%s%N)
-	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
+	gg "$1" check ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
-	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
-		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
-		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
+	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }
 
-# good <step> <folder>: the good state, judged.
+# good <step> <folder> [<tool of other parts>]: the good state, judged.
 good() {
 	local code red key=-
-	judged "$2"
+	judged "$2" "${3:-}"
 	if [ -n "$red" ]; then
 		got "$1" "$code, not judged" "$key" "$red"
 	else
@@ -272,14 +285,14 @@ good() {
 	fi
 }
 
-# bad <step> <folder> <rule or finding's kind> <file> <text>: the one file added to the good state, judged, and
+# bad <step> <folder> <rule or finding's kind> <file> <text> [<tool of other parts>]: the one file added to the good state, judged, and
 # taken out again. A finding that cites no rule answers by its kind.
 bad() {
 	local code red key
 	mkdir -p "$(dirname "$2/$4")"
 	printf '%s\n' "$5" >"$2/$4"
 	committed "$2" "$1"
-	judged "$2"
+	judged "$2" "${6:-}"
 	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
 	key=$(jq -r --arg k "$3" 'first(.findings[] | select(.fails == true and (.rule == $k or .kind == $k)) | $k) // "-"' "$work/check.json" 2>/dev/null) || key=-
 	if [ -n "$red" ]; then code="$code, not judged"; fi

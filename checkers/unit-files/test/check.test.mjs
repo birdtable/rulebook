@@ -30,7 +30,7 @@ function read(dir) {
 }
 
 const PLACES = { "unit-templates": ["deploy"], "daemon-notes": ["docs/appd.md"] };
-const run = (entry, files, place = "deploy") => check({ entries: [{ entry, options: { files: place }, places: PLACES }], files });
+const run = (entry, files, place = "deploy") => check({ entries: [{ entry, places: { ...PLACES, files: place } }], files });
 const unit = (service, head = "") => `[Unit]\n${head}\n[Service]\nExecStart=/usr/bin/appd\n${service}\n`;
 const plist = (alive) => `<plist version="1.0"><dict><key>KeepAlive</key>${alive}</dict></plist>`;
 const count = (entry, name, text) => run(entry, { [`deploy/${name}`]: text }).findings.length;

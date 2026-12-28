@@ -3,7 +3,9 @@
 // the loaded rules from the tool, so no number is written by hand. pairs-tools.sh copies this file beside the
 // preset and the installed packages.
 //
-//   node loaded.mjs <ESLint preset> <golangci-lint linters --json report> <repository root>
+//   node loaded.mjs <ESLint preset> <repository root> <golangci-lint linters --json report>...
+//
+// A linter counts as loaded when any one of the reports enables it.
 //
 // Bound is a binding of an active rule or a rule on trial, at a severity other than off. A rule in force bound at
 // error must be loaded at error; one bound at warning may be loaded at either, since the named bans of one ESLint
@@ -15,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ESLint } from "eslint";
 
-const [preset, linters, root] = process.argv.slice(2);
+const [preset, root, ...reports] = process.argv.slice(2);
 
 const bindings = fs
   .globSync("*/*/rules/*.jsonl", { cwd: path.join(root, "rulebook") })
@@ -61,7 +63,7 @@ const eslintLoaded = async (eslint, wanted) => {
   return new Set(wanted.filter(held).map((b) => b.entry));
 };
 
-const golangciLoaded = (report) => new Set(report.Enabled.map((l) => l.name));
+const golangciLoaded = (...read) => new Set(read.flatMap((report) => report.Enabled.map((l) => l.name)));
 
 const missingFrom = (bound, loaded) => [...new Set(bound)].filter((key) => !loaded.has(key)).sort();
 
@@ -97,6 +99,9 @@ if (!(await reads(warned, { entry: "no-debugger", severity: "warning", status: "
 if (golangciLoaded({ Enabled: [], Disabled: [{ name: "forbidigo" }] }).has("forbidigo")) {
   throw new Error("a disabled linter reads as loaded");
 }
+if (!golangciLoaded({ Enabled: [] }, { Enabled: [{ name: "forbidigo" }] }).has("forbidigo")) {
+  throw new Error("a linter the second report enables does not read as loaded");
+}
 
 const trialBan = (b) => b.status === "trial" && named(b);
 const dotted = (b) => b.entry.includes(".");
@@ -111,7 +116,7 @@ const tools = {
   },
   "golangci-lint": {
     bound: of("golangci-lint").filter((b) => !dotted(b)).map((b) => b.entry),
-    loaded: golangciLoaded(JSON.parse(fs.readFileSync(linters, "utf8"))),
+    loaded: golangciLoaded(...reports.map((file) => JSON.parse(fs.readFileSync(file, "utf8")))),
     skipped: of("golangci-lint").filter(dotted),
   },
 };

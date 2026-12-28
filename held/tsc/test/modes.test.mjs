@@ -8,9 +8,9 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// The strict core is a made file, so it is read from a built release, the folder RELEASE_DIR names.
-const release = process.env.RELEASE_DIR;
-assert.ok(release, "RELEASE_DIR names no built release, so there is no tsconfig.json to extend");
+// The strict core is a made file: it is read from the folder TSC_PRESET_DIR names, one gragas built for a project.
+const made = process.env.TSC_PRESET_DIR;
+assert.ok(made, "TSC_PRESET_DIR names no built preset, so there is no tsconfig.json to extend");
 const tsc = fileURLToPath(new URL("../../../checkers/eslint-plugin/node_modules/typescript/bin/tsc", import.meta.url));
 
 const clean = {
@@ -35,7 +35,7 @@ const fault = {
 // compile runs tsc once in a new project that holds files and extends the mode's file beside the base.
 function compile(mode, files) {
   const dir = mkdtempSync(join(tmpdir(), "tsc-preset-"));
-  copyFileSync(join(release, "presets", "tsc", "tsconfig.json"), join(dir, "tsconfig.json"));
+  copyFileSync(join(made, "tsconfig.json"), join(dir, "tsconfig.json"));
   const own = `tsconfig.${mode}.json`;
   copyFileSync(fileURLToPath(new URL(`../${own}`, import.meta.url)), join(dir, own));
   // The project is a folder below the two files, so that its own tsconfig.json does not take the base's place.

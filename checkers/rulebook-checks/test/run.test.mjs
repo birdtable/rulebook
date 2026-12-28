@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, chmodSync, cpSync, existsSync, rmSync, symlinkSync } from "node:fs";
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
-import { CONFIG, PIN, commit, config, folder, git, project, put, release, run } from "./made.mjs";
+import { CONFIG, PIN, WAIVERS, commit, config, configOf, entry, folder, git, project, put, release, run, waivers } from "./made.mjs";
 
 // Finds the word BAD in every text.
 const WORDS = `export function check({ entries: [{ entry }], files }) {
@@ -39,7 +39,7 @@ test("a commit with nothing to find ends 0 and is named in the last line", (t) =
 	const got = run(t, release(t, { words }), at);
 	assert.equal(got.code, 0, got.said);
 	assert.equal(got.lines.at(-1), `rulebook-checks: judged: the commit ${git(at, "rev-parse", "HEAD")}`);
-	assert.ok(got.lines.includes("rulebook-checks: 3 tracked files, 1 entries: 0 findings, 0 not judged"), got.said);
+	assert.ok(got.lines.includes("rulebook-checks: 3 tracked files, 1 entries: 0 findings, 0 not judged; not red: 0 listed, 0 waived, 0 outside"), got.said);
 });
 
 test("a finding ends 1 with its entry, file and line", (t) => {
@@ -234,7 +234,8 @@ test("a link is handed over as the words it holds, and what it leads to is not o
 test("a command line, a config or a pin that can't be taken ends 2, and no check is loaded", (t) => {
 	const of = release(t, { odd: loads });
 	const whole = ["--config", CONFIG, "--table", of.table];
-	const entry = (id, options) => ({ [CONFIG]: JSON.stringify({ checks: { [id]: options } }) });
+	const given = (id, options) => ({ [CONFIG]: configOf({ [id]: entry(options) }) });
+	const without = (name) => ({ [CONFIG]: configOf({ "odd/part": Object.fromEntries(Object.entries(entry()).filter(([key]) => key !== name)) }) });
 	const rows = [
 		["no table", {}, whole.slice(0, 2)],
 		["the table twice", {}, [...whole, "--table", of.table]],
@@ -246,12 +247,25 @@ test("a command line, a config or a pin that can't be taken ends 2, and no check
 		["a config that is not there", {}, ["--config", "checks.json", "--table", of.table]],
 		["a config that is not JSON", { [CONFIG]: "{" }, whole],
 		["a config with no entry", { [CONFIG]: '{"checks":{}}' }, whole],
-		["a config with another key", { [CONFIG]: '{"checks":{"odd/part":{}},"more":1}' }, whole],
-		["an entry of another form", entry("odd/part/more", {}), whole],
-		["an entry that leaves its folder", entry("../odd", {}), whole],
-		["an entry that sets the day", entry("odd/part", { today: "2020-01-01" }), whole],
-		["an entry with places", entry("odd/part", { places: {} }), whole],
-		["an entry with made files", entry("odd/part", { made: {} }), whole],
+		["a config with another key", { [CONFIG]: JSON.stringify({ checks: { "odd/part": entry() }, more: 1 }) }, whole],
+		["an entry of another form", given("odd/part/more", {}), whole],
+		["an entry that leaves its folder", given("../odd", {}), whole],
+		["an entry that sets the day", given("odd/part", { today: "2020-01-01" }), whole],
+		["an entry with places", given("odd/part", { places: {} }), whole],
+		["an entry with made files", given("odd/part", { made: {} }), whole],
+		["an entry with no rules", without("rules"), whole],
+		["an entry with no level", without("level"), whole],
+		["an entry with no files", without("files"), whole],
+		["an entry with no exempt", without("exempt"), whole],
+		["an entry that is off", given("odd/part", { level: "off" }), whole],
+		["an entry whose files are no list", given("odd/part", { files: "web/**" }), whole],
+		["an entry whose exempt is no glob", given("odd/part", { exempt: ["[ab].ts"] }), whole],
+		["a waivers file with a broken line", { [WAIVERS]: `${waivers({})}{\n` }, whole],
+		["a waivers file with an id twice", { [WAIVERS]: waivers({ id: "w-1" }, { id: "w-1" }) }, whole],
+		["a waiver until a year", { [WAIVERS]: waivers({ expiry: "9999" }) }, whole],
+		["a waiver until a day with one digit", { [WAIVERS]: waivers({ expiry: "2027-1-1" }) }, whole],
+		["a waivers file with a zero byte", { [WAIVERS]: Buffer.from(`${waivers({})}\0`) }, whole],
+		["a waivers file that is not UTF-8", { [WAIVERS]: Buffer.from([0xff, 0xfe]) }, whole],
 		["a pin that is not JSON", { [PIN]: "{" }, whole],
 		["a pin whose publishers are no list", { [PIN]: '{"publishers":"acme"}' }, whole],
 	];
@@ -424,4 +438,166 @@ test("what a check says begins no line and gives no command to the CI", (t) => {
 	assert.equal(got.code, 1, got.said);
 	assert.equal(got.lines[0], "rulebook-checks: finding loud/part x\\u{a}::error::y:1 a\\u{a}::error::b\\u{d}#\\u{23}[group]c\\u{1b}[31m\\u{202e}d\\u{2028}e");
 	for (const line of got.lines) assert.ok(line.startsWith("rulebook-checks: "), line);
+});
+
+// One project with the word in a.txt, judged by a config entry of these members under these waivers.
+const LIFTED = (n) => `rulebook-checks: 4 tracked files, 1 entries: ${n}`;
+const judgedBy = (t, more, held, files = { "a.txt": "BAD\n" }, of = { words }) =>
+	run(t, release(t, of), project(t, { ...files, [CONFIG]: configOf({ [`${Object.keys(of)[0]}/bad`]: entry(more) }), ...(held === undefined ? {} : { [WAIVERS]: held }) }, "words/bad"));
+
+test("a waiver clears a finding of its rule at its path until its day, and is printed", (t) => {
+	const today = new Date().toISOString().slice(0, 10);
+	// Taken again after the runs: over midnight the row of today would say nothing.
+	const rows = [
+		["of the whole project", {}, 0],
+		["of the file", { path: "a.txt" }, 0],
+		["on its last day", { expiry: today }, 0],
+		["past its day", { expiry: "2020-01-01" }, 1],
+		["marked expired", { state: "expired" }, 1],
+		["marked orphaned", { state: "orphaned" }, 1],
+		["closed", { state: "closed" }, 1],
+		["of another rule", { rule: "a.rule.2" }, 1],
+		["of another path", { path: "b.txt" }, 1],
+	].map(([name, one, want]) => [name, one, want, judgedBy(t, {}, waivers(one))]);
+	const later = new Date().toISOString().slice(0, 10) !== today;
+	for (const [name, one, want, got] of rows) {
+		if (later && one.expiry === today) continue;
+		assert.equal(got.code, want, `${name}: ${got.said}`);
+		const until = one.expiry ?? "2999-12-31";
+		assert.equal(got.lines[0], want === 0 ? `rulebook-checks: waived words/bad a.txt:1 by w-1 until ${until}` : FOUND, `${name}: ${got.said}`);
+		assert.ok(got.lines.includes(LIFTED(want === 0 ? "0 findings, 0 not judged; not red: 0 listed, 1 waived, 0 outside" : "1 findings, 0 not judged; not red: 0 listed, 0 waived, 0 outside")), `${name}: ${got.said}`);
+		const late = got.lines.includes(`rulebook-checks: expired words/bad a.txt:1 was waived by w-1 until ${until}`);
+		assert.equal(late, name === "past its day" || name === "marked expired", `${name}: ${got.said}`);
+	}
+	const older = judgedBy(t, {}, waivers({ path: "old" }), { "older/a.txt": "BAD\n" });
+	assert.equal(older.code, 1, older.said);
+});
+
+test("each rule of an entry needs a waiver, and each one's id is printed", (t) => {
+	const rules = { rules: ["a.rule.1", "a.rule.2"] };
+	const both = judgedBy(t, rules, waivers({ expiry: "2998-01-01" }, { rule: "a.rule.2", path: "a.txt" }));
+	assert.equal(both.code, 0, both.said);
+	assert.equal(both.lines[0], "rulebook-checks: waived words/bad a.txt:1 by w-1 until 2998-01-01, w-2 until 2999-12-31");
+	const one = judgedBy(t, rules, waivers({}));
+	assert.equal(one.code, 1, one.said);
+	assert.equal(one.lines[0], FOUND);
+});
+
+test("what a waiver holds beside its id and its day is not printed", (t) => {
+	const got = judgedBy(t, {}, waivers({ owner: "SAID", reason: "SAID", ticket: "SAID" }));
+	assert.equal(got.code, 0, got.said);
+	assert.equal(got.said.includes("SAID"), false, got.said);
+});
+
+test("a finding outside files or in exempt is counted and not red", (t) => {
+	const files = { "web/a.txt": "BAD\n" };
+	for (const [name, more, want] of [
+		["not in files", { files: ["app/**"] }, 0],
+		["in files", { files: ["web/**"] }, 1],
+		["in exempt", { exempt: ["web/a.txt"] }, 0],
+		["its folder in exempt", { exempt: ["web"] }, 0],
+		["not in exempt", { exempt: ["app/**"] }, 1],
+	]) {
+		const got = judgedBy(t, more, undefined, files);
+		assert.equal(got.code, want, `${name}: ${got.said}`);
+		assert.equal(got.lines[0], want === 0 ? "rulebook-checks: outside words/bad: 1" : "rulebook-checks: finding words/bad web/a.txt:1 holds the word", name);
+	}
+	const two = judgedBy(t, { exempt: ["web/**"] }, undefined, { "web/a.ts": "BAD\n", ".github/workflows/ci.yml": "BAD\n" });
+	assert.equal(two.code, 1, two.said);
+	assert.deepEqual(two.lines.slice(0, 2), ["rulebook-checks: finding words/bad .github/workflows/ci.yml:1 holds the word", "rulebook-checks: outside words/bad: 1"]);
+	const root = judgedBy(t, { exempt: ["**"] }, undefined);
+	assert.equal(root.code, 0, root.said);
+});
+
+test("a finding at a path that leaves the project is red, whatever lifts the others", (t) => {
+	const away = { away: body('return { findings: [{ entry, path: "../a.txt", line: 1, message: "found" }], notJudged: [] };') };
+	for (const [name, more, held] of [
+		["a waiver of the whole project", {}, waivers({})],
+		["files that do not reach it", { files: ["web/**"] }],
+		["exempt that takes in everything", { exempt: ["**"] }],
+		["a warning", { level: "warning" }],
+	]) {
+		const got = judgedBy(t, more, held, { "a.txt": "fine\n" }, away);
+		assert.equal(got.code, 1, `${name}: ${got.said}`);
+		assert.equal(got.lines[0], "rulebook-checks: finding away/bad ../a.txt:1 found", name);
+	}
+});
+
+test("a warning or an info is printed and not red, and a check that gave no answer is red all the same", (t) => {
+	for (const level of ["warning", "info"]) {
+		const got = judgedBy(t, { level });
+		assert.equal(got.code, 0, got.said);
+		assert.equal(got.lines[0], `rulebook-checks: ${level} words/bad a.txt:1 holds the word`);
+		assert.ok(got.lines.includes("rulebook-checks: 3 tracked files, 1 entries: 0 findings, 0 not judged; not red: 1 listed, 0 waived, 0 outside"), got.said);
+	}
+	const warned = { [CONFIG]: configOf({ "odd/part": entry({ level: "warning" }) }) };
+	const over = (code, files = {}, change = () => {}) => {
+		const of = release(t, { odd: body(code) });
+		change(join(of.root, "checkers/odd"));
+		return run(t, of, project(t, { "a.txt": "fine\n", ...warned, ...files }, "odd/part"));
+	};
+	const says = (reason) => `return { findings: [], notJudged: [{ entry, reason: ${JSON.stringify(reason)} }] };`;
+	for (const reason of ["no such file", "the check broke off: it broke", "the check gave nothing: it ended with 3", "the check gave an answer of another form"]) {
+		const got = over(says(reason));
+		assert.equal(got.code, 0, `${reason}: ${got.said}`);
+		assert.equal(got.lines[0], `rulebook-checks: warning odd/part not judged: ${reason}${next("odd/part")}`);
+	}
+	for (const [name, got] of [
+		["throws", over('throw new Error("it broke");')],
+		["ends the process", over("process.exit(3);")],
+		["answers in another form", over("return { findings: [] };")],
+		["has another digest", over(none, {}, (dir) => appendFileSync(join(dir, "check.mjs"), "\n"))],
+		["has a publisher the pin does not name", over(none, { [PIN]: '{"publishers":["other"]}' })],
+	]) {
+		assert.equal(got.code, 1, `${name}: ${got.said}`);
+		assert.match(got.lines[0], /^rulebook-checks: not judged odd\/part /, name);
+	}
+});
+
+test("what is not judged is lifted by no waiver, no files and no exempt", (t) => {
+	const skips = { skips: body('return { findings: [], notJudged: [{ entry, reason: "no such file" }] };') };
+	for (const [name, more, held] of [
+		["a waiver of the whole project", {}, waivers({})],
+		["files", { files: ["web/**"] }],
+		["exempt", { exempt: ["**"] }],
+	]) {
+		const got = judgedBy(t, more, held, { "a.txt": "fine\n" }, skips);
+		assert.equal(got.code, 1, `${name}: ${got.said}`);
+		assert.equal(got.lines[0], `rulebook-checks: not judged skips/bad no such file${next("skips/bad")}`, name);
+	}
+});
+
+test("a waivers file that is not the commit's ends 2, and --worktree reads one git does not track", (t) => {
+	const of = release(t, { words });
+	const args = ["--config", CONFIG, "--table", of.table, "--worktree"];
+	const refused = (got, want, name) => {
+		assert.equal(got.code, 2, `${name}: ${got.said}`);
+		assert.match(got.lines[0], want, name);
+	};
+	const loose = project(t, { "a.txt": "BAD\n" }, "words/bad");
+	put(loose, { [WAIVERS]: waivers({}) });
+	refused(run(t, of, loose), /nothing was judged: not among the commit's files: \.gragas\/waivers\.jsonl\. /, "untracked");
+	const read = run(t, of, loose, { args });
+	assert.equal(read.code, 0, read.said);
+	assert.equal(read.lines[0], "rulebook-checks: waived words/bad a.txt:1 by w-1 until 2999-12-31");
+	put(loose, { [WAIVERS]: "{" });
+	refused(run(t, of, loose, { args }), /waivers\.jsonl:1: /, "untracked and broken");
+	rmSync(join(loose, WAIVERS));
+	mkdirSync(join(loose, WAIVERS));
+	refused(run(t, of, loose), /nothing was judged: /, "a folder");
+	refused(run(t, of, loose, { args }), /nothing was judged: /, "a folder, of the working tree");
+
+	const ignored = project(t, { "a.txt": "BAD\n", ".gitignore": `${WAIVERS}\n` }, "words/bad");
+	put(ignored, { [WAIVERS]: waivers({}) });
+	refused(run(t, of, ignored), /not among the commit's files/, "ignored");
+
+	const changed = project(t, { "a.txt": "BAD\n", [WAIVERS]: waivers({ rule: "a.rule.2" }) }, "words/bad");
+	put(changed, { [WAIVERS]: waivers({}) });
+	refused(run(t, of, changed), /1 tracked files are not the commit's/, "changed after the checkout");
+
+	const link = project(t, { "a.txt": "BAD\n", "real.jsonl": waivers({}) }, "words/bad");
+	symlinkSync("../real.jsonl", join(link, WAIVERS));
+	commit(link);
+	refused(run(t, of, link), /is no plain file of text/, "a link");
+	refused(run(t, of, link, { args }), /is no plain file of text/, "a link, of the working tree");
 });

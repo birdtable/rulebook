@@ -15,16 +15,18 @@ linters:
           files:
             - $all
             - "!**/cmd/**"
+            - "!**/internal/cli/**"
+            - "!$test"
             - "!${base-path}/main.go"
           deny:
             - pkg: flag
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
             - pkg: github.com/spf13/pflag
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
             - pkg: github.com/spf13/cobra
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
             - pkg: github.com/urfave/cli
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
         owner-ui:
           files:
             - $all
@@ -257,7 +259,7 @@ linters:
         linters:
           - forbidigo
         text: "go\\.errors\\.[34]:"
-      - path: (^|/)cmd/[^/]+/main\.go$|^main\.go$|_test\.go$
+      - path: (^|/)main\.go$|_test\.go$
         linters:
           - forbidigo
         text: "go\\.concurrency\\.1:"
@@ -285,3 +287,7 @@ linters:
         linters:
           - forbidigo
         text: "tests\\.admission\\.5:"
+      - linters:
+          - staticcheck
+        text: "ST1005: error strings should not end with punctuation"
+        source: (\s\.\.|/\.\.\.)"[,)]

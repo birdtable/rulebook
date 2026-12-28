@@ -71,7 +71,7 @@ while IFS= read -r name; do
 			loadable+=("$name")
 		fi
 		case $name in
-		rulebook-checks) files=(README.md run.mjs runner.mjs one.mjs) ;;
+		rulebook-checks) files=(README.md run.mjs runner.mjs rules.mjs one.mjs) ;;
 		licence-exceptions) files+=(cli.mjs sonarjs-exceptions.json classes.json) ;;
 		change-records) files+=(bans.mjs budgets.mjs docs.mjs ids.mjs intake.mjs read.mjs refactor.mjs shared.mjs surfaces.mjs) ;;
 		layers) files+=(composition.mjs domains.mjs enforced.mjs exactly-one.mjs family.mjs imported.mjs modules.mjs new-ways.mjs report.mjs) ;;

@@ -385,7 +385,7 @@ export function check(input) {
 			continue;
 		}
 		const { based, plans, run } = ENTRIES[entry];
-		const named = [places?.files ?? options?.files ?? []].flat();
+		const named = [places?.files ?? []].flat();
 		if (named.length === 0 || !named.every((place) => typeof place === "string" && place !== "")) {
 			skip("the place files is not filled");
 			continue;
