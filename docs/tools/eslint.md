@@ -257,7 +257,7 @@ after the preset, at `error`, and keeps the old findings in ESLint's bulk-suppre
 |---|---|---|
 | lines in a file (and in a component, with a `files` block) | `max-lines` | 1000 |
 | lines in a function | `max-lines-per-function` | no entry |
-| parameters | `max-params` | no entry (code.size.4 is proposed; its limit is 4) |
+| parameters | `max-params` | 4 (code.size.4) |
 | cyclomatic complexity | `complexity` | no entry |
 | nesting depth | `max-depth` | no entry |
 
