@@ -10,9 +10,9 @@ The reasons behind `settings.yml` are here, in the file's order. A line that sta
 names what only a project knows: its runner, terminal module, adapters, paths helper or layer table. A
 project adds it in its own file beside the placed one.
 
-Every ban here names a rule in force at the head of its text, and `checkers/bans.test.mjs` holds that. No test in this repository holds the settings to the register of libraries or to the rules on exclusions.
+Every ban here names a rule in force at the head of its text, and `checkers/bans.test.mjs` holds that. No test in this repository holds the settings to the rules on libraries or on exclusions.
 
-The bans of the register of libraries (docs/registers/go/libraries.yaml) are not in the settings: the rules that would explain them, go.libraries, are proposed until a rule can say that it applies only where a project uses the library.
+The bans of the libraries are not in the settings: the rules that would explain them, go.libraries, are proposed until a rule can say that it applies only where a project uses the library.
 
 ## Run and findings
 

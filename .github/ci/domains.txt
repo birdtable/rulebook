@@ -7,5 +7,4 @@
 checkers checkers/go-analyzers/**
 checkers checkers/cli-driver/**
 checkers-node checkers/eslint-plugin/**
-checkers-node docs/registers/ts/libraries.yaml
 book rulebook/**
