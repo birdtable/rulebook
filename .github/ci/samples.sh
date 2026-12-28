@@ -30,6 +30,13 @@ for entry in $pairs; do
 	step "$rule-good" any none "$rule, the pair's good side in ${entry%:*}"
 done
 
+# The golangci-lint pairs pairs-tools.sh lists, on the config built for the Go sample rather than the one in the
+# release's presets/. The service rules are left out: the sample is no service.
+go_pairs=$(grep -E '^go_pair ' .github/ci/pairs-tools.sh | grep -v -E '^go_pair service\.')
+while read -r _ rule pair _; do
+	step "lint-$rule-$pair" 0 - "golangci-lint pair, bad red and good clean"
+done <<<"$go_pairs"
+
 trap 'table || exit 1' EXIT
 
 build_gragas "$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)"
@@ -81,6 +88,31 @@ paired() {
 	done
 }
 
+# go_pair <rule> <pair> <pair_path> <linter> <expected message>: each side alone in a module of its own, under
+# the Go sample's built config with that linter alone.
+go_pair() {
+	local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir code end=0 note=""
+	for side in bad good; do
+		dir=$work/go-pairs/$rule/$pair/$side
+		mkdir -p "$dir/$(dirname "$path")"
+		printf 'module example.test/pair\n\ngo %s\n' "$(. .github/ci/pins.sh && pin go)" >"$dir/go.mod"
+		cp "$work/go-cli/.gragas/presets/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+		cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
+		git init -q "$dir"
+		code=0
+		in_project "$dir" "$work/home-go-cli" golangci-lint run --config .golangci.yml --enable-only "$linter" \
+			--output.json.path "$dir/out.json" ./... >"$dir/out.txt" 2>&1 || code=$?
+		if [ "$side" = bad ]; then
+			[ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" \
+				'.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null 2>&1 ||
+				{ end=1 note="$note bad not as expected (exit $code)"; cat "$dir/out.txt"; }
+		else
+			[ "$code" = 0 ] || { end=1 note="$note good not clean (exit $code)"; cat "$dir/out.txt"; }
+		fi
+	done
+	got "lint-$rule-$pair" "$end" - "$note"
+}
+
 # Each block is a shell of its own, so that a red one hides none of the others.
 try_go() (
 	set -e
@@ -93,6 +125,7 @@ try_go() (
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
 	rm "$work/go-cli/internal/ledger/clear.go"
 	paired go-cli
+	eval "$go_pairs"
 )
 try_ts() (
 	set -e
