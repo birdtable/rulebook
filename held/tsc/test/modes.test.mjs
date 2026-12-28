@@ -8,11 +8,9 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-// The strict core is a made file: it is read from the folder TSC_PRESET_DIR names, one gragas built for a project,
-// and where that is unset from a built release, the folder RELEASE_DIR names.
-const release = process.env.RELEASE_DIR;
-const made = process.env.TSC_PRESET_DIR ?? (release && join(release, "presets", "tsc"));
-assert.ok(made, "neither TSC_PRESET_DIR nor RELEASE_DIR is set, so there is no tsconfig.json to extend");
+// The strict core is a made file: it is read from the folder TSC_PRESET_DIR names, one gragas built for a project.
+const made = process.env.TSC_PRESET_DIR;
+assert.ok(made, "TSC_PRESET_DIR names no built preset, so there is no tsconfig.json to extend");
 const tsc = fileURLToPath(new URL("../../../checkers/eslint-plugin/node_modules/typescript/bin/tsc", import.meta.url));
 
 const clean = {

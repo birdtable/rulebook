@@ -6,9 +6,13 @@
 # file in pairs-tools/ with no install script run, and golangci-lint from its release, checked against the
 # sha256 tools.yaml pins. Run from the repository's root by ci.yml, on the go and node tools.yaml pins, which it
 # sets up itself: the job it runs in sets up neither.
+# The linter files are the ones gragas builds for a sample project, which takes approving its plugins, so this
+# runs on a GitHub-hosted runner alone.
 set -eo pipefail
-# The configs gragas makes from the book are read from a built release: the folder RELEASE_DIR names, and where
-# it names none, one release.sh builds here. Nothing is tagged or published, and the build reads no secret.
+. .github/ci/gragas-tries-lib.sh
+guard pairs-tools.sh
+# The push hook and the install try judge a built release: the folder RELEASE_DIR names, and where it names
+# none, one release.sh builds here. Nothing is tagged or published, and the build reads no secret.
 release=${RELEASE_DIR:-}
 if [ -z "$release" ]; then
   release=$(mktemp -d "${RUNNER_TEMP:?}/pairs-release.XXXXXX")/release
@@ -23,12 +27,6 @@ sh gate/pre-push-test.sh "$release"
 if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
   sh gate/pre-push-test.sh "$tagged" "v$(jq -r .version "$release/rulebook.json")"
 fi
-made=$release/presets
-for config in golangci-lint/.golangci.yml eslint/eslint.config.mjs; do
-  if [ ! -f "$made/$config" ]; then
-    echo "::error::$made/$config is not there, so no pair can run"; exit 1
-  fi
-done
 . .github/ci/pins.sh
 . .github/ci/golangci-lint.sh
 tools=$(mktemp -d "${RUNNER_TEMP:?}/pairs-tools.XXXXXX")
@@ -43,6 +41,27 @@ want=$(pin go)
 if [ "$(go env GOVERSION)" != "go$want" ]; then
   echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
+# The two projects whose built files the pairs are judged on: samples of .github/ci/samples/, each set up with
+# every part that binds a rule to a tool of its language, so that no bound rule is left out.
+work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
+(
+  set -eu
+  root=$PWD
+  # gragas is built by the Go its own module asks for.
+  export GOTOOLCHAIN=auto
+  . .github/ci/gragas-project.sh
+  . .github/ci/samples-lib.sh
+  samples_setup
+  sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
+  sample ts-server ts code,tests,ts,service,web,react,astro,gates,supply,arch service,web-app,site
+)
+go_built=$work/go-cli/.gragas/presets
+ts_built=$work/ts-server/.gragas/presets
+for built in "$go_built/golangci-lint/.golangci.yml" "$ts_built/eslint/eslint.config.mjs" "$ts_built/tsc/tsconfig.json"; do
+  if [ ! -f "$built" ]; then
+    echo "::error::$built is not there, so no pair can run"; exit 1
+  fi
+done
 work=$(mktemp -d "${RUNNER_TEMP:?}/pairs.XXXXXX")
 failed=0
 ran=0
@@ -55,7 +74,7 @@ lint=$work/golangci-lint
 mkdir "$work/node"
 cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json .github/ci/pairs-tools/eslint.mjs .github/ci/pairs-tools/loaded.mjs "$work/node/"
 # The preset imports its plugins itself, so it is loaded from beside them.
-cp "$made/eslint/eslint.config.mjs" "$work/node/"
+cp "$ts_built/eslint/eslint.config.mjs" "$work/node/"
 npm ci --prefix "$work/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 
 echo "commit $(git rev-parse HEAD)"
@@ -64,7 +83,7 @@ echo "node $(node --version), eslint $(node -p "require('$work/node/node_modules
   "eslint-plugin-react $(node -p "require('$work/node/node_modules/eslint-plugin-react/package.json').version")," \
   "eslint-plugin-i18next $(node -p "require('$work/node/node_modules/eslint-plugin-i18next/package.json').version")"
 
-# go_pair <rule> <pair> <pair_path> <linter> <expected message>: the preset as generated, that linter alone, over a
+# go_pair <rule> <pair> <pair_path> <linter> <expected message>: the Go sample's built config, that linter alone, over a
 # module that holds one side of the pair at its pair_path.
 go_pair() {
   local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir
@@ -73,7 +92,7 @@ go_pair() {
     dir=$work/go/$rule/$pair/$side
     mkdir -p "$dir/$(dirname "$path")"
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-    cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
     if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
@@ -117,7 +136,7 @@ go_root_main() {
   echo "a root main.go, golangci-lint forbidigo and depguard"
   mkdir -p "$dir"
   printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-  cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+  cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
   for file in main helper; do
     fn=$file
     {
@@ -226,13 +245,13 @@ go_root_main
 node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD" || failed=1
 
 # What each preset loads against what the book binds for its tool, as each tool prints its own config.
-"$lint" linters --config "$made/golangci-lint/.golangci.yml" --json >"$work/linters.json" || failed=1
+"$lint" linters --config "$go_built/golangci-lint/.golangci.yml" --json >"$work/linters.json" || failed=1
 node "$work/node/loaded.mjs" "$work/node/eslint.config.mjs" "$work/linters.json" "$PWD" || failed=1
 
-# Each tsc module mode's file, compiled against the release's strict core by the typescript the ESLint checker
+# Each tsc module mode's file, compiled against the sample's built strict core by the typescript the ESLint checker
 # locks.
 npm ci --prefix checkers/eslint-plugin --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
-RELEASE_DIR=$release node --test held/tsc/test/modes.test.mjs || failed=1
+TSC_PRESET_DIR=$ts_built/tsc node --test held/tsc/test/modes.test.mjs || failed=1
 
 # The page's install commands on the release built above, with pnpm and npm. Where nothing changed since the
 # last release, release.sh builds and tags none, and there is nothing new to try.
