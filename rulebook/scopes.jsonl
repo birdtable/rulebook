@@ -54,3 +54,24 @@
 {"description":"[] [] [\"no-store\"]","scope_id":"s-56"}
 {"description":"[] [] [\"read-only\"]","scope_id":"s-57"}
 {"description":"[] [] [\"stateless\"]","scope_id":"s-58"}
+{"description":"[] [] [\"yaml\"]","scope_id":"s-59"}
+{"description":"[] [] [\"toml\"]","scope_id":"s-60"}
+{"description":"[] [] [\"jsonschema\"]","scope_id":"s-61"}
+{"description":"[] [] [\"x-mod\"]","scope_id":"s-62"}
+{"description":"[] [] [\"cobra\"]","scope_id":"s-63"}
+{"description":"[] [] [\"oapi-codegen\"]","scope_id":"s-64"}
+{"description":"[] [] [\"lipgloss\"]","scope_id":"s-65"}
+{"description":"[] [] [\"x-ansi\"]","scope_id":"s-66"}
+{"description":"[] [] [\"huh\"]","scope_id":"s-67"}
+{"description":"[] [] [\"charm-log\"]","scope_id":"s-68"}
+{"description":"[] [] [\"shellescape\"]","scope_id":"s-69"}
+{"description":"[] [] [\"go-pty\"]","scope_id":"s-70"}
+{"description":"[] [] [\"os-root\"]","scope_id":"s-71"}
+{"description":"[] [] [\"go-files\",\"go-socket\"]","scope_id":"s-72"}
+{"description":"[] [] [\"go-files\"]","scope_id":"s-73"}
+{"description":"[] [] [\"go-proc\"]","scope_id":"s-74"}
+{"description":"[] [] [\"go-socket\"]","scope_id":"s-75"}
+{"description":"[] [] [\"go-epub\"]","scope_id":"s-76"}
+{"description":"[] [] [\"synctest\"]","scope_id":"s-77"}
+{"description":"[] [] [\"web-app\",\"tanstack-form\"]","scope_id":"s-78"}
+{"description":"[] [] [\"library\" \"own-adapter\"]","scope_id":"s-79"}
