@@ -95,10 +95,14 @@ go_pair() {
     dir=$work/go/$rule/$pair/$side
     mkdir -p "$dir/$(dirname "$path")"
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-    if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
+    # A side that is a folder is a module of its own, with its go.mod and stand-ins; a file lies at path.
+    local from=rulebook/pairs/$rule/$pair/$side to=$dir/$path
+    if [ -d "$from" ]; then from=$from/. to=$dir; else from=$from.go; fi
+    if ! cp -R "$from" "$to"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
+    # After the side, so that no side brings a config of its own.
+    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
     # The preset counts its paths from the git root, so each side is a repository of its own.
     if ! git init --quiet "$dir"; then
       echo "  $side: NO REPOSITORY"; failed=1; return
