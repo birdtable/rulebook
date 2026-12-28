@@ -205,7 +205,7 @@ tools:
     version: 1.7.12
     licence: MIT
     binding: any
-    ships: no config file, the project writes its own
+    ships: actionlint.yaml, built by the plugin from the rules
     state: chosen
     why: >-
       It reads a workflow as the runner does, so a misspelt key or expression fails before the run. It audits
@@ -217,7 +217,7 @@ tools:
     version: 1.32.0
     licence: MIT
     binding: any
-    ships: no config file, the project writes its own
+    ships: zizmor.yml, built by the plugin from the rules
     state: chosen
     why: >-
       It reports the security faults a syntax linter passes, such as an action named by a tag, and runs offline.
