@@ -108,8 +108,13 @@ on two Go libraries. No later release has been tried this way.
 | `site` | Pages built ahead of time and served as files |
 | `cloud-service` | A service on a cloud provider's managed functions, tables and queues |
 | `docs` | A repository of Markdown or pages, with no program to build |
-| `no-identity` | A program with no sign-in: every view is public |
-| `static-data` | A page that reads one published document and writes nothing |
+
+### Marks
+
+A mark says what a program has or does without, such as `no-identity` (no sign-in: every view is public) or
+`no-jobs`. `gragas init` has no flag for marks: write each one by hand into the `tags` of `.gragas/pin.json`,
+as `mark:<name>`. The names are the rows of [`rulebook/tags.jsonl`](rulebook/tags.jsonl) whose `dimension_id`
+is `mark`.
 
 ### Plugins
 
