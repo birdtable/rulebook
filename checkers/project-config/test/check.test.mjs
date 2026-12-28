@@ -104,6 +104,15 @@ test("supply-licences-5: a go.mod requirement is asked, and a copy the run did n
 	assert.deepEqual([got.findings.map((f) => f.line), got.notJudged.length], [[4], 1]);
 });
 
+test("gates-command-15: with no gate-tiers, the tiers and the full list are not judged", () => {
+	for (const entry of ["gates-command-15-tier", "gates-command-15-list"]) {
+		for (const places of [{}, { "gate-tiers": [] }]) {
+			const got = check({ entries: [{ entry, places }], files: read(join(pairs, entry, "bad")) });
+			assert.deepEqual(got, { findings: [], notJudged: [{ entry, reason: "the place gate-tiers names no task" }] });
+		}
+	}
+});
+
 test("gates-command-15: a task file with no text, or with an anchor, is not judged", () => {
 	for (const text of [null, "tasks:\n  a:\n    <<: *shared\n"]) {
 		const got = check({ entries: [{ entry: "gates-command-15-once" }], files: { "Taskfile.yml": text } });

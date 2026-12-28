@@ -39,6 +39,8 @@ node --test checkers/lint-reports/test/check.test.mjs
 node --test checkers/imports.test.mjs
 # The program that runs the check(input) checkers, on made-up releases and projects.
 node --test checkers/rulebook-checks/test/run.test.mjs
+# Which entries it can judge from a project's files alone, held to each entry's own good and bad project.
+node --test checkers/rulebook-checks/test/files-alone.test.mjs
 node --test checkers/input.test.mjs
 node --test checkers/listed.test.mjs
 node --test checkers/bans.test.mjs

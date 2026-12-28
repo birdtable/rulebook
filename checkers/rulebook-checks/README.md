@@ -79,4 +79,5 @@ that holds it is not the line gragas asks for.
 - A pull request can change the pin, the config and the CI line together. Only review of those files holds that.
 - A checkout that changes bytes, by line ends or large-file storage, is not the commit's, and ends the run.
 - What lies in a submodule is not read. A submodule is listed with no text.
-- Nothing is compared with an older commit, and no file the CI made is read.
+- Nothing is compared with an older commit, no file the CI made is read, and no place of the project is filled. An
+  entry that needs one of these is "not judged", and says which.
