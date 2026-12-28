@@ -244,9 +244,6 @@ linters:
     - dupl
   enable:
     - misspell
-  settings:
-    gocyclo:
-      min-complexity: 10
 `);
 }
 else {
@@ -286,6 +283,18 @@ else {
         "it is about the weaker line": /dupl/.test(got.out.slice(0, got.out.search(questions.which))) && !/misspell|gocyclo/.test(got.out.slice(0, got.out.search(questions.which)).split("\n").slice(-6).join("\n")),
       });
     }
+    // follow leaves the line to the person: it is taken out by hand, and
+    // preset run once more, before check
+    let named = true;
+    if (name === "follow") {
+      const said = /take out line (\d+)/.exec(got.out.replace(/\s+/g, " "));
+      named = Boolean(said);
+      const lines = read(project, own).split("\n");
+      if (said) lines.splice(Number(said[1]) - 1, 1);
+      // a list left with no entry goes with it
+      write(project, own, lines.join("\n").replace(/^  disable:\n(?!    - )/m, ""));
+      await atTerminal("gragas preset", project, { apply: "y" });
+    }
     const skips = pinOf(project).skip ?? [];
     const holds = {
       follow: skips.length === 0,
@@ -298,6 +307,7 @@ else {
     row(`4 ${name}`, {
       "the run ends 0": got.status === 0,
       "the pin holds what was answered": holds,
+      "a line to follow is named": named,
       "check ends 0": checked.status === 0,
       "a second run does not ask": !again.asked.includes("which"),
     });
@@ -317,6 +327,26 @@ else {
       "and in the fresh copy": bytes.equals(readFileSync(join(copy, own))),
     });
   }
+}
+// a line that asks more than the rulebook is information: no question, and it
+// ends no check
+if (which === "cli") {
+  const project = copyOf("stricter");
+  write(project, own, `version: "2"
+linters:
+  settings:
+    gocyclo:
+      min-complexity: 10
+`);
+  commit(project, "a stricter line of its own");
+  const got = await atTerminal("gragas preset", project, { apply: "y" });
+  commit(project, "built with the stricter line");
+  const checked = run("gragas check", project);
+  row("4 a stricter line", {
+    "no question about a line": !got.asked.includes("which"),
+    "the run ends 0": got.status === 0,
+    "check ends 0": checked.status === 0,
+  });
 }
 if (which === "web") {
   const project = copyOf("kept-file", mine);
@@ -369,7 +399,7 @@ const approveLock = (project, program = "gragas") => {
 // a project the last release set up bare has the wiring still to add: the lines
 // the walked project took as printed
 const wire = (project) => {
-  for (const file of ["sgconfig.yml", ".github", ".git/hooks"]) {
+  for (const file of ["sgconfig.yml", ".github", ".git/hooks", ".markdownlint.jsonc", "tsconfig.json", "eslint.config.mjs"]) {
     if (existsSync(join(from, file))) cpSync(join(from, file), join(project, file), { recursive: true });
   }
   commit(project, "the printed wiring lines are in");
