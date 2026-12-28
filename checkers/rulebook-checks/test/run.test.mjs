@@ -780,7 +780,15 @@ test("a base ref that stands for more than one ref ends 2 and names them, and on
 		assert.equal(got.code, 2, `${name}: ${got.said}`);
 		assert.deepEqual(got.lines, [`rulebook-checks: nothing was judged: GRAGAS_BASE_REF: ${ref} stands for more than one ref, ${names.join(" and ")}: write the ref in full, such as ${names.at(-1)}`], name);
 	}
-	const both = made(remote, tag, branch);
+	for (const [name, at] of [
+		["a ref in full that is not there", made(tag)],
+		["a ref in full that is not there, with a tag of that very name", made(["refs/tags/refs/remotes/origin/main", "HEAD"])],
+	]) {
+		const got = run(t, loaded, at, against(remote[0]));
+		assert.equal(got.code, 2, `${name}: ${got.said}`);
+		assert.deepEqual(got.lines, [`rulebook-checks: nothing was judged: GRAGAS_BASE_REF: this clone has no ref ${remote[0]}: fetch it, or name one it has`], name);
+	}
+	const both = made(remote, tag, branch, ["refs/tags/refs/remotes/origin/main", "HEAD"]);
 	for (const [name, at, ref] of [
 		["the remote's branch alone", made(remote), "origin/main"],
 		["a folder of refs with that name beside it", made(remote, ["refs/tags/origin/main/a", "HEAD"]), "origin/main"],

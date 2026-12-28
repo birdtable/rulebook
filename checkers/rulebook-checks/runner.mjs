@@ -518,13 +518,15 @@ function filesAt(git, commit, known) {
 }
 
 // Ends the run where ref stands for more than one ref here: git takes the first it finds and only warns, and a tag comes
-// before a branch. HEAD, a commit's whole id and a ref written in full are that one, whatever else has the name.
+// before a branch. HEAD, a commit's whole id and a ref written in full are that one, whatever else has the name, and a
+// ref in full that isn't here ends the run too: git would take a tag of that very name for it.
 function oneRef(git, ref) {
 	if (ref === "HEAD") return;
 	if (/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(ref) && ref.length === (git("rev-parse", "--show-object-format").trim() === "sha1" ? 40 : 64)) return;
 	const all = [ref, `refs/${ref}`, `refs/tags/${ref}`, `refs/heads/${ref}`, `refs/remotes/${ref}`, `refs/remotes/${ref}/HEAD`].filter((name) => name.startsWith("refs/"));
 	const there = new Set(git("for-each-ref", "--format=%(refname)", ...all).split("\n"));
 	if (there.has(ref)) return;
+	if (ref.startsWith("refs/")) throw new Stop(`${BASE_REF}: this clone has no ref ${ref}: fetch it, or name one it has`);
 	const names = all.filter((name) => there.has(name));
 	if (names.length > 1) throw new Stop(`${BASE_REF}: ${ref} stands for more than one ref, ${names.join(" and ")}: write the ref in full, such as ${names.at(-1)}`);
 }
