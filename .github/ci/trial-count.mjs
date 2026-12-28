@@ -67,7 +67,48 @@ const findings = (value) => {
   if (Array.isArray(value.findings)) return value.findings;
   return Object.values(value).flatMap(findings);
 };
+// Lays the tree on the base, runs check and gives the new directives. A finding that can't be read is an error,
+// so a count of none is never told from a field that is not there.
+const count = (label) => {
+  git("add", "-A", "-f", "src");
+  git("commit", "--quiet", "-m", label);
+  const check = run(["gragas", "check", "--json"], dir, { GRAGAS_BASE_REF: "origin/main" });
+  let all;
+  try {
+    all = findings(JSON.parse(check.stdout));
+  } catch {
+    throw new Error(`check exit ${check.status}, no JSON\n${check.out.slice(0, 2000)}`);
+  }
+  if (all.length === 0) throw new Error(`check exit ${check.status}, no finding at all`);
+  const bare = all.filter((f) => typeof f.message !== "string");
+  if (bare.length) throw new Error(`${bare.length} findings hold no message, keys: ${Object.keys(bare[0])}`);
+  const by = {};
+  const counted = [];
+  for (const f of all) {
+    const word = /^is a new (.+) directive \(\d+ against \d+/.exec(f.message)?.[1];
+    if (!word) continue;
+    if (!f.location) throw new Error(`a new ${word} directive with no location, keys: ${Object.keys(f)}`);
+    by[word] = (by[word] ?? 0) + 1;
+    counted.push({ word, rule: f.rule ?? "-", location: f.location });
+  }
+  console.log(`check exit ${check.status}; findings=${all.length}; new directives=${counted.length}; by kind: ${JSON.stringify(by)}`);
+  for (const c of counted) console.log(`    ${c.rule}\t${c.location}\t${c.word}`);
+  return { counted, by };
+};
+
+// First a sample with one planted directive of each kind a Go file can hold: all are found, or nothing is counted.
+const planted = [["nolint", "//nolint:errcheck"], ["ast-grep" + "-ignore", "// ast-grep" + "-ignore"], ["gitleaks" + ":allow", "// gitleaks" + ":allow"]];
+console.log("== planted sample");
+git("switch", "--quiet", "--force-create", "count", base);
+mkdirSync(path.join(dir, "src", "planted"), { recursive: true });
+writeFileSync(path.join(dir, "src", "planted", "planted.go"),
+  `// Package planted holds one directive of each kind.\npackage planted\n\n${planted.map(([, line], i) => `var V${i} = ${i} ${line}`).join("\n")}\n`);
+const sample = count("planted");
+const missed = planted.filter(([word]) => !sample.by[word]).map(([word]) => word);
+if (missed.length) throw new Error(`the planted sample: not found: ${missed.join(", ")}`);
+
 const totals = [];
+let notRun = 0;
 for (const name of ["gragas", "gragas-plugins", "gragas-plugin-sdk", "hatch", "ci", "go-console", "go-files", "go-gitrun",
   "go-proc", "go-sql", "go-testkit", "go-shell", "go-socket", "go-run"]) {
   console.log(`\n== ${name}`);
@@ -91,26 +132,13 @@ for (const name of ["gragas", "gragas-plugins", "gragas-plugin-sdk", "hatch", "c
       console.log("no Go file");
       continue;
     }
-    git("add", "-A", "-f", "src");
-    git("commit", "--quiet", "-m", name);
-    const check = run(["gragas", "check", "--json"], dir, { GRAGAS_BASE_REF: "origin/main" });
-    let all;
-    try {
-      all = findings(JSON.parse(check.stdout));
-    } catch {
-      throw new Error(`check exit ${check.status}, no JSON\n${check.out.slice(0, 2000)}`);
-    }
-    const by = {};
-    for (const f of all) by[`${f.kind} ${f.rule ?? "-"}`] = (by[`${f.kind} ${f.rule ?? "-"}`] ?? 0) + 1;
-    // by gragas's own words, so a finding under another id is seen too
-    const counted = all.filter((f) => /^is a new .*directive \(\d+ against/.test(f.msg));
-    console.log(`check exit ${check.status}; files=${files}; lines holding //nolint=${seen}; counted as new directives=${counted.length}`);
-    console.log(`findings by kind and rule: ${JSON.stringify(by)}`);
-    for (const f of counted) console.log(`    ${f.rule ?? "-"}\t${f.entity}\t${f.msg}`);
-    totals.push(`${name}\tfiles=${files}\tnolint-lines=${seen}\tcounted=${counted.length}`);
+    const { counted, by } = count(name);
+    totals.push(`${name}\tfiles=${files}\tnolint-lines=${seen}\tnew-directives=${counted.length}\t${JSON.stringify(by)}`);
   } catch (e) {
     console.log(`NOT RUN ${name}: ${e.message}`);
     totals.push(`${name}\tNOT RUN`);
+    notRun++;
   }
 }
 console.log(`\n== totals\n${totals.join("\n")}`);
+if (notRun) process.exit(1);
