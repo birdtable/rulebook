@@ -3,7 +3,8 @@
 # linter file is the one built for the project: check ends 0 on the good state and 1 on a bad file, and the tool
 # itself names its finding in a bad line. It approves plugins, so it runs on a hosted runner alone.
 #
-# usage, from the repository's root: bash .github/ci/samples.sh
+# usage, from the repository's root: bash .github/ci/samples.sh [go|ts|react|astro]...
+# With no name it runs all four. samples.yml gives each a job of its own, so a name added here is added there.
 set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
 guard samples.sh
@@ -26,41 +27,58 @@ root=$PWD
 . .github/ci/pins.sh
 pinned_node "$work"
 
-step go-good 0 - "Go alone, good state"
-step go-bad 1 go.errors.1 "Go alone, a new ignore comment (golangci-lint)"
-step go-tool 1 "(errcheck)" "Go alone, bad line, golangci-lint's own run"
-step ts-good 0 - "TypeScript server, good state"
-step ts-bad 1 ts.type-safety.1 "TypeScript server, a new ignore comment (eslint)"
-step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript server, bad line, eslint's own run"
 # The pairs of the rules gragas's own checks hold, each in the sample of its language: check names the rule over
 # the bad side and not over the good one. The end code only records, since the pair's files stand in a project
 # that was not written around them.
 pairs="ts-server:gates.shared.8 ts-server:supply.secrets.4 ts-server:ts.runtime.1 go-cli:gates.ratchets.1"
-for entry in $pairs; do
-	rule=${entry#*:}
-	step "$rule-bad" any "$rule" "$rule, the pair's bad side in ${entry%:*}"
-	step "$rule-good" any none "$rule, the pair's good side in ${entry%:*}"
-done
+# pair_steps <sample>: declares the two rows of each of its pairs.
+pair_steps() {
+	local entry rule
+	for entry in $pairs; do
+		[ "${entry%:*}" = "$1" ] || continue
+		rule=${entry#*:}
+		step "$rule-bad" any "$rule" "$rule, the pair's bad side in $1"
+		step "$rule-good" any none "$rule, the pair's good side in $1"
+	done
+}
 
 # The golangci-lint pairs pairs-tools.sh lists, on the config built for the Go sample rather than the one in the
 # release's presets/. The service rules are left out: the sample is no service.
 go_pairs=$(grep -E '^go_pair ' .github/ci/pairs-tools.sh | grep -v -E '^go_pair service\.')
-while read -r _ rule pair _; do
-	step "lint-$rule-$pair" 0 - "golangci-lint pair, bad red and good clean"
-done <<<"$go_pairs"
 
-step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its built config"
+# Each sample declares its own rows, so that a job of one sample is judged on those alone.
+steps_go() {
+	step go-good 0 - "Go alone, good state"
+	step go-bad 1 go.errors.1 "Go alone, a new ignore comment (golangci-lint)"
+	step go-tool 1 "(errcheck)" "Go alone, bad line, golangci-lint's own run"
+	pair_steps go-cli
+	while read -r _ rule pair _; do
+		step "lint-$rule-$pair" 0 - "golangci-lint pair, bad red and good clean"
+	done <<<"$go_pairs"
+}
+steps_ts() {
+	step ts-good 0 - "TypeScript server, good state"
+	step ts-bad 1 ts.type-safety.1 "TypeScript server, a new ignore comment (eslint)"
+	step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript server, bad line, eslint's own run"
+	pair_steps ts-server
+	step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its built config"
+	step ts-pairs-tsc 0 - "tsc pairs, on the TypeScript sample's built preset"
+	step ts-modes 0 - "tsc's module mode files, over the TypeScript sample's built preset"
+}
+steps_react() {
+	step react-good 0 - "React app, good state"
+	step react-bad 1 ts.type-safety.1 "React app, a new ignore comment (eslint)"
+	step react-tool 1 react/no-array-index-key "React app, bad line, eslint's own run"
+	step react-pairs-eslint 0 - "ESLint pairs of the React sample's parts, on its built config"
+}
+steps_astro() {
+	# Astro: check alone, since no script here sets up an Astro project's own linter yet.
+	step astro-good 0 - "Astro site, good state"
+	step astro-bad 1 ts.type-safety.1 "Astro site, a new ignore comment"
+}
 
-step ts-pairs-tsc 0 - "tsc pairs, on the TypeScript sample's built preset"
-step ts-modes 0 - "tsc's module mode files, over the TypeScript sample's built preset"
-
-step react-good 0 - "React app, good state"
-step react-bad 1 ts.type-safety.1 "React app, a new ignore comment (eslint)"
-step react-tool 1 react/no-array-index-key "React app, bad line, eslint's own run"
-step react-pairs-eslint 0 - "ESLint pairs of the React sample's parts, on its built config"
-# Astro: check alone, since no script here sets up an Astro project's own linter yet.
-step astro-good 0 - "Astro site, good state"
-step astro-bad 1 ts.type-safety.1 "Astro site, a new ignore comment"
+if [ $# = 0 ]; then set -- go ts react astro; fi
+for name; do "steps_$name"; done
 
 trap 'table || exit 1' EXIT
 
@@ -189,7 +207,8 @@ try_astro() (
 		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
 )
 
-for block in try_go try_ts try_react try_astro; do
+for name; do
+	block=try_$name
 	echo "--- $block"
 	set +e
 	"$block"
