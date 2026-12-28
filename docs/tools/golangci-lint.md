@@ -14,6 +14,16 @@ Every ban here names a rule in force at the head of its text, and `checkers/bans
 
 The bans of the libraries are not in the settings: the rules that would explain them, go.libraries, are proposed until a rule can say that it applies only where a project uses the library.
 
+## Limits in the bindings
+
+Three limits are not in `settings.yml`. Each is an option of its rule's golangci-lint binding, and the plugin writes it into the placed file. A project's own value for one is compared with it: a lower one is stricter, a higher one weaker.
+
+| Linter | Option of the binding | Rule |
+|---|---|---|
+| dupl | `threshold: 60` | code.duplication.1 (tests excluded below) |
+| gocognit | `min-complexity: 20` | code.size.3 (tests excluded below) |
+| gocyclo | `min-complexity: 30` | code.idioms.4 |
+
 ## Run and findings
 
 These three keys are in the placed `.golangci.yml` and not in `settings.yml`: the plugin decides them.
@@ -50,10 +60,6 @@ No depguard rule here holds go.logging.1's ban on the standard `log` package in 
 
 `rules`: per-project (arch.layers.2, arch.layers.5, arch.layers.7, arch.layers.9, arch.ports.1, arch.ports.2, arch.ports.8): the layer and port rows are rendered from the project's layer table, never written here. arch.shared.8: the ban on each shared primitive's import outside its owner is rendered from the project's shared registry, never written here.
 
-## dupl
-
-`threshold`: code.duplication.1
-
 ## errcheck
 
 `check-type-assertions`: go.errors.1, go.errors.3 (tests excluded below)
@@ -82,17 +88,9 @@ No depguard rule here holds go.logging.1's ban on the standard `log` package in 
 
 `forbid`: per-project (arch.ports.6, arch.shared.8, cli.config.2): sibling names, shared exports and config decodes named in rule data.
 
-## gocognit
-
-`min-complexity`: code.size.3 (tests excluded below)
-
 ## gocritic
 
 `disable-all`: code.comments.3: commentedOutCode only.
-
-## gocyclo
-
-`min-complexity`: code.idioms.4
 
 ## gomoddirectives
 
