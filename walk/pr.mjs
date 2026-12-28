@@ -33,7 +33,8 @@ const commit = (message, what = "-A") => {
 
 must(["git", "clone", "--quiet", project, clone], project);
 must(["rsync", "-a", "--delete", "--exclude=.git", "--exclude=node_modules", `${project}/`, `${clone}/`], project);
-commit("the project");
+// the walk may have committed all of it already
+if (run(["git", "status", "--porcelain"]).out.trim()) commit("the project");
 must(["git", "update-ref", "refs/remotes/origin/main", "HEAD"]);
 must(["git", "switch", "--quiet", "--create", "change"]);
 must(go ? ["npm", "ci", "--no-audit", "--no-fund"] : ["pnpm", "install", "--frozen-lockfile"]);
