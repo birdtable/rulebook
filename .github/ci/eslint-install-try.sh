@@ -10,6 +10,7 @@
 # Every row's gragas steps name the version the build made, not the last published one the page names.
 #
 # usage: bash .github/ci/eslint-install-try.sh <bare repository with the release's tag> <the version the build made>
+#   [<row>...]: the rows to run, of pnpm, npm and npm_override; with none, all three.
 set -euo pipefail
 
 # It approves plugins, which a person's or an agent's machine never does on its own: a runner made for the run
@@ -24,6 +25,8 @@ tagged=$(cd "${1:?the repository that holds the release tag}" && pwd)
 root=$PWD
 page=docs/tools/eslint.md
 built=${2:?the version the build made}
+rows=("${@:3}")
+[ "${#rows[@]}" != 0 ] || rows=(pnpm npm npm_override)
 # The version the page names, which each of its commands is swapped from.
 page_version=$(jq -r .version rulebook/rulebook.json)
 git -C "$tagged" rev-parse -q --verify "refs/tags/v$built" >/dev/null ||
@@ -288,7 +291,7 @@ row_npm_override() {
 	linted npm-override "$project"
 }
 
-for row in pnpm npm npm_override; do
+for row in "${rows[@]}"; do
 	echo "--- $row"
 	# Not under || or if: the shell would then not stop the row at its first error.
 	set +e
