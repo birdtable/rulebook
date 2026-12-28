@@ -361,7 +361,7 @@ linters:
     "check ends red": refused.status !== 0 && refused.status !== null,
     "and says the linter's line is weaker": refused.out
       .split("\n")
-      .some((line) => line.includes("gocognit") && line.includes("is weaker than release")),
+      .some((line) => line.includes("code.size.3 is weaker than release")),
   });
 }
 if (which === "web") {

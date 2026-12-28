@@ -235,7 +235,11 @@ const same = (label, cwd) => {
     const got = run([program, "check", "--json"], cwd);
     return got.status === 4 && got.out.includes(words);
   };
-  if (refuses(process.env.GRAGAS_OLD, "has no rulebooks member") || refuses("gragas", "set the project up anew")) {
+  if (
+    refuses(process.env.GRAGAS_OLD, "holds rulebook, source, tags and format") ||
+    refuses("gragas", "has no rulebooks member") ||
+    refuses("gragas", "set the project up anew")
+  ) {
     console.log(`SAME ${which} | ${label} | not compared: a release refuses this pin`);
     return;
   }
