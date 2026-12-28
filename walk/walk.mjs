@@ -379,6 +379,10 @@ for (const line of wiring) {
 // A person reads the text plan too: it names config lines that --json leaves out.
 const byText = /^ {2}(\S+) needs a line, which gragas never writes: (.+?),? goes in (.+)$/gm;
 const exported = {};
+// a line worded another way must not be passed over in silence
+const named = plan.out.split("needs a line, which gragas never writes").length - 1;
+const read = [...plan.out.matchAll(byText)].length;
+if (read < named) red(`the walk reads ${read} of the ${named} lines the text plan names`, plan.out);
 for (const [, tool, text, where] of plan.out.matchAll(byText)) {
   const import_ = /^a line among the imports at the top of (\S+?),?(?: |$)/.exec(where)?.[1];
   const entry = /^an entry of the list (\S+) exports/.exec(where)?.[1];
