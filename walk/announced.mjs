@@ -18,3 +18,7 @@ export const plain = (body, who) => {
   }
   return out;
 };
+
+// Not walked here: that a project gets the options of the rules it follows
+// alone. No entry that rules of two parts share holds differing options in
+// rulebook 7.0.0, so no project on it can show that; its own tests hold it.
