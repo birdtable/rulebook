@@ -30,17 +30,6 @@ jobs:
         with:
           node-version: 24.23.0
           package-manager-cache: false
-      # gragas at the commit that becomes 0.8.0, which has no tag yet, stamped as the release build stamps it.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: birdtable/gragas
-          ref: 536946fc5ddbc91e643308ff4683a64631c857d6
-          path: engine
-          persist-credentials: false
-      - name: build gragas
-        working-directory: engine
-        run: |
-          CGO_ENABLED=1 go build -trimpath -ldflags "-X main.version=v0.8.0 -X main.commit=536946f" -o "$HOME/.local/bin/gragas" ./cmd/gragas
       - name: the tools a developer has
         run: |
           npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.15.0
@@ -53,7 +42,6 @@ jobs:
       - name: the walk
         env:
           PROJECT: ${{ matrix.project }}
-          GRAGAS_BUILT: "1"
         run: node walk/walk.mjs "$PROJECT" 0.8.0 https://github.com/birdtable/rulebook birdtable "$RUNNER_TEMP/$PROJECT"
       - name: the red steps
         if: ${{ always() }}

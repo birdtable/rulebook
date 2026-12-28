@@ -216,30 +216,24 @@ writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
 if (!commit("the project").ok) red("the first commit failed");
 
 // These are the lines of the README's Install section for Linux, word for word.
-// Before the release exists GRAGAS_BUILT says the run built gragas from its
-// commit, and the install lines are then not walked.
 step("step 2: get gragas");
-if (process.env.GRAGAS_BUILT) {
-  console.log("not walked: the README's install lines, since gragas was built from a commit");
-  if (!must(["gragas", "--version"]).ok) end();
-} else {
-  const release = "https://github.com/birdtable/gragas/releases/download/v${VERSION}";
-  for (const line of [
-    `curl -fsSLO "${release}/gragas_\${VERSION}_linux_amd64.tar.gz"`,
-    `curl -fsSLO "${release}/checksums.txt"`,
-    // one command, so that a wrong sum installs nothing when the lines are pasted
-    [
-      "sha256sum --check --ignore-missing checksums.txt &&",
-      '  tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz" &&',
-      '  install -D "gragas_${VERSION}_linux_amd64/gragas" "$HOME/.local/bin/gragas"',
-    ].join("\n"),
-  ]) {
-    if (!must(line, work).ok) end();
-  }
+const release = "https://github.com/birdtable/gragas/releases/download/v${VERSION}";
+for (const line of [
+  `curl -fsSLO "${release}/gragas_\${VERSION}_linux_amd64.tar.gz"`,
+  `curl -fsSLO "${release}/checksums.txt"`,
+  // one command, so that a wrong sum installs nothing when the lines are pasted
+  [
+    "sha256sum --check --ignore-missing checksums.txt &&",
+    '  tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz" &&',
+    '  install -D "gragas_${VERSION}_linux_amd64/gragas" "$HOME/.local/bin/gragas"',
+  ].join("\n"),
+]) {
+  if (!must(line, work).ok) end();
 }
 
 // The README says gragas does not look for git on PATH: a person names it in the settings file.
 const git = run("command -v git").stdout.trim();
+if (!git) red("no git on this runner to name");
 const settings = join(process.env.XDG_CONFIG_HOME || join(process.env.HOME, ".config"), "gragas", "settings.yaml");
 mkdirSync(dirname(settings), { recursive: true });
 writeFileSync(settings, `version: 1\nprograms:\n  git: ${git}\n`);
