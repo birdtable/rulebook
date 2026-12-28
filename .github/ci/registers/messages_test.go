@@ -20,7 +20,7 @@ type binding struct {
 }
 
 // unnamed names each ast-grep binding whose message does not open with its
-// rule's id or does not hold its rule's page, "(rulebook layer/part, concern)".
+// rule's id, alone or in the list of the rules that share the entry, or does not hold its rule's page, "(rulebook layer/part, concern)".
 func unnamed(bindings []binding, tags []tag, ruleTags []ruleTag) []string {
 	dimension := map[string]string{}
 	for _, t := range tags {
@@ -41,7 +41,8 @@ func unnamed(bindings []binding, tags []tag, ruleTags []ruleTag) []string {
 		of := held[b.Rule]
 		_, concern, _ := strings.Cut(of["concern"], ".")
 		page := fmt.Sprintf("(rulebook %s/%s, %s)", of["layer"], of["part"], concern)
-		if !strings.HasPrefix(b.Options.Message, b.Rule+": ") {
+		opens, _, named := strings.Cut(b.Options.Message, ": ")
+		if !named || !slices.Contains(strings.Split(opens, ", "), b.Rule) {
 			found = append(found, b.Entry+": the message does not open with "+b.Rule)
 		}
 		if !strings.Contains(b.Options.Message, page) {
@@ -76,6 +77,8 @@ func TestAMessageWithoutItsRuleOrPageIsFound(t *testing.T) {
 	}{
 		"both named":     {"store.seams.1: go through the seam (rulebook data/store, seams)", 0},
 		"no rule":        {"go through the seam (rulebook data/store, seams)", 1},
+		"one of two":     {"store.seams.2, store.seams.1: go through the seam (rulebook data/store, seams)", 0},
+		"not in the two": {"store.seams.2, store.seams.3: go through the seam (rulebook data/store, seams)", 1},
 		"no page":        {"store.seams.1: go through the seam", 1},
 		"another's page": {"store.seams.1: go through the seam (rulebook aws/store, seams)", 1},
 	} {
