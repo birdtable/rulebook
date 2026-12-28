@@ -183,6 +183,11 @@ if [ "$mode" = push ]; then
 fi
 
 t2=$(tag_fingerprint "$work/b1/clone" "v$version") || fail "found no t2 in the tag's message"
+heavy=0
+weight=$(release_weight "$work/b1/clone" "v$version" "$release_max") || heavy=1
+[ -n "$weight" ] || fail "could not weigh the release"
+summary "- $weight"
+[ "$heavy" = 0 ] || fail "nothing tagged: gragas cannot read a release this heavy"
 # Where the release's scripts look for the folder.
 export RELEASE_DIR="$work/b1/releases/$version"
 
