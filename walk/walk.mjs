@@ -1,7 +1,7 @@
 // The walk from nothing for the made-up samples: from an empty folder to a red
 // linter line and its reason, then back to green. HOSTED ONLY: it approves
 // plugins. Linux only.
-//   node walk.mjs <web|cli|astro|mixed|mono|old> <gragas version> <release source> <rulebook> <empty folder>
+//   node walk.mjs <web|cli|goparts|astro|mixed|mono|old> <gragas version> <release source> <rulebook> <empty folder>
 // Every line added to the project is init's own text, at init's own place.
 // A place a program can't follow is a red step that names the line.
 import { spawnSync } from "node:child_process";
@@ -69,6 +69,18 @@ const samples = {
     lint: ["golangci-lint", "run"],
     ...goLint,
   },
+  // a Go project that follows the general parts, and no part of a program
+  goparts: {
+    folder: "cli",
+    make: [["go", "mod", "init", "example.com/count"]],
+    source: [["main.go", "main.go"]],
+    fault: ["fault.go", "fault.go"],
+    kinds: "cli",
+    parts: "go,code,gates,supply,tests",
+    tools: "golangci-lint,go-vet",
+    lint: ["golangci-lint", "run"],
+    ...goLint,
+  },
   // a Go project with linter settings of its own and findings from before
   old: {
     make: [["go", "mod", "init", "example.com/count"]],
@@ -111,7 +123,7 @@ const samples = {
 const [which, version, from, rulebook, target] = process.argv.slice(2);
 const sample = samples[which];
 if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !target) {
-  console.error("usage: walk.mjs <web|cli|astro|mixed|mono|old> <version> <release source> <rulebook> <folder>");
+  console.error("usage: walk.mjs <web|cli|goparts|astro|mixed|mono|old> <version> <release source> <rulebook> <folder>");
   process.exit(2);
 }
 
@@ -197,7 +209,7 @@ const end = () => {
 step("step 1: make the project");
 must(["git", "init", "--quiet"]);
 for (const command of sample.make) must(command);
-const here = join(import.meta.dirname, "samples", which);
+const here = join(import.meta.dirname, "samples", sample.folder ?? which);
 for (const [src, dst] of sample.source) cpSync(join(here, src), join(dir, dst), { recursive: true });
 for (const command of sample.after ?? []) must(command);
 writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
@@ -226,6 +238,13 @@ if (process.env.GRAGAS_BUILT) {
   }
 }
 
+// The README says gragas does not look for git on PATH: a person names it in the settings file.
+const git = run("command -v git").stdout.trim();
+const settings = join(process.env.XDG_CONFIG_HOME || join(process.env.HOME, ".config"), "gragas", "settings.yaml");
+mkdirSync(dirname(settings), { recursive: true });
+writeFileSync(settings, `version: 1\nprograms:\n  git: ${git}\n`);
+console.log(`added by hand: ${settings} names git as ${git}`);
+
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
 const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", "4.1.0", "--kinds", sample.kinds, "--tools", sample.tools];
@@ -244,8 +263,16 @@ try {
   end();
 }
 
+// Without --apply the command shows the plugins and prints the line that records the approval; a person types that line.
+const approve = (cwd) => {
+  const shown = must(["gragas", "plugin", "approve", "--from-lock"], cwd);
+  const digest = /gragas plugin approve --from-lock --digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
+  if (digest) must(["gragas", "plugin", "approve", "--from-lock", "--digest", digest, "--apply"], cwd);
+  else if (shown.ok && !/already approved/.test(shown.out)) red("plugin approve prints no line that records the approval", shown.out);
+};
+
 step("step 5: trust the plugins");
-must(["gragas", "plugin", "approve", "--from-lock", "--apply"]);
+approve(dir);
 
 step("step 6: the lines init prints");
 const files = new Set();
@@ -510,7 +537,7 @@ if (which === "web") {
   must(["git", "clone", "--quiet", "--depth", "1", "--no-single-branch", "--branch", "change", `file://${upstream}`, clone], work);
   if (existsSync(clone)) {
     must(["pnpm", "install", "--frozen-lockfile"], clone);
-    must(["gragas", "plugin", "approve", "--from-lock", "--apply"], clone);
+    approve(clone);
     // the base is named as the printed CI job names it
     const ci = { CI: "true", GRAGAS_BASE_REF: `origin/${main}` };
     const seen = run(["gragas", "check"], clone, ci);
