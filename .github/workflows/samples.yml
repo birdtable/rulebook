@@ -20,9 +20,14 @@ permissions:
   contents: read
 jobs:
   samples:
+    # One job a sample, side by side. Each sets gragas up for itself, and a red one stops no other.
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [go, ts, react, astro]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 28m bash .github/ci/samples.sh
+      validate: timeout 25m bash .github/ci/samples.sh ${{ matrix.sample }}
       tools-file: tools.yaml
       links: false
       secrets-range: false
