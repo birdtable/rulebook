@@ -160,7 +160,14 @@ try_go() (
 		$'linters:\n  disable:\n    - errcheck'
 	# Last, so that a set up that stops here hides none of the Go rows above.
 	set_up "$work/go-general" go-general all
-	good go-general "$work/go-general"
+	# ESLint is of another part here, so its own row of that kind is right. The plant: such a row of golangci-lint
+	# still counts, or a Go project with nothing checked would be green.
+	echo '{"not_checked":[{"tool":"golangci-lint","left":{"other_parts":true},"msg":"planted"}]}' >"$work/planted.json"
+	if [ "$(unchecked "$work/planted.json" eslint)" = planted ]; then
+		good go-general "$work/go-general" eslint
+	else
+		got go-general "plant let through" - "a golangci-lint row of other parts did not count"
+	fi
 )
 # row <step> <function>: one row in a shell of its own, so that a red one hides none after it. One that stops
 # before its answer is red, with the last line it printed.
