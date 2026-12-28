@@ -53,7 +53,7 @@ const ours = (f) => !/(^|\/)(testdata|vendor|node_modules|fixtures?|_pnpm|pairs|
 mkdirSync(work, { recursive: true });
 const projects = [];
 for (const name of ["gragas", "gragas-plugins", "gragas-plugin-sdk", "hatch", "ci", "go-console", "go-files", "go-gitrun",
-  "go-proc", "go-sql", "go-testkit", "go-shell", "go-socket", "go-run", "go-yamlmerge"]) {
+  "go-proc", "go-sql", "go-testkit", "go-shell", "go-socket", "go-run"]) {
   const dir = path.join(work, name);
   execFileSync("git", ["clone", "-q", "--depth", "1", `https://github.com/birdtable/${name}`, dir]);
   console.log(`project ${name} at ${git(dir, "rev-parse", "HEAD").trim()}`);
