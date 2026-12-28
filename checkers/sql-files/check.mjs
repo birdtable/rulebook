@@ -378,7 +378,8 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries ?? []) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries ?? []) {
 		const skip = (reason) => notJudged.push({ entry, reason });
 		if (!Object.hasOwn(ENTRIES, entry)) {
 			skip("this checker has no such entry");
@@ -415,6 +416,13 @@ export function check(input) {
 		for (const place of named) {
 			if (after.size > 0 && ![...after.keys()].some(taken([place]))) skip(`no .sql file at ${place}`);
 		}
+		// Places that moved would leave the base's files compared with nothing.
+		const gone = [basePlaces?.files ?? []].flat().filter((place) => !named.includes(place));
+		if (based && basePlaces === null) skip("the settings at the merge base can't be read");
+		else if (based && gone.length) skip(`the settings at the merge base name ${gone.join(" and ")} for files, which they name no more`);
+		else if (based && before.size === 0 && after.size > 0 && !Object.keys(input.before).some((path) => path.toLowerCase().endsWith(".sql") && !Object.hasOwn(input.files, path))) {
+			notes.push({ entry, message: `no .sql file at ${named.join(", ")} at the merge base: nothing to compare with` });
+		}
 		// Files moved to a new place have nothing there in the base to be held to.
 		if (entry === "landed" && before.size === 0) {
 			const moved = Object.keys(input.before).find((path) => path.toLowerCase().endsWith(".sql") && !Object.hasOwn(input.files, path));
@@ -434,5 +442,5 @@ export function check(input) {
 			skip(e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}`);
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

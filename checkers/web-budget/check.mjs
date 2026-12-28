@@ -38,6 +38,12 @@ function allowed(x, path, files) {
 	return list;
 }
 
+// Settings that name another file at the merge base leave the two ends unlike.
+function sameSettings(x, key, path) {
+	const why = x.compare(key, path);
+	if (why) throw new NotJudged(why);
+}
+
 export const ENTRIES = {
 	"allowed-list-shrinks": (x) => {
 		const before = x.base();
@@ -47,6 +53,7 @@ export const ENTRIES = {
 				x.skip(absent(path).message);
 				continue;
 			}
+			sameSettings(x, "lists", path);
 			for (const entry of fresh(now, allowed(x, path, before), (e) => e)) {
 				x.at(path, lineOf(x.text(path), JSON.stringify(entry)), `added: ${entry}: the list only shrinks`);
 			}
@@ -57,6 +64,7 @@ export const ENTRIES = {
 		const path = x.set.limits;
 		const now = limits(x, path);
 		if (!own(before, path)) throw absent(path);
+		sameSettings(x, "limits", path);
 		const was = limits(x, path, before);
 		// Judged while either side holds a limit, so that removing every one is found.
 		x.some([...now, ...was], path);
@@ -81,6 +89,7 @@ export const ENTRIES = {
 		const was = own(before, path) ? dependencies(x, before).length : 0;
 		if (!was && !now.length) throw new NotJudged(`${path} holds no dependency, before or now`);
 		if (!own(before, path)) throw absent(path);
+		sameSettings(x, "manifest", path);
 		if (now.length > was) x.at(path, lineOf(x.text(path), '"dependencies"'), `${now.length} direct dependencies, ${was} before: the list only shrinks`);
 	},
 	"banned-present-shrinks": (x) => {
@@ -93,6 +102,7 @@ export const ENTRIES = {
 		const had = new Set(own(before, path) ? dependencies(x, before) : []);
 		if (!had.size && !now.length) throw new NotJudged(`${path} holds no dependency, before or now`);
 		if (!own(before, path)) throw absent(path);
+		sameSettings(x, "manifest", path);
 		for (const name of now) {
 			if (banned.includes(name) && !had.has(name)) x.at(path, lineOf(x.text(path), JSON.stringify(name)), `${name}: banned and newly present: use what replaces it`);
 		}

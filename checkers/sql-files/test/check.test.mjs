@@ -271,3 +271,11 @@ test("one entry's error does not take the others' answers", () => {
 	});
 	assert.deepEqual([got.findings.length, got.notJudged.length], [1, 1]);
 });
+
+test("base settings that name another folder are named, and a first adoption is said in a note", () => {
+	const files = { "db/1.sql": "select 1;" };
+	const run = (basePlaces, before = files) => check({ entries: [{ entry: "landed", places: { files: "db" }, basePlaces }], files, before });
+	assert.ok(run({ files: "old" }).notJudged.some((n) => n.reason.includes("name old for files")));
+	assert.ok(run(null).notJudged.some((n) => n.reason.includes("can't be read")));
+	assert.ok(run({}, {}).notes.some((n) => n.message.endsWith("nothing to compare with")));
+});

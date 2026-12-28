@@ -97,3 +97,10 @@ test("a new limit that is no byte size is named", () => {
 	});
 	assert.match(got.notJudged[0]?.reason ?? "", /lots/);
 });
+
+test("base settings that name another limits file, or can't be read, leave the budget not judged", () => {
+	const files = { "l.json": '[{"name":"app","limit":"10 kB"}]' };
+	const run = (basePlaces) => check({ entries: [{ entry: "byte-budget-shrinks", places: { limits: "l.json" }, basePlaces }], files, before: files });
+	assert.ok(run({ limits: "old.json" }).notJudged[0].reason.includes("name old.json for limits"));
+	assert.ok(run(null).notJudged[0].reason.includes("can't be read"));
+});
