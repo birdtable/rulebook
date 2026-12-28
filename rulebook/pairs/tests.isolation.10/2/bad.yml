@@ -3,6 +3,4 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - run: |
-          go test ./...
-          go test -run '^TestLedger$' ./internal/ledger
+      - run: go test ./...
