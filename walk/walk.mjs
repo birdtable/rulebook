@@ -702,8 +702,8 @@ if (process.env.GRAGAS_OLD && sample.fault[0].endsWith(".go")) {
   };
   for (const [path, wanted] of [["tools", true], [sample.fault[1], false]]) {
     writeFileSync(file, row(path));
-    const [before, after] = [holds(process.env.GRAGAS_OLD), holds("gragas")];
-    console.log(`ROW ${which} | path ${path} | finding of the fault: v0.12.0 ${before} | walked ${after}`);
+    const after = holds("gragas");
+    console.log(`ROW ${which} | path ${path} | finding of the fault: walked ${after}`);
     if (after !== wanted) red(`a row for ${path}: the walked gragas ${after ? "keeps" : "clears"} the finding`);
   }
   if (had === null) rmSync(file);

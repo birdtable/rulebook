@@ -94,6 +94,7 @@ const same = (name, cwd, guard = true) => {
   if (before.status !== after.status) red(`${name}: exit ${after.status} where v0.12.0 ends ${before.status}`);
   if (before.said !== after.said) red(`${name}: other findings than v0.12.0`);
   if (guard && (!before.through || !after.through)) red(`${name}: no finding or row names a workflow or the Taskfile`);
+  return [before.status, after.status];
 };
 
 // A copy that ends 4 on both sides can't show a 0 that becomes 1. So each finding
@@ -142,6 +143,7 @@ const mend = (cwd, rows) => {
     writeFileSync(file, had + steps.map((s) => `      - run: ${JSON.stringify(s)}\n`).join(""));
   }
 };
+const atZero = [];
 const toZero = (name, cwd) => {
   let now = failing(cwd);
   for (let round = 0; round < 3 && now.status !== 0; round += 1) {
@@ -154,6 +156,7 @@ const toZero = (name, cwd) => {
   console.log(`ZERO ${name} | v0.12.0 ends ${now.status}`);
   for (const r of now.rows) console.log(`STOPS ${name} | ${r.kind} | ${r.entity} | ${r.msg}`);
   if (now.status !== 0) console.log(`${name}: not at 0, so it shows no 0 to 1`);
+  return now.status === 0;
 };
 
 const from = "https://github.com/birdtable/rulebook";
@@ -194,10 +197,15 @@ const setUp = (name) => {
   approve(["--from-lock"]);
   must(["git", "add", "-A"], copy);
   same(name, copy);
-  toZero(name, copy);
-  same(name, copy, false);
+  const zero = toZero(name, copy);
+  const after = same(name, copy, false);
+  if (zero) {
+    atZero.push(name);
+    if (after.some((status) => status !== 0)) red(`${name}: was at 0, ends ${after.join(" and ")} when compared`);
+  }
 };
 for (const name of Object.keys(projects)) setUp(name);
 
+if (!atZero.length) red(`no real copy reached 0: ${Object.keys(projects).join(" and ")}`);
 console.log(`\nRed steps: ${reds.length}.\n${reds.join("\n")}`);
 process.exit(reds.length ? 1 : 0);
