@@ -243,9 +243,18 @@ configure() {
 	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 }
 
-# judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
+# unchecked <answer> <tool>: the words of each tool not checked that count. The one row let through is that of
+# <tool>, "" for none, where check says that the tool is of other parts than the project's.
+unchecked() {
+	jq -r --arg locked "$locked" --arg other "$2" '($locked | split(" ")) as $held | [.not_checked[]
+		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
+		| select((.tool == $other and .left.other_parts == true) | not)
+		| .msg] | join("; ")' "$1"
+}
+
+# judged <folder> [<tool of other parts>]: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
 # nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
-# only printed, as is a plugin with no rule for this project's parts. Sets took too,
+# only printed. Sets took too,
 # the milliseconds of that check.
 judged() {
 	local began
@@ -254,18 +263,15 @@ judged() {
 	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
-	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
-		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
-		| select(.msg | test("no tool of these rules is for this project.s parts") | not)
-		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
+	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }
 
-# good <step> <folder>: the good state, judged.
+# good <step> <folder> [<tool of other parts>]: the good state, judged.
 good() {
 	local code red key=-
-	judged "$2"
+	judged "$2" "${3:-}"
 	if [ -n "$red" ]; then
 		got "$1" "$code, not judged" "$key" "$red"
 	else

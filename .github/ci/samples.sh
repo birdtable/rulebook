@@ -9,6 +9,12 @@ set -euo pipefail
 guard samples.sh
 . .github/ci/gragas-project.sh
 
+# A Go sample is told that ESLint is of other parts, which is right. The plant: such a row of golangci-lint still
+# counts, or a Go sample with nothing checked would be green.
+planted=$(echo '{"not_checked":[{"tool":"golangci-lint","left":{"other_parts":true},"msg":"planted"}]}' |
+	unchecked /dev/stdin eslint)
+[ "$planted" = planted ] || { echo "::error::a golangci-lint row of other parts did not count"; exit 1; }
+
 work=$(mktemp -d "${RUNNER_TEMP:?}/samples.XXXXXX")
 root=$PWD
 : >"$work/steps"
@@ -93,7 +99,7 @@ sample() {
 	git -C "$folder" branch -f base
 }
 
-# paired <sample>: each side of its pairs laid over the sample's good state, judged, and taken out again.
+# paired <sample> <tool of other parts>: each side of its pairs laid over the sample's good state, judged, and taken out again.
 paired() {
 	local entry rule side code red key folder=$work/$1
 	for entry in $pairs; do
@@ -104,7 +110,7 @@ paired() {
 		for side in bad good; do
 			cp -r "rulebook/pairs/$rule/1/$side/." "$folder"
 			committed "$folder" "$rule-$side"
-			judged "$folder"
+			judged "$folder" "${2:-}"
 			key=$(jq -r --arg rule "$rule" 'if any(.findings[]; .rule == $rule) then $rule else "none" end' \
 				"$work/check.json" 2>/dev/null) || key=-
 			[ -z "$red" ] || code="$code, not judged"
@@ -167,13 +173,13 @@ tsc_pairs() {
 try_go() (
 	set -e
 	sample go-cli go code,tests,go,cli,gates,supply cli
-	good go-good "$work/go-cli"
+	good go-good "$work/go-cli" eslint
 	bad go-bad "$work/go-cli" go.errors.1 internal/ledger/clear.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}'
 	linted go-tool "$work/go-cli" "$work/home-go-cli" internal/ledger/clear.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
-	paired go-cli
+	paired go-cli eslint
 	eval "$go_pairs"
 )
 try_ts() (
