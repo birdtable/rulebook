@@ -273,7 +273,7 @@ for (const line of [
 // a trial of an unreleased gragas: the build stands where the README installs the release
 if (process.env.GRAGAS_BUILT) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
 const built = must("gragas version", work);
-if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && word.endsWith("59263dd953ad")))) {
+if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && word.endsWith("56e8815058dc")))) {
   red(`another gragas than ${version}`, built.out);
   end();
 }
@@ -554,7 +554,14 @@ if (which === "goparts") {
   const held = join(work, "flows");
   const had = existsSync(flows);
   if (had) renameSync(flows, held);
-  console.log("TERM a: no workflow at all");
+  console.log("a without git add, no term: the placed files not yet tracked");
+  run(["gragas", "check"]);
+  if (process.env.GRAGAS_OLD) {
+    console.log("a without git add, the last release on the same project:");
+    run([process.env.GRAGAS_OLD, "check"]);
+  }
+  must(["git", "add", "-A"]);
+  console.log("TERM a: no workflow at all, after git add -A");
   const none = run(["gragas", "check"]);
   if (!none.ok) red("a: a project with no workflow is not green", none.out);
   console.log("c, no term: init's own CI lines as the only workflow");
