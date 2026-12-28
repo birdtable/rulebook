@@ -1,0 +1,42 @@
+# A trial, read once and never merged. It reads public repositories, holds no token that could write and uploads
+# nothing. It approves the rulebook's plugins, on this runner alone.
+name: trial-count
+on:
+  push:
+    branches: [trial/count-suppressions]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  count:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - name: the tools
+        env:
+          VERSION: 0.8.1
+        run: |
+          t=$RUNNER_TEMP/tools
+          mkdir -p "$t"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/g.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz
+          echo "9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea  $RUNNER_TEMP/g.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/gragas_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/checksums.txt"
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz"
+          install -m 755 "gragas_${VERSION}_linux_amd64/gragas" "$t/gragas"
+          chmod 755 "$t"
+          echo "$t" >> "$GITHUB_PATH"
+      - name: the count
+        run: node .github/ci/trial-count.mjs "$RUNNER_TEMP/count"
