@@ -32,7 +32,7 @@ function read(dir) {
 }
 
 const run = (entry, files, before, place = ["migrations", "db/schema.sql"]) =>
-	check({ entries: [{ entry, options: { files: place, today }, places: { plans: "plans" } }], files, before });
+	check({ entries: [{ entry, options: { today }, places: { files: place, plans: "plans" } }], files, before });
 
 // A pair with before/ and after/ is a change against its base.
 function side(entry, dir) {
@@ -66,7 +66,7 @@ const expand = (files) => run("migrations", migrations(files)).findings.length;
 
 test("a date past with no drop fails; on its day it passes", () => {
 	assert.equal(expand({ "2_expand.sql": old }), 1);
-	const onDay = { entries: [{ entry: "migrations", options: { files: "migrations", today: "2026-05-31" } }] };
+	const onDay = { entries: [{ entry: "migrations", options: { today: "2026-05-31" }, places: { files: "migrations" } }] };
 	assert.deepEqual(check({ ...onDay, files: migrations({ "2_expand.sql": old }) }).findings, []);
 });
 
@@ -226,7 +226,7 @@ test("a truncate and a new type need a plan too, and an old plan is none", () =>
 });
 
 test("with no place for the plans it is not judged", () => {
-	const got = check({ entries: [{ entry: "planned", options: { files: "migrations" } }], files: {}, before: {} });
+	const got = check({ entries: [{ entry: "planned", places: { files: "migrations" } }], files: {}, before: {} });
 	assert.equal(got.notJudged.length, 1);
 });
 

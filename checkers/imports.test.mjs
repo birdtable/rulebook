@@ -11,8 +11,8 @@ const checkers = readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
 // The files that run as programs of their own and read a disk. The list only shrinks: a checker that moves to
 // check(input) takes its check.mjs off it in that commit.
 const PROGRAMS = ["coverage-floor/check.mjs", "licence-exceptions/cli.mjs", "package-pins/check.mjs", "tsconfig-overlay/check.mjs"];
-// The program that runs the check(input) checkers. It takes these six modules, each by this very statement, loads
-// nothing, and starts two programs: git, and node on the file below.
+// The program that runs the check(input) checkers. It takes these six modules and one file of its own folder, which
+// takes none, each by this very statement, loads nothing, and starts two programs: git, and node on the file below.
 const RUNNER = "rulebook-checks/runner.mjs";
 const RUNNER_IMPORTS = [
 	'import { spawnSync } from "node:child_process"',
@@ -21,6 +21,7 @@ const RUNNER_IMPORTS = [
 	'import { tmpdir } from "node:os"',
 	'import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path"',
 	'import { fileURLToPath } from "node:url"',
+	'import { Stop, inside, termsOf, waiversOf, weighed } from "./rules.mjs"',
 ];
 // The program that node is started on for each check. It takes these three modules and loads one file, a check
 // that the runner has written to the private folder.
@@ -105,11 +106,13 @@ function held(file) {
 	return { code, statements, calls: [...code.matchAll(CALL)].length };
 }
 
-test("the runner takes six modules, loads nothing and starts two programs", () => {
+test("the runner takes six modules and one file that takes none, loads nothing and starts two programs", () => {
 	const { code, statements, calls } = held(RUNNER);
 	assert.deepEqual(statements, RUNNER_IMPORTS);
 	assert.equal(calls, 0);
 	assert.equal([...code.matchAll(/spawnSync\(/g)].length, 2);
+	const rules = held("rulebook-checks/rules.mjs");
+	assert.deepEqual([rules.statements, rules.calls], [[], 0]);
 });
 
 test("the program a check runs in takes three modules and loads one file", () => {

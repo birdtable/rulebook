@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 export const CONFIG = ".gragas/presets/rulebook-checks/checks.json";
 export const PIN = ".gragas/pin.json";
+export const WAIVERS = ".gragas/waivers.jsonl";
 const checkers = fileURLToPath(new URL("../..", import.meta.url));
 
 const sha = (data) => `sha256:${createHash("sha256").update(data).digest("hex")}`;
@@ -38,7 +39,7 @@ function digestOf(root) {
 // rulebook's own of that name. edits changes lines of the runner's copy, each [from, to], and from has to be there.
 export function release(t, checks, edits = []) {
 	const root = folder(t);
-	for (const file of ["run.mjs", "runner.mjs", "one.mjs"]) cpSync(join(checkers, "rulebook-checks", file), join(root, "checkers/rulebook-checks", file));
+	for (const file of ["run.mjs", "runner.mjs", "rules.mjs", "one.mjs"]) cpSync(join(checkers, "rulebook-checks", file), join(root, "checkers/rulebook-checks", file));
 	const runner = join(root, "checkers/rulebook-checks/runner.mjs");
 	for (const [from, to] of edits) {
 		const text = readFileSync(runner, "utf8");
@@ -63,7 +64,13 @@ export function git(root, ...args) {
 	return ran.stdout.trim();
 }
 
-export const config = (...ids) => JSON.stringify({ checks: Object.fromEntries(ids.map((id) => [id, {}])) });
+// The four members every entry of a config holds. more adds to them, or sets one another way.
+export const entry = (more) => ({ rules: ["a.rule.1"], level: "error", files: [], exempt: [], ...more });
+export const configOf = (checks) => JSON.stringify({ checks });
+export const config = (...ids) => configOf(Object.fromEntries(ids.map((id) => [id, entry()])));
+
+// A waivers file with a line for each of some, each open and of the whole project but for what it says.
+export const waivers = (...some) => some.map((one, i) => `${JSON.stringify({ expiry: "2999-12-31", format: 1, id: `w-${i + 1}`, path: "**", rule: "a.rule.1", state: "active", ...one })}\n`).join("");
 
 // A project whose one commit holds files, with a config that switches on ids.
 export function project(t, files, ...ids) {
