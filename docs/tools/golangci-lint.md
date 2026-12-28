@@ -181,7 +181,7 @@ These quiet gosec and confine nothing: `os.OpenRoot(filepath.Dir(p))` with `file
 
 `rules [(^|/)cmd/|^main\.go$|_test\.go$]`: go.errors.3, go.errors.4: main and tests may panic and exit. A `main.go` at the git root counts as main; revive's deep-exit still refuses an exit outside `func main` and `init` there.
 
-`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$|_test\.go$]`: go.concurrency.1: a root context is made in main and in tests.
+`rules [(^|/)main\.go$|_test\.go$]`: go.concurrency.1: a root context is made in main and in tests. Any `main.go` counts as main, a tool's and a gate's included.
 
 `rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$]`: cli.config.3: the config package and main read the environment; only the config package's own files, not a package below it. A test reads it with std.
 
