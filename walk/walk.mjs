@@ -676,7 +676,13 @@ if (faulty.ok || !namesFault(faulty.out)) {
   red(`the linter did not name ${sample.entry}`, faulty.out);
 }
 if (sample.old && faulty.out.includes(sample.old)) red(`the old findings of ${sample.old} came in with the new one`, faulty.out);
-if (process.env.GRAGAS_OLD) same("with the fault in", dir);
+// The fault is one for the project's own linter, which has to name it. check runs
+// no linter, so it ends here as without the fault: its exit is no proof the
+// source is clean. The linter's exit stands beside it.
+if (process.env.GRAGAS_OLD) {
+  console.log(`FAULT ${which} | the project's own linter ends ${faulty.status}`);
+  same("with the fault in", dir);
+}
 // an exemptions row for one folder clears nothing outside it; the file's own row does
 if (process.env.GRAGAS_OLD && sample.fault[0].endsWith(".go")) {
   const file = join(dir, "gate", "exemptions.yaml");
