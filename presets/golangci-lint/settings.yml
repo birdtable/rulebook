@@ -286,3 +286,7 @@ linters:
         linters:
           - forbidigo
         text: "tests\\.admission\\.5:"
+      - linters:
+          - staticcheck
+        text: "ST1005:"
+        source: (\s\.\.|/\.\.\.)"[,)]
