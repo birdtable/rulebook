@@ -353,18 +353,18 @@ row("6 a changed built file", {
 
 // the project the last release set up holds the pin in its old form. The
 // refusal's numbered steps are done as printed, in their order.
-const approveAsked = (project, out) => {
+const approveAsked = (project, out, program = "gragas") => {
   const hash = /gragas plugin approve --from \S+ --version [\d.]+\s+(?:\\\s+)?--content-hash (t2:[0-9a-f]{64})/.exec(out);
   if (!hash) return;
-  const line = hash[0].replace(/\\\s+/g, "");
+  const line = hash[0].replace(/\\\s+/g, "").replace(/^gragas/, program);
   const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(run(line, project).out)?.[1];
   if (digest) run(`${line} --digest ${digest} --apply`, project);
 };
-const approveLock = (project) => {
-  run("gragas fetch --apply", project);
-  const shown = run("gragas plugin approve --from-lock", project);
+const approveLock = (project, program = "gragas") => {
+  run(`${program} fetch --apply`, project);
+  const shown = run(`${program} plugin approve --from-lock`, project);
   const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out.replace(/\s+/g, " "))?.[1];
-  if (digest) run(`gragas plugin approve --from-lock --digest ${digest} --apply`, project);
+  if (digest) run(`${program} plugin approve --from-lock --digest ${digest} --apply`, project);
 };
 // a project the last release set up bare has the wiring still to add
 const onlyWiring = (project) => {
@@ -373,14 +373,14 @@ const onlyWiring = (project) => {
   const body = doc.data ?? doc;
   return Array.isArray(body.findings) && body.findings.every((f) => f.kind === "wiring-missing" || f.entity === "sgconfig.yml");
 };
-const oldForm = (name, project, folder = false) => {
+const oldForm = (name, project) => {
   console.log(`\n## ${name}: ${project}`);
   // a change the person made in a file the lock names
   const lock = JSON.parse(read(project, ".gragas/lock.json"));
   const pin = pinOf(project);
   const tools = (lock.tools ?? []).map((t) => t.path);
   const written = [...new Set((lock.written ?? []).map((w) => w.plugin))];
-  const mine = tools.find((f) => /\.ya?ml$/.test(f)) ?? tools[0];
+  const mine = tools.find((f) => /\.ya?ml$/.test(f)) ?? tools[0] ?? "README.md";
   const mark = /\.ya?ml$/.test(mine) ? "# a line of my own" : "// a line of my own";
   write(project, mine, `${read(project, mine)}${mark}\n`);
   commit(project, "as the last release left it, with a line of my own");
@@ -406,16 +406,6 @@ const oldForm = (name, project, folder = false) => {
   const agents = written.map((plugin) => run(`gragas init --kind project --agents ${plugin} --apply`, project));
   approveLock(project);
   commit(project, "set up anew");
-  if (folder) {
-    // no release serves ast-grep for a project in a folder, so init says so
-    row(name, {
-      "check is refused": first.status === 4,
-      "the one refusal says the numbered steps": said.every((w) => first.out.includes(w)),
-      "init says ast-grep is not served in a folder": made.status === 4 && made.out.includes("is not served yet for a project in a folder"),
-      "the line of my own is in the copy kept": readFileSync(kept, "utf8").includes(mark),
-    });
-    return;
-  }
   row(name, {
     "check is refused": first.status === 4,
     "the one refusal says the numbered steps": said.every((w) => first.out.includes(w)),
@@ -428,14 +418,31 @@ const oldForm = (name, project, folder = false) => {
 oldForm("old form of the pin, at the root", copyOf("old-form", `${from}-pair-1`));
 
 const without = { recursive: true, verbatimSymlinks: true, filter: (p) => !p.endsWith("/.git") };
-// the same project in a folder of a repository, its workflows at the root
+// a project the last release set up in a folder itself. It serves ast-grep for
+// no folder, so the project follows the docs part alone, which brings none
+const old = process.env.GRAGAS_OLD;
+if (!old) throw new Error("GRAGAS_OLD names no earlier release");
 const holder = join(base, "old-form-folder");
 const app = join(holder, "app");
-cpSync(`${from}-pair-1`, app, without);
-if (existsSync(join(app, ".github"))) renameSync(join(app, ".github"), join(holder, ".github"));
+write(holder, "app/README.md", "# A project of documents\n\nIt holds text alone.\n");
 run("git init --quiet", holder);
 commit(holder, "a project in a folder");
-oldForm("old form of the pin, in a folder", app, true);
+const last = pinOf(`${from}-pair-1`);
+const setUp = `${old} init --kind project --rulebook ${last.rulebook} --from ${last.source} --version ${last.version} --parts docs --kinds docs`;
+let plan = run(setUp, app);
+approveAsked(app, plan.out, old);
+plan = run(setUp, app);
+const taken = /^\s+gragas (init [A-Za-z0-9 ._:\/=-]+ --apply)$/m.exec(plan.out)?.[1];
+const set = taken ? run(`${old} ${taken}`, app) : plan;
+if (set.status === 0) {
+  approveLock(app, old);
+  commit(holder, "set up by the last release");
+  oldForm("old form of the pin, in a folder", app);
+}
+else {
+  // red unless it is the release's own refusal, printed above
+  row("the last release sets up no docs project in a folder", { "it refuses": set.status === 4 });
+}
 
 // a project in the new form at the root, and one in the old form in a folder below
 const both = copyOf("both-forms");
