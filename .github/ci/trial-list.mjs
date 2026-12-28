@@ -105,10 +105,10 @@ for (const p of projects) {
     if (!files.some((f) => ours(f) && f.endsWith(".go") && f.startsWith(under))) continue;
     judged(`golangci-lint on ${name}/${path.dirname(mod)}`, () => {
       const cwd = path.join(dir, path.dirname(mod));
-      copyFileSync(path.join(book, "presets/golangci-lint/.golangci.yml"), path.join(cwd, ".golangci-trial.json"));
+      copyFileSync(path.join(book, "presets/golangci-lint/.golangci.yml"), path.join(cwd, ".golangci-trial.yml"));
       const report = path.join(work, "golangci.json");
       writeFileSync(report, "");
-      run(path.join(tools, "golangci-lint"), ["run", "-c", ".golangci-trial.json", "--issues-exit-code=0", "--max-issues-per-linter=0", "--max-same-issues=0", "--timeout=15m", `--output.json.path=${report}`, "./..."], cwd, [0]);
+      run(path.join(tools, "golangci-lint"), ["run", "-c", ".golangci-trial.yml", "--issues-exit-code=0", "--max-issues-per-linter=0", "--max-same-issues=0", "--timeout=15m", `--output.json.path=${report}`, "./..."], cwd, [0]);
       for (const i of JSON.parse(readFileSync(report, "utf8")).Issues ?? []) {
         claim("golangci-lint", i.FromLinter, at(path.join(path.dirname(mod), i.Pos.Filename), i.Pos.Line), i.Text);
       }
