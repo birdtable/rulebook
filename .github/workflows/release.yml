@@ -42,4 +42,4 @@ jobs:
         rulebook/rulebook.json
         rulebook/history.jsonl
       pr-title: Add the records of a release
-      records-tag: v*
+      records-tag: v[0-9]*
