@@ -28,6 +28,11 @@ pinned_node "$work"
 step go-good 0 - "Go alone, good state"
 step go-bad 1 go.errors.1 "Go alone, a new ignore comment (golangci-lint)"
 step go-tool 1 "(errcheck)" "Go alone, bad line, golangci-lint's own run"
+# A ban on a Go import reaches a project where its rule does: by the parts it takes and by its kind.
+step ban-cli 1 cli.config.7 "command-line program, flag imported outside cmd/"
+step ban-library 0 - "library of the same parts, the same file"
+step ban-no-arch 0 - "Go project without the part arch, syscall imported"
+step ban-arch 1 arch.ports.24 "the same file with the part arch"
 step ts-good 0 - "TypeScript server, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript server, a new ignore comment (eslint)"
 step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript server, bad line, eslint's own run"
@@ -72,10 +77,19 @@ stamped "$work/stamped/gragas" ""
 gragas=$work/stamped/gragas
 fetch_tools
 
-# sample <name> <ts|go> <parts> <kinds>: the sample copied out, set up as a user would, its good state marked base.
+# banned <step> <sample> <rule> <text>: one file that imports a banned package, judged by depguard alone on the
+# config built for the sample.
+banned() {
+	linted "$1" "$work/$2" "$work/home-$2" internal/ledger/banned.go "$4" "$3" \
+		golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml --enable-only depguard
+}
+flags=$'package ledger\n\nimport "flag"\n\nvar Verbose = flag.Bool("verbose", false, "say more")'
+signals=$'package ledger\n\nimport "syscall"\n\nconst Stop = syscall.SIGTERM'
+
+# sample <name> <ts|go> <parts> <kinds> [<source>]: the sample copied out, set up as a user would, its good state marked base.
 sample() {
 	local folder=$work/$1 part=$2
-	cp -r ".github/ci/samples/$1" "$folder"
+	cp -r ".github/ci/samples/${5:-$1}" "$folder"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
 	committed "$folder" sample
@@ -191,6 +205,18 @@ try_go() (
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
 	paired go-cli eslint
 	eval "$go_pairs"
+	banned ban-cli go-cli cli.config.7 "$flags"
+	banned ban-no-arch go-cli arch.ports.24 "$signals"
+)
+try_library() (
+	set -e
+	sample go-library go code,tests,go,cli,gates,supply library go-cli
+	banned ban-library go-library cli.config.7 "$flags"
+)
+try_arch() (
+	set -e
+	sample go-arch go code,tests,go,cli,gates,supply,arch cli go-cli
+	banned ban-arch go-arch arch.ports.24 "$signals"
 )
 try_ts() (
 	set -e
@@ -224,7 +250,7 @@ try_astro() (
 		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
 )
 
-for block in try_go try_ts try_react try_astro; do
+for block in try_go try_library try_arch try_ts try_react try_astro; do
 	echo "--- $block"
 	set +e
 	"$block"
