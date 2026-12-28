@@ -22,6 +22,8 @@ git clone -q "$src" "$work/repo"
 git -C "$work/repo" fetch -q --no-tags origin +refs/remotes/origin/main:refs/remotes/origin/main
 git -C "$work/repo" fetch -q --no-tags "$built" "refs/tags/$tag:refs/tags/$tag"
 cp "$built/rulebook/rulebook.json" "$built/rulebook/history.jsonl" "$work/records/rulebook/"
+# The two pages the push run's records hold besides.
+bash "$src/.github/ci/release-pages.sh" write "$built" "$work/records"
 
 cd "$work/repo"
 DEFAULT_BRANCH=main TAGS="[\"$tag\"]" RECORDS_DIR="$work/records" SECRETS_CONFIG='' TOOLS="$work/tools" \
