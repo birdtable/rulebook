@@ -123,6 +123,9 @@ Release 5.0.0 locks these plugins from
 | golangci-lint | 7.0.1 |
 | markdownlint-cli2 | 4.0.0 |
 | tsc | 5.0.0 |
+| actionlint | 5.0.0 |
+| agnix | 5.0.0 |
+| zizmor | 4.0.0 |
 
 ## What it holds
 
