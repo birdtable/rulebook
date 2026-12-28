@@ -43,6 +43,13 @@ func run(command string, apply bool) error {
 	case "look": // changes nothing, with --apply too
 		fmt.Println("the shelf is empty")
 		return nil
+	case "config": // the mode of the config file, which it does not read
+		info, err := os.Stat(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "shelf"))
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%o\n", info.Mode().Perm())
+		return nil
 	case "env":
 		vars := os.Environ()
 		slices.Sort(vars)
