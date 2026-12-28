@@ -9,11 +9,21 @@ import (
 	"os"
 )
 
-func run(args []string, out io.Writer) error {
+func run(args []string, out io.Writer) (failed error) {
 	if len(args) != 1 {
 		return errors.New("usage: count <file>")
 	}
-	text, err := os.ReadFile(args[0])
+	// the files of the folder it is started in, and none outside it
+	root, err := os.OpenRoot(".")
+	if err != nil {
+		return fmt.Errorf("open the folder: %w", err)
+	}
+	defer func() {
+		if closed := root.Close(); closed != nil {
+			failed = errors.Join(failed, fmt.Errorf("close the folder: %w", closed))
+		}
+	}()
+	text, err := root.ReadFile(args[0])
 	if err != nil {
 		return fmt.Errorf("read the file: %w", err)
 	}
