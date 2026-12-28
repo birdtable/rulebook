@@ -361,6 +361,9 @@ approve(dir);
 step("step 6: the lines init prints");
 const files = new Set();
 let toAdd = 0;
+// the tools a person installs outside the project, for the tools file
+const outside = [];
+const aside = "<folder-outside-the-project>";
 let unnamed = 0;
 // how: line at the end, head as the very first line, first after a #! line
 const put = (file, how, text) => {
@@ -407,6 +410,14 @@ for (const line of wiring) {
   const { kind, text, where, place } = line;
   if (saved.has(place?.file)) continue;
   const named = `${kind} line "${text}" (goes in: ${where})`;
+  // a person picks the folder; the settings line is written to the tools file
+  if (text.includes(aside)) {
+    const root = join(process.env.HOME, "walk-tools");
+    const tool = /^(\S+@[\d.]+): <folder-outside-the-project>\/(.+)$/.exec(text);
+    if (tool) outside.push([tool[1], join(root, tool[2])]);
+    else must(text.replaceAll(aside, root), process.env.HOME);
+    continue;
+  }
   if (kind === "run") continue; // how a person runs a tool: nothing to add
   if (line.optional) {
     console.log(`optional, left out: ${named}`);
@@ -420,7 +431,7 @@ for (const line of wiring) {
     if (env) ciLines.push(env);
     continue;
   }
-  if (!place || place.unknown) {
+  if (!place || place.unknown || (!place.file && place.how !== "command" && place.how !== "words")) {
     unnamed += 1;
     red(`no place for the ${named}`, place?.unknown ?? "the line holds no place");
     continue;
@@ -475,7 +486,6 @@ if (ciLines.length) {
 // The install lines say it too: gragas starts no program below the project, so a person installs each
 // tool once more, outside it, and names it. The tools file holds for every project, a clone too.
 const binary = { eslint: ["eslint", "eslint"], tsc: ["tsc", "typescript"], "ast-grep": ["ast-grep", "@ast-grep/cli"], "markdownlint-cli2": ["markdownlint-cli2", "markdownlint-cli2"] };
-const outside = [];
 // The release's three tools a runner holds already, outside the project: a person names each in the tools file.
 const held = { actionlint: "1.7.12", zizmor: "1.32.0", agnix: "0.62.0" };
 for (const [tool, version] of Object.entries(held)) {
@@ -486,6 +496,7 @@ for (const [tool, version] of Object.entries(held)) {
 }
 for (const line of wiring) {
   if (held[line.tool] || line.kind !== "install" || !line.where.includes("install one outside it too")) continue;
+  if (outside.some(([key]) => key.startsWith(`${line.tool}@`))) continue;
   const goTool = /^go install \S+@v([\d.]+)$/.exec(line.text);
   if (goTool) {
     outside.push([`${line.tool}@${goTool[1]}`, join(process.env.HOME, "go", "bin", line.tool)]);
@@ -538,6 +549,8 @@ if (which === "goparts") {
     }
   }
 }
+// a project with no workflow at all gets advice alone: its first check ends 0
+if (which === "goparts") must(["gragas", "check"]);
 mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
 cpSync(join(import.meta.dirname, { web: "ci-node.yml", cli: "ci-go.yml", goparts: "ci-goparts.yml" }[which]), join(dir, ".github", "workflows", "ci.yml"));
 if (existsSync(join(dir, ".github", "workflows", "ci.yml")) && existsSync(join(work, "ci-lines"))) appendFileSync(join(dir, ".github", "workflows", "ci.yml"), readFileSync(join(work, "ci-lines"), "utf8"));
