@@ -16,7 +16,7 @@ jobs:
       - name: gragas and node in a folder only this account writes
         working-directory: ${{ runner.temp }}
         env:
-          VERSION: 0.8.2
+          VERSION: 0.9.0
         run: |
           curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/gragas_${VERSION}_linux_amd64.tar.gz"
           curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/checksums.txt"
