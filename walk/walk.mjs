@@ -492,6 +492,14 @@ step("step 9: the project sees itself");
 // gragas leaves out a folder of the PATH that others can write, so each folder on the way to node is shown
 run("command -v node; printf '%s\\n' \"$PATH\"; namei -m \"$(readlink -f \"$(command -v node)\")\"");
 must(["gragas", "check"]);
+if (which === "web") {
+  // the same check with node copied to a folder only this account can write, to see whether its folder was the cause
+  run('install -d -m 755 "$HOME/node/bin" && install -m 755 "$(command -v node)" "$HOME/node/bin/node"');
+  const before = env.PATH;
+  env.PATH = [join(process.env.HOME, "node", "bin"), before].join(delimiter);
+  run(["gragas", "check"]);
+  env.PATH = before;
+}
 must(["gragas", "status"]);
 
 step("step 9b: the rule switched off");
