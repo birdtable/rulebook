@@ -564,9 +564,15 @@ if (which === "web") {
 must(["gragas", "status"]);
 
 step("step 9b: the rule switched off");
-const config = sample.configs.find((f) => existsSync(join(dir, f)));
-const before = config && readFileSync(join(dir, config), "utf8");
-const switched = config && sample.off(before);
+let config = sample.configs.find((f) => existsSync(join(dir, f)));
+let before = config && readFileSync(join(dir, config), "utf8");
+let switched = config && sample.off(before);
+// a Go project with no settings file of its own has the preset's project.yml
+if (!config && sample.linter === "golangci-lint") {
+  config = ".gragas/presets/golangci-lint/project.yml";
+  before = existsSync(join(dir, config)) ? readFileSync(join(dir, config), "utf8") : null;
+  switched = before === null ? `version: "2"\nlinters:\n  disable:\n    - ${sample.entry}\n` : sample.off(before);
+}
 if (!switched) red(`no place for one line that switches ${sample.entry} off (${config ?? "no linter config"})`);
 else {
   writeFileSync(join(dir, config), switched);
@@ -575,7 +581,8 @@ else {
   if (seen.status !== 0 && seen.status !== 1) red(`check failed of its own, nothing seen (exit ${seen.status})`, seen.out);
   else if (!namesFault(seen.out)) red(`check did not name the switched-off rule (exit ${seen.status})`, seen.out);
   else if (seen.ok) red("check named the switched-off rule and ended 0 (exit 0)", seen.out);
-  writeFileSync(join(dir, config), before);
+  if (before === null) rmSync(join(dir, config));
+  else writeFileSync(join(dir, config), before);
 }
 
 if (sample.leftOut) {

@@ -103,6 +103,17 @@ jobs:
         if: ${{ always() && matrix.project != 'web' }}
         working-directory: ${{ runner.temp }}/${{ matrix.project }}
         run: golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
+      - name: an unformatted file, refused by the format line of goparts' Taskfile
+        if: ${{ always() && matrix.project == 'goparts' }}
+        working-directory: ${{ runner.temp }}/goparts
+        run: |
+          printf 'package main\nfunc  unformatted( ){ }\n' > unformatted.go
+          status=0
+          out=$(golangci-lint fmt --diff --config .gragas/presets/golangci-lint/.golangci.yml 2>&1) || status=$?
+          rm unformatted.go
+          echo "$out"
+          echo "exit $status"
+          [ "$status" -ne 0 ] && grep -q unformatted.go <<<"$out"
       - name: ast-grep's own step
         if: ${{ always() }}
         working-directory: ${{ runner.temp }}/${{ matrix.project }}

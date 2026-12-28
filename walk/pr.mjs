@@ -47,28 +47,31 @@ if (harmless.status !== 0) wrong.push(`a harmless change: check ended ${harmless
 if (harmless.out.includes("the merge base is HEAD")) wrong.push("a harmless change: the merge base is HEAD");
 
 // a rule made weaker in the project's own settings file, as a person would in a
-// pull request; the files gragas built are not touched
-const file = go ? ".golangci.yml" : "eslint.config.mjs";
-const config = join(clone, file);
-let weakened;
+// pull request, each on a branch of its own; the files gragas built are not
+// touched
+const weaken = (branch, what, file, text, named) => {
+  must(["git", "switch", "--quiet", "--create", branch, "change"]);
+  writeFileSync(join(clone, file), text);
+  commit(`a rule made weaker, ${what}`, file);
+  const got = run(["gragas", "check"]);
+  if (got.status !== 1) wrong.push(`${what}: check ended ${got.status}, 1 wanted`);
+  if (!named.test(got.out)) wrong.push(`${what}: check does not say ${named.source}`);
+};
 if (go) {
-  if (existsSync(config)) {
-    console.log(`${file} is there already, and this step makes its own`);
+  const off = 'version: "2"\nlinters:\n  disable:\n    - errcheck\n';
+  if (existsSync(join(clone, ".golangci.yml"))) {
+    console.log(".golangci.yml is there already, and this step makes its own");
     process.exit(1);
   }
-  console.log(`made ${file}, the project's own golangci-lint file, with errcheck off`);
-  weakened = 'version: "2"\nlinters:\n  disable:\n    - errcheck';
+  // a file the preset's run does not read: check says so
+  weaken("root-file", "errcheck off in a .golangci.yml at the root", ".golangci.yml", off, /tool-config/);
+  // the project's own file of the preset, where check sends a person
+  weaken("own-file", "errcheck off in the preset's project.yml", ".gragas/presets/golangci-lint/project.yml", off, /errcheck|go\.errors\.1\b/);
 } else {
-  const lines = readFileSync(config, "utf8").trimEnd().split("\n");
+  const lines = readFileSync(join(clone, "eslint.config.mjs"), "utf8").trimEnd().split("\n");
   lines.splice(lines.length - 1, 0, '  { rules: { "react-hooks/rules-of-hooks": "off" } },');
-  weakened = lines.join("\n");
+  weaken("own-file", "rules-of-hooks off in eslint.config.mjs", "eslint.config.mjs", `${lines.join("\n")}\n`, /react-hooks\/rules-of-hooks|react\.lint\.1\b/);
 }
-writeFileSync(config, `${weakened}\n`);
-commit("a rule made weaker", file);
-const weaker = run(["gragas", "check"]);
-if (weaker.status !== 1) wrong.push(`a rule switched off: check ended ${weaker.status}, 1 wanted`);
-const named = go ? /errcheck|go\.errors\.1\b/ : /react-hooks\/rules-of-hooks|react\.lint\.1\b/;
-if (!named.test(weaker.out)) wrong.push("a rule switched off: check does not name it");
 
-console.log(wrong.length ? wrong.join("\n") : "both as wanted: 0, then 1 with the rule named");
+console.log(wrong.length ? wrong.join("\n") : "all as wanted: 0 for the harmless change, then 1 for each weaker one");
 process.exit(wrong.length ? 1 : 0);

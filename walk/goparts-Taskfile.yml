@@ -3,7 +3,7 @@ version: "3"
 tasks:
   pre-commit:
     cmds:
-      - golangci-lint fmt --diff
+      - golangci-lint fmt --diff --config .gragas/presets/golangci-lint/.golangci.yml
       - go mod tidy -diff
   pre-push:
     cmds:
