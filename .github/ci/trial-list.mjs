@@ -110,7 +110,9 @@ for (const p of projects) {
       writeFileSync(report, "");
       run(path.join(tools, "golangci-lint"), ["run", "-c", ".golangci-trial.yml", "--issues-exit-code=0", "--max-issues-per-linter=0", "--max-same-issues=0", "--timeout=15m", `--output.json.path=${report}`, "./..."], cwd, [0]);
       for (const i of JSON.parse(readFileSync(report, "utf8")).Issues ?? []) {
-        const file = path.join(path.dirname(mod), i.Pos.Filename);
+        // golangci-lint gives the path from the module or from the root that holds the copied config.
+        const inModule = path.join(path.dirname(mod), i.Pos.Filename);
+        const file = existsSync(path.join(dir, inModule)) ? inModule : i.Pos.Filename;
         claim("golangci-lint", i.FromLinter, at(file, i.Pos.Line), i.Text);
         // errcheck is shared: an unchecked type assertion is the trial rule go.errors.3.
         const source = i.FromLinter === "errcheck" ? readFileSync(path.join(dir, file), "utf8").split("\n")[i.Pos.Line - 1] : "";
