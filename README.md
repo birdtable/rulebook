@@ -20,7 +20,7 @@ program off from the network there; `gragas check` lists them as not checked.
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.8.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.10.0
 ```
 
 Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
