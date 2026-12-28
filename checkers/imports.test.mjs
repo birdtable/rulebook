@@ -21,7 +21,7 @@ const RUNNER_IMPORTS = [
 	'import { tmpdir } from "node:os"',
 	'import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path"',
 	'import { fileURLToPath } from "node:url"',
-	'import { Stop, inside, termsOf, waiversOf, weighed } from "./rules.mjs"',
+	'import { Stop, inside, pinOf, termsOf, weighed } from "./rules.mjs"',
 ];
 // The program that node is started on for each check. It takes these three modules and loads one file, a check
 // that the runner has written to the private folder.

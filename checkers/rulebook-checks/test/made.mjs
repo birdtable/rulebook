@@ -69,15 +69,18 @@ export const entry = (more) => ({ rules: ["a.rule.1"], level: "error", files: []
 export const configOf = (checks) => JSON.stringify({ checks });
 export const config = (...ids) => configOf(Object.fromEntries(ids.map((id) => [id, entry()])));
 
-// A waivers file with a line for each of some, each open and of the whole project but for what it says.
-export const waivers = (...some) => some.map((one, i) => `${JSON.stringify({ expiry: "2999-12-31", format: 1, id: `w-${i + 1}`, path: "**", rule: "a.rule.1", state: "active", ...one })}\n`).join("");
+// A pin with a line of skip for each of some, each of the whole project and with no last day but for what it says.
+export const pin = (some = [], entry = { publishers: ["acme"] }) =>
+	JSON.stringify({ format: 1, rulebooks: [{ name: "lark", source: "npm", version: "1.2.3", ...entry }], tags: [], skip: some.map((one) => ({ rule: "a.rule.1", ...one })) });
+// What a line with a last day holds beside its rule.
+export const until = (day, more) => ({ until: day, reason: "a reason", owner: "me", ...more });
 
 // A project whose one commit holds files, with a config that switches on ids.
 export function project(t, files, ...ids) {
 	const root = folder(t);
 	git(root, "init", "-q");
 	git(root, "config", "core.autocrlf", "false");
-	put(root, { [PIN]: JSON.stringify({ publishers: ["acme"] }), [CONFIG]: config(...ids), ...files });
+	put(root, { [PIN]: pin(), [CONFIG]: config(...ids), ...files });
 	commit(root);
 	return root;
 }

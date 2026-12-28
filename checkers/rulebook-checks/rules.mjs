@@ -1,8 +1,8 @@
-// What the config and the waivers file say of a finding: which rules an entry stands for, how much it weighs, in
-// which files it holds, and which findings the project has waived. It reads no disk and imports nothing.
+// What the config and the pin say of a finding: which rules an entry stands for, how much it weighs, in which files
+// it holds, and which findings the project skips. It reads no disk and imports nothing.
 //
-// gragas answers the same questions in Go: pathglob.Match, project.WaiverMisses and Applied.File. The rows of
-// their tests stand in test/rules.test.mjs, and a row that changes there changes here.
+// gragas answers the same questions in Go: pathglob.Match, project.ParsePin, SkipMisses, SkippedAt and Applied.File.
+// The rows of their tests stand in test/rules.test.mjs, and a row that changes there changes here.
 
 // The run can't be made: nothing it would say could be trusted.
 export class Stop extends Error {}
@@ -10,7 +10,6 @@ export class Stop extends Error {}
 export const LEVELS = ["error", "warning", "info"];
 // The members of a config entry that are the runner's. No check is given one, so no check has an option by the name.
 export const OURS = ["rules", "level", "files", "exempt"];
-const STATES = ["active", "expired", "orphaned", "closed"];
 const FORMAT = 1;
 
 const isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -63,26 +62,6 @@ export function reaches(globs, file) {
 	return globs.some((glob) => matches(glob, file) || matches(glob, folder));
 }
 
-// ---- the waivers
-
-// Whether a waiver's path takes in the whole project.
-export function wholeProject(path) {
-	if (path === ".") return true;
-	const parts = path.split("/");
-	const others = parts.filter((part) => part !== "**");
-	// ?* and *? hold every name of a step, as * does.
-	const every = (part) => part.includes("*") && !part.includes("**") && ["", "?"].includes(part.replaceAll("*", ""));
-	return others.length <= 1 && others.every(every) && others.length < parts.length;
-}
-
-// Whether a waiver's path holds a file: the file itself, a folder above it, or a pattern that matches it. A path
-// outside the grammar is a name and no pattern.
-function holdsFile(path, file) {
-	if (wholeProject(path)) return true;
-	if (path === "" || file === "") return false;
-	return file === path || file.startsWith(`${path}/`) || matches(path, file);
-}
-
 // A real day, written YYYY-MM-DD.
 export function isDay(text) {
 	if (typeof text !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
@@ -90,45 +69,149 @@ export function isDay(text) {
 	return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === text;
 }
 
-// Why a waiver does not clear a finding of rule in file on the day today, or "" where it does.
-export function misses(waiver, rule, file, today) {
-	if (waiver.state === "expired" || (waiver.state === "active" && waiver.expiry < today)) return "expired";
-	if (waiver.state !== "active") return "not open";
-	if (!isDay(today)) return "no day";
-	if (waiver.rule !== rule) return "another rule";
-	return holdsFile(waiver.path, file) ? "" : "another path";
-}
+// ---- the pin
 
-// The waivers a text holds, one to a line. Every line has to be one: a file that is read in part would clear or keep
-// a finding by chance. The members no question here is asked of are left to gragas check.
-const ONE_FORM = "write it as one JSON object with no space outside its strings, each member once, no escape JSON can do without, and an LF at its end";
+const PIN_BYTES = 1024 * 1024;
+// As deep as gragas's own reader goes.
+const DEEPEST = 10000;
+const MOST_PUBLISHERS = 64;
+// A publisher's name, as gragas's model.PublisherName takes it.
+const PUBLISHER = /^(?=.{1,64}$)@?[a-z0-9_][a-z0-9._-]*$/;
+// The spaces and control characters are Go's: strings.TrimSpace and unicode.IsControl. trim() takes U+FEFF as well.
+const BLANK = /^\p{White_Space}*$/u;
+const EDGE = /^\p{White_Space}|\p{White_Space}$/u;
+const CONTROL = /\p{Cc}/u;
+const TOKENS = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]/g;
 
-export function waiversOf(text, said) {
-	const lines = text.split("\n");
-	if (lines.at(-1) === "") lines.pop();
-	const ids = new Set();
-	return lines.map((line, i) => {
-		const refuse = (why, next = "gragas check says how to mend it") => new Stop(`${said}:${i + 1}: ${why}: ${next}`);
-		let one;
-		try {
-			one = JSON.parse(line);
-		} catch {
-			throw refuse("the line is not JSON");
+// Why a text that JSON.parse took still can be read in two ways, or "". JSON.parse keeps the last of two members of one
+// name and says nothing. The names are compared after their escapes are read.
+function twoWays(text) {
+	const open = [];
+	let last;
+	for (const [token] of text.matchAll(TOKENS)) {
+		if (token === "{" || token === "[") {
+			if (open.push(token === "{" ? new Set() : undefined) > DEEPEST) return "is nested too deep";
+		} else if (token === "}" || token === "]") open.pop();
+		else if (token === ":") {
+			const names = open.at(-1);
+			if (names.has(last)) return `names the member ${JSON.stringify(last)} twice`;
+			names.add(last);
+		} else if (token !== ",") {
+			last = JSON.parse(token);
+			if (!last.isWellFormed()) return "holds half of a character";
 		}
-		if (!isObject(one)) throw refuse("the line is not a JSON object");
-		// A name written twice, which two readers can take in two ways, does not come back the same. Nor does a line
-		// with a space or a CR, which gragas check takes, so the way to mend it is said here.
-		if (JSON.stringify(one) !== line) throw refuse("the line is not in the one form this program reads", ONE_FORM);
-		if (one.format !== FORMAT) throw refuse(`its format is not ${FORMAT}, the one this program reads`);
-		for (const name of ["id", "rule", "path"]) if (!isWord(one[name])) throw refuse(`the waiver has no ${name}`);
-		if (!STATES.includes(one.state)) throw refuse(`its state is not one of ${STATES.join(", ")}`);
-		if (!isDay(one.expiry)) throw refuse("its expiry is not a day, written YYYY-MM-DD");
-		if (ids.has(one.id)) throw refuse(`the id ${one.id} is written twice`);
-		ids.add(one.id);
-		const { id, rule, path, state, expiry } = one;
-		return { id, rule, path, state, expiry };
-	});
+	}
+	return "";
 }
+
+// Holds the names of an object's members to those it has to have and those it may have.
+function members(object, must, may, refuse) {
+	const names = Object.keys(object);
+	const other = names.find((name) => !must.includes(name) && !may.includes(name));
+	if (other !== undefined) throw refuse(`holds ${JSON.stringify(other)}, which is no member of it`);
+	const missing = must.find((name) => !names.includes(name));
+	if (missing !== undefined) throw refuse(`has no ${missing}`);
+}
+
+function publishersOf(entry, refuse) {
+	if (!Object.hasOwn(entry, "publishers")) return [];
+	const { publishers, version } = entry;
+	if (!isWord(version)) throw refuse("has publishers and no version");
+	if (!Array.isArray(publishers) || publishers.length === 0 || publishers.length > MOST_PUBLISHERS) throw refuse(`has publishers that are no list of 1 to ${MOST_PUBLISHERS} names`);
+	if (!publishers.every((name) => typeof name === "string" && PUBLISHER.test(name))) throw refuse("has publishers with one that is no publisher's name");
+	// Such names are ASCII, so < is the order of their bytes.
+	if (publishers.some((name, i) => i > 0 && publishers[i - 1] >= name)) throw refuse("has publishers that are not each written once, in byte order");
+	return publishers;
+}
+
+// Whether folder can stand in a skip's in: a file or folder of the project, and no pattern.
+const isPlace = (folder) =>
+	typeof folder === "string" && !/[:*?\\]/.test(folder) && !EDGE.test(folder) && !CONTROL.test(folder) && folder.split("/").every((part) => part !== "" && part !== "." && part !== "..");
+
+const DAYS = ["until", "review_by"];
+const TEXTS = ["rule", "reason", "owner", "approved_by", ...DAYS];
+
+// One line of skip, by its place in the list, which is the only name it has.
+function skipOf(held, n, said) {
+	const refuse = (why) => new Stop(`skip ${n} of ${said} ${why}: gragas check says how to mend it`);
+	if (!isObject(held)) throw refuse("is not an object that holds rule");
+	members(held, ["rule"], ["in", ...TEXTS], refuse);
+	for (const name of TEXTS.filter((one) => Object.hasOwn(held, one))) {
+		const text = held[name];
+		if (typeof text !== "string" || BLANK.test(text) || CONTROL.test(text)) throw refuse(`has a ${name} that is not one line of text`);
+		if (DAYS.includes(name) && !isDay(text)) throw refuse(`has a ${name} that is not a day, written YYYY-MM-DD`);
+	}
+	const { rule, until, in: places } = held;
+	if (until !== undefined && (held.reason === undefined || held.owner === undefined)) throw refuse("has until, and so needs a reason and an owner");
+	if (places !== undefined) {
+		if (!Array.isArray(places) || places.length === 0 || !places.every(isPlace)) throw refuse("has an in that is not a list of files or folders of the project, with no pattern");
+		if (new Set(places).size !== places.length) throw refuse("names a folder twice in its in");
+	}
+	return { n, rule, in: places, until };
+}
+
+// The publishers of checks and the skips the pin's text holds. The pin is read whole or not at all: read in part, it
+// would clear or keep a finding by chance. What no question here is asked of is left to gragas check.
+export function pinOf(text, said) {
+	const refuse = (why) => new Stop(`${said} ${why}: gragas check says how to mend it`);
+	if (new TextEncoder().encode(text).length > PIN_BYTES) throw refuse(`is longer than ${PIN_BYTES} bytes`);
+	if (text.includes("\r\n")) throw refuse("has line ends of two characters");
+	let pin;
+	try {
+		// A byte order mark is no JSON, and is refused here.
+		pin = JSON.parse(text);
+	} catch {
+		throw refuse("is not JSON");
+	}
+	if (!isObject(pin)) throw refuse("is not a JSON object");
+	const why = twoWays(text);
+	if (why !== "") throw refuse(why);
+	if (pin.format !== FORMAT) throw refuse(`has a format that is not ${FORMAT}, the one this program reads`);
+	members(pin, ["format", "rulebooks", "tags"], ["skip"], refuse);
+	const { rulebooks, skip = [] } = pin;
+	if (!Array.isArray(rulebooks) || rulebooks.length !== 1 || !isObject(rulebooks[0])) throw refuse("has rulebooks that are not a list of one object");
+	const ofEntry = (reason) => refuse(`has an entry of rulebooks that ${reason}`);
+	members(rulebooks[0], ["name", "source"], ["version", "places", "publishers"], ofEntry);
+	if (!Array.isArray(skip)) throw refuse("has a skip that is not a list");
+	return { publishers: publishersOf(rulebooks[0], ofEntry), skips: skip.map((held, i) => skipOf(held, i + 1, said)) };
+}
+
+// ---- the skips
+
+// Why a skip does not clear a finding of rule in file on the day today, or "" where it does. A place in in is the file
+// itself or a folder above it. Without in it holds in the whole project, and without until it needs no day.
+export function misses(skip, rule, file, today) {
+	if (skip.until !== undefined && !isDay(today)) return "no day";
+	if (skip.until !== undefined && skip.until < today) return "ended";
+	if (skip.rule !== rule) return "another rule";
+	return skip.in === undefined || skip.in.some((place) => file === place || file.startsWith(`${place}/`)) ? "" : "another path";
+}
+
+// The parts of the checks in two columns, as globs over <check>/<part>. A finding of a strict part is about a file that
+// runs or skips a check, so only a skip with until that names that very file excuses it. Each part a rule binds stands
+// in one column, which test/rules.test.mjs holds. A part in neither is strict. A part that comes into the ordinary
+// column, or moves there, is read by a security reader first, so each is written out.
+export const STRICT = ["baselines/*", "gate-records/*", "gate-steps/*", "lint-reports/*", "project-config/gates-command-15-*"];
+export const ORDINARY = [
+	"design-values/web-content-8-colours",
+	"design-values/web-content-8-hashes",
+	"project-config/supply-age-5-age",
+	"project-config/supply-age-5-pins",
+	"project-config/supply-age-5-together",
+	"project-config/supply-install-11-version",
+	"stylesheets/web-tokens-11-mode",
+	"stylesheets/web-tokens-11-override",
+	"stylesheets/web-tokens-13",
+	"stylesheets/web-tokens-17-undefined",
+	"stylesheets/web-tokens-17-unread",
+	"stylesheets/web-tokens-19-names",
+	"stylesheets/web-tokens-19-values",
+	"web-source/web-parts-20",
+];
+export const isStrict = (id) => !ORDINARY.includes(id);
+
+// Whether a skip speaks of the very file, with a last day.
+const names = (skip, file) => skip.until !== undefined && skip.in !== undefined && skip.in.includes(file);
 
 // ---- an entry's terms, and what they make of a finding
 
@@ -148,18 +231,21 @@ export function termsOf(id, held) {
 	return { terms: { rules, level, files, exempt }, options };
 }
 
-// What becomes of a finding at path, by the entry's terms and the project's waivers on the day today:
+// What becomes of a finding of the entry id at path, by the entry's terms and the project's skips on the day today:
 //   finding   it is red
 //   listed    it is printed, and the entry's level keeps it from being red
 //   outside   the entry does not hold in that file
-//   waived    by holds a waiver for each rule of the entry
-// late holds the waivers that would have cleared it, had they not expired.
-export function weighed(path, { rules, level, files, exempt }, waivers, today) {
-	// Before all else: a path that leaves the project lies outside every glob and under every waiver of the whole.
-	if (!inside(path)) return { as: "finding", late: [] };
+//   skipped   by holds a skip for each rule of the entry
+// late holds the skips that would have cleared it, had they not ended, and wide those that would clear it, were the
+// entry not strict.
+export function weighed(id, path, { rules, level, files, exempt }, skips, today) {
+	// Before all else: a path that leaves the project lies outside every glob and under every skip of the whole.
+	if (!inside(path)) return { as: "finding", late: [], wide: [] };
 	if ((files.length > 0 && !reaches(files, path)) || reaches(exempt, path)) return { as: "outside" };
-	const by = rules.map((rule) => waivers.find((w) => misses(w, rule, path, today) === ""));
-	if (by.every((w) => w !== undefined)) return { as: "waived", by };
-	const late = waivers.filter((w) => misses(w, w.rule, path, today) === "expired" && rules.includes(w.rule) && holdsFile(w.path, path));
-	return { as: level === "error" ? "finding" : "listed", late };
+	const speaks = (skip) => !isStrict(id) || names(skip, path);
+	const holding = skips.filter((skip) => rules.includes(skip.rule) && misses(skip, skip.rule, path, today) === "");
+	const by = rules.map((rule) => holding.find((skip) => skip.rule === rule && speaks(skip)));
+	if (by.every((skip) => skip !== undefined)) return { as: "skipped", by };
+	const late = skips.filter((skip) => rules.includes(skip.rule) && speaks(skip) && misses(skip, skip.rule, path, today) === "ended" && misses({ ...skip, until: undefined }, skip.rule, path, today) === "");
+	return { as: level === "error" ? "finding" : "listed", late, wide: holding.filter((skip) => !speaks(skip)) };
 }

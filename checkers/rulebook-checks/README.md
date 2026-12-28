@@ -13,12 +13,11 @@ gragas prints this line and looks for it in CI. The step stands after a green `g
 1. It holds the installed release's `checkers.jsonl` to `--table`, and each check's folder to its row there.
 2. It passes over a check whose publisher `.gragas/pin.json` does not name.
 3. It reads the files of the commit that is checked out: the path and sha256 of each, and its text where it is
-   UTF-8 text of at most 32 MiB. A link is given as the words it holds. The config, `.gragas/pin.json` and, where
-   there is one, `.gragas/waivers.jsonl` have to be among those files, so that one an earlier step wrote, or an
-   ignored one, does not count.
+   UTF-8 text of at most 32 MiB. A link is given as the words it holds. The config and `.gragas/pin.json` have to be
+   among those files, so that one an earlier step wrote, or an ignored one, does not count.
 4. It writes the very bytes it compared, and what it read, into a new private folder, and starts each check in a
    process of its own there, one after another.
-5. It weighs each finding by the entry's config and the project's waivers, as the next part says.
+5. It weighs each finding by the entry's config and the `skip` of the project's pin, as the next part says.
 
 ## What makes a finding red
 
@@ -37,22 +36,28 @@ that holds it. Each finding is asked, in this order:
 
 1. Does its path stay inside the project? One that leaves it is red, whatever the rest says.
 2. Do `files` and `exempt` leave it out? Then it is counted as outside, and is not red.
-3. Has each of the entry's `rules` a waiver in `.gragas/waivers.jsonl` that holds for it? Then it is printed as
-   waived. A waiver holds while its state is `active`, up to and on the day of its expiry (UTC), for its own rule, at
-   its path: that file, a folder above it, or a pattern that matches it. `.` and `**` take in the whole project.
+3. Has each of the entry's `rules` a line of `skip` in `.gragas/pin.json` that holds for it? Then it is printed as
+   skipped. A line holds for its own `rule`, up to and on the day in `until` (UTC), or for as long as it stands where
+   it has none, in what `in` names: a file, or a folder and all below it. It takes no patterns. Without `in` it holds
+   in the whole project.
 4. Is the `level` `warning` or `info`? Then it is printed, and is not red.
 
-An entry that could not be judged is lifted by no waiver, no `files` and no `exempt`. Its `level` counts only where
-the check itself ran to its end and says so. A check that broke, gave no answer or was not let in is red at any level.
+**A strict finding asks more of a line.** Such a finding is about a file that runs a check or says what one holds. Only
+a line with `until` whose `in` names that very file excuses it: a folder above it does not. Which parts of a check are
+strict stands in `rules.mjs`, and a part that is not listed there is strict.
 
-Waivers are read from `.gragas/waivers.jsonl` and from no other place. That file is read whole or not at all: one line
-that can't be read ends the run. This is stricter than `gragas check`: each line is one JSON object with no space
-outside its strings, each member once, no escape JSON can do without, and an LF at its end, which is how gragas
-writes it.
+An entry that could not be judged is lifted by no line of `skip`, no `files` and no `exempt`. Its `level` counts only
+where the check itself ran to its end and says so. A check that broke, gave no answer or was not let in is red at any
+level.
+
+Exceptions are read from the pin and from no other place. The pin is read whole or not at all: a line of `skip` that
+can't be read, a member given twice or one that is not known ends the run. A line names its rule by the id the config
+holds: one that names it by an alias excuses nothing here. A `.gragas/waivers.jsonl` or `.gragas/waivers.yaml` ends the
+run too, tracked or not, since nothing in it would count.
 
 gragas holds the same questions to the same rows, in `internal/pathglob/pathglob_test.go`, and in
-`waiver_covers_test.go` and `applies_test.go` under `internal/core/project/`. A row that changes there changes in
-`test/rules.test.mjs` here.
+`skip_covers_test.go`, `pin_skip_refusals_test.go` and `applies_test.go` under `internal/core/project/`. A row that
+changes there changes in `test/rules.test.mjs` here.
 
 ## With which rights
 
@@ -87,19 +92,21 @@ there.
 | Output | Exit code |
 |---|---|
 | the counts, and the commit that was judged | 0 |
-| `waived <check>/<entry> <path>:<line> by <waiver> until <day>` | 0 |
+| `skipped <check>/<entry> <path>:<line> by skip <n> until <day>`, or `by skip <n>, no last day` | 0 |
 | `outside <check>/<entry>: <how many findings>` | 0 |
 | `warning <check>/<entry> <path>:<line> <message>`, and the same with `info` | 0 |
 | `warning <check>/<entry> not judged: <reason>`, and the same with `info` | 0 |
 | `finding <check>/<entry> <path>:<line> <message>` | 1 |
-| `expired <check>/<entry> <path>:<line> was waived by <waiver> until <day>`, after a finding | the finding's |
+| `expired <check>/<entry> <path>:<line> was skipped by skip <n> until <day>`, after a finding | the finding's |
+| `kept <check>/<entry> <path>:<line> skip <n> does not excuse it: <what to write>`, after a strict finding | the finding's |
 | `not judged <check>/<entry> <reason>` | 1 |
 | `nothing was judged: <reason>` | 2 |
 
 A rule is red in this step, by the exit code. 0 is that nothing red was found: the counts say how many findings were
-listed, waived or outside. "Not judged" is red as well: the reason says what is missing. 2 is that the run could not
-be made: a bad line, config, pin or waivers file, another table, a tree that is not the commit's, a Node without
-`--permission`, or Node options set on the step. Of a waiver only its id and its day are printed.
+listed, skipped or outside. "Not judged" is red as well: the reason says what is missing. 2 is that the run could not
+be made: a bad line, config or pin, a waivers file, another table, a tree that is not the commit's, a Node without
+`--permission`, or Node options set on the step. Of a line of `skip` only its place in the list, from 1, and its day
+are printed.
 
 A check that does not load, throws, ends its process, never settles, is ended by a signal, answers in another form,
 takes over 120 seconds or answers more than 16 MiB leaves **its own** entries not judged. The other checks still
@@ -110,8 +117,8 @@ run, and each one's findings are printed when it ends. What a check prints by it
 Line ends and control characters in what a check or a path says are written as `\u{..}`, and no such text begins a
 line. The project's names list is not applied to this output.
 
-`--worktree` judges the files as they are now, for use on your own machine, and reads a config, a pin or a waivers
-file that git does not track. The last line then says so. A CI line that holds it is not the line gragas asks for.
+`--worktree` judges the files as they are now, for use on your own machine, and reads a config or a pin that git does
+not track. The last line then says so. A CI line that holds it is not the line gragas asks for.
 
 ## What it does not hold
 

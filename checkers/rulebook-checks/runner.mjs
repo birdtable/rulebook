@@ -12,7 +12,7 @@ import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkd
 import { tmpdir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Stop, inside, termsOf, waiversOf, weighed } from "./rules.mjs";
+import { Stop, inside, pinOf, termsOf, weighed } from "./rules.mjs";
 
 const FILE_BYTES = 32 * 1024 * 1024;
 const ALL_BYTES = 512 * 1024 * 1024;
@@ -26,7 +26,8 @@ const PERMISSION = "--permission";
 const TOOL = "rulebook-checks";
 const TABLE = "checkers.jsonl";
 const PIN = ".gragas/pin.json";
-const WAIVERS = ".gragas/waivers.jsonl";
+// No exception is read from these. One that is there would be taken for one that counts.
+const LEFT_OVER = [".gragas/waivers.jsonl", ".gragas/waivers.yaml"];
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const USAGE = "run.mjs --config <file> --table sha256:<digest> [--worktree]";
@@ -278,13 +279,6 @@ function configured(data, said) {
 	return Object.keys(checks).sort(byBytes).map((id) => entryOf(id, checks[id]));
 }
 
-// The publishers of checks a person of the project said yes to. They can only refuse.
-function publishersOf(project) {
-	const { publishers = [] } = parsed(read(project, PIN), PIN);
-	if (!Array.isArray(publishers) || publishers.some((p) => typeof p !== "string")) throw new Stop(`${PIN}: publishers is not a list of names`);
-	return new Set(publishers);
-}
-
 // ---- the checks, as the installed release holds them
 
 // The rows of the release's table, by name. The bytes the digest is taken over are the bytes parsed.
@@ -457,23 +451,28 @@ function trackedFiles(git, project, commit) {
 	return Object.freeze({ files: tableOf(files), sha256: tableOf(sha256), links: tableOf(links), submodules: Object.freeze(submodules) });
 }
 
-// The project's waivers. A tracked file is taken as it was held to the commit and is not opened again. One that is
-// there without text, or is not the commit's, ends the run: read as no waivers, or left out, it would say nothing.
-function waiversIn(project, tree, worktree) {
-	let text;
-	if (Object.hasOwn(tree.files, WAIVERS)) text = tree.files[WAIVERS];
-	else {
+// The publishers of checks a person of the project said yes to, which can only refuse, and the project's skips. A
+// tracked pin is taken as it was held to the commit and is not opened again. run has refused one that isn't tracked,
+// but with --worktree.
+function pinIn(project, tree) {
+	const text = Object.hasOwn(tree.files, PIN) ? tree.files[PIN] : textOf(read(project, PIN));
+	if (text === null) throw new Stop(`${PIN} is no plain file of text`);
+	return pinOf(text, PIN);
+}
+
+// Ends the run where a file of LEFT_OVER is there, tracked or not, whatever it is.
+function noneLeftOver(project, tree) {
+	for (const path of LEFT_OVER) {
+		let there = Object.keys(tree.files).some((one) => one === path || one.startsWith(`${path}/`));
 		try {
-			look(join(project, WAIVERS), WAIVERS);
+			look(join(project, path), path);
+			there = true;
 		} catch (e) {
-			if (e instanceof Unread && e.missing) return [];
-			throw e instanceof Unread ? new Stop(e.message) : e;
+			if (!(e instanceof Unread)) throw e;
+			if (!e.missing) throw new Stop(e.message);
 		}
-		if (!worktree) throw new Stop(`not among the commit's files: ${WAIVERS}. Commit it, or on a machine of your own pass --worktree`);
-		text = textOf(read(project, WAIVERS));
+		if (there) throw new Stop(`${path} is not read: delete it. An exception is a line of skip in ${PIN}`);
 	}
-	if (text === null) throw new Stop(`${WAIVERS} is no plain file of text`);
-	return waiversOf(text, WAIVERS);
 }
 
 // ---- judging
@@ -570,7 +569,7 @@ function judged(got, entries) {
 
 // Judges the entries of one check after another, and says what each check found when it ends, so that what one
 // does takes nothing from another. Gives back the counts and the first entry with a red finding.
-function judge({ folder, code, barred, entries, tree, waivers, today }) {
+function judge({ folder, code, barred, entries, tree, skips, today }) {
 	const termsBy = new Map(entries.map(({ id, terms }) => [id, terms]));
 	const byCheck = new Map();
 	for (const entry of entries) byCheck.set(entry.checker, [...(byCheck.get(entry.checker) ?? []), entry]);
@@ -578,7 +577,7 @@ function judge({ folder, code, barred, entries, tree, waivers, today }) {
 		.filter(([name]) => !barred.has(name))
 		.map(([name, its]) => [name, its.map(({ part, options }) => ({ entry: part, options: { ...options, today }, places: {}, made: {} }))]);
 	laid(folder, { code, asks, tree });
-	const count = { findings: 0, listed: 0, waived: 0, outside: 0, notJudged: 0, first: undefined };
+	const count = { findings: 0, listed: 0, skipped: 0, outside: 0, notJudged: 0, first: undefined };
 	for (const [name, its] of byCheck) {
 		const { findings, notJudged } = barred.has(name)
 			? { findings: [], notJudged: its.map(({ id }) => ({ id, reason: barred.get(name) })) }
@@ -586,11 +585,12 @@ function judge({ folder, code, barred, entries, tree, waivers, today }) {
 		const outside = new Map();
 		for (const { id, path, line, message } of findings) {
 			const terms = termsBy.get(id);
-			const { as, by, late = [] } = weighed(path, terms, waivers, today);
+			const { as, by, late = [], wide = [] } = weighed(id, path, terms, skips, today);
 			if (as === "outside") outside.set(id, (outside.get(id) ?? 0) + 1);
-			else if (as === "waived") say(`waived ${id} ${path}:${line} by ${by.map((w) => `${w.id} until ${w.expiry}`).join(", ")}`);
+			else if (as === "skipped") say(`skipped ${id} ${path}:${line} by ${by.map(({ n, until }) => `skip ${n}${until === undefined ? ", no last day" : ` until ${until}`}`).join("; ")}`);
 			else say(`${as === "listed" ? terms.level : "finding"} ${id} ${path}:${line} ${message}`);
-			for (const w of late) say(`expired ${id} ${path}:${line} was waived by ${w.id} until ${w.expiry}`);
+			for (const { n, until } of late) say(`expired ${id} ${path}:${line} was skipped by skip ${n} until ${until}`);
+			for (const { n } of wide) say(`kept ${id} ${path}:${line} skip ${n} does not excuse it: write a line with until that names this file in its in`);
 			count[as === "finding" ? "findings" : as]++;
 			if (as === "finding") count.first ??= id;
 		}
@@ -632,21 +632,22 @@ function run(args, keep) {
 	const project = realpathSync.native(process.cwd());
 	const release = realpathSync.native(fileURLToPath(new URL("../..", import.meta.url)));
 	const entries = configured(read(project, config), config);
-	const { code, barred } = heldChecks({ release, table, publishers: publishersOf(project), entries });
 	const repository = repositoryOf(project);
 	const git = gitOf(project, repository);
 	const commit = worktree ? undefined : git("rev-parse", "--verify", "--end-of-options", "HEAD^{commit}").trim();
 	const tree = trackedFiles(git, project, commit);
-	// Both were read from the disk. One that git does not track there, ignored or written by an earlier step, is no
-	// part of the commit the last line names.
+	// One that git does not track there, ignored or written by an earlier step, is no part of the commit the last line
+	// names.
 	const loose = worktree ? [] : [config, PIN].filter((path) => !Object.hasOwn(tree.files, path));
 	if (loose.length > 0) throw new Stop(`not among the commit's files: ${loose.join(", ")}. Commit what is named, or on a machine of your own pass --worktree`);
-	const waivers = waiversIn(project, tree, worktree);
+	noneLeftOver(project, tree);
+	const { publishers, skips } = pinIn(project, tree);
+	const { code, barred } = heldChecks({ release, table, publishers: new Set(publishers), entries });
 	const folder = privateFolder(repository);
 	keep(folder);
 	const today = new Date().toISOString().slice(0, 10);
-	const { findings, listed, waived, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, waivers, today });
-	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${waived} waived, ${outside} outside`);
+	const { findings, listed, skipped, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, skips, today });
+	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${skipped} skipped, ${outside} outside`);
 	if (first !== undefined) say(`gragas explain ${TOOL} ${first} says which rule asks for it`);
 	say(worktree ? "the working tree was judged, not a commit" : `judged: the commit ${commit}`);
 	return findings + notJudged > 0 ? 1 : 0;
