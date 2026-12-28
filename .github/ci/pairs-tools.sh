@@ -41,8 +41,9 @@ want=$(pin go)
 if [ "$(go env GOVERSION)" != "go$want" ]; then
   echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
-# The two projects whose built files the pairs are judged on: samples of .github/ci/samples/, each set up with
-# every part that binds a rule to a tool of its language, so that no bound rule is left out.
+# The projects whose built files are judged: samples of .github/ci/samples/, set up with every part that binds a
+# rule to a tool of their language. The pairs run on the first two. The third is the Go sample again, as a daemon and
+# no cli: an exemption for cli takes a rule out of a cli's built file, so only its linter list is read.
 work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
 (
   set -eu
@@ -54,10 +55,12 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
   samples_setup
   sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
   sample ts-server ts code,tests,ts,service,web,react,astro,gates,supply,arch service,web-app,site
+  sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli
 )
 go_built=$work/go-cli/.gragas/presets
+daemon_built=$work/go-daemon/.gragas/presets
 ts_built=$work/ts-server/.gragas/presets
-for built in "$go_built/golangci-lint/.golangci.yml" "$ts_built/eslint/eslint.config.mjs" "$ts_built/tsc/tsconfig.json"; do
+for built in "$go_built/golangci-lint/.golangci.yml" "$daemon_built/golangci-lint/.golangci.yml" "$ts_built/eslint/eslint.config.mjs" "$ts_built/tsc/tsconfig.json"; do
   if [ ! -f "$built" ]; then
     echo "::error::$built is not there, so no pair can run"; exit 1
   fi
@@ -246,7 +249,8 @@ node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD
 
 # What each preset loads against what the book binds for its tool, as each tool prints its own config.
 "$lint" linters --config "$go_built/golangci-lint/.golangci.yml" --json >"$work/linters.json" || failed=1
-node "$work/node/loaded.mjs" "$work/node/eslint.config.mjs" "$work/linters.json" "$PWD" || failed=1
+"$lint" linters --config "$daemon_built/golangci-lint/.golangci.yml" --json >"$work/linters-daemon.json" || failed=1
+node "$work/node/loaded.mjs" "$work/node/eslint.config.mjs" "$PWD" "$work/linters.json" "$work/linters-daemon.json" || failed=1
 
 # Each tsc module mode's file, compiled against the sample's built strict core by the typescript the ESLint checker
 # locks.

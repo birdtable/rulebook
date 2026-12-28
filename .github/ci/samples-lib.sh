@@ -15,10 +15,11 @@ samples_setup() {
 	fetch_tools
 }
 
-# sample <name> <ts|go> <parts> <kinds>: the sample copied out, set up as a user would, its good state marked base.
+# sample <name> <ts|go> <parts> <kinds> [<sample>]: the sample of that name, or the fifth word's, copied out under the
+# name, set up as a user would, its good state marked base.
 sample() {
 	local folder=$work/$1 part=$2
-	cp -r ".github/ci/samples/$1" "$folder"
+	cp -r ".github/ci/samples/${5:-$1}" "$folder"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
 	committed "$folder" sample
