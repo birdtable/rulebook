@@ -255,12 +255,12 @@ unchecked() {
 # judged <folder> [<tool of other parts>]: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
 # nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
 # only printed. Sets took too,
-# the milliseconds of that check.
+# the milliseconds of that check. run_point, where set, is the run point the check is run at.
 judged() {
 	local began
 	code=0
 	began=$(date +%s%N)
-	gg "$1" check --json >"$work/check.json" 2>"$work/check.err" || code=$?
+	gg "$1" check ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
 	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
