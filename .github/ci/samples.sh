@@ -43,6 +43,7 @@ done <<<"$go_pairs"
 step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its built config"
 
 step ts-pairs-tsc 0 - "tsc pairs, on the TypeScript sample's built preset"
+step ts-modes 0 - "tsc's module mode files, over the TypeScript sample's built preset"
 
 step react-good 0 - "React app, good state"
 step react-bad 1 ts.type-safety.1 "React app, a new ignore comment (eslint)"
@@ -156,6 +157,10 @@ tsc_pairs() {
 	TSC_PRESET_DIR=$work/ts-server/.gragas/presets/tsc \
 		bash .github/ci/tsc-pairs.sh "$work/eslint-node-ts-server/node_modules/typescript/bin/tsc" || end=1
 	got ts-pairs-tsc "$end" -
+	end=0
+	npm ci --prefix checkers/eslint-plugin --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+	TSC_PRESET_DIR=$work/ts-server/.gragas/presets/tsc node --test held/tsc/test/modes.test.mjs || end=1
+	got ts-modes "$end" -
 }
 
 # Each block is a shell of its own, so that a red one hides none of the others.
