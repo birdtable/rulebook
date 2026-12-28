@@ -204,7 +204,7 @@ go_pair go.style.4 3 internal/ledger/ledger.go contextcheck 'context'
 go_pair go.concurrency.1 2 internal/ledger/ledger.go contextcheck 'context'
 go_pair code.size.4 1 internal/ledger/ledger.go revive "maximum number of arguments per function exceeded"
 go_pair service.config.1 2 internal/ledger/ledger.go forbidigo "read the environment in the config package"
-go_pair cli.config.7 1 internal/ledger/ledger.go depguard "cli.config.7: flags are parsed in cmd/ only"
+go_pair cli.config.7 1 internal/ledger/ledger.go depguard "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
 go_pair go.concurrency.1 1 internal/ledger/ledger.go forbidigo "go.concurrency.1: take the context from the caller"
 go_pair go.concurrency.2 1 internal/ledger/ledger.go revive "WaitGroup"
 go_pair go.concurrency.2 2 internal/ledger/ledger.go govet "WaitGroup.Add"
