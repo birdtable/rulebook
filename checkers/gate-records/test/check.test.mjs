@@ -66,7 +66,8 @@ const against = (entry, path, now, was) => one(entry, { [path]: now }, places, {
 
 test("an exemption narrowed to less than it held passes both entries, and a path that climbs does not", () => {
 	for (const entry of ["new-exemption", "widened-exemption"]) {
-		assert.deepEqual(against(entry, "e.json", exempt("src/client.ts"), exempt("src/")), { findings: [], notJudged: [] });
+		const { notes, ...narrowed } = against(entry, "e.json", exempt("src/client.ts"), exempt("src/"));
+		assert.deepEqual(narrowed, { findings: [], notJudged: [] });
 		assert.equal(against(entry, "e.json", exempt("src/a/../x"), exempt("src/a/")).findings.length, 1);
 	}
 });
@@ -139,3 +140,21 @@ test("an entry with no merge base, an unfilled place or a form not read is not j
 		unjudged(run("shared-over-ceiling", places, { "s.json": ceiling("common"), "shared/a.ts": "" }), /common names no tracked file/);
 	});
 }
+
+test("widened-exemption: base settings that name another exemptions, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "widened-exemption" && p.pair === "gates.exemptions.6/2");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...row.places };
+	const run = (basePlaces, was = before) =>
+		judged(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "exemptions": "elsewhere/x" }), "name elsewhere/x for exemptions");
+	unjudged(run(null), "settings at the merge base can't be read");
+	// A first adoption: the base holds neither the settings nor the file, and one line says so.
+	const was = { ...before };
+	for (const path of [named["exemptions"]].flat()) delete was[path];
+	const got = run({}, was);
+	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
+});

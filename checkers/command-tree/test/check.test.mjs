@@ -11,6 +11,7 @@ import { asRunner as runnerInput } from "../../runner-input.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
+import { check as asBuilt } from "../check.mjs";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
 
@@ -82,7 +83,8 @@ test("no merge base is not judged, and a new tree has removed nothing", () => {
 	const entries = [{ entry: "cli-output-4-1", places: { tree: "t.json", readers: "r" } }];
 	const files = { "t.json": '{"schema":1,"commands":[]}', r: "owned" };
 	assert.equal(check({ entries, files }).notJudged.length, 1);
-	assert.deepEqual(check({ entries, files, before: {} }), { findings: [], notJudged: [] });
+	const first = { entry: "cli-output-4-1", message: "t.json is not at the merge base: nothing to compare with" };
+	assert.deepEqual(check({ entries, files, before: {} }), { findings: [], notJudged: [], notes: [first] });
 });
 
 const built = (path, more) => ({ path, state: "built", flags: [], exits: [], positionals: "", ...more });
@@ -235,3 +237,21 @@ test("a moved tree, a hidden command, changed readers and a schema that is text 
 		}
 	});
 }
+
+test("cli-output-4-2: base settings that name another tree, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "cli-output-4-2" && p.pair === "cli.output.4/2");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...places, ...row.places };
+	const run = (basePlaces, was = before) =>
+		asBuilt(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "tree": "elsewhere/x" }), "name elsewhere/x for tree");
+	unjudged(run(null), "settings at the merge base can't be read");
+	// A first adoption: the base holds neither the settings nor the file, and one line says so.
+	const was = { ...before };
+	for (const path of [named["tree"]].flat()) delete was[path];
+	const got = run({}, was);
+	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
+});

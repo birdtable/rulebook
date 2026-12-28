@@ -1,7 +1,7 @@
 // The rulebook's checks over a project's documents and the files they name.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { posix } from "node:path";
-import { blobs, maybeMoved, NotJudged, openInput, scanned } from "./input.mjs";
+import { blobs, maybeMoved, NotJudged, openInput, scanned, unlike } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -105,7 +105,7 @@ function inOrder(wanted, got) {
 	return i === wanted.length;
 }
 
-function context(input, options, places, found, entry, skipped) {
+function context(input, options, places, found, entry, skipped, had, notes) {
 	const set = { ...DEFAULTS, ...options };
 	for (const name of ["statuses", "types", "working", "gone"]) words(set[name], `the option ${name}`);
 	const place = (name) => {
@@ -126,6 +126,12 @@ function context(input, options, places, found, entry, skipped) {
 		return items;
 	};
 	const skip = (reason) => skipped.add(reason);
+	// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
+	const compare = (key, path) => {
+		const { why, note } = unlike(files, input.before, had, key, place(key), path);
+		if (note && !notes.some((n) => n.entry === entry && n.message === note)) notes.push({ entry, message: note });
+		return why;
+	};
 	// A pattern of a place that matches nothing is said, so the others do not stand for it.
 	const under = (name, among = paths) => {
 		for (const pattern of place(name)) if (!among.some((p) => glob(pattern).test(p))) skip(`the place ${name}: ${pattern} matches nothing`);
@@ -150,7 +156,7 @@ function context(input, options, places, found, entry, skipped) {
 		docs: () => some(under("docs-folder", markdownPaths), "no document is there"),
 		markdown: () => some(markdownPaths, "no Markdown file is there"),
 		markdownPaths,
-		skip,
+		skip, compare,
 		at: (path, line, message) => found.push({ entry, path, line, message }),
 		base: () => {
 			if (input.before === undefined) throw new NotJudged("there is no merge base");
@@ -397,7 +403,9 @@ export const ENTRIES = {
 		}
 		// A record the base lacks, beside a file the change takes away, may be an old one moved here.
 		const moved = x.paths.find((p) => decision(p) && p.endsWith(".md") && maybeMoved(x.files, before, p));
-		if (!red && moved) throw new NotJudged(`${moved} is not at the merge base`);
+		const seen = moved ?? Object.keys(before).find(decision) ?? x.paths.find((p) => decision(p) && p.endsWith(".md"));
+		const why = seen === undefined ? undefined : x.compare("decisions", seen);
+		if (why && !(red && moved)) x.skip(why);
 	},
 	"docs-freshness-5-unmarked": (x) => {
 		const all = records(x, true);
@@ -564,7 +572,8 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		if (!Object.hasOwn(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
@@ -572,7 +581,7 @@ export function check(input) {
 		const found = [];
 		const skipped = new Set();
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry, skipped));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped, basePlaces, notes));
 			findings.push(...found);
 			for (const reason of skipped) notJudged.push({ entry, reason });
 		} catch (e) {
@@ -580,5 +589,5 @@ export function check(input) {
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the input has an unexpected shape: ${e.message}` });
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

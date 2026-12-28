@@ -1,5 +1,5 @@
 // arch.structure.8: a change that takes a file of a live path away names a contract test merged before it.
-import { fresh, maybeMoved, NotJudged } from "./read.mjs";
+import { fresh, NotJudged } from "./read.mjs";
 import { matching, placed } from "./shared.mjs";
 
 export function contractFirst(x) {
@@ -7,7 +7,8 @@ export function contractFirst(x) {
 	const gone = placed(x, old, x.set["live-paths"], "live-paths").filter((path) => !Object.hasOwn(x.files, path));
 	if (!gone.length) return;
 	const path = x.set["refactor-records"];
-	if (maybeMoved(x.files, old, path)) throw new NotJudged(`${path} is not at the merge base`);
+	const why = x.compare("refactor-records");
+	if (why) throw new NotJudged(why);
 	const records = (files) => (Object.hasOwn(files, path) ? x.rows(path, "refactors", files) : []);
 	const added = fresh(records(x.files), records(old), (r) => [r.paths, r.test, r.commit]);
 	for (const file of gone) {

@@ -1,5 +1,5 @@
 // daemon.resilience.7: a recurring run has a record of budget and measure, measured again when it changes.
-import { isDate, maybeMoved } from "./read.mjs";
+import { isDate } from "./read.mjs";
 import { filled, matching, placed } from "./shared.mjs";
 
 const KINDS = [["cpu", "budget_cpu", "measured_cpu"], ["memory", "budget_memory", "measured_memory"]];
@@ -11,7 +11,8 @@ export function measured(x) {
 	if (!runs.length) return;
 	const path = x.set["run-budgets"];
 	const rows = x.rows(path, "runs");
-	if (maybeMoved(x.files, old, path)) x.skip(`${path} is not at the merge base`);
+	const why = x.compare("run-budgets");
+	if (why) x.skip(why);
 	const before = Object.hasOwn(old, path) ? x.rows(path, "runs", old) : [];
 	for (const file of runs) {
 		const row = rows.find((r) => r.run === file);

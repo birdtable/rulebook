@@ -1,7 +1,7 @@
 // The rulebook's checks of copied and generated files.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { createHash } from "node:crypto";
-import { blobs, maybeMoved, NotJudged, openInput, scanned } from "./input.mjs";
+import { blobs, NotJudged, openInput, scanned, unlike } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -51,7 +51,7 @@ function glob(pattern) {
 	return new RegExp(`^${body}$`);
 }
 
-function context(input, options, places, found, entry, skipped) {
+function context(input, options, places, found, entry, skipped, had, notes) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
@@ -65,6 +65,12 @@ function context(input, options, places, found, entry, skipped) {
 		skip: (reason) => skipped.push({ entry, reason }),
 		files: input.files,
 		before: input.before,
+		// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
+		compare: (key, path = set[key]) => {
+			const { why, note } = unlike(input.files, input.before, had, key, set[key], path);
+			if (note && !notes.some((n) => n.entry === entry && n.message === note)) notes.push({ entry, message: note });
+			return why;
+		},
 		digest: (path) => input.digest(path),
 		scanned: () => scanned(input),
 		blobs: () => blobs(input),
@@ -180,7 +186,8 @@ export const ENTRIES = {
 		const count = (text) => (/^\s*\d+\s*$/.test(text) ? Number(text) : lines(text).length);
 		const now = count(read(x.files, x.set.baseline));
 		if (x.before === undefined) throw new NotJudged("there is no merge base");
-		if (maybeMoved(x.files, x.before, x.set.baseline)) throw new NotJudged(`${x.set.baseline} is not at the merge base`);
+		const why = x.compare("baseline");
+		if (why) throw new NotJudged(why);
 		if (!own(x.before, x.set.baseline)) return;
 		const was = count(x.before[x.set.baseline]);
 		if (now > was) x.at(x.set.baseline, "", `the duplicate baseline grew from ${was} to ${now}`);
@@ -289,7 +296,8 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
@@ -297,7 +305,7 @@ export function check(input) {
 		const found = [];
 		const skipped = [];
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry, skipped));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped, basePlaces, notes));
 			findings.push(...found);
 			notJudged.push(...skipped);
 		} catch (e) {
@@ -305,5 +313,5 @@ export function check(input) {
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

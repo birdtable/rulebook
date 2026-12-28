@@ -32,7 +32,9 @@ for (const { entry, pair, path, places, options } of pairs) {
 		return check(asRunner({ entries: [{ entry, places, options }], files, before }));
 	};
 	test(`${entry} over ${pair}`, () => {
-		assert.deepEqual(run("good"), { findings: [], notJudged: [] });
+		// A records file the change adds is said in a note, which is no finding.
+		const { notes, ...good } = run("good");
+		assert.deepEqual(good, { findings: [], notJudged: [] });
 		const { findings, notJudged } = run("bad");
 		assert.deepEqual(notJudged, []);
 		assert.ok(findings.some((f) => f.path === path), `found at ${findings.map((f) => f.path)}, not at ${path}`);
@@ -120,3 +122,21 @@ test("a require block with a comment, a replacing module and an alias are all re
 		unjudged(run("arch-structure-8", { "live-paths": ["src/**", "gone/**"], "refactor-records": "r.json" }, tree, tree), /gone\/\*\* matches nothing/);
 	});
 }
+
+test("arch-structure-8: base settings that name another refactor-records, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "arch-structure-8" && p.pair === "arch.structure.8/1");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...row.places };
+	const run = (basePlaces, was = before) =>
+		judged(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "refactor-records": "elsewhere/x" }), "name elsewhere/x for refactor-records");
+	unjudged(run(null), "settings at the merge base can't be read");
+	// A first adoption: the base holds neither the settings nor the file, and one line says so.
+	const was = { ...before };
+	for (const path of [named["refactor-records"]].flat()) delete was[path];
+	const got = run({}, was);
+	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
+});

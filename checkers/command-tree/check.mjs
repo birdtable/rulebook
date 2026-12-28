@@ -1,6 +1,6 @@
 // The rulebook's checks over a program's stored command tree and the files beside it.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
-import { maybeMoved, NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, unlike } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -60,7 +60,7 @@ function commands(files, path, skip) {
 const isGroup = (cmds, c) => cmds.some((d) => d.path.startsWith(`${c.path} `));
 
 // A run of one entry: its settings, the tree, and a way to report.
-function context(input, options, places, found, entry, skipped) {
+function context(input, options, places, found, entry, skipped, had, notes) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
@@ -81,6 +81,12 @@ function context(input, options, places, found, entry, skipped) {
 		set,
 		files: input.files,
 		before: input.before,
+		// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
+		compare: (key, path = set[key]) => {
+			const { why, note } = unlike(input.files, input.before, had, key, set[key], path);
+			if (note && !notes.some((n) => n.entry === entry && n.message === note)) notes.push({ entry, message: note });
+			return why;
+		},
 		at,
 		skip,
 		tree: () => commands(input.files, set.tree, skip),
@@ -133,7 +139,8 @@ function families(cmds) {
 function breaks(x) {
 	if (x.before === undefined) throw new NotJudged("there is no merge base");
 	const now = json(x.files, x.set.tree);
-	if (maybeMoved(x.files, x.before, x.set.tree)) throw new NotJudged(`${x.set.tree} is not at the merge base`);
+	const why = x.compare("tree");
+	if (why) throw new NotJudged(why);
 	// A tree that is new has taken nothing away.
 	if (!own(x.before, x.set.tree)) return { out: [], raised: false };
 	const old = json(x.before, x.set.tree);
@@ -298,9 +305,12 @@ export const ENTRIES = {
 		// A change that stops calling its readers independent is still judged by what the base called them.
 		const who = readers(x);
 		if (x.before === undefined) throw new NotJudged("there is no merge base");
-		if (who !== "independent" && x.before[x.set.readers]?.trim() !== "independent") {
-			if (maybeMoved(x.files, x.before, x.set.readers)) throw new NotJudged(`${x.set.readers} is not at the merge base`);
-			return;
+		if (who !== "independent") {
+			const why = x.compare("readers");
+			if (x.before[x.set.readers]?.trim() !== "independent") {
+				if (why) throw new NotJudged(why);
+				return;
+			}
 		}
 		// The tree has no mark that says a --json field was deprecated.
 		for (const b of breaks(x).out) if (!b.field && !b.deprecated) x.at(x.set.tree, "", `${b.what} and the base had not deprecated it`);
@@ -403,7 +413,8 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
@@ -411,7 +422,7 @@ export function check(input) {
 		const found = [];
 		const skipped = new Set();
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry, skipped));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped, basePlaces, notes));
 			findings.push(...found);
 			for (const reason of skipped) notJudged.push({ entry, reason });
 		} catch (e) {
@@ -419,5 +430,5 @@ export function check(input) {
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

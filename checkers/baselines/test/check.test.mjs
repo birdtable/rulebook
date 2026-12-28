@@ -170,3 +170,21 @@ test("a row taken out of the register, a count below zero and a setting of the w
 		unjudged(run("suppressed-file-lines", { suppressions: "s.json" }, { "s.json": "[1]" }, {}), /not a suppressions file/);
 	});
 }
+
+test("ceiling-raise: base settings that name another verdicts, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "ceiling-raise" && p.pair === "gates.ratchets.2/1");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...row.places };
+	const run = (basePlaces, was = before) =>
+		judged(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "verdicts": "elsewhere/x" }), "name elsewhere/x for verdicts");
+	unjudged(run(null), "settings at the merge base can't be read");
+	// A first adoption: the base holds neither the settings nor the file, and one line says so.
+	const was = { ...before };
+	for (const path of [named["verdicts"]].flat()) delete was[path];
+	const got = run({}, was);
+	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
+});

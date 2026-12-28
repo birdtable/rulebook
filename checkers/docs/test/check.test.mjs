@@ -9,6 +9,8 @@ import { check as checkInput, ENTRIES } from "../check.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
+import { asRunner as runnerInput } from "../../runner-input.mjs";
+import { check as asBuilt } from "../check.mjs";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
 
@@ -88,7 +90,7 @@ test("an entry without its input says why", () => {
 test("no merge base is not judged", () => {
 	const entries = [{ entry: "docs-freshness-5-edited", places: { decisions: "d/**" } }];
 	assert.equal(check({ entries, files: {} }).notJudged.length, 1);
-	assert.deepEqual(check({ entries, files: { "d/1.md": "Status: accepted.\n" }, before: {} }), { findings: [], notJudged: [] });
+	assert.deepEqual(check({ entries, files: { "d/1.md": "Status: accepted.\n" }, before: {} }), { findings: [], notJudged: [], notes: [{ entry: "docs-freshness-5-edited", message: "d/1.md is not at the merge base: nothing to compare with" }] });
 });
 
 const paths = (entry, places, files, before) => check({ entries: [{ entry, places }], files, before }).findings.map((f) => f.path);
@@ -200,4 +202,17 @@ test("an empty list of parts or a pnpm lock in no known form is said", () => {
 	assert.equal(empty.notJudged.length, 1);
 	const files = { "pnpm-lock.yaml": "dependencies:\n  zod: 3.2.0\n", "go.mod": "require example.test/m v1.0.0\n", "README.md": "zod 1.0.0\n" };
 	assert.match(judged("docs-links-3-version", {}, files).notJudged[0].reason, /pnpm-lock/);
+});
+
+test("docs-freshness-5-edited: base settings that name another decisions, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "docs-freshness-5-edited" && p.pair === "docs.freshness.5/1");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...places, ...row.places };
+	const run = (basePlaces, was = before) =>
+		asBuilt(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "decisions": "elsewhere/x" }), "name elsewhere/x for decisions");
+	unjudged(run(null), "settings at the merge base can't be read");
 });

@@ -1,6 +1,6 @@
 // The rulebook's checks over a project's registered baselines and the files they suppress.
 // check(input) reads nothing but input.
-import { fresh, maybeMoved, NotJudged, own, run } from "./read.mjs";
+import { fresh, NotJudged, own, run } from "./read.mjs";
 
 const isMap = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -49,7 +49,8 @@ function toolFiles(x, { keys = true } = {}) {
 function earlier(x, before, path, record) {
 	if (own(before, path)) return path;
 	if (!own(before, x.set.register)) {
-		if (maybeMoved(x.files, before, x.set.register)) throw new NotJudged(`${x.set.register} is not at the merge base`);
+		const why = x.compare("register");
+		if (why) throw new NotJudged(why);
 		return undefined;
 	}
 	const named = records(x, before).filter((r) => r.tool === "eslint" && own(before, r.tool_file));
@@ -63,10 +64,9 @@ function earlier(x, before, path, record) {
 
 // A tool file the base's register named, still in the tree and named by no record now, is judged by nothing.
 function dropped(x, before) {
-	if (!own(before, x.set.register)) {
-		if (maybeMoved(x.files, before, x.set.register)) x.skip(`${x.set.register} is not at the merge base`);
-		return;
-	}
+	const why = x.compare("register");
+	if (why) return x.skip(why);
+	if (!own(before, x.set.register)) return;
 	const named = new Set(records(x).map((r) => r.tool_file));
 	for (const r of records(x, before)) {
 		if (r.tool === "eslint" && own(x.files, r.tool_file) && !named.has(r.tool_file)) x.skip(`${r.tool_file}: the register no longer names it`);
@@ -104,7 +104,8 @@ export const ENTRIES = {
 		const before = x.base();
 		const { author, verdicts: place } = x.set;
 		if (typeof author !== "string" || author === "") throw new NotJudged("author is not a name");
-		if (maybeMoved(x.files, before, place)) throw new NotJudged(`${place} is not at the merge base`);
+		const why = x.compare("verdicts");
+		if (why) throw new NotJudged(why);
 		const stored = (files) => x.rows(place, "verdicts", files);
 		// Only a verdict the base lacks lets this change raise a count.
 		const verdicts = fresh(
@@ -189,7 +190,8 @@ export const ENTRIES = {
 				}, 0);
 		};
 		const now = total(x.files);
-		if (maybeMoved(x.files, before, path)) throw new NotJudged(`${path} is not at the merge base`);
+		const why = x.compare("suppressions");
+		if (why) throw new NotJudged(why);
 		// A first suppressions file is the adoption of the baseline, not growth.
 		if (!own(before, path)) return;
 		const was = total(before);
