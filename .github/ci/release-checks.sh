@@ -156,21 +156,29 @@ lock_pins() {
 	printf '%s\n' "${said[@]}"
 }
 
-# go_tag <clone> <commit> <version>: tags the Go analyzers' module on the source commit as
-# checkers/go-analyzers/v<version>, and sets gotag. Go requires the module path to end in /v<major> from major
-# 2 on and to have no such ending before, so a path that disagrees is refused.
+# go_tag <source> <clone> <release tag>: tags the Go analyzers on the release's commit in <clone> as
+# checkers/go-analyzers/v<major>.<minor>.0, the major being the module path's, and sets gotag. The first is
+# v<major>.0.0, each later one the next minor after the highest in <source>, and where the release holds that
+# tag's analyzers, byte for byte, gotag is empty. A module path with no major of 2 or more is refused.
 go_tag() {
-	local clone=$1 commit=$2 version=$3 dir=checkers/go-analyzers major path ending
-	major=${version%%.*}
-	path=$(sed -n -E 's#^module +([^ ]+)$#\1#p' "$clone/$dir/go.mod")
-	ending=
-	[[ $path =~ /v([0-9]+)$ ]] && ending=${BASH_REMATCH[1]}
-	if [ -z "$path" ] || [ "$ending" != "$([ "$major" -lt 2 ] || echo "$major")" ]; then
-		echo "::error::module path '$path' in $dir/go.mod does not suit version $version"
+	local src=$1 clone=$2 at=$3 dir=checkers/go-analyzers major last now before minor=0
+	gotag=
+	major=$(git -C "$clone" show "$at:$dir/go.mod" |
+		sed -n -E 's#^module +[^ ]+/checkers/go-analyzers/v([2-9]|[1-9][0-9]+)$#\1#p') && [ -n "$major" ] || {
+		echo "::error::the release holds no go.mod of the Go analyzers whose module path ends in its major"
 		return 1
+	}
+	last=$(git -C "$src" for-each-ref --sort=-v:refname --count=1 --format='%(refname)' "refs/tags/$dir/v$major.*") ||
+		return 1
+	if [ -n "$last" ]; then
+		before=$(git -C "$src" rev-parse --verify -q "$last:$dir") || { echo "::error::could not read $last"; return 1; }
+		now=$(git -C "$clone" rev-parse --verify -q "$at:$dir") || { echo "::error::could not read $dir of $at"; return 1; }
+		[ "$now" != "$before" ] || return 0
+		[[ $last =~ /v$major\.([0-9]+)\.[0-9]+$ ]] || { echo "::error::$last is not a version of the Go analyzers"; return 1; }
+		minor=$((BASH_REMATCH[1] + 1))
 	fi
-	gotag=$dir/v$version
-	git -C "$clone" tag -a "$gotag" -m "Go analyzers $version" "$commit"
+	gotag=$dir/v$major.$minor.0
+	git -C "$clone" tag -a -m "release go-analyzers v$major.$minor.0" "$gotag" "$at^{commit}"
 }
 
 # planned_number <plan's output>: the version in ../releases/<version>, if the output names exactly one.

@@ -122,24 +122,29 @@ echo 'see /srv/two/file' >"$work/built/leak"
 expect 1 "a path inside" clean_of "$work/built" /srv/one /srv/two
 expect 1 "an empty search string" clean_of "$work/built" ''
 
-# The analyzers' tag against the module path.
+# The analyzers' tag: its major is the module path's, its minor the next after the last one tagged.
 mods=$work/mods
 git init -q "$mods"
 git -C "$mods" config user.name tester
 git -C "$mods" config user.email tester@example.org
-git -C "$mods" commit -q --allow-empty -m base
 mkdir -p "$mods/checkers/go-analyzers"
-# tagged <module path> <version>
+# tagged <tag wanted, "" for none> <module path> <content>: commits a release of them and tags it.
 tagged() {
-	printf 'module %s\n' "$1" >"$mods/checkers/go-analyzers/go.mod"
-	go_tag "$mods" HEAD "$2" && git -C "$mods" rev-parse -q --verify "refs/tags/checkers/go-analyzers/v$2" >/dev/null
+	printf 'module %s\n' "$2" >"$mods/checkers/go-analyzers/go.mod"
+	echo "$3" >"$mods/checkers/go-analyzers/a.go"
+	git -C "$mods" add -A && git -C "$mods" commit -q --allow-empty -m release &&
+		go_tag "$mods" "$mods" HEAD && [ "$gotag" = "$1" ] &&
+		{ [ -z "$1" ] || git -C "$mods" rev-parse -q --verify "refs/tags/$1" >/dev/null; }
 }
-expect 0 "version 1 on a bare path" tagged example.org/m/checkers/go-analyzers 1.6.0
-expect 1 "version 1 on a /v2 path" tagged example.org/m/checkers/go-analyzers/v2 1.7.0
-expect 0 "version 5 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
-expect 1 "version 5 on a bare path" tagged example.org/m/checkers/go-analyzers 5.1.0
-expect 1 "version 6 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 6.0.0
-expect 1 "the same tag twice" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
+p=example.org/m/checkers/go-analyzers
+a=checkers/go-analyzers
+expect 1 "a module path with no major" tagged "" $p one
+expect 0 "the first tag" tagged $a/v3.0.0 $p/v3 one
+expect 0 "the same analyzers again" tagged "" $p/v3 one
+expect 0 "changed analyzers" tagged $a/v3.1.0 $p/v3 two
+git -C "$mods" tag $a/v3.9.0
+git -C "$mods" tag $a/v3.10.0
+expect 0 "3.10 is past 3.9" tagged $a/v3.11.0 $p/v3 three
 
 # Folders the search cannot vouch for.
 mkdir "$work/empty" "$work/locked"

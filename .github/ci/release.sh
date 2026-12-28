@@ -116,29 +116,6 @@ checkers() {
 	fi
 }
 
-# go_tag <clone> <release tag>: tags the Go analyzers on the release's commit as
-# checkers/go-analyzers/v<major>.<minor>.0, the major being the module path's, and sets gotag. The first is
-# v<major>.0.0, each later one the next minor, and where the release holds the last tag's analyzers, byte for
-# byte, gotag is empty.
-go_tag() {
-	local clone=$1 at=$2 major last now before minor=0
-	gotag=
-	major=$(git -C "$clone" show "$at:checkers/go-analyzers/go.mod" |
-		sed -n -E 's#^module github\.com/birdtable/rulebook/checkers/go-analyzers/v([0-9]+)$#\1#p') &&
-		[ -n "$major" ] || fail "the release holds no go.mod of the Go analyzers with a major version"
-	last=$(git -C "$src" for-each-ref --sort=-v:refname --count=1 --format='%(refname)' \
-		"refs/tags/checkers/go-analyzers/v$major.*")
-	if [ -n "$last" ]; then
-		before=$(git -C "$src" rev-parse "$last:checkers/go-analyzers") || fail "could not read $last"
-		now=$(git -C "$clone" rev-parse "$at:checkers/go-analyzers") || fail "could not read the Go analyzers of $at"
-		[ "$now" != "$before" ] || return 0
-		[[ $last =~ /v$major\.([0-9]+)\.[0-9]+$ ]] || fail "$last is not a version of the Go analyzers"
-		minor=$((BASH_REMATCH[1] + 1))
-	fi
-	gotag=checkers/go-analyzers/v$major.$minor.0
-	git -C "$clone" tag -a -m "release go-analyzers v$major.$minor.0" "$gotag" "$at^{commit}"
-}
-
 # build <clone number>: makes one release there and sets version and gotag.
 build() {
 	local n=$1
@@ -206,7 +183,7 @@ build() {
 	one_parent "$work/b$n/clone" "v$version" "$sha"
 	carries_rules "$work/b$n/clone" "v$version" "$sha" || fail "the tag lacks the rules file"
 	gotag=
-	[ -z "$analyzers" ] || go_tag "$work/b$n/clone" "v$version"
+	[ -z "$analyzers" ] || go_tag "$src" "$work/b$n/clone" "v$version"
 	echo "$gotag" >"$work/gotag$n"
 	echo "--- planning against the new release"
 	local again
