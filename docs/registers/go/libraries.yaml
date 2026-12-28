@@ -158,7 +158,7 @@ libraries:
     ban:
       linter: gomodguard_v2
       deny: [github.com/alecthomas/kong, github.com/hashicorp/cli]
-      note: the preset row cli-flags already holds flag, pflag, cobra and urfave/cli outside the command packages
+      note: where flag, pflag, cobra and urfave/cli may be imported is cli.config.7's, which no preset row holds yet
     gap: >-
       None. pflag resolves to v1.1.0 in the one program whose book converter requires it, and to v1.0.9 elsewhere; for
       "did you mean", cobra's SuggestionsFor does the job.
