@@ -2,10 +2,10 @@
   "contract": 4,
   "plugins": [
     {
-      "digest": "sha256:7d57333f09b0613cedc45840bf537813e85c99929d787e0d8a328eff3c7eadfc",
+      "digest": "sha256:5f6488f3fd976c7e29beb9e8bb44ff467960d3365e24502b769f632162d47ed4",
       "name": "actionlint",
       "source": "local",
-      "version": "5.0.0"
+      "version": "6.0.0"
     },
     {
       "digest": "sha256:cea30f3db0e2fde0ab3ace8869c4a3cb5cca1576e67d4fcb1961083340f3c1b2",
@@ -44,10 +44,10 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:863e3f7492a5927ad403444841a179f8b97f4060a75f95032366ee4366f23afe",
+      "digest": "sha256:7878095b33bdb59307df219774f40f60a42d648a3c97c878269385028da72ed5",
       "name": "zizmor",
       "source": "local",
-      "version": "4.0.0"
+      "version": "5.0.0"
     }
   ]
 }
