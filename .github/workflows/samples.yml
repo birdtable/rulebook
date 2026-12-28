@@ -5,7 +5,7 @@ name: samples
 on:
   workflow_dispatch:
   push:
-    branches: [samples-on-main]
+    branches: [listing-test]
 # The shared concurrency block, explained in birdtable/ci docs/own-ci.md. Newer runs replace older ones for
 # some pull requests only; any other run gets a group to itself.
 concurrency:
