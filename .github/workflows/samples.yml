@@ -28,4 +28,4 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/samples.sh", "timeout":25}]'
+      extra-checks: '[{"run":".github/ci/samples.sh", "timeout":40}]'

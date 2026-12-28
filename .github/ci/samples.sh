@@ -41,6 +41,14 @@ step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its 
 
 step ts-pairs-tsc 0 - "tsc pairs, on the TypeScript sample's built preset"
 
+step react-good 0 - "React app, good state"
+step react-bad 1 ts.type-safety.1 "React app, a new ignore comment (eslint)"
+step react-tool 1 react/no-array-index-key "React app, bad line, eslint's own run"
+step react-pairs-eslint 0 - "ESLint pairs of the React sample's parts, on its built config"
+# Astro: check alone, since no script here sets up an Astro project's own linter yet.
+step astro-good 0 - "Astro site, good state"
+step astro-bad 1 ts.type-safety.1 "Astro site, a new ignore comment"
+
 trap 'table || exit 1' EXIT
 
 build_gragas "$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)"
@@ -65,9 +73,17 @@ sample() {
 	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
+	case ,$3, in
+	*,react,*) react_package "$folder" ;;
+	*,astro,*) (cd "$folder" && npm install --save-exact --legacy-peer-deps --ignore-scripts --no-audit --no-fund astro@7.5.1) ;;
+	esac
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $locked
 	configure "$folder" "$part"
+	case ,$3, in *,react,*)
+		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
+		;;
+	esac
 	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good
 	git -C "$folder" branch -f base
@@ -167,7 +183,27 @@ try_ts() (
 	tsc_pairs
 )
 
-for block in try_go try_ts; do
+try_react() (
+	set -e
+	sample react-web ts code,tests,ts,web,react,gates,supply web-app
+	good react-good "$work/react-web"
+	bad react-bad "$work/react-web" ts.type-safety.1 src/held.ts \
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
+	linted react-tool "$work/react-web" "$work/home-react-web" src/rows.tsx \
+		'export const Rows = ({ names }: { names: string[] }) => names.map((name, at) => <li key={at}>{name}</li>);' \
+		react/no-array-index-key npx --no-install eslint src/rows.tsx
+	rm "$work/react-web/src/held.ts"
+	eslint_pairs react-web code,tests,ts,web,react,gates,supply react-pairs-eslint
+)
+try_astro() (
+	set -e
+	sample astro-site ts code,tests,ts,web,astro,gates,supply site
+	good astro-good "$work/astro-site"
+	bad astro-bad "$work/astro-site" ts.type-safety.1 src/held.ts \
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
+)
+
+for block in try_go try_ts try_react try_astro; do
 	echo "--- $block"
 	set +e
 	"$block"
