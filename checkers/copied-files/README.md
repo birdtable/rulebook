@@ -17,7 +17,7 @@ Freshness of a generated file is `supply-provenance-4`'s alone: it judges that C
 makes it, and the rule's own form.
 
 What it does not see: a workflow and a task file are read line by line, so a compare in another job of the same file
-passes. A second copy of a locked spec is found by equal bytes, so one that has also been changed is not. A token
+passes. A compare's failure is seen as thrown away only when `true`, `:`, `exit 0` or an `echo` follows it on its line. A second copy of a locked spec is found by equal bytes, so one that has also been changed is not. A token
 file's copy is known by its name. Only `package-lock.json` is read for a site's locked version. The duplicate baseline is
 a number or one duplicate a line.
 

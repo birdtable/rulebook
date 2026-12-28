@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
 import { check as checkInput, ENTRIES } from "../check.mjs";
+import { check as judged } from "../check.mjs";
+import { asRunner as runnerInput } from "../../runner-input.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
@@ -133,3 +135,38 @@ test("a row taken out of the register, a count below zero and a setting of the w
 	assert.equal(run1("escape-suppressions-shrink", before, before, { escapes: [] }).notJudged.length, 1);
 	assert.equal(run1("escape-suppressions-shrink", { "s.json": sup(9) }, { "old.json": sup(1) }).notJudged.length, 1);
 });
+
+// What an entry cannot judge is said, not passed.
+{
+	const run = (entry, places, files, before, options) => judged(runnerInput({ entries: [{ entry, places, options }], files, before }));
+	const unjudged = (got, reason) => assert.ok(got.notJudged.some((n) => reason.test(n.reason)), JSON.stringify(got));
+	const found = (got, message) => assert.ok(got.findings.some((f) => message.test(f.message)), JSON.stringify(got));
+	const j = JSON.stringify;
+
+	const supp = j({ "a.ts": { "no-x": { count: 1 } } });
+	const register = (file) => j({ format: 1, baselines: [{ id: "x", tool: "eslint", tool_file: file }] });
+
+	test("a moved file is told by the ending of its own name, for a bare name and a dotted folder", () => {
+		for (const [from, to] of [["gate/duplicates", "gate/baseline"], [".gate/duplicates", ".gate/baseline"]]) {
+			unjudged(run("escape-suppressions-shrink", { suppressions: to }, { [to]: supp }, { [from]: supp }), /is not at the merge base/);
+		}
+	});
+
+	test("a register that moved, or a verdicts file, is not compared with nothing", () => {
+		const places = { register: "new.json", verdicts: "v.json" };
+		const got = run("ceiling-raise", places, { "new.json": register("t.json"), "t.json": supp }, { "r.json": register("s.json"), "s.json": supp }, { author: "a" });
+		unjudged(got, /^new\.json is not at the merge base$/);
+		const files = { "r.json": register("s.json"), "s.json": supp, "new.json": j({ verdicts: [] }) };
+		const before = { "r.json": register("s.json"), "s.json": supp, "v.json": j({ verdicts: [] }) };
+		unjudged(run("ceiling-raise", { register: "r.json", verdicts: "new.json" }, files, before, { author: "a" }), /^new\.json is not at/);
+	});
+
+	test("an author that is no name is not judged", () => {
+		const files = { "r.json": register("s.json"), "s.json": supp };
+		unjudged(run("ceiling-raise", { register: "r.json", verdicts: "v.json" }, files, files, { author: null }), /author is not a name/);
+	});
+
+	test("a suppressions file that is a list is not judged", () => {
+		unjudged(run("suppressed-file-lines", { suppressions: "s.json" }, { "s.json": "[1]" }, {}), /not a suppressions file/);
+	});
+}

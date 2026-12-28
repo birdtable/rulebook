@@ -46,13 +46,16 @@ func run(pass *analysis.Pass) (any, error) {
 			return nil, nil
 		}
 	}
-	spec.Arguments(pass, calls, func(arg ast.Expr) {
+	err = spec.Arguments(pass, calls, "", func(arg ast.Expr) {
 		v := pass.TypesInfo.Types[arg].Value
 		if v != nil && v.Kind() == constant.String && constant.StringVal(v) != "" {
 			return
 		}
 		report(pass, arg, "name the flag or argument that answers this question, as a constant")
 	})
+	if err != nil {
+		return nil, err
+	}
 	for _, f := range pass.Files {
 		if gotest.IsTestFile(pass, f) {
 			continue

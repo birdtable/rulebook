@@ -18,7 +18,7 @@ export const runtimeGlobals: Rule.RuleModule = {
         properties: {
           browser: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
           named: { type: "string", minLength: 1 },
-          globals: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+          globals: { type: "array", minItems: 1, items: { type: "string", minLength: 1 }, uniqueItems: true },
         },
         additionalProperties: false,
       },

@@ -1,6 +1,7 @@
 // The rulebook's checks over a project's gate records: exceptions, parked items, quarantined tests,
 // metrics, budgets, ceilings and legacy files. check(input) reads nothing but input.
-import { fresh, isDate, NotJudged, own, run } from "./read.mjs";
+import { posix } from "node:path";
+import { fresh, isDate, maybeMoved, NotJudged, own, run } from "./read.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -37,9 +38,15 @@ function within(path, wider) {
 	return String(path).startsWith(folder);
 }
 
+// A list compared with the base's is not judged where the base lacks it and it may have moved.
+function stayed(x, path) {
+	if (maybeMoved(x.files, x.base(), path)) throw new NotJudged(`${path} is not at the merge base`);
+}
+
 // The gate-change records this change added.
 function added(x) {
 	const before = x.base();
+	stayed(x, x.set.changes);
 	const old = own(before, x.set.changes) ? x.rows(x.set.changes, "changes", before) : [];
 	const now = own(x.files, x.set.changes) ? x.rows(x.set.changes, "changes") : [];
 	// A record is what it lets through: its order, its wording and the decision it cites are not.
@@ -116,6 +123,7 @@ export const ENTRIES = {
 	},
 	"widened-exemption": (x) => {
 		const { path, now, old } = exemptions(x);
+		stayed(x, path);
 		const records = added(x);
 		for (const row of now) {
 			const were = old.filter((was) => was.id === row.id);
@@ -168,6 +176,8 @@ export const ENTRIES = {
 		const before = x.base();
 		const path = x.set.budgets;
 		const now = budgets(x);
+		stayed(x, path);
+		if (new Set(now.map((row) => row.id)).size < now.length) throw new NotJudged(`${path} holds two rows with one id`);
 		const old = own(before, path) ? budgets(x, before) : [];
 		x.some([...now, ...old], path);
 		for (const was of old) {
@@ -176,7 +186,8 @@ export const ENTRIES = {
 				x.at(path, 1, `${was.id}: its row is gone: a budget only shrinks`);
 				continue;
 			}
-			const measured = was.floor !== row.floor || was.floor_by !== row.floor_by;
+			// A floor taken away is no new measure.
+			const measured = typeof row.floor === "number" && (was.floor !== row.floor || was.floor_by !== row.floor_by);
 			for (const key of ["limit", "cpu_limit"]) {
 				if (was[key] === undefined) continue;
 				if (row[key] === undefined) {
@@ -194,7 +205,9 @@ export const ENTRIES = {
 		if (rows.some((row) => row.floor !== "unmeasured" && (typeof row.floor !== "number" || typeof row.limit !== "number"))) {
 			throw new NotJudged(`${x.set.budgets} holds a row with no floor or limit`);
 		}
-		for (const row of x.some(rows.filter((r) => r.floor !== "unmeasured"), `${x.set.budgets}, every floor unmeasured,`)) {
+		const measured = x.some(rows.filter((r) => r.floor !== "unmeasured"), `${x.set.budgets}, every floor unmeasured,`);
+		for (const row of rows) if (row.floor === "unmeasured") x.skip(`${row.id} has no measured floor`);
+		for (const row of measured) {
 			if (row.limit > row.floor * margin) {
 				x.at(x.set.budgets, x.line(x.set.budgets, row.id), `${row.id}: limit ${row.limit} is above floor ${row.floor} times ${margin}: lower it or measure a new floor`);
 			}
@@ -202,7 +215,10 @@ export const ENTRIES = {
 	},
 	"shared-over-ceiling": (x) => {
 		for (const row of x.some(ceilings(x), x.set.ceilings)) {
-			const count = Object.keys(x.files).filter((path) => path !== row.path && within(path, row.path)).length;
+			const folder = posix.normalize(row.path).replace(/(.)\/$/, "$1");
+			const held = Object.keys(x.files).filter((path) => within(path, folder));
+			if (!held.length) x.skip(`${x.set.ceilings}: ${row.path} names no tracked file`);
+			const count = held.filter((path) => path !== folder).length;
 			if (count > row.max_files) {
 				x.at(x.set.ceilings, x.line(x.set.ceilings, row.path), `${row.path}: ${count} files, ceiling ${row.max_files}: remove one, or raise the ceiling with a gate-change record`);
 			}
@@ -211,6 +227,7 @@ export const ENTRIES = {
 	"shared-ceiling-raise": (x) => {
 		const before = x.base();
 		const now = ceilings(x);
+		stayed(x, x.set.ceilings);
 		const old = own(before, x.set.ceilings) ? ceilings(x, before) : [];
 		x.some([...now, ...old], x.set.ceilings);
 		for (const was of old) {

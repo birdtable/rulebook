@@ -34,6 +34,14 @@ function tree({ files = {}, sha256 = {}, links = {}, submodules = [] }) {
 	};
 }
 
+// A file's ending, from its own name: a name with no dot after its first letter has none.
+const ending = (path) => /[^/](\.[^./]*)$/.exec(path)?.[1] ?? "";
+
+// Whether a file the base lacks may be one it had under another path: the change also takes away a file of the
+// same ending. Comparing with nothing would then start anew what the entry guards.
+export const maybeMoved = (files, before, path) =>
+	own(files, path) && !own(before, path) && Object.keys(before).some((old) => !own(files, old) && ending(old) === ending(path));
+
 // The input as the checks take it: before is the base's files, undefined where there is no merge base.
 export function openInput(input) {
 	const now = tree(input);

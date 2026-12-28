@@ -2,7 +2,7 @@
 
 One module, `check.mjs`, holding the checks of the token file and the brand record: contrast, logo colours and hashes.
 
-`check(input)` reads nothing but its input and returns `{findings, notJudged}`. An entry whose input is not there is in `notJudged`, with the reason.
+`check(input)` reads nothing but its input and returns `{findings, notJudged}`. An entry whose input is not there is in `notJudged`, with the reason, and so is a role whose kind is none of `border`, `fill`, `graphic`, `ring`, `status` and `text`.
 
 | Entry | Holds when |
 |---|---|

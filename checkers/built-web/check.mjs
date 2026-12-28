@@ -61,9 +61,10 @@ function textOf(file) {
 // The tags of a page. What a script or a style holds, and what a comment holds, is no tag.
 function tags(html) {
 	const blank = (s) => s.replace(/[^\n]/g, " ");
-	const text = html
-		.replace(/<!--[\s\S]*?-->/g, blank)
-		.replace(/(<(script|style)\b(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)(?=<\/\2)/gi, (_, open, name, body) => open + blank(body));
+	// In one pass, so that a `<!--` inside a script's string opens no comment.
+	const text = html.replace(/<!--[\s\S]*?-->|(<(script|style)\b(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)(?=<\/\2)/gi, (all, open, name, body) =>
+		open ? open + blank(body) : blank(all),
+	);
 	return [...text.matchAll(/<([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g)].map((m) => {
 		const attributes = {};
 		for (const a of m[2].matchAll(/([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
@@ -86,6 +87,7 @@ function runsScript(tag) {
 
 function scripts(x) {
 	const listed = own(x.files, x.set.scripted) ? json(x.files, x.set.scripted) : {};
+	if (listed === null || typeof listed !== "object" || Array.isArray(listed)) throw new NotJudged(`${x.set.scripted} is not a map of pages`);
 	const pages = built(x).filter(({ name }) => name.endsWith(".html"));
 	if (pages.length === 0) throw new NotJudged(`${x.made.out.path} holds no page`);
 	for (const page of pages) {
@@ -133,7 +135,8 @@ const origin = (url) => {
 
 function origins(x) {
 	const listed = own(x.files, x.set.origins) ? json(x.files, x.set.origins) : [];
-	const allowed = new Set((Array.isArray(listed) ? listed : []).map(origin));
+	if (!Array.isArray(listed)) throw new NotJudged(`${x.set.origins} is not a list of origins`);
+	const allowed = new Set(listed.map(origin));
 	const shown = built(x).filter(({ name }) => /\.(html|css)$/.test(name));
 	if (shown.length === 0) throw new NotJudged(`${x.made.out.path} holds no page or stylesheet`);
 	for (const file of shown) {
@@ -159,6 +162,9 @@ function budgets(x) {
 		const taken = files.filter(({ name }) => (name.endsWith(`.${kind}`) || (kind === "js" && name.endsWith(".mjs"))) && takes.some((r) => r.test(name)));
 		// A kind a project has none of is 0 bytes; a class that takes no file at all judges nothing.
 		if (!files.some(({ name }) => takes.some((r) => r.test(name)))) throw new NotJudged(`the class ${group} takes no built file`);
+		for (const [i, r] of takes.entries()) {
+			if (!files.some(({ name }) => r.test(name))) x.skip(`the class ${group}: ${x.set.classes[group][i]} takes no built file`);
+		}
 		const sum = taken.reduce((n, file) => n + gzipSync(textOf(file), { level: 9 }).length, 0);
 		if (sum > limit) {
 			const line = lineAt(x.files[x.set.budget], Math.max(0, x.files[x.set.budget].indexOf(`"${key}"`)));
@@ -169,6 +175,7 @@ function budgets(x) {
 
 export const ENTRIES = {
 	"web-delivery-7-server": (x) => {
+		if (!x.set.server.length) throw new NotJudged("server names no pattern");
 		const server = x.set.server.map(glob);
 		for (const { path, name } of built(x)) {
 			if (server.some((r) => r.test(name))) x.at(path, 1, "a server entry is in the built web output");
@@ -196,7 +203,9 @@ export function check(input) {
 			continue;
 		}
 		try {
-			run({ set: { ...DEFAULTS, ...options, ...places }, files: input.files ?? {}, made: made ?? {}, at: (path, line, message) => findings.push({ entry, path, line, message }) });
+			const skipped = new Set();
+			run({ set: { ...DEFAULTS, ...options, ...places }, files: input.files ?? {}, made: made ?? {}, skip: (reason) => skipped.add(reason), at: (path, line, message) => findings.push({ entry, path, line, message }) });
+			for (const reason of skipped) notJudged.push({ entry, reason });
 		} catch (e) {
 			// A file of another shape than the entry reads costs that entry only.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}` });

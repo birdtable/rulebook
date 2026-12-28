@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
 import { check as checkInput, ENTRIES } from "../check.mjs";
+import { check as checkBare } from "../check.mjs";
+import { asRunner as runnerInput } from "../../runner-input.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
@@ -184,3 +186,52 @@ test("a moved tree, a hidden command, changed readers and a schema that is text 
 	assert.equal(judged("cli-output-4-1", { "new.json": "", "tree.json": storedTree(1), readers: "owned" }, { "old.json": storedTree(1) }).notJudged.length, 1);
 	assert.equal(judged("cli-output-4-1", { "tree.json": storedTree("2", true), readers: "owned" }, { "tree.json": storedTree("10") }).notJudged.length, 1);
 });
+
+// What an entry cannot judge is said, not passed.
+{
+	const run = (entry, places, files, before, options) => checkBare(runnerInput({ entries: [{ entry, places, options }], files, before }));
+	const unjudged = (got, reason) => assert.ok(got.notJudged.some((n) => reason.test(n.reason)), JSON.stringify(got));
+	const found = (got, message) => assert.ok(got.findings.some((f) => message.test(f.message)), JSON.stringify(got));
+	const j = JSON.stringify;
+
+	const tree = (...commands) => j({ commands });
+	const cmd = (path, more) => ({ path, state: "built", flags: [], ...more });
+	const places = { tree: "tree.json", readers: "readers.txt", components: "gone" };
+	const judge = (entry, files, before, options) => run(entry, places, files, before, options);
+
+	test("a command of no known state, and a flag with no type, are named", () => {
+		const got = judge("cli-commands-11-1", { "tree.json": tree(cmd("p a", { flags: [{ name: "x" }] }), cmd("p b", { state: "Built" })) });
+		unjudged(got, /p b in tree\.json has no state/);
+		unjudged(got, /flag x of p a has no type/);
+	});
+
+	test("a tree with no json_kind judges no plan and no json sample", () => {
+		for (const entry of ["cli-commands-17", "cli-output-3-2"]) unjudged(judge(entry, { "tree.json": tree(cmd("p a")) }), /json_kind/);
+	});
+
+	test("an option of another type, or an empty list, is not judged", () => {
+		unjudged(judge("cli-commands-17", { "tree.json": tree(cmd("p a", { json_kind: "plan", writes: true, flags: [{ name: "apply", type: "bool" }] })) }, undefined, { planFlags: "apply" }), /planFlags is not a list/);
+	});
+
+	test("a components place that matches no folder is named", () => {
+		const got = run("cli-look-8", { ...places, components: ["ui/x", "gone"] }, { "tree.json": tree(cmd("p a")), "ui/x/a.go": "" });
+		unjudged(got, /gone matches no folder/);
+	});
+
+	test("fields kept for independent readers need a base, and the readers file there", () => {
+		const files = { "tree.json": tree(cmd("p a")), "readers.txt": "owned\n" };
+		unjudged(judge("cli-output-4-2", files), /no merge base/);
+	});
+
+	test("a readers file moved in the change that says owned is not at the base", () => {
+		const files = { "tree.json": tree(cmd("p a")), "readers.txt": "owned\n" };
+		unjudged(judge("cli-output-4-2", files, { "tree.json": files["tree.json"], "old.txt": "independent\n" }), /readers\.txt is not at the merge base/);
+	});
+
+	test("a moved tree is told by the ending of its own name, for a bare name and a dotted folder", () => {
+		for (const [from, to] of [["gate/duplicates", "gate/baseline"], [".gate/duplicates", ".gate/baseline"]]) {
+			const files = { [to]: tree(cmd("p a")), "readers.txt": "owned\n" };
+			unjudged(run("cli-output-4-1", { ...places, tree: to }, files, { [from]: files[to], "readers.txt": "owned\n" }), /is not at the merge base/);
+		}
+	});
+}

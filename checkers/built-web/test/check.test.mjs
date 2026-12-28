@@ -5,6 +5,7 @@ import { join, relative, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, ENTRIES } from "../check.mjs";
+import { check as judged } from "../check.mjs";
 
 const pairs = fileURLToPath(new URL("pairs", import.meta.url));
 const OPTIONS = { "web-delivery-7-empty": { embedded: true } };
@@ -72,3 +73,26 @@ test("an http load is not the listed https origin", () => {
 	});
 	assert.equal(got.findings.length, 1, JSON.stringify(got));
 });
+
+// What an entry cannot judge is said, not passed.
+{
+	const run = (entry, files, out, options) => judged({ entries: [{ entry, options, made: { out: { path: "dist/", files: out } } }], files, before: {} });
+	const unjudged = (got, reason) => assert.ok(got.notJudged.some((n) => reason.test(n.reason)), JSON.stringify(got));
+	const page = [{ path: "dist/a.html", text: "<p></p>" }];
+
+	test("a comment opener inside a script hides nothing after it", () => {
+		const text = "<script type=\"text/plain\">var a = '<!--';</script>\n<p onclick=\"go()\"></p>\n<!-- end -->\n";
+		assert.equal(run("web-speed-2", {}, [{ path: "dist/a.html", text }]).findings.length, 1);
+	});
+
+	test("a list of another shape is not judged", () => {
+		unjudged(run("web-speed-2", { "scripted.json": "[]" }, page), /not a map of pages/);
+		unjudged(run("web-speed-7", { "origins.json": "{}" }, page), /not a list of origins/);
+		unjudged(run("web-delivery-7-server", {}, page, { server: [] }), /server names no pattern/);
+	});
+
+	test("one pattern of a class that takes no built file is named", () => {
+		const got = run("web-speed-1", { "budget.json": '{"html:core": 1000}' }, page, { classes: { core: ["**", "none/**"] } });
+		unjudged(got, /none\/\*\* takes no built file/);
+	});
+}

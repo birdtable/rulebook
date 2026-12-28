@@ -8,6 +8,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
 import { check, ENTRIES } from "../check.mjs";
+import { check as judged } from "../check.mjs";
+import { asRunner as runnerInput } from "../../runner-input.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
@@ -75,3 +77,46 @@ test("a require block with a comment, a replacing module and an alias are all re
 	assert.deepEqual(required(x, "go.mod", { "go.mod": mod }), ["a.test/one", "b.test/two"]);
 	assert.deepEqual(required(x, "package.json", { "package.json": '{"dependencies":{"x":"npm:@o/other@1.0.0"}}' }), ["@o/other"]);
 });
+
+// What an entry cannot judge is said, not passed.
+{
+	const run = (entry, places, files, before, options) => judged(runnerInput({ entries: [{ entry, places, options }], files, before }));
+	const unjudged = (got, reason) => assert.ok(got.notJudged.some((n) => reason.test(n.reason)), JSON.stringify(got));
+	const found = (got, message) => assert.ok(got.findings.some((f) => message.test(f.message)), JSON.stringify(got));
+	const j = JSON.stringify;
+
+	const budgets = (file) => j({ runs: [{ run: file, budget_cpu: 2, measured_cpu: 1, budget_memory: 2, measured_memory: 1, machine: "m", date: "2026-01-01" }] });
+	const runs = { "recurring-runs": ["units/*.timer"], "run-budgets": "b.json" };
+	const moved = (got) => unjudged(got, /^new\.json is not at the merge base$/);
+
+	test("run budgets that moved are not compared with nothing", () => {
+		const got = run("daemon-resilience-7", { ...runs, "run-budgets": "new.json" }, { "new.json": budgets("units/a.timer"), "units/a.timer": "1" }, { "b.json": budgets("units/a.timer"), "units/a.timer": "1" });
+		moved(got);
+	});
+
+	test("a run that moved and changed under one measure is found", () => {
+		const got = run("daemon-resilience-7", runs, { "b.json": budgets("units/b.timer"), "units/b.timer": "2" }, { "b.json": budgets("units/a.timer"), "units/a.timer": "1" });
+		found(got, /moved and changed/);
+	});
+
+	test("a ban list, a no-docs record or a refactor record that moved is not compared with nothing", () => {
+		const bans = j({ banned: [{ name: "l", trigger: "t", family: ["l"] }] });
+		moved(run("supply-intake-8", { "banned-libraries": "new.json" }, { "new.json": bans }, { "banned.json": bans }));
+		const none = j({ none: [] });
+		const docs = { "behaviour-records": ["c.txt"], documents: ["docs/**"], "no-docs": "new.json" };
+		moved(run("docs-samples-3", docs, { "c.txt": "2", "new.json": none }, { "c.txt": "1", "n.json": none }));
+		const rows = j({ refactors: [] });
+		moved(run("arch-structure-8", { "live-paths": ["src/**"], "refactor-records": "new.json" }, { "new.json": rows }, { "src/a.ts": "a", "r.json": rows }));
+	});
+
+	test("release days that are no number are not judged", () => {
+		const places = { manifests: ["package.json"], "intake-record": "i.json" };
+		const got = run("supply-intake-3", places, { "package.json": j({ dependencies: { a: "1" } }), "i.json": j({ intake: [] }) }, { "package.json": "{}" }, { today: "2026-12-24", releaseDays: "1y" });
+		unjudged(got, /releaseDays is not a number/);
+	});
+
+	test("one pattern of a place that matches nothing is named", () => {
+		const tree = { "src/a.ts": "a" };
+		unjudged(run("arch-structure-8", { "live-paths": ["src/**", "gone/**"], "refactor-records": "r.json" }, tree, tree), /gone\/\*\* matches nothing/);
+	});
+}

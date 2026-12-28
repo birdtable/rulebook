@@ -11,7 +11,7 @@
 // into the floor file. Exit 0 with no finding, 1 with findings, 2 when an input
 // cannot be read, or a changed path is quoted.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { relative, resolve, sep } from "node:path";
+import { posix, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 
@@ -25,7 +25,8 @@ function floorsOf(data, name) {
   if (!whole) {
     throw new Error(`${name} is not a floor file: an object of paths and percentages`);
   }
-  return new Map(Object.entries(data));
+  // "./src/a.ts" is the file "src/a.ts".
+  return new Map(Object.entries(data).map(([path, pct]) => [posix.normalize(path), pct]));
 }
 
 // measured reads a json-summary report into path to line percentage, with the
@@ -123,10 +124,16 @@ function main(args) {
     if (quoted !== undefined) {
       throw new Error(`--changed holds a quoted path, ${quoted}: write it with core.quotepath=false`);
     }
+    const base = floorsOf(JSON.parse(text("base")), "--base");
+    // With no floored file there at all, every floor would be passed over.
+    const floored = [...floors.keys(), ...base.keys()];
+    if (floored.length > 0 && !floored.some((file) => existsSync(resolve(root, file)))) {
+      throw new Error(`no file of a floor is under ${root}: is --root right?`);
+    }
     found = check({
       covered,
       floors,
-      base: floorsOf(JSON.parse(text("base")), "--base"),
+      base,
       changed,
       exists: (file) => existsSync(resolve(root, file)),
     });

@@ -1,10 +1,11 @@
 // The rulebook's checks over a project's documents and the files they name.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { posix } from "node:path";
-import { blobs, NotJudged, openInput, scanned } from "./input.mjs";
+import { blobs, maybeMoved, NotJudged, openInput, scanned } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
+	statuses: ["open", "closed", "done"],
 	types: ["decision", "design", "how-to", "note", "record", "reference"],
 	working: ["epic", "handover", "run-notes"],
 	gone: ["is gone", "are gone", "was removed", "were removed", "was deleted", "no longer exists"],
@@ -104,8 +105,9 @@ function inOrder(wanted, got) {
 	return i === wanted.length;
 }
 
-function context(input, options, places, found, entry) {
+function context(input, options, places, found, entry, skipped) {
 	const set = { ...DEFAULTS, ...options };
+	for (const name of ["statuses", "types", "working", "gone"]) words(set[name], `the option ${name}`);
 	const place = (name) => {
 		const value = places?.[name];
 		if (value === undefined || value.length === 0) throw new NotJudged(`the place ${name} is not filled`);
@@ -123,10 +125,14 @@ function context(input, options, places, found, entry) {
 		if (!items.length) throw new NotJudged(what);
 		return items;
 	};
-	const under = (name) => {
+	const skip = (reason) => skipped.add(reason);
+	// A pattern of a place that matches nothing is said, so the others do not stand for it.
+	const under = (name, among = paths) => {
+		for (const pattern of place(name)) if (!among.some((p) => glob(pattern).test(p))) skip(`the place ${name}: ${pattern} matches nothing`);
 		const patterns = place(name).map(glob);
-		return paths.filter((p) => patterns.some((g) => g.test(p)));
+		return among.filter((p) => patterns.some((g) => g.test(p)));
 	};
+	const markdownPaths = paths.filter((p) => p.endsWith(".md"));
 	return {
 		files,
 		paths,
@@ -141,8 +147,10 @@ function context(input, options, places, found, entry) {
 		one,
 		some,
 		filled: (name) => (places?.[name] === undefined || places[name].length === 0 ? undefined : one(name)),
-		docs: () => some(under("docs-folder").filter((p) => p.endsWith(".md")), "no document is there"),
-		markdown: () => some(paths.filter((p) => p.endsWith(".md")), "no Markdown file is there"),
+		docs: () => some(under("docs-folder", markdownPaths), "no document is there"),
+		markdown: () => some(markdownPaths, "no Markdown file is there"),
+		markdownPaths,
+		skip,
 		at: (path, line, message) => found.push({ entry, path, line, message }),
 		base: () => {
 			if (input.before === undefined) throw new NotJudged("there is no merge base");
@@ -158,8 +166,10 @@ function register(x) {
 		.split("\n")
 		.flatMap((line, i) => {
 			const cells = line.split("|").map((c) => c.trim());
-			const id = /^([A-Z]+)-\d+$/.exec(cells[1] ?? "");
-			return id ? [{ id: cells[1], kind: id[1], status: cells[2], issue: cells[3], n: i + 1 }] : [];
+			const id = /^([A-Z]+)-\d+$/.exec((cells[1] ?? "").replace(/^[`*]+|[`*]+$/g, ""));
+			if (id) return [{ id: id[0], kind: id[1], status: (cells[2] ?? "").toLowerCase(), issue: cells[3], n: i + 1 }];
+			if (cells.length > 1 && cells.slice(0, 2).some((c) => /^\W*[A-Z]+-\d+/.test(c))) x.skip(`${path} line ${i + 1} is a row this cannot read`);
+			return [];
 		});
 	if (!rows.length) throw new NotJudged(`${path} holds no row`);
 	return { path, rows };
@@ -177,7 +187,7 @@ function cited(x, kinds, skip) {
 	return out;
 }
 
-function records(x) {
+function records(x, any = false) {
 	const out = new Map();
 	for (const path of x.under("decisions")) {
 		const lines = x.files[path].split("\n");
@@ -186,8 +196,15 @@ function records(x) {
 			if (h) out.set(h[1], { path, n: i + 1 });
 		});
 	}
-	if (!out.size) throw new NotJudged("no decision record is there");
+	if (!out.size && !any) throw new NotJudged("no decision record is there");
 	return out;
+}
+
+// The status a decision states, undefined where none can be read.
+function statusOf(text) {
+	const plain = text.replace(/\r\n/g, "\n");
+	const stated = header(plain)?.status ?? /^Status:[ \t]*(.+)$/m.exec(plain)?.[1];
+	return stated?.replace(/^[^a-z]+/i, "") || undefined;
 }
 
 const indexLine = /^- \[.*\]\((.+?)\)(?::.*)?$/;
@@ -220,6 +237,7 @@ function lockVersions(x) {
 			const version = /^ {8}version: '?(\d+\.\d+\.\d+)/.exec(line);
 			if (name && version) add(name, version[1]);
 		}
+		if (!out.size && /^\s*(?:dependencies|devDependencies):\s*$/m.test(lock) && !/: (?:link|file):/.test(lock)) x.skip("pnpm-lock.yaml holds dependencies in no form this reads");
 	}
 	for (const [, name, version] of (x.files["go.mod"] ?? "").matchAll(/^(?:require )?\s*(\S+\.\S+\/\S+) v(\d+\.\d+\.\d+)/gm)) add(name, version);
 	if (!out.size) throw new NotJudged("no lockfile names a version");
@@ -250,7 +268,7 @@ function readmes(x, kind) {
 	const ofKind = x.paths.filter((p) => posix.basename(p) === "README.md" && readmeKind(x, p) === kind);
 	for (const path of x.some(ofKind, `no ${kind} README is there`)) {
 		const got = headings(x.files[path]).filter((h) => h.level === 2).map((h) => h.text);
-		const missing = wanted.filter((w) => !got.includes(w));
+		const missing = x.some(wanted, `no part of a ${kind} README is listed`).filter((w) => !got.includes(w));
 		if (missing.length) x.at(path, 1, `this ${kind} README lacks ${missing.join(", ")}`);
 		else if (kind === "product" && !inOrder(wanted, got)) x.at(path, 1, `the parts stand out of their order: ${wanted.join(", ")}`);
 	}
@@ -268,7 +286,10 @@ export const ENTRIES = {
 	},
 	"agents-tickets-8-no-link": (x) => {
 		const { path, rows } = register(x);
-		for (const r of rows) if (r.status === "open" && !/https?:\/\/|#\d+/.test(r.issue ?? "")) x.at(path, r.n, `${r.id} is open and has no issue link`);
+		for (const r of rows) {
+			if (!x.set.statuses.includes(r.status)) x.skip(`${path} line ${r.n}: ${r.id} has the status "${r.status}", which is not one of ${x.set.statuses.join(", ")}`);
+			else if (r.status === "open" && !/https?:\/\/|#\d+/.test(r.issue ?? "")) x.at(path, r.n, `${r.id} is open and has no issue link`);
+		}
 	},
 	"agents-tickets-8-twice": (x) => {
 		const { path, rows } = register(x);
@@ -306,6 +327,7 @@ export const ENTRIES = {
 		for (const [rel] of want) if (!lines.some((l) => indexLine.exec(l)?.[1] === rel)) x.at(index, 1, `${rel} is not in the index`);
 	},
 	"docs-freshness-2-working": (x) => {
+		x.some(x.set.working, "no kind of working material is listed");
 		for (const path of x.docs()) {
 			const type = header(x.files[path])?.type;
 			const name = posix.basename(path, ".md").toLowerCase();
@@ -323,11 +345,14 @@ export const ENTRIES = {
 	},
 	"docs-freshness-3-date-only": (x) => {
 		const before = x.base();
-		const without = (t) => t.replace(/^as_of:.*$/m, "").replace(/^(Status:.*?)(?:As of|Date):? [^.\n]+\./m, "$1");
+		const without = (t) => t.replace(/^as_of:.*$/m, "").replace(/^(Status:.*?)(?:As of|Date):? [^.\n]+(?:\.|$)/m, "$1");
+		// A doc the base lacks may be one that left it under another name.
+		const gone = Object.keys(before).filter((p) => p.endsWith(".md") && !own(x.files, p));
 		for (const path of x.docs()) {
 			const now = x.files[path];
-			if (!own(before, path) || generated(now)) continue;
-			if (before[path] !== now && without(before[path]) === without(now)) x.at(path, 1, "the date moved and the words did not");
+			if (generated(now)) continue;
+			const was = own(before, path) ? [before[path]] : gone.map((p) => before[p]);
+			if (!was.includes(now) && was.some((old) => without(old) === without(now))) x.at(path, 1, "the date moved and the words did not");
 		}
 	},
 	"docs-freshness-3-back-link": (x) => {
@@ -353,26 +378,52 @@ export const ENTRIES = {
 	"docs-freshness-5-edited": (x) => {
 		const before = x.base();
 		const patterns = x.place("decisions").map(glob);
-		const words = (t) => t.split("\n").filter((l) => !/^(status:|>\s*Superseded\b)/i.test(l)).join("\n").trim();
-		x.some([...Object.keys(before), ...x.paths].filter((p) => patterns.some((g) => g.test(p))), "no decision record is there");
-		for (const path of Object.keys(before).filter((p) => patterns.some((g) => g.test(p)))) {
+		const decision = (p) => patterns.some((g) => g.test(p));
+		const words = (t) => t.replace(/\r\n/g, "\n").split("\n").filter((l) => !/^(status:|>\s*Superseded\b)/i.test(l)).join("\n").trim();
+		x.under("decisions", [...new Set([...Object.keys(before), ...x.paths])]);
+		x.some([...Object.keys(before), ...x.paths].filter(decision), "no decision record is there");
+		let red = false;
+		const at = (path, message) => {
+			red = true;
+			x.at(path, 1, message);
+		};
+		for (const path of Object.keys(before).filter(decision)) {
 			const old = before[path];
-			if (!/^accepted\b/i.test(header(old)?.status ?? "")) continue;
-			if (!own(x.files, path)) x.at(path, 1, "an accepted decision was removed");
-			else if (words(x.files[path]) !== words(old)) x.at(path, 1, "the text of an accepted decision changed");
+			if (own(x.files, path) && words(x.files[path]) === words(old)) continue;
+			const status = statusOf(old);
+			if (status === undefined) {
+				if (posix.basename(path) !== "README.md") x.skip(`${path} changed and states no status this can read`);
+			} else if (/^accepted\b/i.test(status)) at(path, own(x.files, path) ? "the text of an accepted decision changed" : "an accepted decision was removed");
 		}
+		// A record the base lacks, beside a file the change takes away, may be an old one moved here.
+		const moved = x.paths.find((p) => decision(p) && p.endsWith(".md") && maybeMoved(x.files, before, p));
+		if (!red && moved) throw new NotJudged(`${moved} is not at the merge base`);
 	},
 	"docs-freshness-5-unmarked": (x) => {
-		const all = records(x);
+		const all = records(x, true);
+		// A record with no numbered heading is known by the name of its file.
+		const numbered = new Set([...all.values()].map((r) => r.path));
+		for (const path of x.under("decisions")) {
+			const name = posix.basename(path, ".md");
+			if (path.endsWith(".md") && !numbered.has(path) && name !== "README" && name !== "index") all.set(name, { path });
+		}
+		if (!all.size) throw new NotJudged("no decision record is there");
+		// Whether `to` is a record that says `words` of the other; a name with no record is said, or red where numbered.
+		const link = (from, to, form, message) => {
+			const there = all.get(to);
+			if (there) {
+				if (!form.test(x.files[there.path])) x.at(from, 1, message);
+			} else if (/^[A-Z]+-\d+$/.test(to)) x.at(from, 1, message);
+			else if (/[a-z].*-|-.*[a-z]/i.test(to)) x.skip(`${from} names ${to}, which is no record`);
+		};
+		const named = "[`\\[*]*([\\w-]+)";
 		for (const [id, { path }] of all) {
 			const text = x.files[path];
-			for (const [, old] of text.matchAll(/\bSupersedes ([A-Z]+-\d+)/g)) {
-				const to = all.get(old);
-				if (!to || !new RegExp(`superseded by ${id}(?!\\d)`, "i").test(x.files[to.path])) x.at(path, 1, `${old} is not marked as superseded by ${id}`);
+			for (const [, old] of text.matchAll(new RegExp(`\\bSupersedes ${named}`, "g"))) {
+				link(path, old, new RegExp(`superseded by [\`\\[*]*${id}(?![\\w-])`, "i"), `${old} is not marked as superseded by ${id}`);
 			}
-			for (const [, next] of text.matchAll(/^Status: superseded by ([A-Z]+-\d+)/gim)) {
-				const to = all.get(next);
-				if (!to || !new RegExp(`Supersedes ${id}(?!\\d)`).test(x.files[to.path])) x.at(path, 1, `${next} does not say it supersedes ${id}`);
+			for (const [, next] of text.matchAll(new RegExp(`^Status: superseded by ${named}`, "gim"))) {
+				link(path, next, new RegExp(`Supersedes [\`\\[*]*${id}(?![\\w-])`), `${next} does not say it supersedes ${id}`);
 			}
 		}
 	},
@@ -492,8 +543,8 @@ export const ENTRIES = {
 	},
 	"docs-glossary-4-jargon": (x) => {
 		const words = x.some(list(x.files, x.one("jargon-list")), "no word is listed").map((w) => w.toLowerCase());
-		const how = x.under("howto");
-		const pages = x.paths.filter((p) => p === "README.md" || (how.includes(p) && p.endsWith(".md")));
+		const how = x.under("howto", x.markdownPaths);
+		const pages = x.paths.filter((p) => p === "README.md" || how.includes(p));
 		for (const path of x.some(pages, "no README or how-to is there")) {
 			for (const { line, n } of prose(x.files[path])) {
 				const spaced = (t) => ` ${t.split(/[^a-z0-9-]+/).filter(Boolean).join(" ")} `;
@@ -519,9 +570,11 @@ export function check(input) {
 			continue;
 		}
 		const found = [];
+		const skipped = new Set();
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped));
 			findings.push(...found);
+			for (const reason of skipped) notJudged.push({ entry, reason });
 		} catch (e) {
 			// A file of a shape nobody foresaw costs its own entry, not the others' findings.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the input has an unexpected shape: ${e.message}` });

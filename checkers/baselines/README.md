@@ -25,3 +25,4 @@ compared with the one the record of the same `id`, else the same `rule`, named a
 changes `id`, `rule` and `tool_file` in one change counts as new and goes unseen. A suppressed file moved and grown
 in one change is not the same text, so `suppressed-file-lines` does not see it. A file the base lacks is not judged
 where the change also takes away a file of the same ending; one kept beside a place pointed elsewhere goes unseen.
+A rule name in `escapes` spelled wrong counts nothing and is not told from a rule no file suppresses.

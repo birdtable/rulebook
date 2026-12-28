@@ -1,9 +1,9 @@
 // What the checks over a project's own files share: how an entry is run, and how its files are read.
 // Nothing here reads a disk or starts a program.
 
-import { NotJudged, openInput } from "./input.mjs";
+import { maybeMoved, NotJudged, openInput } from "./input.mjs";
 
-export { NotJudged };
+export { maybeMoved, NotJudged };
 
 export const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 

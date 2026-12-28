@@ -37,12 +37,16 @@ export default [
 ```
 
 `no-warn-severity` reads every property named `rules`, whatever object holds it, so turn it on for config files alone,
-and add to `files` any other file that holds a shared config.
+and add to `files` any other file that holds a shared config. A severity held in a name, or `rules` that is itself a
+name, a call or a spread, is not seen: the rule reads one file's text and cannot know the value, and shared rule sets
+are common in a config. Nor can a rule, which sees one file at a time, know that a `named` pattern matches no file.
 
 `module-boundary` reads three options: `root`, the folder with one folder per module (`src/modules` when unset);
 `aliases`, the import prefixes that name `root`; and `entries`, the file names besides `index` that a module
 exposes.
 It does not see:
+
+- A `root` that is not there: every file then passes. A rule here reads no disk.
 
 - `import()` of a template, `require()` or `import x = require()`.
 - An alias import when `aliases` is unset.
@@ -76,11 +80,12 @@ write a query key's first segment. It sees a key only as a `queryKey` property, 
 `known-message-keys` reads `keys` and `calls` (`t` and `msg` when unset); `owned-events` reads `families` and `calls`
 (`bus.publish`); `registered-events` reads `events`, `calls` (`outbox.write`) and `argument`, the place of the name
 (1). With no list, every name written in such a call is reported. None of the three sees a name built at run time, nor a
-write given as one object, nor a call written another way than `calls` lists it (`this.outbox.write`).
+write given as one object, nor a call written another way than `calls` lists it (`this.outbox.write`). A call with
+nothing at `argument` is reported by `registered-events`.
 
 `runtime-globals` looks at `.js`, `.mjs` and `.cjs` files (or `named`) and asks for `globals` (`process` when unset),
 and for `window` under the folders in `browser`. Until `browser` is filled, a browser script is asked for `process`.
-`compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
+`compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing, and neither when `client` names a file that is not there, as a rule here sees one file and reads no disk. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
 
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath

@@ -30,3 +30,4 @@ lose coverage needs its floor edited by hand and an exemption from the rule.
 
 The project's first floor file is `{}` followed by one `--raise`. A new file gets its floor at the next `--raise`.
 A deleted or renamed file's entry may be removed.
+An entry that names no file is passed over, a mistyped one too; where no entry names a file, the check ends with 2.

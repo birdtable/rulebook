@@ -30,7 +30,7 @@ export const storyStates: Rule.RuleModule = {
         type: "object",
         properties: {
           named: { type: "string", minLength: 1 },
-          states: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+          states: { type: "array", minItems: 1, items: { type: "string", minLength: 1 }, uniqueItems: true },
         },
         additionalProperties: false,
       },

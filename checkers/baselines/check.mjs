@@ -1,6 +1,6 @@
 // The rulebook's checks over a project's registered baselines and the files they suppress.
 // check(input) reads nothing but input.
-import { fresh, NotJudged, own, run } from "./read.mjs";
+import { fresh, maybeMoved, NotJudged, own, run } from "./read.mjs";
 
 const isMap = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -48,7 +48,10 @@ function toolFiles(x, { keys = true } = {}) {
 // same record named there. So a tool file under a new name does not start its counts anew.
 function earlier(x, before, path, record) {
 	if (own(before, path)) return path;
-	if (!own(before, x.set.register)) return undefined;
+	if (!own(before, x.set.register)) {
+		if (maybeMoved(x.files, before, x.set.register)) throw new NotJudged(`${x.set.register} is not at the merge base`);
+		return undefined;
+	}
 	const named = records(x, before).filter((r) => r.tool === "eslint" && own(before, r.tool_file));
 	const by = (key) => (typeof record[key] === "string" && record[key] !== "" ? named.find((r) => r[key] === record[key]) : undefined);
 	const same = by("id") ?? by("rule");
@@ -58,14 +61,12 @@ function earlier(x, before, path, record) {
 	return same?.tool_file;
 }
 
-// Whether a file the base lacks may be one it had under another path: the change also takes away a file of the
-// same ending. Comparing with nothing would then start anew what the entry guards.
-const maybeMoved = (files, before, path) =>
-	!own(before, path) && Object.keys(before).some((old) => !own(files, old) && old.slice(old.lastIndexOf(".")) === path.slice(path.lastIndexOf(".")));
-
 // A tool file the base's register named, still in the tree and named by no record now, is judged by nothing.
 function dropped(x, before) {
-	if (!own(before, x.set.register)) return;
+	if (!own(before, x.set.register)) {
+		if (maybeMoved(x.files, before, x.set.register)) x.skip(`${x.set.register} is not at the merge base`);
+		return;
+	}
 	const named = new Set(records(x).map((r) => r.tool_file));
 	for (const r of records(x, before)) {
 		if (r.tool === "eslint" && own(x.files, r.tool_file) && !named.has(r.tool_file)) x.skip(`${r.tool_file}: the register no longer names it`);
@@ -102,6 +103,8 @@ export const ENTRIES = {
 	"ceiling-raise": (x) => {
 		const before = x.base();
 		const { author, verdicts: place } = x.set;
+		if (typeof author !== "string" || author === "") throw new NotJudged("author is not a name");
+		if (maybeMoved(x.files, before, place)) throw new NotJudged(`${place} is not at the merge base`);
 		const stored = (files) => x.rows(place, "verdicts", files);
 		// Only a verdict the base lacks lets this change raise a count.
 		const verdicts = fresh(
@@ -160,7 +163,9 @@ export const ENTRIES = {
 		const before = x.base();
 		const moved = renames(x, before);
 		const path = x.set.suppressions;
-		for (const file of x.some(Object.keys(x.json(path) ?? {}), path).sort()) {
+		const listed = x.json(path);
+		if (!isMap(listed)) throw new NotJudged(`${path} is not a suppressions file`);
+		for (const file of x.some(Object.keys(listed), path).sort()) {
 			if (!own(x.files, file)) continue;
 			const from = own(before, file) ? file : moved.get(file);
 			if (from === undefined) continue;

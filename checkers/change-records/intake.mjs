@@ -1,5 +1,5 @@
 // supply.intake.3: a new module brings its record.
-import { isDate } from "./read.mjs";
+import { isDate, NotJudged } from "./read.mjs";
 import { filled, placed, required } from "./shared.mjs";
 
 export const DEFAULTS = {
@@ -25,6 +25,8 @@ export function newModule(x) {
 	const path = x.set["intake-record"];
 	const rows = x.rows(path, "intake");
 	const limit = x.json(path).max_modules;
+	if (!Number.isFinite(x.set.releaseDays)) throw new NotJudged("releaseDays is not a number");
+	if (!Array.isArray(x.set.licences)) throw new NotJudged("licences is not a list");
 	for (const [name, manifest] of fresh) {
 		const row = rows.find((r) => r.name === name);
 		if (!row) {

@@ -3,6 +3,7 @@
 package manageddouble
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 	"strings"
@@ -37,7 +38,10 @@ func run(pass *analysis.Pass) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	wanted := interfaces(pass.Pkg, names)
+	wanted, err := interfaces(pass.Pkg, names)
+	if err != nil {
+		return nil, err
+	}
 	if len(wanted) == 0 {
 		return nil, nil
 	}
@@ -73,8 +77,9 @@ type named struct {
 }
 
 // interfaces finds each name of -managed in pkg or in what it imports, at any
-// depth. An interface with no method is met by every type and is left out.
-func interfaces(pkg *types.Package, names []string) []named {
+// depth. A name of anything but an interface with a method is an error: a type
+// that is none has no double, and one with no method is met by every type.
+func interfaces(pkg *types.Package, names []string) ([]named, error) {
 	all := map[string]*types.Package{}
 	var walk func(p *types.Package)
 	walk = func(p *types.Package) {
@@ -99,11 +104,13 @@ func interfaces(pkg *types.Package, names []string) []named {
 		if obj == nil {
 			continue
 		}
-		if iface, ok := obj.Type().Underlying().(*types.Interface); ok && iface.NumMethods() > 0 {
-			out = append(out, named{name, iface})
+		iface, ok := obj.Type().Underlying().(*types.Interface)
+		if !ok || iface.NumMethods() == 0 {
+			return nil, fmt.Errorf("manageddouble.managed: %s is no interface with a method", name)
 		}
+		out = append(out, named{name, iface})
 	}
-	return out
+	return out, nil
 }
 
 // wraps reports whether one of iface's methods comes to t from an embedded

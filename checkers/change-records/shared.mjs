@@ -19,6 +19,9 @@ const PARTS = ["dependencies", "devDependencies", "optionalDependencies", "peerD
 
 // The paths a place takes in the tree or at the base. A place that takes none of either is not judged.
 export function placed(x, old, patterns, name) {
+	for (const pattern of [patterns].flat()) {
+		if (!matching(x.files, pattern).length && !matching(old, pattern).length) x.skip(`the place ${name}: ${pattern} matches nothing`);
+	}
 	return x.some([...new Set([...matching(x.files, patterns), ...matching(old, patterns)])].sort(), name);
 }
 

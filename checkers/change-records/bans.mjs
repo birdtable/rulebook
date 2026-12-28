@@ -1,4 +1,5 @@
 // supply.intake.8: each row of a ban list names its way back and the family it covers.
+import { maybeMoved } from "./read.mjs";
 import { filled } from "./shared.mjs";
 
 export function banList(x) {
@@ -18,6 +19,7 @@ export function banList(x) {
 		x.skip("there is no merge base: a family that lost a member is not seen");
 		return;
 	}
+	if (maybeMoved(x.files, old, path)) x.skip(`${path} is not at the merge base`);
 	if (!Object.hasOwn(old, path)) return;
 	for (const was of x.rows(path, "banned", old)) {
 		const now = rows.find((row) => row.name === was.name);

@@ -38,7 +38,7 @@ func run(pass *analysis.Pass) (any, error) {
 	if err != nil || len(owned) == 0 {
 		return nil, err
 	}
-	spec.Arguments(pass, calls, func(arg ast.Expr) {
+	err = spec.Arguments(pass, calls, rule, func(arg ast.Expr) {
 		v := pass.TypesInfo.Types[arg].Value
 		if v == nil || v.Kind() != constant.String {
 			return
@@ -53,7 +53,7 @@ func run(pass *analysis.Pass) (any, error) {
 			pass.Reportf(arg.Pos(), "%q is of no event family this service owns: publish it from the service that owns it (%s)", name, rule)
 		}
 	})
-	return nil, nil
+	return nil, err
 }
 
 func init() {

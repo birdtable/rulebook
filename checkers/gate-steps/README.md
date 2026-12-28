@@ -31,7 +31,8 @@ mapping is read only as an `env:`, and nor are shellcheck's own findings, files 
 Also not seen: one `go mod verify` counts for every module of the tree, and one that an action from outside runs is not
 found; a script with no first line is no shell script here; the `if:` or the schedule of a step is not read; a platform
 given to a container build is not a 32-bit build. A runner of many linters that does not name shellcheck is red. A
-script called with `|| true`, or from a file with `continue-on-error`, still counts by its own shellcheck lines.
+script called with `|| true`, or from a file with `continue-on-error`, still counts by its own shellcheck lines. A
+`package.json` script counts where a gate is seen to run it by its name; one run through another program is not seen.
 
 `test/check.test.mjs` runs every entry over made-up trees.
 

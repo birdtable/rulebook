@@ -38,4 +38,5 @@ A gate-change record is a record of `changes` with `adds` (an id), `widens` (an 
 number). It counts where the base lacks it, known by those fields alone.
 
 What it does not see: an exception written as a `//nolint` comment takes a parser and is not read. A narrowed
-exemption row passes. The age of a quarantined test is not printed.
+exemption row passes. The age of a quarantined test is not printed. A records file the base lacks is not judged where
+the change also takes away a file of the same ending; one kept beside a place pointed elsewhere is read as new.

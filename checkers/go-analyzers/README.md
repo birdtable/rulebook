@@ -32,7 +32,7 @@ it, carries `//rulebook:allow <rule> <reason>`; a marker with no reason does not
 `manageddouble` with no `-manageddouble.managed` reports nothing: the row that binds it fills the flag, and waits until it can. Not seen:
 a double in a shared package that is no test file, and a name in the flag that the package does not reach.
 An empty `-fixedfake.fakes` or a space in it is an error, and so is an item of `-manageddouble.managed` that is no
-`import/path.Name`.
+`import/path.Name`, or one that names anything but an interface with a method.
 
 `fixedfake` takes a type for a fake, of a store or of anything else, by its name alone. It does not see a method of more
 than one statement, a conversion such as `[]byte("x")`, or a package variable.
@@ -88,7 +88,9 @@ waits for its goroutine or stops it, or a function started by `time.AfterFunc` o
 All of these from `eventfamily` on, but `moveflush`, `selectinsert`, `leakcheck` and `bodycap`, judge a project's own
 names, which come by flag; with their flags unset they report nothing. A function is written `import/path.Func` or
 `import/path.Type.Method`, with the argument's position, where the flag takes one, counted from 1, after `#`; where
-that is the variadic parameter, every argument from there on is judged. A malformed flag is an error, and so is one of
+that is the variadic parameter, every argument from there on is judged. A position past the parameters is an error where
+a call of the function is read, and a call whose arguments are one call of several values is reported as not judged.
+A malformed flag is an error, and so is one of
 `-publish` and `-families`, `-checks` and `-registry`, `-write` and `-contract`, `-reports` and `-deciding`, or
 `-handle` and `-writers` set without the other. Test files are not read, but for `sharedexport`'s package clause and
 `leakcheck`'s search for a check. Not seen: a name built at run time; a permission held by a slice literal; a payload

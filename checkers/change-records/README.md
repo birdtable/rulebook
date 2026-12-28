@@ -19,6 +19,7 @@ input holds no commit and no history. `read.mjs` and `input.mjs` are the shared 
 
 ## Misses
 
+- A record or a list the base lacks is not judged where the change also takes away a file of the same ending; one kept beside a place pointed elsewhere is read as new.
 - supply.intake.3 reads the fields a record states, not whether they are true; a licence written as an expression is not one of the list; a module only the lock file names is not seen.
 - supply.intake.8 does not know whether a family is complete, and a row taken out whole is not seen.
 - web.delivery.5 judges new surfaces only, not the sample of the others, and not who signed.

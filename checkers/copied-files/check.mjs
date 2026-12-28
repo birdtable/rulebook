@@ -1,7 +1,7 @@
 // The rulebook's checks of copied and generated files.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { createHash } from "node:crypto";
-import { blobs, NotJudged, openInput, scanned } from "./input.mjs";
+import { blobs, maybeMoved, NotJudged, openInput, scanned } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -51,16 +51,18 @@ function glob(pattern) {
 	return new RegExp(`^${body}$`);
 }
 
-function context(input, options, places, found, entry) {
+function context(input, options, places, found, entry, skipped) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
 			if (all[key] === undefined) throw new NotJudged(`the place ${String(key)} is not filled`);
+			if (Array.isArray(DEFAULTS[key]) && !Array.isArray(all[key])) throw new NotJudged(`the option ${String(key)} is not a list`);
 			return all[key];
 		},
 	});
 	return {
 		set,
+		skip: (reason) => skipped.push({ entry, reason }),
 		files: input.files,
 		before: input.before,
 		digest: (path) => input.digest(path),
@@ -98,14 +100,10 @@ function banner(x, place) {
 	if (!head(read(x.files, path)).some((l) => /generated.*do not edit/i.test(l))) x.at(path, "", `${path} has no banner saying it is generated and not to be edited`);
 }
 
-// Whether a file the base lacks may be one it had under another path: the change also takes away a file of the
-// same ending. Comparing with nothing would then start anew what the entry guards.
-const maybeMoved = (files, before, path) =>
-	!own(before, path) && Object.keys(before).some((old) => !own(files, old) && old.slice(old.lastIndexOf(".")) === path.slice(path.lastIndexOf(".")));
-
 function compares(line, command) {
 	// A compare whose failure is thrown away compares nothing.
-	if (/\|\|\s*(true\b|:(\s|$))/.test(line)) return false;
+	if (/\|\|\s*(true\b|:(?=[\s;&|)]|$)|exit\s+0\b|echo\b(?!.*\bexit\s+[1-9]))/.test(line)) return false;
+	if (/;\s*true\s*($|[;#"'])/.test(line)) return false;
 	if (/\bgit diff\b.*--(exit-code|quiet)\b/.test(line)) return true;
 	if (/\bgit status --porcelain\b/.test(line) && /\btest -z\b|\[ -[zn]\b|\bgrep\b|\bexit 1\b/.test(line)) return true;
 	return line.includes(command) && /\s--check\b/.test(line);
@@ -138,6 +136,7 @@ export const ENTRIES = {
 		}
 	},
 	"arch-shared-5-2": (x) => {
+		if (!isDate(x.set.today)) throw new NotJudged("today is not a date");
 		for (const c of some(copies(x), x.set.copies)) {
 			if (c.until && !isDate(c.until)) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} is not a date, so it never passes`);
 			else if (c.until && c.until < x.set.today) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} has passed; remove the copy or give it a new date`);
@@ -165,6 +164,7 @@ export const ENTRIES = {
 		const managed = new Set(lines(read(x.files, x.set.managed)));
 		let compared = 0;
 		for (const path of some(lines(read(x.files, x.set.skip)), x.set.skip)) {
+			if (/[*?[]/.test(path)) x.skip(`${x.set.skip}: ${path} is a pattern, which is not read`);
 			const origin = `${x.set.template}${path}`;
 			if (own(x.files, origin)) compared++;
 			if (managed.has(path) && own(x.files, path) && x.digest(path) === x.digest(origin)) x.at(path, "", `${path} is on the skip list and equals the template`);
@@ -250,10 +250,14 @@ export const ENTRIES = {
 		const locks = Object.keys(x.files).filter((p) => basename(p) === "package-lock.json");
 		if (!locks.length) throw new NotJudged("no package-lock.json");
 		let held = 0;
+		const at = `node_modules/${tokens.package}`;
 		for (const path of locks) {
-			const locked = json(x.files, path).packages?.[`node_modules/${tokens.package}`]?.version;
-			if (locked) held++;
-			if (locked && locked !== tokens.version) x.at(path, `node_modules/${tokens.package}`, `${path} locks ${locked}, the record says ${tokens.version}`);
+			// A copy nested under another package or a workspace is locked too.
+			for (const [name, entry] of Object.entries(json(x.files, path).packages ?? {})) {
+				const locked = name === at || name.endsWith(`/${at}`) ? entry.version : undefined;
+				if (locked) held++;
+				if (locked && locked !== tokens.version) x.at(path, `"${name}"`, `${path} locks ${locked}, the record says ${tokens.version}`);
+			}
 		}
 		if (!held) throw new NotJudged(`no package-lock.json holds ${tokens.package}`);
 	},
@@ -291,9 +295,11 @@ export function check(input) {
 			continue;
 		}
 		const found = [];
+		const skipped = [];
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped));
 			findings.push(...found);
+			notJudged.push(...skipped);
 		} catch (e) {
 			// One entry's broken file does not take the others' findings with it.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });
