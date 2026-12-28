@@ -1,11 +1,8 @@
 # The rules of six made-up projects (.github/ci/listing.sh says what it proves), listed by the gragas
-# tools.yaml pins. It approves plugins, so it runs on a hosted runner alone. By push of the listing-test
-# branch, since a dispatch needs this file on main first; after that by dispatch.
+# tools.yaml pins. It approves plugins, so it runs on a hosted runner alone, by dispatch.
 name: listing
 on:
   workflow_dispatch:
-  push:
-    branches: [listing-test]
 # The shared concurrency block, explained in birdtable/ci docs/own-ci.md. Newer runs replace older ones for
 # some pull requests only; any other run gets a group to itself.
 concurrency:

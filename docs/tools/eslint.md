@@ -1,6 +1,6 @@
 # ESLint preset
 
-This release needs gragas 0.7.0 or later.
+This release needs gragas 0.9.0 or later.
 
 On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
 program off from the network there; `gragas check` lists them as not checked.
