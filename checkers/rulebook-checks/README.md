@@ -8,6 +8,10 @@ gragas never starts it.
 
 gragas prints this line and looks for it in CI. The step stands after a green `gragas check --ci` in the same job.
 
+A check that compares with the merge base, such as one of a count that may not rise, needs two things more: the whole
+history (`fetch-depth: 0` on the checkout step), and on this step `GRAGAS_BASE_REF`, the branch this one merges into,
+such as `origin/main`. Without them the run says why there is no merge base, and such a check is "not judged".
+
 ## What it does
 
 1. It holds the installed release's `checkers.jsonl` to `--table`, and each check's folder to its row there.
@@ -17,7 +21,9 @@ gragas prints this line and looks for it in CI. The step stands after a green `g
    among those files, so that one an earlier step wrote, or an ignored one, does not count.
 4. It writes the very bytes it compared, and what it read, into a new private folder, and starts each check in a
    process of its own there, one after another.
-5. It weighs each finding by the entry's config and the `skip` of the project's pin, as the next part says.
+5. It reads the files of the merge base from git's objects, never from the disk, and what each entry held in the
+   config there. A check gets both beside the files of now.
+6. It weighs each finding by the entry's config and the `skip` of the project's pin, as the next part says.
 
 ## What makes a finding red
 
@@ -30,6 +36,9 @@ there, and no check is given one:
 | `level` | `error`, `warning` or `info` |
 | `files` | globs: the entry holds in these files alone. Empty is everywhere |
 | `exempt` | globs: the entry does not hold in these files |
+
+An entry may hold `places` too: by name, where the project keeps what the check reads. A place is a text, a list of
+texts, or such lists by group. The check is given it as it stands.
 
 A glob has `*`, `?` and, as a whole step, `**`. It reaches a file by the file's own path or by that of the folder
 that holds it. Each finding is asked, in this order:
@@ -96,6 +105,11 @@ there.
 | `outside <check>/<entry>: <how many findings>` | 0 |
 | `warning <check>/<entry> <path>:<line> <message>`, and the same with `info` | 0 |
 | `warning <check>/<entry> not judged: <reason>`, and the same with `info` | 0 |
+| `note <check>/<entry> <message>`: what a check says that is no finding. It moves no count and clears nothing | the run's |
+| `no merge base, so nothing was compared with one: <reason>` | the run's |
+| `the merge base of <ref> and HEAD is HEAD itself, so there is no change to compare` | the run's |
+| `the merge base has no <pin> and no <config>: the project had no checks there` | the run's |
+| `what the entries held at the merge base is not known: <reason>` | the run's |
 | `finding <check>/<entry> <path>:<line> <message>` | 1 |
 | `expired <check>/<entry> <path>:<line> was skipped by skip <n> until <day>`, after a finding | the finding's |
 | `kept <check>/<entry> <path>:<line> skip <n> does not excuse it: <what to write>`, after a strict finding | the finding's |
@@ -104,9 +118,9 @@ there.
 
 A rule is red in this step, by the exit code. 0 is that nothing red was found: the counts say how many findings were
 listed, skipped or outside. "Not judged" is red as well: the reason says what is missing. 2 is that the run could not
-be made: a bad line, config or pin, a waivers file, another table, a tree that is not the commit's, a Node without
-`--permission`, or Node options set on the step. Of a line of `skip` only its place in the list, from 1, and its day
-are printed.
+be made: a bad line, config or pin, a `GRAGAS_BASE_REF` that is not the name of one revision, a waivers file, another
+table, a tree that is not the commit's, a Node without `--permission`, or Node options set on the step. Of a line of
+`skip` only its place in the list, from 1, and its day are printed.
 
 A check that does not load, throws, ends its process, never settles, is ended by a signal, answers in another form,
 takes over 120 seconds or answers more than 16 MiB leaves **its own** entries not judged. The other checks still
@@ -130,5 +144,7 @@ not track. The last line then says so. A CI line that holds it is not the line g
 - A pull request can change the pin, the config and the CI line together. Only review of those files holds that.
 - A checkout that changes bytes, by line ends or large-file storage, is not the commit's, and ends the run.
 - What lies in a submodule is not read. A submodule is listed with no text.
-- Nothing is compared with an older commit, no file the CI made is read, and no place of the project is filled. An
-  entry that needs one of these is "not judged", and says which.
+- **A first adoption is told by three signs.** The merge base has no `.gragas/pin.json`, no file of the config's own
+  name in any folder, and the change takes away no file with the config's ending. A config that was moved in another
+  way is taken for a new one, and its checks then have nothing to compare with.
+- No file the CI made is read. An entry that needs one is "not judged", and says which.

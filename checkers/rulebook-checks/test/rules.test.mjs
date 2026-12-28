@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { LEVELS, ORDINARY, OURS, STRICT, Stop, inside, isDay, isGlob, isStrict, matches, misses, pinOf, reaches, termsOf, weighed } from "../rules.mjs";
+import { LEVELS, ORDINARY, OURS, STRICT, Stop, inside, isDay, isGlob, isStrict, matches, misses, pinOf, placesFault, reaches, refFault, termsOf, weighed, wellFormed } from "../rules.mjs";
 
 const TODAY = "2026-12-24";
 
@@ -362,4 +362,29 @@ test("no check has an option by the name of one of the four", () => {
 	for (const { name } of checkers) {
 		for (const file of readdirSync(join(root, name)).filter((f) => f.endsWith(".mjs"))) assert.doesNotMatch(readFileSync(join(root, name, file), "utf8"), READS, `${name}/${file}`);
 	}
+});
+
+test("a place is a text, a list of texts or such lists by group, and nothing else", () => {
+	for (const places of [{}, { a: "x" }, { a: ["x", "y"] }, { a: { core: ["x"], domain: ["y"] }, b: "z" }]) assert.equal(placesFault(places), "", JSON.stringify(places));
+	for (const places of [null, [], "x", { a: 1 }, { a: null }, { a: "" }, { a: [] }, { a: [""] }, { a: ["x", 1] }, { a: {} }, { a: { core: "x" } }, { a: { core: [] } }, { a: { core: { x: ["y"] } } }, { a: Array(129).fill("x") }]) {
+		assert.notEqual(placesFault(places), "", JSON.stringify(places));
+	}
+	assert.match(placesFault({ fine: "x", odd: 1 }), /a place odd /);
+	assert.equal(placesFault(Object.fromEntries(Array.from({ length: 64 }, (_, i) => [`p${i}`, "x"]))), "");
+	assert.notEqual(placesFault(Object.fromEntries(Array.from({ length: 65 }, (_, i) => [`p${i}`, "x"]))), "");
+});
+
+test("a base ref is the name of one revision", () => {
+	for (const ref of ["main", "origin/main", "release/1.2", "a".repeat(255), "0".repeat(40), "a@b", "feature-x"]) assert.equal(refFault(ref), "", ref);
+	const odd = ["", "a".repeat(256), "a b", "a\n", "a\u00e9", "a~1", "a^", "a:b", "a?", "a*", "a[b", "a\\b", "-a", "--all", "/a", ".a", "a..b", "a@{1}", "a//b", "a/.b", "a/", "a.", "a.lock"];
+	for (const ref of odd) assert.notEqual(refFault(ref), "", JSON.stringify(ref));
+});
+
+test("an answer may leave out its notes, and a note has its entry and a text", () => {
+	const answer = (notes) => ({ findings: [], notJudged: [], ...notes });
+	for (const notes of [{}, { notes: [] }, { notes: [{ entry: "a", message: "x" }] }]) assert.equal(wellFormed(answer(notes), "a"), true, JSON.stringify(notes));
+	for (const notes of [null, {}, "x", ["x"], [null], [{ entry: "b", message: "x" }], [{ entry: "a" }], [{ entry: "a", message: "" }], [{ entry: "a", message: 1 }], [{ message: "x" }]]) {
+		assert.equal(wellFormed(answer({ notes }), "a"), false, JSON.stringify(notes));
+	}
+	assert.equal(wellFormed({ notes: [{ entry: "a", message: "x" }] }, "a"), false);
 });

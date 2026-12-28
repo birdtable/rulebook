@@ -43,7 +43,7 @@ The Go module path of `go-analyzers` names `checkers/go-analyzers`, the folder's
 Every `check(input)` reads its input through `input.mjs`, a file each checker's folder holds a copy of.
 
 ```
-{entries: [{entry, options?, places?, made?}], files: {path: text or null},
+{entries: [{entry, options?, places?, baseOptions?, basePlaces?, made?}], files: {path: text or null},
  sha256?: {path: digest}, links?: {path: the link's own text}, submodules?: [path],
  base?: {files, sha256?, links?, submodules?}}
 ```
@@ -55,3 +55,8 @@ Every `check(input)` reads its input through `input.mjs`, a file each checker's 
   does not take a digest from the text.
 - `base` is the whole tree at the merge base, and is left out where there is none.
 - `places` holds what a project says where its files lie. `options.today`, `YYYY-MM-DD` in UTC, is the runner's day.
+- `baseOptions` and `basePlaces` are what the same entry held at the merge base. `{}` is that it held none there, as
+  in a project's first change with checks. `null` is that it can't be known, so a check that needs it leaves its entry
+  not judged. Both are left out where there is no `base`.
+- An answer is `{findings, notJudged, notes?}`. A note, `{entry, message}`, is for what a reader should know and is no
+  finding, such as that there was nothing to compare with yet. It is printed, and changes no count and no exit code.

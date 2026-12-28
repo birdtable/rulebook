@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 export const CONFIG = ".gragas/presets/rulebook-checks/checks.json";
 export const PIN = ".gragas/pin.json";
 export const WAIVERS = ".gragas/waivers.jsonl";
+// The line of a run that was named no base ref, as most of the tests are.
+export const UNSET = "rulebook-checks: no merge base, so nothing was compared with one: GRAGAS_BASE_REF is not set: on this step, set it to the branch this one merges into, such as origin/main";
 const checkers = fileURLToPath(new URL("../..", import.meta.url));
 
 const sha = (data) => `sha256:${createHash("sha256").update(data).digest("hex")}`;
@@ -90,7 +92,8 @@ export function commit(root) {
 	git(root, "commit", "-q", "-m", "a");
 }
 
-// Starts the runner as a CI step does. temp is the folder it has for temporary files, input what its stdin holds.
+// Starts the runner as a CI step does. temp is the folder it has for temporary files, input what its stdin holds. lines
+// are what it printed but for UNSET, which said holds.
 export function run(t, of, at, { args = ["--config", CONFIG, "--table", of.table], node = [], env = {}, path = [], input } = {}) {
 	const temp = folder(t);
 	const ran = spawnSync(process.execPath, [...node, of.run, ...args], {
@@ -100,5 +103,5 @@ export function run(t, of, at, { args = ["--config", CONFIG, "--table", of.table
 		input,
 		timeout: 60000,
 	});
-	return { code: ran.status, lines: ran.stdout.split("\n").slice(0, -1), said: ran.stdout + ran.stderr, left: readdirSync(temp) };
+	return { code: ran.status, lines: ran.stdout.split("\n").slice(0, -1).filter((line) => line !== UNSET), said: ran.stdout + ran.stderr, left: readdirSync(temp) };
 }

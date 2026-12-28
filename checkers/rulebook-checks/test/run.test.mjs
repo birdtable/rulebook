@@ -6,7 +6,7 @@ import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, rmSync, symli
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
-import { CONFIG, PIN, WAIVERS, commit, config, configOf, entry, folder, git, pin, project, put, release, run, until } from "./made.mjs";
+import { CONFIG, PIN, UNSET, WAIVERS, commit, config, configOf, entry, folder, git, pin, project, put, release, run, until } from "./made.mjs";
 
 // Finds the word BAD in every text.
 const WORDS = `export function check({ entries: [{ entry }], files }) {
@@ -251,7 +251,7 @@ test("a command line, a config or a pin that can't be taken ends 2, and no check
 		["an entry of another form", given("odd/part/more", {}), whole],
 		["an entry that leaves its folder", given("../odd", {}), whole],
 		["an entry that sets the day", given("odd/part", { today: "2020-01-01" }), whole],
-		["an entry with places", given("odd/part", { places: {} }), whole],
+		["an entry with a place that is a number", given("odd/part", { places: { a: 1 } }), whole],
 		["an entry with made files", given("odd/part", { made: {} }), whole],
 		["an entry with no rules", without("rules"), whole],
 		["an entry with no level", without("level"), whole],
@@ -645,4 +645,213 @@ test("a waivers file ends the run with 2 whatever it is, and says where an excep
 			}
 		}
 	}
+});
+
+// A check that hands its whole input over as a finding, and the input it handed over.
+const tell = { "check.mjs": `export function check(input) {\n\tconst entry = input.entries[0].entry;\n\tconst path = "a.txt";\n\tconst seen = input;\n\t${sends}\n}\n` };
+const told = (got) => sent(got.lines.find((line) => line.startsWith("rulebook-checks: finding tell/part ")) ?? assert.fail(got.said));
+const against = (ref) => ({ env: { GRAGAS_BASE_REF: ref } });
+
+// A project whose branch before holds old, and whose commit holds now beside it. A path of now set to null is gone.
+function changed(t, old, now, ...ids) {
+	const at = project(t, old, ...ids);
+	git(at, "branch", "before");
+	put(at, Object.fromEntries(Object.entries(now).filter(([, data]) => data !== null)));
+	for (const [path, data] of Object.entries(now)) if (data === null) rmSync(join(at, path));
+	commit(at);
+	return at;
+}
+
+test("a check is given the files of the merge base, with the options and places its entry had there", (t) => {
+	const settings = (max, ...places) => ({ [CONFIG]: configOf({ "tell/part": entry({ max, places: { counts: places } }) }) });
+	const at = project(t, { ...settings(1, "old.json"), "same.txt": "same\n", "old.json": "1\n", "a.txt": "old\n", "zero.bin": Buffer.from("a\0b") }, "tell/part");
+	const module = "1".repeat(40);
+	git(at, "update-index", "--add", "--cacheinfo", `160000,${module},sub`);
+	symlinkSync("a.txt", join(at, "way"));
+	git(at, "add", "way");
+	git(at, "commit", "-q", "-m", "b");
+	git(at, "branch", "before");
+	put(at, { ...settings(2, "new.json"), "new.json": "2\n", "a.txt": "new\n" });
+	for (const path of ["old.json", "zero.bin", "way"]) rmSync(join(at, path));
+	git(at, "add", "new.json", "a.txt", "old.json", "zero.bin", "way", CONFIG);
+	git(at, "commit", "-q", "-m", "c");
+	const got = run(t, release(t, { tell }), at, against("before"));
+	assert.equal(got.code, 1, got.said);
+	assert.equal(got.said.includes("no merge base"), false, got.said);
+	const { entries, files, base } = told(got);
+	assert.deepEqual([files["a.txt"], files["new.json"], files["old.json"], files["same.txt"]], ["new\n", "2\n", undefined, "same\n"]);
+	assert.deepEqual(Object.keys(base.files).sort(), [CONFIG, PIN, "a.txt", "old.json", "same.txt", "sub", "way", "zero.bin"].sort());
+	assert.deepEqual([base.files["a.txt"], base.files["old.json"], base.files["same.txt"], base.files["zero.bin"], base.files.way, base.files.sub], ["old\n", "1\n", "same\n", null, null, null]);
+	for (const [path, data] of Object.entries({ "a.txt": "old\n", "same.txt": "same\n", "zero.bin": "a\0b", way: "a.txt", sub: module })) assert.equal(base.sha256[path], hex(data), path);
+	assert.deepEqual([base.links, base.submodules], [{ way: "a.txt" }, ["sub"]]);
+	const [{ options, places, baseOptions, basePlaces }] = entries;
+	assert.deepEqual([options.max, places, baseOptions, basePlaces], [2, { counts: ["new.json"] }, { max: 1 }, { counts: ["old.json"] }]);
+});
+
+test("a base that can't be read is said, and no check is given one", (t) => {
+	const of = release(t, { tell });
+	const pair = () => changed(t, { "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part");
+	const rows = [
+		["not set", pair, {}, "GRAGAS_BASE_REF is not set"],
+		["set to nothing", pair, against(""), "GRAGAS_BASE_REF is not set"],
+		["a branch that is not there", pair, against("nowhere"), "this clone has no commit nowhere"],
+		["a shallow clone", () => {
+			const to = join(folder(t), "clone");
+			git(pair(), "clone", "-q", "-c", "core.autocrlf=false", "--depth", "1", "--no-single-branch", pathToFileURL(pair()).href, to);
+			return to;
+		}, against("origin/before"), "this clone is shallow"],
+		["no commit in common", () => {
+			const at = pair();
+			git(at, "switch", "-q", "--orphan", "other");
+			put(at, { [PIN]: pin(), [CONFIG]: config("tell/part"), "a.txt": "x\n" });
+			commit(at);
+			return at;
+		}, against("before"), "before and HEAD have no merge base"],
+		["two merge bases", () => {
+			const at = pair();
+			const left = git(at, "rev-parse", "HEAD");
+			git(at, "switch", "-q", "--create", "right", "before");
+			put(at, { "b.txt": "b\n" });
+			commit(at);
+			const right = git(at, "rev-parse", "HEAD");
+			git(at, "merge", "-q", "-m", "m", left);
+			git(at, "switch", "-q", "--detach", left);
+			git(at, "merge", "-q", "-m", "m", right);
+			return at;
+		}, against("right"), "right and HEAD have more than one merge base"],
+		["an object that is gone", () => {
+			const at = pair();
+			const id = git(at, "rev-parse", "before:a.txt");
+			rmSync(join(at, ".git/objects", id.slice(0, 2), id.slice(2)), { force: true });
+			return at;
+		}, against("before"), "this clone does not hold the object"],
+	];
+	for (const [name, made, more, why] of rows) {
+		const got = run(t, of, made(), more);
+		assert.equal(got.code, 1, `${name}: ${got.said}`);
+		assert.ok(got.said.includes(`rulebook-checks: no merge base, so nothing was compared with one: ${why}`), `${name}: ${got.said}`);
+		const { entries: [held], ...input } = told(got);
+		for (const key of ["base"]) assert.equal(Object.hasOwn(input, key), false, name);
+		for (const key of ["baseOptions", "basePlaces"]) assert.equal(Object.hasOwn(held, key), false, name);
+	}
+	assert.ok(run(t, of, pair()).said.split("\n").includes(UNSET));
+	const odd = run(t, release(t, { tell: loads }), changed(t, { "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part"), against("--all"));
+	assert.equal(odd.code, 2, odd.said);
+	assert.match(odd.said, /GRAGAS_BASE_REF is not the name of one revision/);
+});
+
+test("the files of the merge base are git's alone, whatever a place there names", (t) => {
+	const outside = folder(t);
+	put(outside, { "secret.txt": "secret\n" });
+	const settings = { [CONFIG]: configOf({ "tell/part": entry({ places: { up: "../secret.txt", root: join(outside, "secret.txt"), loose: "loose.txt" } }) }) };
+	const at = changed(t, { ...settings, ".gitignore": "loose.txt\n", "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part");
+	put(at, { "loose.txt": "loose\n" });
+	const { entries: [{ basePlaces }], base } = told(run(t, release(t, { tell }), at, against("before")));
+	assert.equal(basePlaces.up, "../secret.txt");
+	for (const path of Object.values(basePlaces)) assert.equal(Object.hasOwn(base.files, path), false, path);
+	assert.deepEqual(Object.keys(base.files).sort(), [".gitignore", CONFIG, PIN, "a.txt"].sort());
+});
+
+test("a merge base that is the commit itself is said", (t) => {
+	const got = run(t, release(t, { tell }), project(t, { "a.txt": "fine\n" }, "tell/part"), against("HEAD"));
+	assert.equal(got.lines[0], "rulebook-checks: the merge base of HEAD and HEAD is HEAD itself, so there is no change to compare");
+	assert.equal(told(got).base.files["a.txt"], "fine\n");
+});
+
+test("what an entry held at the merge base is nothing, not known, or as its config gave it", (t) => {
+	const of = release(t, { tell });
+	const now = { [PIN]: pin(), [CONFIG]: config("tell/part"), "a.txt": "new\n" };
+	const with_ = (held) => ({ [CONFIG]: JSON.stringify({ checks: { "tell/part": held } }) });
+	const rows = [
+		["the entry is new", { [CONFIG]: config("tell/other") }, {}, {}, undefined],
+		["it had no places", with_(entry({ max: 1 })), { max: 1 }, {}, undefined],
+		["places of another form", with_(entry({ max: 1, places: { counts: 1 } })), { max: 1 }, null, "has a place counts"],
+		["an entry that is no object", with_(1), null, null, "tell/part has no options"],
+		["a config that is not JSON", { [CONFIG]: "{" }, null, null, "is not JSON"],
+		["a config with no checks", { [CONFIG]: "{}" }, null, null, "holds no checks"],
+		["a config that is no text", { [CONFIG]: Buffer.from([0xff]) }, null, null, "is no plain file of text"],
+	];
+	for (const [name, old, options, places, why] of rows) {
+		const got = run(t, of, changed(t, { "a.txt": "old\n", ...old }, now, "tell/part"), against("before"));
+		const [held] = told(got).entries;
+		assert.deepEqual([held.baseOptions, held.basePlaces], [options, places], `${name}: ${got.said}`);
+		assert.equal(got.said.includes("what the entries held at the merge base is not known: "), why !== undefined, `${name}: ${got.said}`);
+		if (why !== undefined) assert.ok(got.said.includes(why), `${name}: ${got.said}`);
+	}
+});
+
+// A check of a count that may not rise, in the file its place names.
+const COUNT = `export function check({ entries: [{ entry, places, basePlaces }], files, base }) {
+	const none = { findings: [], notJudged: [] };
+	if (base === undefined || basePlaces === null) return { ...none, notJudged: [{ entry, reason: "the old count is not known" }] };
+	if (basePlaces.counts === undefined) return { ...none, notes: [{ entry, message: "nothing to compare with yet" }] };
+	const rose = Number(files[places.counts]) > Number(base.files[basePlaces.counts]);
+	return { ...none, findings: rose ? [{ entry, path: places.counts, line: 1, message: "the count rose" }] : [] };
+}
+`;
+
+test("a first adoption has nothing to compare with, and a config that was moved is not taken for one", (t) => {
+	const of = release(t, { count: { "check.mjs": COUNT } });
+	const settings = (counts) => configOf({ "count/part": entry({ places: { counts } }) });
+	const moved = "tools/checks.json";
+	const from = (path) => ({ ...against("before"), args: ["--config", path, "--table", of.table] });
+	const note = "rulebook-checks: note count/part nothing to compare with yet";
+
+	// Without a pin at the merge base: its other files, those the change takes away, and why it is no first adoption.
+	for (const [old, gone, why, place = CONFIG] of [
+		[{ "a.txt": "a\n" }, []],
+		[{ "a.txt": "a\n", "other.json": "{}", "b.md": "b\n" }, ["b.md"]],
+		[{ "a.txt": "a\n", "old/checks.json": "{}" }, [], "it has old/checks.json"],
+		[{ "a.txt": "a\n", "checks.json": "{}" }, [], "it has checks.json"],
+		[{ "a.txt": "a\n", "settings.json": settings("counts"), counts: "1\n" }, ["settings.json"], "settings.json, which it has, is gone"],
+		[{ "a.txt": "a\n", "looks.css": "x\n" }, ["looks.css"], undefined, "tools/checks"],
+		[{ "a.txt": "a\n", settings: settings("counts") }, ["settings"], "settings, which it has, is gone", "tools/checks"],
+	]) {
+		const at = folder(t);
+		git(at, "init", "-q");
+		git(at, "config", "core.autocrlf", "false");
+		put(at, old);
+		commit(at);
+		git(at, "branch", "before");
+		for (const path of gone) rmSync(join(at, path));
+		put(at, { [PIN]: pin(), [place]: settings("counts"), counts: "9\n" });
+		commit(at);
+		const got = run(t, of, at, from(place));
+		assert.equal(got.code, why === undefined ? 0 : 1, got.said);
+		assert.equal(got.lines.includes(note), why === undefined, got.said);
+		assert.equal(got.said.includes("not judged count/part the old count is not known"), why !== undefined, got.said);
+		if (why !== undefined) assert.ok(got.said.includes(`it has no ${place}, and ${why}`), got.said);
+	}
+
+	const stayed = changed(t, { [CONFIG]: settings("counts"), counts: "1\n" }, { [CONFIG]: settings("elsewhere"), counts: null, elsewhere: "9\n" });
+	const rose = run(t, of, stayed, from(CONFIG));
+	assert.equal(rose.code, 1, rose.said);
+	assert.ok(rose.lines.includes("rulebook-checks: finding count/part elsewhere:1 the count rose"), rose.said);
+
+	for (const held of [pin(), "{"]) {
+		const at = changed(t, { [PIN]: held, [CONFIG]: settings("counts"), counts: "1\n" }, { [PIN]: pin(), [CONFIG]: null, [moved]: settings("elsewhere"), counts: null, elsewhere: "9\n" });
+		const got = run(t, of, at, from(moved));
+		assert.equal(got.code, 1, got.said);
+		assert.equal(got.lines.includes(note), false, got.said);
+		assert.ok(got.said.includes(`it has no ${moved}, and it has ${PIN}`), got.said);
+		assert.ok(got.said.includes("rulebook-checks: not judged count/part the old count is not known"), got.said);
+	}
+});
+
+test("a note is printed as a finding is, and moves no count and not the exit", (t) => {
+	const notes = (message, findings = "[]") => body(`return { findings: ${findings}, notJudged: [], notes: [{ entry, message: ${JSON.stringify(message)} }] };`);
+	const at = () => project(t, { "a.txt": "x\n", [PIN]: pin([until("2999-12-31", { in: ["a.txt"] })]) }, "noted/part");
+	const quietly = run(t, release(t, { noted: notes("to know\n::error::x ##[error]y") }), at());
+	assert.equal(quietly.code, 0, quietly.said);
+	assert.equal(quietly.lines[0], "rulebook-checks: note noted/part to know\\u{a}::error::x #\\u{23}[error]y");
+	assert.match(quietly.said, /1 entries: 0 findings, 0 not judged; not red: 0 listed, 0 skipped, 0 outside/);
+
+	const red = run(t, release(t, { noted: notes("to know", '[{ entry, path: "b.txt", line: 1, message: "found" }]') }), at());
+	assert.equal(red.code, 1, red.said);
+	assert.deepEqual(red.lines.slice(0, 2), ["rulebook-checks: finding noted/part b.txt:1 found", "rulebook-checks: note noted/part to know"]);
+	assert.match(red.said, /1 entries: 1 findings, 0 not judged/);
+
+	const odd = run(t, release(t, { noted: notes("") }), at());
+	assert.equal(odd.code, 1, odd.said);
+	assert.ok(odd.said.includes("not judged noted/part the check gave an answer of another form"), odd.said);
 });

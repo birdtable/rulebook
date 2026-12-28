@@ -19,9 +19,9 @@ const RUNNER_IMPORTS = [
 	'import { createHash } from "node:crypto"',
 	'import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readSync, readdirSync, readlinkSync, realpathSync, rmSync, writeFileSync } from "node:fs"',
 	'import { tmpdir } from "node:os"',
-	'import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path"',
+	'import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path"',
 	'import { fileURLToPath } from "node:url"',
-	'import { Stop, inside, pinOf, termsOf, weighed } from "./rules.mjs"',
+	'import { Stop, inside, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs"',
 ];
 // The program that node is started on for each check. It takes these three modules and loads one file, a check
 // that the runner has written to the private folder.

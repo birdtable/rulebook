@@ -176,6 +176,45 @@ export function pinOf(text, said) {
 	return { publishers: publishersOf(rulebooks[0], ofEntry), skips: skip.map((held, i) => skipOf(held, i + 1, said)) };
 }
 
+// ---- places, the base ref and what a check answers
+
+const MOST_PLACES = 64;
+const MOST_ITEMS = 128;
+const isText = (v) => typeof v === "string" && v !== "";
+const isTexts = (v) => Array.isArray(v) && v.length > 0 && v.length <= MOST_ITEMS && v.every(isText);
+
+// What is wrong with the places of one entry, "" for nothing: by name a text, a list of texts, or such a list for each
+// group.
+export function placesFault(places) {
+	if (!isObject(places)) return "has places that are no object";
+	const names = Object.keys(places);
+	if (names.length > MOST_PLACES) return `has more than ${MOST_PLACES} places`;
+	const groups = (v) => isObject(v) && Object.keys(v).length > 0 && Object.keys(v).length <= MOST_ITEMS && Object.values(v).every(isTexts);
+	const wrong = names.find((name) => !(isText(places[name]) || isTexts(places[name]) || groups(places[name])));
+	return wrong === undefined ? "" : `has a place ${wrong} that is no text, no list of texts and no lists by group`;
+}
+
+// What is wrong with the name of a revision, "" for nothing: what git could read as an option, a range or more than one
+// is none. These are the names gragas check takes for the same setting.
+export function refFault(ref) {
+	const plain = ref !== "" && ref.length <= 255 && /^[!-~]+$/.test(ref) && !/[\\~^:?*[]/.test(ref);
+	const one = !/^[-/.]/.test(ref) && !/\.\.|@\{|\/\/|\/\./.test(ref) && !/(?:[/.]|\.lock)$/.test(ref);
+	return plain && one ? "" : "is not the name of one revision, such as origin/main";
+}
+
+// Whether a check's answer has the form every check gives, for the one part it was asked. It may leave out notes.
+export function wellFormed(answer, part) {
+	if (!isObject(answer) || !Array.isArray(answer.findings) || !Array.isArray(answer.notJudged)) return false;
+	const { findings, notJudged, notes = [] } = answer;
+	const ours = (one) => isObject(one) && one.entry === part;
+	return (
+		findings.every((f) => ours(f) && isText(f.path) && Number.isInteger(f.line) && f.line >= 0 && isText(f.message)) &&
+		notJudged.every((n) => ours(n) && isText(n.reason)) &&
+		Array.isArray(notes) &&
+		notes.every((n) => ours(n) && isText(n.message))
+	);
+}
+
 // ---- the skips
 
 // Why a skip does not clear a finding of rule in file on the day today, or "" where it does. A place in in is the file
