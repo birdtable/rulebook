@@ -69,6 +69,8 @@ jobs:
           echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
       - name: check, in a step after
         if: ${{ always() && matrix.project == 'web' }}
+        env:
+          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
         working-directory: ${{ runner.temp }}/web
         run: |
           command -v node gragas

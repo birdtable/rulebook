@@ -27,6 +27,8 @@ jobs:
           install -m 755 "$(command -v node)" "$RUNNER_TEMP/gragas-bin/node"
           echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
       - run: gragas check
+        env:
+          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
       - run: node_modules/.bin/eslint .
       - run: node_modules/.bin/ast-grep scan
       - run: node_modules/.bin/tsc --noEmit
