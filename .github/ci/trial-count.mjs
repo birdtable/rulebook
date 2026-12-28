@@ -80,19 +80,20 @@ const count = (label) => {
     throw new Error(`check exit ${check.status}, no JSON\n${check.out.slice(0, 2000)}`);
   }
   if (all.length === 0) throw new Error(`check exit ${check.status}, no finding at all`);
-  const bare = all.filter((f) => typeof f.message !== "string");
-  if (bare.length) throw new Error(`${bare.length} findings hold no message, keys: ${Object.keys(bare[0])}`);
+  const bare = all.filter((f) => typeof f.msg !== "string");
+  if (bare.length) throw new Error(`${bare.length} findings hold no msg, keys: ${Object.keys(bare[0])}`);
   const by = {};
   const counted = [];
   for (const f of all) {
-    const word = /^is a new (.+) directive \(\d+ against \d+/.exec(f.message)?.[1];
+    // msg reads "<rule> (<tool> <key>): is a new <word> directive (N against M at the merge base)"
+    const [, rule, word] = /^(\S*) \([^)]*\): is a new (.+?) directive \(\d+ against \d+/.exec(f.msg) ?? [];
     if (!word) continue;
-    if (!f.location) throw new Error(`a new ${word} directive with no location, keys: ${Object.keys(f)}`);
+    if (!f.entity) throw new Error(`a new ${word} directive with no entity, keys: ${Object.keys(f)}`);
     by[word] = (by[word] ?? 0) + 1;
-    counted.push({ word, rule: f.rule ?? "-", location: f.location });
+    counted.push({ word, rule: rule || "-", at: f.entity });
   }
   console.log(`check exit ${check.status}; findings=${all.length}; new directives=${counted.length}; by kind: ${JSON.stringify(by)}`);
-  for (const c of counted) console.log(`    ${c.rule}\t${c.location}\t${c.word}`);
+  for (const c of counted) console.log(`    ${c.rule}\t${c.at}\t${c.word}`);
   return { counted, by };
 };
 
