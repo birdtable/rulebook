@@ -245,7 +245,7 @@ configure() {
 
 # judged <folder>: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
 # nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
-# only printed. Sets took too,
+# only printed, as is a plugin with no rule for this project's parts. Sets took too,
 # the milliseconds of that check.
 judged() {
 	local began
@@ -256,6 +256,7 @@ judged() {
 	cat "$work/check.json" "$work/check.err"
 	red=$(jq -r --arg locked "$locked" '($locked | split(" ")) as $held | [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
+		| select(.msg | test("no tool of these rules is for this project.s parts") | not)
 		| .msg] | join("; ")' "$work/check.json" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
