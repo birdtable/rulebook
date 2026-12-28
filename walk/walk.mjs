@@ -37,7 +37,7 @@ const samples = {
     fault: ["fault.tsx", "src/counter.tsx"],
     kinds: "web-app",
     parts: "code,ts,web,react",
-    tools: "eslint,tsc",
+    tools: "eslint,tsc,ast-grep",
     linter: "eslint",
     lint: ["pnpm", "exec", "eslint", "."],
     rule: "react.lint.1",
@@ -68,7 +68,7 @@ const samples = {
     fault: ["fault.go", "fault.go"],
     kinds: "cli",
     parts: "code,go,cli",
-    tools: "golangci-lint,go-vet",
+    tools: "golangci-lint,go-vet,ast-grep",
     lint: ["golangci-lint", "run"],
     ...goLint,
   },
@@ -80,7 +80,7 @@ const samples = {
     fault: ["fault.go", "fault.go"],
     kinds: "cli",
     parts: "go,code,gates,supply,tests",
-    tools: "golangci-lint,go-vet",
+    tools: "golangci-lint,go-vet,ast-grep",
     lint: ["golangci-lint", "run"],
     ...goLint,
   },
@@ -90,7 +90,7 @@ const samples = {
     source: [["main.go", "main.go"], ["old.go", "old.go"], [".golangci.yml", ".golangci.yml"]],
     fault: ["fault.go", "fault.go"],
     kinds: "cli",
-    tools: "golangci-lint,go-vet",
+    tools: "golangci-lint,go-vet,ast-grep",
     lint: ["golangci-lint", "run"],
     // the file that holds the old findings, and the settings file that stays
     old: "old.go",
@@ -103,7 +103,7 @@ const samples = {
     source: [["server", "server"], ["web", "web"], ["tsconfig.json", "tsconfig.json"]],
     fault: ["fault.go", "server/fault.go"],
     kinds: "service,web-app",
-    tools: "eslint,tsc,golangci-lint",
+    tools: "eslint,tsc,golangci-lint,ast-grep",
     lint: bothLint,
     ...goLint,
   },
@@ -115,7 +115,7 @@ const samples = {
     fault: ["fault.go", "packages/libs/count/fault.go"],
     kinds: "service,web-app",
     parts: "code,ts,go,web,react",
-    tools: "eslint,tsc,golangci-lint",
+    tools: "eslint,tsc,golangci-lint,ast-grep",
     lint: bothLint,
     // the Go package leaves the web parts out and holds no web file: a row, no reason
     leftOut: { folder: "packages/libs/count", part: "web" },
@@ -397,7 +397,9 @@ for (const line of wiring) {
     continue;
   }
   const own = join(process.env.HOME, "walk-tools", line.tool);
-  must(`npm install --prefix ${own} ${command[1]}`, process.env.HOME);
+  // the set for ESLint holds a peer range npm refuses; a line init prints for npm says so itself, one for pnpm doesn't
+  const peers = command[1].includes("--legacy-peer-deps") ? "" : "--legacy-peer-deps ";
+  must(`npm install --prefix ${own} ${peers}${command[1]}`, process.env.HOME);
   outside.push([`${line.tool}@${found[1]}`, join(own, "node_modules", ".bin", program)]);
 }
 if (outside.length) {
