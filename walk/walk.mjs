@@ -267,11 +267,13 @@ for (const line of [
     '  tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz" &&',
     '  install -D "gragas_${VERSION}_linux_amd64/gragas" "$HOME/.local/bin/gragas"',
   ].join("\n"),
-]) {
+].filter(() => !process.env.GRAGAS_BUILT)) {
   if (!must(line, work).ok) end();
 }
+// a trial of an unreleased gragas: the build stands where the README installs the release
+if (process.env.GRAGAS_BUILT) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
 const built = must("gragas version", work);
-if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}`)) {
+if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && word.endsWith("69ef09a19c11")))) {
   red(`another gragas than ${version}`, built.out);
   end();
 }
@@ -315,6 +317,28 @@ if (!dryRun(plan) || !taken) {
 if (plan.out.includes("write sandbox: netblock in ")) {
   appendFileSync(settings, "sandbox: netblock\n");
   console.log(`added by hand: sandbox: netblock in ${settings}`);
+}
+// The same empty project twice, each copy set up by one gragas alone: init, then
+// check with the placed files untracked and again after git add.
+if (process.env.GRAGAS_OLD) {
+  const codes = [["gragas walked", "gragas"], ["v0.10.0", process.env.GRAGAS_OLD]].map(([name, program], i) => {
+    const copy = `${dir}-pair-${i}`;
+    cpSync(dir, copy, { recursive: true, verbatimSymlinks: true });
+    console.log(`\npair, ${name}, in ${copy}`);
+    const does = (...words) => run([program, ...words], copy);
+    const set = does(...taken.split(" ").slice(1));
+    does("fetch", "--apply");
+    const shown = does("plugin", "approve", "--from-lock");
+    const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
+    if (digest) does("plugin", "approve", "--from-lock", "--digest", digest, "--apply");
+    const bare = does("check");
+    run(["git", "add", "-A"], copy);
+    return { name, init: set.status, bare: bare.status, added: does("check").status };
+  });
+  console.log("\nPAIR (exit codes) project, gragas, init, check without git add, check after git add");
+  for (const c of codes) console.log(`PAIR ${which} | ${c.name} | ${c.init} | ${c.bare} | ${c.added}`);
+  for (const row of ["init", "bare", "added"])
+    if (codes[0][row] === 1 && codes[1][row] === 0) red(`pair: ${row} ends 1 where v0.10.0 ends 0`);
 }
 const applied = must([...taken.split(" "), "--json"]);
 if (!applied.ok) end();
@@ -554,6 +578,10 @@ if (which === "goparts") {
   if (had) renameSync(flows, held);
   console.log("a without git add, no term: the placed files not yet tracked");
   run(["gragas", "check"]);
+  if (process.env.GRAGAS_OLD) {
+    console.log("a without git add, the last release on the same project:");
+    run([process.env.GRAGAS_OLD, "check"]);
+  }
   must(["git", "add", "-A"]);
   console.log("TERM a: no workflow at all, after git add -A");
   const none = run(["gragas", "check"]);
@@ -567,6 +595,11 @@ if (which === "goparts") {
   console.log(text);
   console.log("c, the gragas walked:");
   run(["gragas", "check"]);
+  // beside a build not yet released, the last release answers on the same project
+  if (process.env.GRAGAS_OLD) {
+    console.log("c, the last release on the same project:");
+    run([process.env.GRAGAS_OLD, "check"]);
+  }
   rmSync(flows, { recursive: true });
   if (had) renameSync(held, flows);
 }
