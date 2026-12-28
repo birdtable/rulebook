@@ -96,7 +96,7 @@ jq -n '{checks: {"name-lists/write-list": {rules: ["arch.measures.7"], level: "e
 ls -R "$a/.gragas/presets" | head -n 40
 committed "$a" set-up
 git -C "$a" branch -f base
-want 0 '0 findings, 0 not judged' "A: the installed check, on right code" runner "$a"
+want 0 '0 findings, 0 not judged; not red: 0 listed' "A: the installed check, on right code" runner "$a"
 printf 'package shop\n\nconst drop = "delete from users"\n' >"$a/services/shop/drop.go"
 committed "$a" fault
 want 1 'finding name-lists/write-list services/shop/drop.go:3' "A: the installed check, on the planted fault" runner "$a"
@@ -141,7 +141,7 @@ workflow() {
 workflow 'go build ./...' 'go vet ./...'
 committed "$c" set-up
 git -C "$c" branch -f base
-want 0 '0 findings, 0 not judged' "C: the bound check, on right code" runner "$c" "$config"
+want 0 '0 findings, 0 not judged; not red: 0 listed' "C: the bound check, on right code" runner "$c" "$config"
 workflow 'go build ./...'
 committed "$c" fault
 want 0 "warning $entry .github/workflows/c.yml" "C: the bound check, on the planted fault (a warning, so 0)" runner "$c" "$config"
