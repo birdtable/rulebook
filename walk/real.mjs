@@ -3,7 +3,7 @@
 // ONLY: it approves plugins.
 //   node real.mjs <empty folder>
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 if (process.env.GITHUB_ACTIONS !== "true") {
@@ -87,13 +87,73 @@ const answer = (program, cwd) => {
     return { status: got.status, said: got.out, through: false };
   }
 };
-const same = (name, cwd) => {
+const same = (name, cwd, guard = true) => {
   const before = answer(OLD, cwd);
   const after = answer(NEW, cwd);
   console.log(`SAME ${name} | v0.12.0 ${before.status} | walked ${after.status} | findings ${before.said === after.said ? "equal" : "differ"} | names a workflow or Taskfile: ${before.through} ${after.through}`);
   if (before.status !== after.status) red(`${name}: exit ${after.status} where v0.12.0 ends ${before.status}`);
   if (before.said !== after.said) red(`${name}: other findings than v0.12.0`);
-  if (!before.through || !after.through) red(`${name}: no finding or row names a workflow or the Taskfile`);
+  if (guard && (!before.through || !after.through)) red(`${name}: no finding or row names a workflow or the Taskfile`);
+};
+
+// A copy that ends 4 on both sides can't show a 0 that becomes 1. So each finding
+// that fails is mended in the copy as its fix says, and the result is made the
+// merge base. What stays is named, and then the copy does not show it.
+const failing = (cwd) => {
+  const got = run([OLD, "check", "--json"], cwd);
+  try {
+    const doc = JSON.parse(got.stdout);
+    return { status: got.status, rows: ((doc.data ?? doc).findings ?? []).filter((r) => r.fails) };
+  } catch (e) {
+    red(`check --json can't be read: ${e.message}`);
+    return { status: got.status, rows: [] };
+  }
+};
+// the row of an exemptions file that holds a line, taken out whole
+const dropRow = (file, line) => {
+  const lines = readFileSync(file, "utf8").split("\n");
+  let first = line - 1;
+  while (first > 0 && !/^\s*- /.test(lines[first])) first -= 1;
+  const indent = lines[first].search(/-/);
+  let next = first + 1;
+  while (next < lines.length && (lines[next].trim() === "" || lines[next].search(/\S/) > indent)) next += 1;
+  lines.splice(first, next - first);
+  writeFileSync(file, lines.join("\n"));
+};
+const mend = (cwd, rows) => {
+  const steps = [];
+  const exemptions = [];
+  for (const row of rows) {
+    const config = /^file (.+)$/.exec(row.entity ?? "")?.[1];
+    const exempt = /^(gate\/exemptions\.yaml):(\d+):/.exec(row.entity ?? "");
+    const step = /^add the step to your CI: (.+?)(?:; or, .*)?$/.exec(row.fix ?? "")?.[1];
+    if (row.kind === "tool-config" && config) rmSync(join(cwd, config), { force: true });
+    else if (row.kind === "exemption" && exempt) exemptions.push([exempt[1], Number(exempt[2])]);
+    else if (row.entity === "the config of ast-grep" && !existsSync(join(cwd, "sgconfig.yml"))) writeFileSync(join(cwd, "sgconfig.yml"), "ruleDirs:\n  - .gragas/presets/ast-grep\n");
+    else if (step) steps.push(step);
+    else if (/^gragas docs [A-Za-z0-9 ._\/-]+$/.test(row.fix ?? "")) run([OLD, ...row.fix.split(" ").slice(1)], cwd);
+  }
+  // from the last line up, so the lines above keep their numbers
+  for (const [file, line] of exemptions.sort((a, b) => b[1] - a[1])) dropRow(join(cwd, file), line);
+  if (steps.length) {
+    const file = join(cwd, ".github", "workflows", "walk.yml");
+    const had = existsSync(file) ? readFileSync(file, "utf8") : "name: walk\non: [pull_request]\njobs:\n  walk:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          fetch-depth: 0\n";
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, had + steps.map((s) => `      - run: ${JSON.stringify(s)}\n`).join(""));
+  }
+};
+const toZero = (name, cwd) => {
+  let now = failing(cwd);
+  for (let round = 0; round < 3 && now.status !== 0; round += 1) {
+    mend(cwd, now.rows);
+    must(["git", "add", "-A"], cwd);
+    run(["git", "-c", "user.name=walk", "-c", "user.email=walk@example.com", "commit", "--quiet", "-m", "mended"], cwd);
+    must(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd);
+    now = failing(cwd);
+  }
+  console.log(`ZERO ${name} | v0.12.0 ends ${now.status}`);
+  for (const r of now.rows) console.log(`STOPS ${name} | ${r.kind} | ${r.entity} | ${r.msg}`);
+  if (now.status !== 0) console.log(`${name}: not at 0, so it shows no 0 to 1`);
 };
 
 const from = "https://github.com/birdtable/rulebook";
@@ -134,6 +194,8 @@ const setUp = (name) => {
   approve(["--from-lock"]);
   must(["git", "add", "-A"], copy);
   same(name, copy);
+  toZero(name, copy);
+  same(name, copy, false);
 };
 for (const name of Object.keys(projects)) setUp(name);
 
