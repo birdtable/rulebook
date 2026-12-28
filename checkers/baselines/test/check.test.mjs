@@ -117,5 +117,5 @@ test("a record whose tool file is not in the tree is named, beside one whose fil
 test("two records with no id and no rule are not each other", () => {
 	const at = (name) => ({ ".gragas/baselines.json": JSON.stringify({ format: 1, baselines: [{ tool: "eslint", tool_file: name }] }), [name]: JSON.stringify({ "a.ts": { x: { count: name === "new.json" ? 9 : 1 } } }) });
 	const got = check({ entries: [{ entry: "ceiling-raise", options: { author: "u" }, places: { register: ".gragas/baselines.json", verdicts: "v.json" } }], files: at("new.json"), before: at("old.json") });
-	assert.deepEqual([got.findings, got.notJudged], [[], []], JSON.stringify(got));
+	assert.deepEqual([got.findings, got.notJudged.map((n) => n.reason.includes("new.json"))], [[], [true]], JSON.stringify(got));
 });

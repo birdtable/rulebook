@@ -52,6 +52,9 @@ function earlier(x, before, path, record) {
 	const named = records(x, before).filter((r) => r.tool === "eslint" && own(before, r.tool_file));
 	const by = (key) => (typeof record[key] === "string" && record[key] !== "" ? named.find((r) => r[key] === record[key]) : undefined);
 	const same = by("id") ?? by("rule");
+	if (![record.id, record.rule].some((value) => typeof value === "string" && value !== "")) {
+		x.skip(`${path}: its record has no id and no rule, so its counts at the base can't be found`);
+	}
 	return same?.tool_file;
 }
 
