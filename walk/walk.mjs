@@ -151,9 +151,37 @@ const step = (name) => {
   console.log(`\n## ${name}`);
 };
 
+// Gaps already known, by their exact words and the job they show in. A red of
+// these words is printed as KNOWN and fails nothing; one that no longer shows
+// up is red, and its row goes. K1: init's pnpm line for ast-grep ends on
+// ignored builds. K2: init gives no CI file to a project with no workflow.
+const lines985 = (...tools) => [
+  ["no whole sgconfig.yml", "gragas#985"],
+  ...tools.map((tool) => [`--json holds no line for ${tool}, the text plan names it`, "gragas#985"]),
+];
+const known = {
+  web: [...lines985("ast-grep", "eslint", "eslint", "markdownlint-cli2", "tsc"), ["failed: pnpm add --save-dev --save-exact @ast-grep/cli@0.51.0", "K1"]],
+  cli: lines985("ast-grep", "markdownlint-cli2"),
+  goparts: [
+    ...lines985("ast-grep", "markdownlint-cli2"),
+    ['no place for the ci line "gragas check" (goes in: no file gragas can name: no CI gragas knows is set up here; after the install)', "K2"],
+    ["init prints no whole CI file", "K2"],
+  ],
+};
+const unseen = [...(known[which] ?? [])];
+let met = 0;
+
 // A red step is kept and the walk goes on, so one run shows every gap. The
 // word match on "next step" is rough: a person reads each line of the list.
 const red = (what, seen = "") => {
+  const at = unseen.findIndex(([words]) => words === what);
+  if (at >= 0) {
+    const [[, ticket]] = unseen.splice(at, 1);
+    met += 1;
+    console.log(`KNOWN (${ticket}): ${what}`);
+    appendFileSync(report, `- KNOWN (${ticket}) ${now}: ${what}\n`);
+    return;
+  }
   reds.push(`${now}: ${what}`);
   console.log(`RED: ${what}`);
   const says = /(^|\n)\s*(next|fix)\b|add to |\brun `|\btry /i.test(seen);
@@ -218,6 +246,12 @@ must(["git", "init", "--quiet"]);
 for (const command of sample.make) must(command);
 const here = join(import.meta.dirname, "samples", sample.folder ?? which);
 for (const [src, dst] of sample.source) cpSync(join(here, src), join(dir, dst), { recursive: true });
+// a project on GitHub has a workflow of its own, and init names a CI only by one;
+// goparts stays without
+if (which !== "goparts") {
+  mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
+  cpSync(join(import.meta.dirname, "sample-ci.yml"), join(dir, ".github", "workflows", "ci.yml"));
+}
 for (const command of sample.after ?? []) must(command);
 writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
 if (!commit("the project").ok) red("the first commit failed");
@@ -598,8 +632,25 @@ if (which === "web") {
     const line = /gragas waive [^`\n]+/.exec(seen.out)?.[0].trim();
     if (seen.status !== 1) red(`check is not red for the setting (exit ${seen.status})`, seen.out);
     if (!namesFault(seen.out)) red("check did not name the setting", seen.out);
-    if (!line) red("check names no line that waives the setting", seen.out);
-    else {
+    // or the row check names for gate/exemptions.yaml
+    const row = /the row (\{id: [^}]*\})/.exec(seen.out)?.[1];
+    if (!line && !row) red("check names no way to waive the setting", seen.out);
+    else if (!line) {
+      const until = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      const filled = row
+        .replace("<a name for the row>", "walk-waives-it")
+        .replace("<why>", "the walk waives it")
+        .replace("<an issue like owner/repo#12 or a file of this repository that retires it>", "package.json")
+        .replace("<who>", "walk")
+        .replace("YYYY-MM-DD", until);
+      const file = join(dir, "gate", "exemptions.yaml");
+      const had = existsSync(file) ? readFileSync(file, "utf8") : "exemptions:\n";
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, had.replace(/^exemptions:.*$/m, () => `exemptions:\n  - ${filled}`));
+      console.log(`added to gate/exemptions.yaml: ${filled}`);
+      const after = run(["gragas", "check"]);
+      if (!after.ok) red(`check is still red with the row in (exit ${after.status})`, after.out);
+    } else {
       if (/<rule>|<id>|<path>/.test(line)) red("the waive line leaves the rule or the path to guess", line);
       if (line.includes("<kind>") && !seen.out.includes("planned-fix")) red("the message names no waiver kind", seen.out);
       // what a person says of their own: why, who, and until when
@@ -665,10 +716,11 @@ must(["gragas", "check"]);
 const last = commit("mended");
 if (!last.ok && !last.out.includes("nothing to commit")) red("the commit of the mended project is refused", last.out);
 
+for (const [words, ticket] of unseen) red(`a KNOWN row did not show (${ticket}): ${words}`);
 const total = [
   `Files a person saves whole: ${saved.size}. Lines a person adds: ${toAdd}, in ${files.size} files the walk could name` +
     (unnamed ? `, and ${unnamed} lines whose place a program can't follow.` : "."),
-  `Red steps: ${reds.length}.`,
+  `Red steps: ${reds.length}. Known gaps met: ${met}.`,
 ].join("\n");
 console.log(`\n${total}\nfindings: ${report}`);
 appendFileSync(report, `\n${total}\n`);

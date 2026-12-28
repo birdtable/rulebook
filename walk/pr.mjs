@@ -9,7 +9,8 @@ if (process.env.GITHUB_ACTIONS !== "true") {
   process.exit(1);
 }
 
-const project = join(process.env.RUNNER_TEMP, "web");
+const go = process.env.PROJECT !== "web";
+const project = join(process.env.RUNNER_TEMP, process.env.PROJECT);
 const clone = join(process.env.RUNNER_TEMP, "pr");
 
 function run(argv, cwd = clone) {
@@ -35,23 +36,40 @@ must(["rsync", "-a", "--delete", "--exclude=.git", "--exclude=node_modules", `${
 commit("the project");
 must(["git", "update-ref", "refs/remotes/origin/main", "HEAD"]);
 must(["git", "switch", "--quiet", "--create", "change"]);
-must(["pnpm", "install", "--frozen-lockfile"]);
+must(go ? ["npm", "ci", "--no-audit", "--no-fund"] : ["pnpm", "install", "--frozen-lockfile"]);
 
 const wrong = [];
-writeFileSync(join(clone, "src", "limit.ts"), "export const limit = 10;\n");
-commit("a harmless change", "src/limit.ts");
+const added = go ? "limit.go" : "src/limit.ts";
+writeFileSync(join(clone, added), go ? "package main\n\nconst limit = 10\n" : "export const limit = 10;\n");
+commit("a harmless change", added);
 const harmless = run(["gragas", "check"]);
 if (harmless.status !== 0) wrong.push(`a harmless change: check ended ${harmless.status}, 0 wanted`);
 if (harmless.out.includes("the merge base is HEAD")) wrong.push("a harmless change: the merge base is HEAD");
 
-const config = join(clone, "eslint.config.mjs");
-const lines = readFileSync(config, "utf8").trimEnd().split("\n");
-lines.splice(lines.length - 1, 0, '  { rules: { "react-hooks/rules-of-hooks": "off" } },');
-writeFileSync(config, `${lines.join("\n")}\n`);
-commit("a rule made weaker", "eslint.config.mjs");
+// Go's weaker rule is one linter switched off in the settings file CI runs
+const file = go ? ".gragas/presets/golangci-lint/.golangci.yml" : "eslint.config.mjs";
+const config = join(clone, file);
+const text = readFileSync(config, "utf8").trimEnd();
+let weakened;
+if (go) {
+  weakened = /^ {2}disable:\s*$/m.test(text)
+    ? text.replace(/^( {2}disable:\s*)$/m, "$1\n    - errcheck")
+    : text.replace(/^linters:\s*$/m, "linters:\n  disable:\n    - errcheck");
+} else {
+  const lines = text.split("\n");
+  lines.splice(lines.length - 1, 0, '  { rules: { "react-hooks/rules-of-hooks": "off" } },');
+  weakened = lines.join("\n");
+}
+if (weakened === text) {
+  console.log(`no place to switch a linter off in ${file}`);
+  process.exit(1);
+}
+writeFileSync(config, `${weakened}\n`);
+commit("a rule made weaker", file);
 const weaker = run(["gragas", "check"]);
 if (weaker.status !== 1) wrong.push(`a rule switched off: check ended ${weaker.status}, 1 wanted`);
-if (!/react-hooks\/rules-of-hooks|react\.lint\.1\b/.test(weaker.out)) wrong.push("a rule switched off: check does not name it");
+const named = go ? /errcheck|go\.errors\.1\b/ : /react-hooks\/rules-of-hooks|react\.lint\.1\b/;
+if (!named.test(weaker.out)) wrong.push("a rule switched off: check does not name it");
 
 console.log(wrong.length ? wrong.join("\n") : "both as wanted: 0, then 1 with the rule named");
 process.exit(wrong.length ? 1 : 0);
