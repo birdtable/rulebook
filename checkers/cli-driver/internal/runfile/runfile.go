@@ -16,10 +16,9 @@ import (
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/steps"
 )
 
-// The bounds of the form. A run over one of them is not written, and nothing is cut.
+// The bounds of the form, beside steps.MaxOutput. A run over one of them is not written, and nothing is cut.
 const (
 	maxName     = 64
-	maxOutput   = 16 << 20
 	maxRun      = 1 << 20
 	maxTogether = 64 << 20 // the outputs and run.json
 )
@@ -106,8 +105,8 @@ func Write(dir, tree string, taken []steps.Step) error {
 		} {
 			sum := sha256.Sum256(o.body)
 			o.Size, o.SHA256 = len(o.body), hex.EncodeToString(sum[:])
-			if o.Size > maxOutput {
-				return fmt.Errorf("%s holds %d bytes, over the %d of an output", o.Name, o.Size, maxOutput)
+			if o.Size > steps.MaxOutput {
+				return fmt.Errorf("%s holds %d bytes, over the %d of an output", o.Name, o.Size, steps.MaxOutput)
 			}
 			total += o.Size
 			c.Outputs = append(c.Outputs, o)

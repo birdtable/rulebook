@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"maps"
 	"os"
@@ -17,10 +16,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/birdtable/go-testkit"
+	"github.com/birdtable/go-proc/proc"
 
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/casefile"
 )
+
+// MaxOutput is the most bytes a recorded run takes of one output. A step that writes more to one is ended.
+const MaxOutput = 16 << 20
 
 // Step is one command that was run, how it ended and what it wrote, byte for byte.
 type Step struct {
@@ -40,8 +42,9 @@ var listing = []string{".", "-type", "f", "-exec", "sha256sum", "{}", "+"}
 // folder the program starts in and its home, configuration, cache, data, state, runtime and temp folders. The whole
 // of it is listed, and it is removed at the end.
 //
-// A step that reaches the case's deadline or ends with no exit code is an error, and so is a listing that fails:
-// there is then nothing to record. A command of the project's that fails is a step like any other.
+// A step that reaches the case's deadline or MaxOutput, ends with no exit code or may have left a process running is an
+// error, and so is a listing that fails: there is then nothing to record. A command of the project's that fails is a
+// step like any other.
 func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, err error) {
 	if runtime.GOOS != "linux" {
 		return nil, fmt.Errorf("the listing is made with GNU find and sha256sum, so a case is run on Linux alone, not on %s", runtime.GOOS)
@@ -55,6 +58,9 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	if err != nil {
 		return nil, err
 	}
+	// Env is the whole environment of a run: of the driver's own variables PATH alone reaches a program, not LANG or CI.
+	path := "PATH=" + os.Getenv("PATH")
+	env = append(env, path)
 	for _, name := range slices.Sorted(maps.Keys(c.Env)) {
 		env = append(env, name+"="+c.Env[name])
 	}
@@ -64,17 +70,15 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	if err != nil {
 		return nil, err
 	}
-	// The environment of both is testkit's allow list and what Env adds: a variable of the driver's own that is on
-	// neither, such as CI or TERM, never reaches them.
-	find := testkit.Program(findPath).Dir(top)
-	command := testkit.Program(program).Dir(work).Env(env...)
+	find := proc.Cmd{Path: findPath, Dir: top, Env: []string{path}, Timeout: limit, MaxOutput: MaxOutput}
+	command := proc.Cmd{Path: program, Dir: work, Env: env, Timeout: limit, MaxOutput: MaxOutput}
 
-	version, err := findVersion(ctx, find, limit)
+	version, err := findVersion(ctx, find)
 	if err != nil {
 		return nil, err
 	}
 	list := func() (Step, error) {
-		s, err := once(ctx, find, limit, listing)
+		s, err := once(ctx, find, listing)
 		if err == nil && s.Exit != 0 {
 			err = fmt.Errorf("the listing ended with exit %d: %s", s.Exit, strings.TrimSpace(string(s.Stderr)))
 		}
@@ -83,7 +87,7 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	}
 	project := func(args []string) func() (Step, error) {
 		return func() (Step, error) {
-			s, err := once(ctx, command, limit, args)
+			s, err := once(ctx, command, args)
 			s.Tool, s.Version, s.Env = c.Tool, c.Version, c.Env
 			return s, err
 		}
@@ -133,8 +137,8 @@ func remove(top string) error {
 }
 
 // findVersion is the version GNU find prints of itself.
-func findVersion(ctx context.Context, find *testkit.Binary, limit time.Duration) (string, error) {
-	s, err := once(ctx, find, limit, []string{"--version"})
+func findVersion(ctx context.Context, find proc.Cmd) (string, error) {
+	s, err := once(ctx, find, []string{"--version"})
 	if err != nil {
 		return "", fmt.Errorf("find --version: %w", err)
 	}
@@ -146,26 +150,22 @@ func findVersion(ctx context.Context, find *testkit.Binary, limit time.Duration)
 	return version, nil
 }
 
+// errLeft says "may have": go-proc doesn't tell a process left running from a list of processes it could not make.
+var errLeft = errors.New("the command may have left a process running when it exited, and what that process would " +
+	"have written is in no listing: let the command wait for what it starts, then run the driver again; " +
+	"in a container, start it with an init that reaps (docker run --init)")
+
 // once runs a program to its end, through pipes and with an empty stdin.
-func once(ctx context.Context, program *testkit.Binary, limit time.Duration, args []string) (Step, error) {
-	ctx, cancel := context.WithTimeout(ctx, limit)
-	defer cancel()
-	started, err := program.Start(ctx, args...)
-	if err != nil {
+func once(ctx context.Context, program proc.Cmd, args []string) (Step, error) {
+	program.Args = args
+	ended, err := proc.Run(ctx, program)
+	switch {
+	case err != nil:
 		return Step{}, err
-	}
-	ended := started.Wait()
-	stdout, outErr := io.ReadAll(started.Stdout())
-	stderr, errErr := io.ReadAll(started.Stderr())
-	if err := errors.Join(outErr, errErr); err != nil {
-		return Step{}, err
-	}
-	// testkit adds what went wrong with the run itself after the program's own stderr.
-	if added := strings.TrimPrefix(ended.Stderr, string(stderr)); added != "" {
-		return Step{}, errors.New(strings.TrimSpace(added))
-	}
-	if ended.Code < 0 {
+	case ended.Left:
+		return Step{}, errLeft
+	case ended.Code < 0:
 		return Step{}, errors.New("the program ended with no exit code")
 	}
-	return Step{Args: args, Exit: ended.Code, Stdout: stdout, Stderr: stderr}, nil
+	return Step{Args: args, Exit: ended.Code, Stdout: ended.Stdout, Stderr: ended.Stderr}, nil
 }

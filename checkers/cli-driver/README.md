@@ -24,8 +24,9 @@ the other:
 
 - The command starts in the folder `work`, and its home, configuration, cache, data, state, runtime and temp folders
   are the folders beside it. The listing is made one folder up, so it holds the files of them all.
-- The command is given `PATH` and the few other variables go-testkit keeps, the names of those folders, and the `env`
-  of the case. `CI`, `COLUMNS`, `CLICOLOR_FORCE`, `NO_COLOR` and `TERM` are not set unless the case sets them.
+- The command is given the driver's `PATH`, the variables that name those folders, the `env` of the case, and nothing
+  else: `LANG` is never set, and `CI`, `COLUMNS`, `CLICOLOR_FORCE`, `NO_COLOR` and `TERM` only where the case sets
+  them. `find` is given `PATH` alone.
 - Every step goes through pipes, with an empty stdin.
 
 A command that ends with another exit than 0 is recorded with that exit. So is a first `--apply` that changes nothing:
@@ -41,8 +42,13 @@ and moved in whole, so a run that broke off has none.
 Nothing is recorded when
 
 - a step reaches the deadline, or ends with no exit code
+- a step may have left a process running when it exited, or a process that left its tree still holds its output: what
+  such a process would have written is in no listing. Let the command wait for what it starts, then run the driver
+  again. In a container, start it with an init that reaps (`docker run --init`)
 - a listing fails, for example at a file nobody can read
 - an output is over 16 MiB, `run.json` is over 1 MiB, or all of them are over 64 MiB together
+
+A run made by hand, or by another driver, is not held to this, and the judge can't tell from the record.
 
 ## The case file
 
@@ -64,6 +70,6 @@ A case has no step that prepares the folder, so a command that needs something t
 - an empty folder that was made or removed
 - a change of a file's mode, owner or time
 - a write outside the folder
-- a write that a process the command left running would have made later: go-testkit ends the command's process group
-  when the command ends
-- a write by a process that left that group and outlived the command, where it comes after the last listing
+- a write by a process that left the command's tree and holds none of its output. go-proc runs each step and ends its
+  tree with it, across process groups and sessions, but it is a guard against accidents and no jail: a process that
+  had left the tree before that is not reached

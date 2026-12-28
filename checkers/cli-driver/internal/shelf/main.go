@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"time"
@@ -56,6 +57,15 @@ func run(command string, apply bool) error {
 		return os.Chmod("shelf.txt", 0)
 	case "seal": // --apply leaves a folder nobody can write to, with a link that leads out of it
 		return seal(apply)
+	case "leave": // exits without waiting for the process it started
+		self, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		return exec.Command(self, "hang").Start()
+	case "flood": // writes one byte more than an output may hold
+		_, err := os.Stdout.Write(make([]byte, 16<<20+1))
+		return err
 	case "hang":
 		time.Sleep(time.Hour)
 		return nil

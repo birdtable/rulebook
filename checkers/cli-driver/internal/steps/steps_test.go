@@ -2,6 +2,7 @@ package steps_test
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -116,11 +117,10 @@ func TestAStepIsKeptAsTheProgramWroteIt(t *testing.T) {
 	}
 }
 
-// The program sees the variables of its case and of its folders, and none that the driver was started with.
+// The program sees the driver's PATH, the variables of its folders and those of its case, and nothing else.
 func TestTheEnvironmentIsTheCasesOwn(t *testing.T) {
 	path := shelf(t)
-	names := []string{"CI", "COLUMNS", "CLICOLOR_FORCE", "NO_COLOR", "TERM"}
-	for _, name := range append([]string{"SHELF_TOKEN"}, names...) {
+	for _, name := range []string{"SHELF_TOKEN", "LANG", "CI", "COLUMNS", "CLICOLOR_FORCE", "NO_COLOR", "TERM"} {
 		t.Setenv(name, "from-the-driver")
 	}
 	seen := func(env map[string]string) map[string]string {
@@ -139,10 +139,15 @@ func TestTheEnvironmentIsTheCasesOwn(t *testing.T) {
 	}
 
 	none := seen(nil)
-	for _, name := range append([]string{"SHELF_TOKEN"}, names...) {
-		if value, ok := none[name]; ok {
-			t.Errorf("%s is %q in a run of a case that does not set it", name, value)
-		}
+	want := []string{
+		"HOME", "PATH", "PWD", "TEMP", "TMP", "TMPDIR",
+		"XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "XDG_STATE_HOME",
+	}
+	if names := slices.Sorted(maps.Keys(none)); !slices.Equal(names, want) {
+		t.Errorf("a case with no env gives the program %q, want %q", names, want)
+	}
+	if want := os.Getenv("PATH"); none["PATH"] != want {
+		t.Errorf("PATH is %q, want the driver's %q", none["PATH"], want)
 	}
 	top := filepath.Dir(none["PWD"])
 	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "TMPDIR"} {
@@ -183,11 +188,26 @@ func TestAReadOnlyFolderIsRemovedWithTheRest(t *testing.T) {
 	}
 }
 
-func TestAStepPastItsDeadlineIsAnError(t *testing.T) {
-	c := caseOf("hang")
-	c.Seconds = 1
-	_, err := steps.Take(t.Context(), shelf(t), c)
-	if err == nil || !strings.Contains(err.Error(), "step 2: ") || !strings.Contains(err.Error(), "context ended") {
-		t.Errorf("Take = %v, want step 2 ended at its deadline", err)
+// A step that is ended, or that may have left a process running, gives no record, and the error names the step.
+func TestAStepThatIsNotWholeIsAnError(t *testing.T) {
+	for command, tt := range map[string]struct {
+		seconds int
+		want    string
+	}{
+		"hang":  {1, "reached its timeout"},
+		"flood": {60, "more than the output cap"},
+		"leave": {60, "may have left a process running"},
+	} {
+		t.Run(command, func(t *testing.T) {
+			c := caseOf(command)
+			c.Seconds = tt.seconds
+			taken, err := steps.Take(t.Context(), shelf(t), c)
+			if err == nil || !strings.Contains(err.Error(), "step 2: ") || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Take = %v, want an error of step 2 that says %q", err, tt.want)
+			}
+			if taken != nil {
+				t.Error("a case that cannot be recorded answered its steps")
+			}
+		})
 	}
 }
