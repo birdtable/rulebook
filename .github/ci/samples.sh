@@ -39,6 +39,8 @@ done <<<"$go_pairs"
 
 step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its built config"
 
+step ts-pairs-tsc 0 - "tsc pairs, on the TypeScript sample's built preset"
+
 trap 'table || exit 1' EXIT
 
 build_gragas "$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)"
@@ -129,6 +131,14 @@ eslint_pairs() {
 	got "$3" "$end" -
 }
 
+# tsc_pairs: tsc-pairs.sh on the preset built for the TypeScript sample, by the typescript the pairs' lock holds.
+tsc_pairs() {
+	local end=0
+	TSC_PRESET_DIR=$work/ts-server/.gragas/presets/tsc \
+		bash .github/ci/tsc-pairs.sh "$work/eslint-node-ts-server/node_modules/typescript/bin/tsc" || end=1
+	got ts-pairs-tsc "$end" -
+}
+
 # Each block is a shell of its own, so that a red one hides none of the others.
 try_go() (
 	set -e
@@ -154,6 +164,7 @@ try_ts() (
 	rm "$work/ts-server/src/held.ts"
 	paired ts-server
 	eslint_pairs ts-server code,tests,ts,service,gates,supply ts-pairs-eslint
+	tsc_pairs
 )
 
 for block in try_go try_ts; do

@@ -3,7 +3,8 @@
 # the bound option alone makes the error. One line a pair, and every pair is run. A pair is green when the bad side
 # has an error in its own file, the good side ends 0, and the bad side ends 0 once the bound option alone is
 # switched the other way. A bad side that still fails then is "not told apart". A side holds its own file and no
-# other. Run from the repository's root, after gragas preset has written presets/tsc.
+# other. Run from the repository's root, after gragas preset has written presets/tsc, or with TSC_PRESET_DIR
+# naming the folder of one gragas built for a project.
 set -eo pipefail
 tsc=${1:?the path of tsc}
 work=$(mktemp -d "${RUNNER_TEMP:?}/tsc-pairs.XXXXXX")
@@ -11,10 +12,11 @@ failed=0
 ran=0
 
 # The options are the preset gragas wrote in this checkout, under held/tsc's app file, as a release ships them.
-if [ ! -s presets/tsc/tsconfig.json ]; then echo "::error::no presets/tsc/tsconfig.json: run gragas preset first"; exit 1; fi
-cp held/tsc/tsconfig.app.json presets/tsc/
-preset=$PWD/presets/tsc/tsconfig.app.json
-cat presets/tsc/tsconfig.json
+made=${TSC_PRESET_DIR:-presets/tsc}
+if [ ! -s "$made/tsconfig.json" ]; then echo "::error::no $made/tsconfig.json: run gragas preset first"; exit 1; fi
+cp held/tsc/tsconfig.app.json "$made/"
+preset=$(cd "$made" && pwd)/tsconfig.app.json
+cat "$made/tsconfig.json"
 . .github/ci/prove.sh
 
 # tsc_bindings <jq test on a binding's pair>: "<rule> <pair> <option> <value> <pair_path>" of each.
