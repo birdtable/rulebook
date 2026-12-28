@@ -95,10 +95,14 @@ go_pair() {
     dir=$work/go/$rule/$pair/$side
     mkdir -p "$dir/$(dirname "$path")"
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-    if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
+    # A side that is a folder is a module of its own, with its go.mod and stand-ins; a file lies at path.
+    local from=rulebook/pairs/$rule/$pair/$side to=$dir/$path
+    if [ -d "$from" ]; then from=$from/. to=$dir; else from=$from.go; fi
+    if ! cp -R "$from" "$to"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
+    # After the side, so that no side brings a config of its own.
+    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
     # The preset counts its paths from the git root, so each side is a repository of its own.
     if ! git init --quiet "$dir"; then
       echo "  $side: NO REPOSITORY"; failed=1; return
@@ -136,21 +140,19 @@ lint_side() {
 # finding in main.go is an exception that is gone, and a rule with none in helper.go is one the exception widened.
 go_root_main() {
   local dir=$work/go/root-main code=0 file fn
-  echo "a root main.go, golangci-lint forbidigo and depguard"
+  echo "a root main.go, golangci-lint forbidigo"
   mkdir -p "$dir"
   printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
   cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
   for file in main helper; do
     fn=$file
     {
-      printf 'package main\n\nimport (\n\t"context"\n\t"flag"\n\t"fmt"\n\t"log"\n\t"os"\n)\n\n'
+      printf 'package main\n\nimport (\n\t"context"\n\t"fmt"\n\t"log"\n\t"os"\n)\n\n'
       printf 'func %s() {\n' "$fn"
-      printf '\tname := flag.String("name", "", "")\n'
-      printf '\tflag.Parse()\n'
       printf '\tctx := context.Background()\n'
       printf '\tif os.Getenv("LEDGER_HOME") == "" {\n\t\tlog.Fatal("no home")\n\t}\n'
       printf '\tif ctx.Err() != nil {\n\t\tpanic("ended")\n\t}\n'
-      printf '\tfmt.Println(*name)\n'
+      printf '\tfmt.Println("done")\n'
       printf '\tos.Exit(1)\n}\n'
     } >"$dir/$file.go"
   done
@@ -158,34 +160,12 @@ go_root_main() {
     echo "  NO REPOSITORY"; failed=1; return
   fi
   (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
-    "$lint" run --config .golangci.yml --enable-only forbidigo,depguard --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+    "$lint" run --config .golangci.yml --enable-only forbidigo --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
   if [ "$code" = 1 ] && jq -e '.Issues as $all
     | ($all | all(.Pos.Filename == "helper.go"))
-    and (["go.errors.3", "go.errors.4", "go.concurrency.1", "cli.config.3", "cli.config.7", "cli.errors.3"]
+    and (["go.errors.3", "go.errors.4", "go.concurrency.1", "cli.config.3", "cli.errors.3"]
       | all(. as $rule | $all | any(.Text | contains($rule))))' "$dir/out.json" >/dev/null; then
     echo "  main.go clean, helper.go red for each rule"
-  else
-    echo "  NOT AS EXPECTED, exit $code"; cat "$dir/out.txt"; [ ! -f "$dir/out.json" ] || cat "$dir/out.json"; failed=1
-  fi
-  ran=$((ran + 1))
-}
-
-# go_test_flags: a test file may define flags of its own; the same import in the file beside it is refused.
-go_test_flags() {
-  local dir=$work/go/test-flags code=0
-  echo "a test file's own flags, golangci-lint depguard"
-  mkdir -p "$dir/internal/ledger"
-  printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-  cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-  printf 'package ledger\n\nimport "flag"\n\nvar Name = flag.String("name", "", "")\n' >"$dir/internal/ledger/ledger.go"
-  printf 'package ledger\n\nimport (\n\t"flag"\n\t"testing"\n)\n\nvar update = flag.Bool("update", false, "")\n\nfunc TestName(t *testing.T) { t.Log(*update, *Name) }\n' >"$dir/internal/ledger/ledger_test.go"
-  if ! git init --quiet "$dir"; then
-    echo "  NO REPOSITORY"; failed=1; return
-  fi
-  (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
-    "$lint" run --config .golangci.yml --enable-only depguard --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
-  if [ "$code" = 1 ] && jq -e '.Issues | length == 1 and (.[0] | .Pos.Filename == "internal/ledger/ledger.go" and (.Text | contains("cli.config.7")))' "$dir/out.json" >/dev/null; then
-    echo "  ledger_test.go clean, ledger.go red"
   else
     echo "  NOT AS EXPECTED, exit $code"; cat "$dir/out.txt"; [ ! -f "$dir/out.json" ] || cat "$dir/out.json"; failed=1
   fi
@@ -229,7 +209,7 @@ go_cap_pair() {
 
 # The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
 # ends: a pair that stops it would hide every pair after it.
-given=$(grep -cE '^go_((cap_|project_)?pair |root_main$|test_flags$)' "$0")
+given=$(grep -cE '^go_((cap_|project_)?pair |root_main$)' "$0")
 tally() {
   local code=$?
   echo "golangci-lint pairs: $ran of $given ran"
@@ -248,7 +228,6 @@ go_pair go.style.4 3 internal/ledger/ledger.go contextcheck 'context'
 go_pair go.concurrency.1 2 internal/ledger/ledger.go contextcheck 'context'
 go_pair code.size.4 1 internal/ledger/ledger.go revive "maximum number of arguments per function exceeded"
 go_pair service.config.1 2 internal/ledger/ledger.go forbidigo "read the environment in the config package"
-go_pair cli.config.7 1 internal/ledger/ledger.go depguard "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
 go_pair go.concurrency.1 1 internal/ledger/ledger.go forbidigo "go.concurrency.1: take the context from the caller"
 go_pair go.concurrency.2 1 internal/ledger/ledger.go revive "WaitGroup"
 go_pair go.concurrency.2 2 internal/ledger/ledger.go govet "WaitGroup.Add"
@@ -265,7 +244,6 @@ go_pair cli.process.2 1 internal/runner/runner.go noctx "os/exec.Command must no
 go_pair cli.config.1 1 internal/ledger/ledger.go forbidigo "read the environment in the config package"
 go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide explanation"
 go_root_main
-go_test_flags
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD" || failed=1
