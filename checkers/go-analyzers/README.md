@@ -118,6 +118,22 @@ A cap anywhere in a handler counts for all its reads, and a request copied first
 not followed. Some capped reads are reported: a cap set by another module's middleware, or by a helper given
 `r.Body`, or an `io.LimitedReader` literal; `http.MaxBytesHandler` round the server settles each.
 
+## Take it in a project
+
+A release holds the module's source. Where the analyzers changed, the release's commit is also tagged
+`checkers/go-analyzers/v<version>`, the tag Go takes a module of a subfolder by: take the newest one, a version of its
+own and not the rulebook's. In the project, with its tools in a module file of their own:
+
+```sh
+go get -tool -modfile=tools/go.mod github.com/birdtable/rulebook/checkers/go-analyzers/v3/cmd/go-analyzers@v<version>
+go vet -vettool="$(go tool -modfile=tools/go.mod -n go-analyzers)" ./...
+```
+
+`go get -tool` raises the `go` line of `tools/go.mod` to the module's. Give `go vet` the flags of the rules that need
+one.
+
+## Build it here
+
 Run it, from this folder:
 
 ```sh

@@ -183,6 +183,11 @@ service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, 
 Some rules are bound only to a tool that none of the plugins above serves, so gragas does not check them:
 `gragas coverage` is the way to see which.
 
+## The Go analyzers
+
+The rulebook's own Go rules are vet analyzers that a project takes as a module with `go get -tool`: see
+[`checkers/go-analyzers`](checkers/go-analyzers/README.md#take-it-in-a-project).
+
 ## Ask about a rule
 
 `gragas explain <id>` says what holds a rule, and `gragas coverage` lists the rules tools hold and
