@@ -118,14 +118,11 @@ Release 6.0.0 locks these plugins from
 
 | Plugin | Version |
 |---|---|
-| eslint | 5.1.1 |
+| eslint | 5.1.0 |
 | ast-grep | 5.0.0 |
-| golangci-lint | 7.0.2 |
+| golangci-lint | 7.0.1 |
 | markdownlint-cli2 | 4.0.0 |
 | tsc | 5.0.0 |
-| actionlint | 5.0.0 |
-| agnix | 5.0.0 |
-| zizmor | 4.0.0 |
 
 ## What it holds
 
