@@ -52,8 +52,8 @@ same_mark() {
 mkdir "$work/marked"
 expect 0 "the push hook's mark of a release is release_form's" same_mark hooks/pre-push
 echo '[ "$(real cat-file -t "$4:bundle.json")" = blob ]' >"$work/hook"
-expect 1 "a hook that asks for the old form's mark" same_mark "$work/hook"
-expect 0 "the new form: planned against it" form "$work/new" previous
+expect 1 "a hook that asks for another file" same_mark "$work/hook"
+expect 0 "a folder with rulebook.json: planned against it" form "$work/new" previous
 expect 1 "no rulebook.json" release_form "$work/neither" v2.0.0
 
 repo=$work/repo

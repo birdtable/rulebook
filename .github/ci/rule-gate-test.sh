@@ -191,7 +191,7 @@ held_case 0 compare "x.a.1: planned, warns: no check" "as unheld as before" \
 held_case 1 compare "x.a.1: worse than before" "an unheld rule that lost its warning" \
 	standing '.rules[0] = {id: "x.a.1", standing: "planned"}'
 
-# The book before: one already unheld, then then one that cannot be read.
+# The book before: one already unheld, then one that cannot be read.
 before=$work/past
 lay "$before"
 (cd "$before" && line '.again_by = "2026-12-23"')
