@@ -262,6 +262,12 @@ tally() {
 }
 if has golangci-lint; then trap tally EXIT; fi
 
+go_pair arch.ports.11 1 internal/ledger/ledger.go depguard "arch.ports.11: "
+go_pair arch.shared.7 1 internal/ledger/ledger.go depguard "arch.shared.7: "
+go_pair cli.look.1 1 internal/ledger/ledger.go depguard "cli.look.1: "
+go_pair code.idioms.2 2 internal/ledger/ledger.go exptostd "golang.org/x/exp/slices"
+go_pair tests.doubles.2 1 internal/ledger/ledger_test.go depguard "tests.doubles.2: "
+go_pair tests.journeys.2 1 internal/store/store_test.go depguard "tests.journeys.2: "
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
 go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
 go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"
