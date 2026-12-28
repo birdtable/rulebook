@@ -50,6 +50,8 @@ jobs:
           mkdir -p .github/workflows
           cp "$GITHUB_WORKSPACE/walk/ci-node.yml" .github/workflows/ci.yml
           git add .github/workflows/ci.yml
+          # stands in for the ref a whole checkout leaves: the sample has no remote
+          git update-ref refs/remotes/origin/main HEAD
       # gragas leaves out a node whose folders others can write
       - name: gragas and node in a folder only this account writes
         if: ${{ always() && matrix.project == 'web' }}
@@ -75,6 +77,14 @@ jobs:
         if: ${{ always() && matrix.project == 'web' }}
         working-directory: ${{ runner.temp }}/web
         run: node_modules/.bin/eslint .
+      - name: ast-grep's own step
+        if: ${{ always() && matrix.project == 'web' }}
+        working-directory: ${{ runner.temp }}/web
+        run: node_modules/.bin/ast-grep scan
+      - name: tsc's own step
+        if: ${{ always() && matrix.project == 'web' }}
+        working-directory: ${{ runner.temp }}/web
+        run: node_modules/.bin/tsc --noEmit
       - name: the red steps
         if: ${{ always() }}
         env:
