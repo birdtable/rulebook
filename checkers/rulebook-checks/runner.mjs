@@ -12,6 +12,7 @@ import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkd
 import { tmpdir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Stop, inside, termsOf, waiversOf, weighed } from "./rules.mjs";
 
 const FILE_BYTES = 32 * 1024 * 1024;
 const ALL_BYTES = 512 * 1024 * 1024;
@@ -25,6 +26,7 @@ const PERMISSION = "--permission";
 const TOOL = "rulebook-checks";
 const TABLE = "checkers.jsonl";
 const PIN = ".gragas/pin.json";
+const WAIVERS = ".gragas/waivers.jsonl";
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const USAGE = "run.mjs --config <file> --table sha256:<digest> [--worktree]";
@@ -37,8 +39,6 @@ const BEFORE_US = ["NODE_OPTIONS", "NODE_COMPILE_CACHE"];
 // What an entry may hold beside its options in a later form. A config that needs one is not for this program.
 const NOT_YET = ["made", "made_by", "one", "places"];
 
-// The run can't be made: nothing it would say could be trusted.
-class Stop extends Error {}
 // One file can't be read as it has to be. `missing` says that nothing is there.
 class Unread extends Error {
 	constructor(message, missing = false) {
@@ -77,12 +77,6 @@ function decoded(data) {
 const textOf = (data) => (data.includes(0) ? null : decoded(data));
 
 // ---- reading a file
-
-// A path that stays inside its folder, in the one spelling git uses.
-function inside(path) {
-	if (typeof path !== "string" || path === "" || /[\\:\p{Cc}]/u.test(path)) return false;
-	return path.split("/").every((part) => part !== "" && part !== "." && part !== ".." && part.toLowerCase() !== ".git");
-}
 
 // Whether the folder root holds path, both with their links followed.
 function holds(root, path) {
@@ -264,15 +258,17 @@ function read(root, path, said = path) {
 	}
 }
 
-// One entry of the config: "<check>/<part>" and its options. The day is the run's own, never the config's.
-function entryOf(id, options) {
+// One entry of the config: "<check>/<part>", its terms, which stay here, and the options its check is given. The day
+// is the run's own, never the config's.
+function entryOf(id, held) {
 	const [checker, part, more] = id.split("/");
 	if (more !== undefined || !SLUG.test(checker) || !SLUG.test(part ?? "")) throw new Stop(`the config: ${id} is not <check>/<part>`);
-	if (!isObject(options)) throw new Stop(`the config: ${id} has no options`);
+	if (!isObject(held)) throw new Stop(`the config: ${id} has no options`);
+	const { terms, options } = termsOf(id, held);
 	if (Object.hasOwn(options, "today")) throw new Stop(`the config: ${id} sets today, which is the day of the run`);
 	const unknown = NOT_YET.filter((name) => Object.hasOwn(options, name));
 	if (unknown.length > 0) throw new Stop(`the config: ${id} holds ${unknown.join(" and ")}, which this program does not know: it is an older one than the config, so install the release the pin names`);
-	return { id, checker, part, options };
+	return { id, checker, part, terms, options };
 }
 
 function configured(data, said) {
@@ -461,6 +457,25 @@ function trackedFiles(git, project, commit) {
 	return Object.freeze({ files: tableOf(files), sha256: tableOf(sha256), links: tableOf(links), submodules: Object.freeze(submodules) });
 }
 
+// The project's waivers. A tracked file is taken as it was held to the commit and is not opened again. One that is
+// there without text, or is not the commit's, ends the run: read as no waivers, or left out, it would say nothing.
+function waiversIn(project, tree, worktree) {
+	let text;
+	if (Object.hasOwn(tree.files, WAIVERS)) text = tree.files[WAIVERS];
+	else {
+		try {
+			look(join(project, WAIVERS), WAIVERS);
+		} catch (e) {
+			if (e instanceof Unread && e.missing) return [];
+			throw e instanceof Unread ? new Stop(e.message) : e;
+		}
+		if (!worktree) throw new Stop(`not among the commit's files: ${WAIVERS}. Commit it, or on a machine of your own pass --worktree`);
+		text = textOf(read(project, WAIVERS));
+	}
+	if (text === null) throw new Stop(`${WAIVERS} is no plain file of text`);
+	return waiversOf(text, WAIVERS);
+}
+
 // ---- judging
 
 // Whether a check's answer has the form every check gives, for the one part it was asked.
@@ -527,7 +542,8 @@ function asked(folder, name) {
 }
 
 // What a check's one answer says of its entries. Every entry starts as not judged. An answer for an entry not
-// given, two for one, or none for one leaves all of them so.
+// given, two for one, or none for one leaves all of them so. own marks what a check that ran to its end says it
+// could not judge, and nothing else: it is set here alone, and never told by the words.
 function judged(got, entries) {
 	const findings = [];
 	const notJudged = [];
@@ -541,36 +557,50 @@ function judged(got, entries) {
 	if (byPart.size !== entries.length) return none("the check gave nothing: the check left an entry without an answer");
 	for (const { id, part } of entries) {
 		const { answer, broke } = byPart.get(part);
-		const explained = (reason) => notJudged.push({ id, reason: `${reason}; next: gragas explain ${TOOL} ${id}` });
+		const explained = (reason, own = false) => notJudged.push({ id, own, reason: `${reason}; next: gragas explain ${TOOL} ${id}` });
 		if (typeof broke === "string") explained(`the check broke off: ${broke}`);
 		else if (!wellFormed(answer, part)) explained("the check gave an answer of another form");
 		else {
 			for (const { path, line, message } of answer.findings) findings.push({ id, path, line, message });
-			for (const { reason } of answer.notJudged) explained(reason);
+			for (const { reason } of answer.notJudged) explained(reason, true);
 		}
 	}
 	return { findings, notJudged };
 }
 
 // Judges the entries of one check after another, and says what each check found when it ends, so that what one
-// does takes nothing from another. Gives back the counts and the first entry with a finding.
-function judge({ folder, code, barred, entries, tree, today }) {
+// does takes nothing from another. Gives back the counts and the first entry with a red finding.
+function judge({ folder, code, barred, entries, tree, waivers, today }) {
+	const termsBy = new Map(entries.map(({ id, terms }) => [id, terms]));
 	const byCheck = new Map();
 	for (const entry of entries) byCheck.set(entry.checker, [...(byCheck.get(entry.checker) ?? []), entry]);
 	const asks = [...byCheck]
 		.filter(([name]) => !barred.has(name))
 		.map(([name, its]) => [name, its.map(({ part, options }) => ({ entry: part, options: { ...options, today }, places: {}, made: {} }))]);
 	laid(folder, { code, asks, tree });
-	const count = { findings: 0, notJudged: 0, first: undefined };
+	const count = { findings: 0, listed: 0, waived: 0, outside: 0, notJudged: 0, first: undefined };
 	for (const [name, its] of byCheck) {
 		const { findings, notJudged } = barred.has(name)
 			? { findings: [], notJudged: its.map(({ id }) => ({ id, reason: barred.get(name) })) }
 			: judged(asked(folder, name), its);
-		for (const f of findings) say(`finding ${f.id} ${f.path}:${f.line} ${f.message}`);
-		for (const n of notJudged) say(`not judged ${n.id} ${n.reason}`);
-		count.findings += findings.length;
-		count.notJudged += notJudged.length;
-		count.first ??= findings[0]?.id;
+		const outside = new Map();
+		for (const { id, path, line, message } of findings) {
+			const terms = termsBy.get(id);
+			const { as, by, late = [] } = weighed(path, terms, waivers, today);
+			if (as === "outside") outside.set(id, (outside.get(id) ?? 0) + 1);
+			else if (as === "waived") say(`waived ${id} ${path}:${line} by ${by.map((w) => `${w.id} until ${w.expiry}`).join(", ")}`);
+			else say(`${as === "listed" ? terms.level : "finding"} ${id} ${path}:${line} ${message}`);
+			for (const w of late) say(`expired ${id} ${path}:${line} was waived by ${w.id} until ${w.expiry}`);
+			count[as === "finding" ? "findings" : as]++;
+			if (as === "finding") count.first ??= id;
+		}
+		for (const [id, n] of outside) say(`outside ${id}: ${n}`);
+		for (const { id, own, reason } of notJudged) {
+			const { level } = termsBy.get(id);
+			const red = own !== true || level === "error";
+			say(red ? `not judged ${id} ${reason}` : `${level} ${id} not judged: ${reason}`);
+			count[red ? "notJudged" : "listed"]++;
+		}
 	}
 	return count;
 }
@@ -611,18 +641,19 @@ function run(args, keep) {
 	// part of the commit the last line names.
 	const loose = worktree ? [] : [config, PIN].filter((path) => !Object.hasOwn(tree.files, path));
 	if (loose.length > 0) throw new Stop(`not among the commit's files: ${loose.join(", ")}. Commit what is named, or on a machine of your own pass --worktree`);
+	const waivers = waiversIn(project, tree, worktree);
 	const folder = privateFolder(repository);
 	keep(folder);
 	const today = new Date().toISOString().slice(0, 10);
-	const { findings, notJudged, first } = judge({ folder, code, barred, entries, tree, today });
-	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged`);
+	const { findings, listed, waived, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, waivers, today });
+	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${waived} waived, ${outside} outside`);
 	if (first !== undefined) say(`gragas explain ${TOOL} ${first} says which rule asks for it`);
 	say(worktree ? "the working tree was judged, not a commit" : `judged: the commit ${commit}`);
 	return findings + notJudged > 0 ? 1 : 0;
 }
 
-// The program. It ends with 0 where every entry was judged and nothing was found, 1 for a finding or an entry
-// that wasn't judged, and 2 where the run could not be made. No check runs in this process.
+// The program. It ends with 0 where nothing is red, 1 for a red finding or an entry that wasn't judged, and 2 where
+// the run could not be made. No check runs in this process.
 export function main() {
 	let folder;
 	try {

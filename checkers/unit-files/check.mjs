@@ -240,7 +240,7 @@ function parsed(path, text) {
 
 // The files at the place `files` of one kind, a template's own suffix left off.
 function placed(x, kinds) {
-	const named = [x.places?.files ?? x.options?.files ?? []].flat();
+	const named = [x.places?.files ?? []].flat();
 	if (named.length === 0 || !named.every((place) => typeof place === "string" && place !== "")) throw new NotJudged("the place files is not filled");
 	const paths = under(x.files, named).filter((path) => kinds.includes(kind(path)));
 	if (paths.length === 0) throw new NotJudged(`no ${kinds.map((k) => `.${k}`).join(" or ")} file at ${named.join(", ")}`);
@@ -418,7 +418,7 @@ export function check(input) {
 			}
 			continue;
 		}
-		const named = [places?.files ?? options?.files ?? []].flat();
+		const named = [places?.files ?? []].flat();
 		if (named.length === 0 || !named.every((place) => typeof place === "string" && place !== "")) {
 			notJudged.push({ entry, reason: "the place files is not filled" });
 			continue;

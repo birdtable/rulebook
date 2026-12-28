@@ -12,7 +12,7 @@ One module, `check.mjs`, holding the checks of the manifest and compiler files: 
 | `gates-command-15-once` | a task file declares each task once |
 | `gates-command-15-tier` | every task is run by a task of the place `gate-tiers` |
 | `gates-command-15-check` | a generate task has its check task |
-| `gates-command-15-list` | no one line names every task |
+| `gates-command-15-list` | no one line names every task but those of the place `gate-tiers` |
 | `agents-instructions-1-size` | an instruction file is within the place `instruction-limit` (such as `12000 bytes`; there is no default) |
 | `agents-instructions-1-check` | a numbered rule's check: `name` is a task or a tracked file |
 | `agents-instructions-1-cited` | a rule number that code cites is in AGENTS.md |
