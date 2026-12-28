@@ -1,0 +1,1 @@
+{"rules":{"excessive-permissions":{},"template-injection":{},"unpinned-uses":{"config":{"policies":{"*":"hash-pin"}}}}}

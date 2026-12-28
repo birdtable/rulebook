@@ -1,3 +1,0 @@
-| Command |
-| --- |
-| `p add <name>` |

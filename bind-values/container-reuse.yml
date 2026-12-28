@@ -1,7 +1,0 @@
-kind: call_expression
-has:
-  field: function
-  kind: member_expression
-  has:
-    field: property
-    regex: "^withReuse$"
