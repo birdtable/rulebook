@@ -4,6 +4,8 @@
 name: samples
 on:
   workflow_dispatch:
+  push:
+    branches: [major-7-trial-4]
 # The shared concurrency block, explained in birdtable/ci docs/own-ci.md. Newer runs replace older ones for
 # some pull requests only; any other run gets a group to itself.
 concurrency:
@@ -29,5 +31,12 @@ jobs:
     with:
       validate: timeout 25m bash .github/ci/samples.sh ${{ matrix.sample }}
       tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  pairs-tools:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m .github/ci/pairs-tools.sh
+      validate-minutes: 30
       links: false
       secrets-range: false

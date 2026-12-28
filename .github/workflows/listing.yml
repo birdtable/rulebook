@@ -3,6 +3,8 @@
 name: listing
 on:
   workflow_dispatch:
+  push:
+    branches: [major-7-trial-4]
 # The shared concurrency block, explained in birdtable/ci docs/own-ci.md. Newer runs replace older ones for
 # some pull requests only; any other run gets a group to itself.
 concurrency:
