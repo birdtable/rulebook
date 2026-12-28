@@ -1,0 +1,6 @@
+# the settings the project had before the rulebook
+version: "2"
+linters:
+  default: none
+  enable:
+    - govet

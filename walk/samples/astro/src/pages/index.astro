@@ -1,0 +1,19 @@
+---
+import { hours } from "../hours";
+import Page from "../layouts/page.astro";
+
+---
+
+<Page title="Opening hours">
+  <h1>Opening hours</h1>
+  <dl>
+    {
+      hours.map(({ day, open }) => (
+        <>
+          <dt>{day}</dt>
+          <dd>{open}</dd>
+        </>
+      ))
+    }
+  </dl>
+</Page>

@@ -1,0 +1,5 @@
+{
+  "format": 1,
+  "parts": ["code", "ts", "web", "react"],
+  "name": "app"
+}
