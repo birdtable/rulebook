@@ -258,7 +258,7 @@ linters:
         linters:
           - forbidigo
         text: "go\\.errors\\.[34]:"
-      - path: (^|/)cmd/[^/]+/main\.go$|^main\.go$|_test\.go$
+      - path: (^|/)main\.go$|_test\.go$
         linters:
           - forbidigo
         text: "go\\.concurrency\\.1:"
