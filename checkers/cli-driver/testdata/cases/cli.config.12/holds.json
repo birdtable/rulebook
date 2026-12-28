@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [
+    "settings"
+  ],
+  "seconds": 60,
+  "files": [
+    {
+      "path": "config/shelf/config",
+      "content": "colour = never\n",
+      "mode": "666"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [
+    "mark"
+  ],
+  "seconds": 60,
+  "files": [
+    {
+      "path": "work/shelf.txt",
+      "content": "a note\n"
+    }
+  ]
+}

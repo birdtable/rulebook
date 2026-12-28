@@ -50,6 +50,12 @@ func run(command string, apply bool) error {
 		}
 		fmt.Printf("%o\n", info.Mode().Perm())
 		return nil
+	case "settings", ignoresUnknown, defaultsUnreadable, trustsWritable:
+		return settings(command)
+	case "drop", "drop-strict":
+		return drop(apply, command == "drop-strict")
+	case "mark", "mark-again":
+		return mark(apply, command == "mark-again")
 	case "env":
 		vars := os.Environ()
 		slices.Sort(vars)
