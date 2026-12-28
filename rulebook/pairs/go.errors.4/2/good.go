@@ -1,8 +1,8 @@
-package ledger
+// Command ledger closes the books.
+package main
 
-import "errors"
+import "log"
 
-// Stop says why the run ends.
-func Stop() error {
-	return errors.New("stopped")
+func main() {
+	log.Fatal("stopped")
 }

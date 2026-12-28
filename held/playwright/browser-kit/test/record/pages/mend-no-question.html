@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+button, input { min-width: 44px; min-height: 44px; }
+dialog.parked { display: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<dialog open class="parked">Parked</dialog>
+<p id="shelf">Shelf A</p><button type="button" id="delete">Delete shelf</button>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+$("#delete").addEventListener("click", () => { $("#shelf").hidden = true; });
+</script>
+</body>
+</html>
