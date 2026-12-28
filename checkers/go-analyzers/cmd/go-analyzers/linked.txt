@@ -6,7 +6,7 @@
 #   package <path below the module>
 #   module <path> <what it serves>
 
-module golang.org/x/mod the module version and path forms that x/tools reads
+module golang.org/x/mod the check that a build value is an import path (cmd/go-analyzers)
 module golang.org/x/tools the analysis framework and the vet tool protocol every analyzer is built on
 
 package internal/barego
