@@ -81,7 +81,7 @@ held_case 1 refuse "x.a.1: the engine gave no standing" "a rule the engine skipp
 held_case 1 refuse "x.a.2: reviewed: no check" "no line" no_line
 held_case 1 refuse "x.a.2: its line has no decision" "a line without its decision" line '.decision = "d-9"'
 later='.rules[0] |= (.pairs = "later" | .tools = ["golangci-lint"])'
-held_case 0 compare 'not judged here, judged at the release: "golangci-lint", 1 rules' "a pair left for the release" standing "$later"
+held_case 0 compare 'not judged here, their pairs did not run: "golangci-lint", 1 rules' "a pair left for later" standing "$later"
 held_case 1 compare "a pair left for later names no tool" "left for later with no tool" standing '.rules[0].pairs = "later"'
 held_case 1 report "x.a.1: the record of its pair is missing" "no pair record at a release" standing "$later"
 held_case 1 refuse "x.a.1: the record of its pair is missing" "no pair record where the count refuses" standing "$later"

@@ -286,8 +286,9 @@ def line_fault($b; $id; $is; $today):
 	else null end;
 '
 
-# unheld <book_of's file> <standing> <list> <today> <tree>: every active must rule that no check holds and
-# that no good line of the list excuses, as "id: why", one a line, then nothing else.
+# unheld <book_of's file> <standing> <list> <today> <tree> <mode>: every active must rule that no check holds and
+# that no good line of the list excuses, as "id: why", one a line, then nothing else. Only the mode compare lets a
+# pair left for later pass.
 # <standing> is {"tree", "knows_warns", "rules": [{"id", "standing", "marks", "pairs", "question"}]}.
 unheld() {
 	jq -r -n --slurpfile book "$1" --slurpfile standing "$2" --slurpfile list "$3" \
@@ -379,7 +380,7 @@ reaches_less() {
 # standing_of <tree> <pairs folder> <explain answers> <proven ids>: the standing file rules_held reads. The answers
 # are gragas explain <id> --json, one for each active must rule, one after another. The last file holds, one a line,
 # the rules whose ast-grep pairs all passed. A rule with no pair folder has no pair. One with an ast-grep binding
-# did not run unless it is in that file. Pairs of any other tool wait for the release, under the tools' names.
+# did not run unless it is in that file. Pairs of any other tool are left for later, under the tools' names.
 # The caller has checked that this gragas marks a warning.
 standing_of() {
 	local tree=$1 pairs=$2 answers=$3 proven=$4 with
@@ -404,7 +405,7 @@ unchecked_line() {
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
 # report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
-# report is a passing stage: it is taken out whole, never switched.
+# No release calls report or refuse yet. report is a passing stage: it is taken out whole, never switched.
 # At a release the list before is the one in the only parent of the previous release's tag (one_parent),
 # read by git: the tag's own tree holds no .github.
 rules_held() {
@@ -436,7 +437,7 @@ rules_held() {
 			| [$book[0].rules[] | select(.status == "active" and .strength == "must") | $st[.id]
 				| select(. != null and .standing == "enforced" and .pairs == "later")
 				| if (.tools | type == "array" and length > 0) then .tools[] else error("a pair left for later names no tool") end]
-			| group_by(.)[] | "not judged here, judged at the release: \(.[0] | tojson), \(length) rules"' || return 1
+			| group_by(.)[] | "not judged here, their pairs did not run: \(.[0] | tojson), \(length) rules"' || return 1
 	fi
 	# As JSON, so that no field can start a line of its own in the log.
 	jq -r '"listed: \(.rule | tojson) (\(.kind | tojson)) until \(.again_by | tojson): \(.why | tojson)"' "$list" || return 1
@@ -466,7 +467,7 @@ rules_held() {
 		echo "::error::cannot read the rules of $before"
 		return 1
 	fi
-	# At a release every pair has run: a record left out is red while the count is still only printed.
+	# report, which no release calls yet, takes every pair to have run: a missing record is red, the count is not.
 	[ "$mode" != report ] || bad+=$'\n'$(sed -n '/: the record of its pair is missing$/p' <<<"$refused")
 	[ "$mode" != refuse ] || bad+=$'\n'$refused
 	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1

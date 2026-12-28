@@ -31,6 +31,7 @@ standing() {
 }
 standing . "$work/now.json"
 # The branch's tree passed this gate or its release on its own way in, so its pairs are read as run.
+# The base is that branch's tip: a head without its newest commits can be red for a rule they have just made held.
 standing "$work/base" "$work/before.json"
 
 rules_held compare "$(date -u +%F)" "$(git rev-parse 'HEAD^{tree}')" \
