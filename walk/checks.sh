@@ -117,6 +117,8 @@ committed "$a" fault
 want 1 'finding name-lists/write-list services/shop/drop.go:3' "A: the installed check, on the planted fault" runner "$a"
 
 # B again, on a project that was set up: its pin no longer says yes.
+# The same project ends 0 with the yes, so the 1 below is the publisher's and no missing tool or wiring of another's.
+want 0 - "B: with the yes in its pin, check ends 0" gg "$a" check
 jq 'del(.rulebooks[0].publishers)' "$a/.gragas/pin.json" >"$work/pin.json"
 cp "$work/pin.json" "$a/.gragas/pin.json"
 committed "$a" unsaid
