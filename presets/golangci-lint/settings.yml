@@ -154,15 +154,15 @@ linters:
         linters:
           - gosec
         text: "G(101|104|115|122|301|302|304|306|703):"
-      - path: (^|/)cmd/|_test\.go$
+      - path: (^|/)cmd/|^main\.go$|_test\.go$
         linters:
           - forbidigo
         text: "go\\.errors\\.[34]:"
-      - path: (^|/)cmd/[^/]+/main\.go$|_test\.go$
+      - path: (^|/)cmd/[^/]+/main\.go$|^main\.go$|_test\.go$
         linters:
           - forbidigo
         text: "go\\.concurrency\\.1:"
-      - path: (^|/)cmd/[^/]+/main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$
+      - path: (^|/)cmd/[^/]+/main\.go$|^main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$
         linters:
           - forbidigo
         text: "cli\\.config\\.3:"
@@ -174,7 +174,7 @@ linters:
           - forbidigo
         text: "arch\\.ports\\.24, go\\.concurrency\\.4: no syscall name"
         source: ^\s*(return\s+|\w+(,\s*\w+)*\s*:?=\s*)?signal\.(Notify|NotifyContext|Ignore)\(((os\.\w+|context\.\w+\(\)|\w+(\(\))?),\s*)*syscall\.SIGTERM(,\s*(os\.\w+|\w+))*\)\s*(//.*)?$
-      - path: (^|/)cmd/[^/]+/main\.go$
+      - path: (^|/)cmd/[^/]+/main\.go$|^main\.go$
         linters:
           - forbidigo
         text: "cli\\.errors\\.3:"

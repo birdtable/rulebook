@@ -1,6 +1,7 @@
 # actionlint
 
-The rulebook's workflow linter, at 1.7.12. The plugin writes no config: the project writes its own.
+The rulebook's workflow linter, at 1.7.12. The plugin builds `.gragas/presets/actionlint/actionlint.yaml` from the rules,
+and actionlint reads it with `-config-file`. A project's own settings go in `project.yml` beside it.
 
 `supply.workflows.2` binds `syntax-check`. actionlint also reports untrusted input in a script, under `expression`.
 `supply.workflows.8` asks that there be none, and zizmor's `template-injection` holds it, so `expression` is not bound.
