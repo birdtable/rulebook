@@ -3,8 +3,9 @@
 // ONLY: it approves plugins.
 //   node real.mjs <empty folder>
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 if (process.env.GITHUB_ACTIONS !== "true") {
   console.error("real: hosted runs only, it approves plugins");
@@ -100,8 +101,8 @@ const same = (name, cwd, guard = true) => {
 // A copy that ends 4 on both sides can't show a 0 that becomes 1. So each finding
 // that fails is mended in the copy as its fix says, and the result is made the
 // merge base. What stays is named, and then the copy does not show it.
-const failing = (cwd) => {
-  const got = run([OLD, "check", "--json"], cwd);
+const failing = (cwd, program = OLD) => {
+  const got = run([program, "check", "--json"], cwd);
   try {
     const doc = JSON.parse(got.stdout);
     return { status: got.status, rows: ((doc.data ?? doc).findings ?? []).filter((r) => r.fails) };
@@ -161,9 +162,9 @@ const toZero = (name, cwd) => {
 
 const from = "https://github.com/birdtable/rulebook";
 const version = "7.0.0";
-const setUp = (name) => {
+const setUp = (name, make, parts = "go,code,gates,supply,tests") => {
   own(name);
-  const copy = checkout(name);
+  const copy = make ? make(name) : checkout(name);
   // a project's own pin and plugin lock go, so the copy is set up anew
   rmSync(join(copy, ".gragas"), { recursive: true, force: true });
   rmSync(join(copy, "plugins", "lock.yaml"), { force: true });
@@ -171,7 +172,7 @@ const setUp = (name) => {
     must(["git", "add", "-A"], copy);
     must(["git", "-c", "user.name=walk", "-c", "user.email=walk@example.com", "commit", "--quiet", "-m", "without its own setup"], copy);
   }
-  const init = [OLD, "init", "--kind", "project", "--from", from, "--rulebook", "gragas-rules", "--version", version, "--kinds", "library", "--parts", "go,code,gates,supply,tests"];
+  const init = [OLD, "init", "--kind", "project", "--from", from, "--rulebook", "gragas-rules", "--version", version, "--kinds", "library", "--parts", parts];
   let plan = run(init, copy);
   const approve = (words) => {
     const shown = must([OLD, "plugin", "approve", ...words], copy);
@@ -200,11 +201,69 @@ const setUp = (name) => {
   const zero = toZero(name, copy);
   const after = same(name, copy, false);
   if (zero) {
-    atZero.push(name);
+    if (!make) atZero.push(name);
     if (after.some((status) => status !== 0)) red(`${name}: was at 0, ends ${after.join(" and ")} when compared`);
   }
+  return zero ? copy : null;
 };
 for (const name of Object.keys(projects)) setUp(name);
+
+
+// An exemptions row with no path, on a small made project that is at 0: it still
+// clears a finding of a tool's config, and clears no operating-system file.
+// Only the walked gragas is asked and printed.
+const made = (name) => {
+  const dir = join(root, name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "go.mod"), "module example.org/rows\n\ngo 1.24\n");
+  writeFileSync(join(dir, "rows.go"), "// Package rows is a made project of the walk.\npackage rows\n");
+  writeFileSync(join(dir, "Taskfile.yml"), "version: \"3\"\ntasks: {}\n");
+  must(["git", "init", "--quiet", "--initial-branch=main"], dir);
+  must(["git", "add", "-A"], dir);
+  must(["git", "-c", "user.name=walk", "-c", "user.email=walk@example.com", "commit", "--quiet", "-m", "made"], dir);
+  return dir;
+};
+// the active rules of this checkout that a tool is bound to
+const rulesDir = join(dirname(fileURLToPath(import.meta.url)), "..", "rulebook");
+const bound = (word) => ["base", "lang/go"].flatMap((top) => readdirSync(join(rulesDir, top), { recursive: true })
+  .filter((f) => f.endsWith(".jsonl") && /(^|\/)rules\//.test(f))
+  .flatMap((f) => readFileSync(join(rulesDir, top, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)))
+  .filter((r) => r.status === "active" && (r.bindings ?? []).some((b) => b.tool === word || b.entry === word))
+  .map((r) => r.id));
+const rows = (copy, ids) => {
+  const day = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
+  mkdirSync(join(copy, "gate"), { recursive: true });
+  writeFileSync(join(copy, "gate", "exemptions.yaml"), `exemptions:\n${ids.map((rule, n) => `  - id: walk-row-${n}\n    rule: ${rule}\n    reason: "a row of the walk"\n    exit: go.mod\n    owner: walk\n    expires: "${day}"\n`).join("")}`);
+};
+const asked = (name, copy, what) => {
+  must(["git", "add", "-A"], copy);
+  const got = failing(copy, NEW);
+  const config = got.rows.some((r) => r.kind === "tool-config" && r.entity === "file .golangci.yml");
+  const osFile = got.rows.some((r) => String(r.msg).startsWith("arch.ports.24 "));
+  console.log(`ROWS ${name} | ${what} | walked ${got.status} | config finding ${config} | OS-file finding ${osFile}`);
+  return { status: got.status, config, osFile };
+};
+const rowCases = () => {
+  const name = "rows";
+  const copy = setUp(name, made, "go,arch,code,gates,supply,tests");
+  if (!copy) {
+    red(`${name}: the made project is not at 0, so the row cases show nothing`);
+    return;
+  }
+  const config = bound("golangci-lint");
+  const os = bound("os-files");
+  if (!config.length || !os.length) red(`${name}: no rule found for a row`);
+  writeFileSync(join(copy, ".golangci.yml"), "version: \"2\"\n");
+  if (!asked(name, copy, "a config, no row").config) red(`${name}: the config gives no finding, so its row shows nothing`);
+  rows(copy, config);
+  const cleared = asked(name, copy, "a config, a row with no path");
+  if (cleared.config || cleared.status !== 0) red(`${name}: a row with no path does not leave the config finding's project at 0`);
+  writeFileSync(join(copy, "rows_linux.go"), "package rows\n");
+  rows(copy, [...new Set([...config, ...os])]);
+  const held = asked(name, copy, "an OS file, a row with no path");
+  if (!held.osFile || held.status === 0) red(`${name}: a row with no path clears the OS file`);
+};
+rowCases();
 
 if (!atZero.length) red(`no real copy reached 0: ${Object.keys(projects).join(" and ")}`);
 console.log(`\nRed steps: ${reds.length}.\n${reds.join("\n")}`);
