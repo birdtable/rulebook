@@ -202,25 +202,24 @@ before=$work/past
 lay "$before"
 (cd "$before" && line '.again_by = "2026-12-23"')
 held_case 0 compare "unheld: x.a.2: its line is past again_by" "past its date before and now is not red" line '.again_by = "2026-12-23"'
-# The standing file, made from what the engine answers and what prove wrote.
+# The standing file, made from what the engine answers and what was proven.
 made=$work/made
-mkdir -p "$made/pairs/x.a.1/1" "$made/pairs/x.a.3/1"
-printf '{"rules":[{"rule":"%s","standing":"enforced","marks":[],"bindings":[{"tool":"%s"}]}]}\n' \
-	x.a.1 ast-grep x.a.2 ast-grep x.a.3 golangci-lint >"$made/said.json"
-echo '{"cells":[{"binding":"x.a.1#1","tool":"ast-grep","result":"pass"}]}' >"$made/grid.json"
-# made_case <case> <rule's place> <what stands there> <grid...>
+mkdir -p "$made/pairs/x.a.1/1" "$made/pairs/x.a.3/1" "$made/pairs/x.a.4/1"
+said() { printf '{"rules":[{"rule":"%s","standing":"enforced","marks":[],"bindings":%s}]}\n' "$@"; }
+said x.a.1 '[{"tool":"ast-grep"},{"tool":"review"}]' x.a.2 '[{"tool":"ast-grep"}]' \
+	x.a.3 '[{"tool":"golangci-lint"}]' x.a.4 '[{"tool":"ast-grep"},{"tool":"eslint"}]' >"$made/said.json"
+printf 'x.a.1\nx.a.4\n' >"$made/proven"
+: >"$made/none"
+# made_case <case> <rule's place> <what stands there> <proven ids>
 made_case() {
-	local name=$1 at=$2 want=$3
-	shift 3
-	standing_of aaaa "$made/pairs" "$made/said.json" "$@" >"$made/out.json"
-	expect 0 "$name" jq -e ".rules[$at] | $want" "$made/out.json"
+	standing_of aaaa "$made/pairs" "$made/said.json" "$4" >"$made/out.json"
+	expect 0 "$1" jq -e ".rules[$2] | $3" "$made/out.json"
 }
-made_case "a pair that passed here" 0 '.pairs == "ran"' "$made/grid.json"
-made_case "a rule with no pair folder" 1 '.pairs == "none"' "$made/grid.json"
-made_case "another tool's pair waits, under its name" 2 '.pairs == "later" and .tools == ["golangci-lint"]' "$made/grid.json"
-made_case "no grid is not a pass" 0 '.pairs == "skipped"'
-sed 's/"pass"/"fail"/' "$made/grid.json" >"$made/red.json"
-made_case "a red cell is not a pass" 0 '.pairs == "skipped"' "$made/grid.json" "$made/red.json"
+made_case "a proven rule ran" 0 '.pairs == "ran"' "$made/proven"
+made_case "a rule with no pair folder" 1 '.pairs == "none"' "$made/proven"
+made_case "another tool's pair waits, under its name" 2 '.pairs == "later" and .tools == ["golangci-lint"]' "$made/proven"
+made_case "a proven rule's other tool still waits" 3 '.pairs == "later" and .tools == ["eslint"]' "$made/proven"
+made_case "a rule not proven did not run" 0 '.pairs == "skipped"' "$made/none"
 
 before=$work/empty
 mkdir "$before"
