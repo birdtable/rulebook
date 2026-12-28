@@ -102,8 +102,11 @@ sample() {
 }
 
 # paired <sample> <tool of other parts>: each side of its pairs laid over the sample's good state, judged, and taken out again.
+# The pairs' rules are bound at the run point land. The names pair's list is the one made-up word its pages use.
 paired() {
-	local entry rule side code red key folder=$work/$1
+	local entry rule side code red key folder=$work/$1 run_point=land
+	echo zorblax >"$work/names.txt"
+	printf 'names-file: %s\n' "$work/names.txt" >>"$work/home-$1/.config/gragas/settings.yaml"
 	for entry in $pairs; do
 		[ "${entry%:*}" = "$1" ] || continue
 		rule=${entry#*:}
@@ -111,9 +114,14 @@ paired() {
 		[ -d "rulebook/pairs/$rule/1" ] || continue
 		for side in bad good; do
 			cp -r "rulebook/pairs/$rule/1/$side/." "$folder"
+			# gragas reads its checks file as one canonical line of JSON; a pair writes it to be read.
+			if [ -f "rulebook/pairs/$rule/1/$side/.gragas/checks.json" ]; then
+				jq -cS . "rulebook/pairs/$rule/1/$side/.gragas/checks.json" >"$folder/.gragas/checks.json"
+			fi
 			committed "$folder" "$rule-$side"
 			judged "$folder" "${2:-}"
-			key=$(jq -r --arg rule "$rule" 'if any(.findings[]; .rule == $rule) then $rule else "none" end' \
+			# A finding of a tool's config names its rule in its words alone.
+			key=$(jq -r --arg rule "$rule" 'if any(.findings[]; .rule == $rule or (.msg // "" | startswith($rule + " "))) then $rule else "none" end' \
 				"$work/check.json" 2>/dev/null) || key=-
 			[ -z "$red" ] || code="$code, not judged"
 			got "$rule-$side" "$code" "$key" "$red"
@@ -138,7 +146,7 @@ go_pair() {
 			--output.json.path "$dir/out.json" ./... >"$dir/out.txt" 2>&1 || code=$?
 		if [ "$side" = bad ]; then
 			[ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" \
-				'.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null 2>&1 ||
+				'.Issues // [] | length > 0 and all((.FromLinter as $from | $linter | split(",") | index($from)) and (.Text | contains($want)))' "$dir/out.json" >/dev/null 2>&1 ||
 				{ end=1 note="$note bad not as expected (exit $code)"; cat "$dir/out.txt"; }
 		else
 			[ "$code" = 0 ] || { end=1 note="$note good not clean (exit $code)"; cat "$dir/out.txt"; }
