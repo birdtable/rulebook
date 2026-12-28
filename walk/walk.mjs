@@ -124,7 +124,8 @@ if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !
 }
 
 // the release this walk is of; another one, or another gragas, ends it
-const wanted = "7.0.0";
+// A workflow that builds the branch's own release names its version.
+const wanted = process.env.WALK_RELEASE || "7.0.0";
 console.log(`walk of ${rulebook} ${wanted} with gragas ${version}`);
 const dir = resolve(target);
 const work = `${dir}-work`;

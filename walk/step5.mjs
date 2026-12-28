@@ -359,7 +359,9 @@ linters:
   const refused = run("gragas check", less);
   row("4 a weaker line", {
     "check ends red": refused.status !== 0 && refused.status !== null,
-    "and names the linter": refused.out.includes("gocognit"),
+    "and says the linter's line is weaker": refused.out
+      .split("\n")
+      .some((line) => line.includes("gocognit") && line.includes("is weaker than release")),
   });
 }
 if (which === "web") {

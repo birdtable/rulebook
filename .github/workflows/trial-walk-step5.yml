@@ -26,7 +26,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # the release below is built against main and the tags
+          fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      # before gragas is checked out below: a release is built from a clean tree only
+      - name: this branch's rulebook, as a release the walk's projects install
+        run: |
+          TAG_INTO=$RUNNER_TEMP/rulebook.git bash .github/ci/release.sh folder "$RUNNER_TEMP/rulebook"
+          echo "WALK_FROM=$RUNNER_TEMP/rulebook.git" >> "$GITHUB_ENV"
+          echo "WALK_RELEASE=$(jq -r .version "$RUNNER_TEMP/rulebook/rulebook.json")" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: birdtable/gragas
@@ -34,10 +46,6 @@ jobs:
           path: head
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version: 1.27.5
-          cache: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.23.0
@@ -86,7 +94,7 @@ jobs:
       - name: the project, from an empty folder
         env:
           PROJECT: ${{ matrix.project }}
-        run: node walk/walk.mjs "$PROJECT" 0.11.0 https://github.com/birdtable/rulebook gragas-rules "$RUNNER_TEMP/$PROJECT"
+        run: node walk/walk.mjs "$PROJECT" 0.11.0 "$WALK_FROM" gragas-rules "$RUNNER_TEMP/$PROJECT"
       - name: the rows
         if: ${{ always() }}
         env:
