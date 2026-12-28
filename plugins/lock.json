@@ -8,10 +8,10 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:cea30f3db0e2fde0ab3ace8869c4a3cb5cca1576e67d4fcb1961083340f3c1b2",
+      "digest": "sha256:38db17cca166744afd5e6d2d209b21a13664a892d16b7e44c72c654daa5a9960",
       "name": "agnix",
       "source": "local",
-      "version": "5.0.0"
+      "version": "5.0.1"
     },
     {
       "digest": "sha256:cbaacb92f72e020f265732281b6b88416303d9bd6f892590debcca1a080a7557",
@@ -26,10 +26,10 @@
       "version": "5.1.1"
     },
     {
-      "digest": "sha256:55fa84d7c8f7fee926e4c1befdbf8556852b48136f2cd11967b3e094505329ec",
+      "digest": "sha256:e09c57a7dce753f5eb982ce645916c842cd3be2014c036240bb24c7000fea9e2",
       "name": "golangci-lint",
       "source": "local",
-      "version": "7.0.2"
+      "version": "7.0.3"
     },
     {
       "digest": "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b",
