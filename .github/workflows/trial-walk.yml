@@ -43,16 +43,38 @@ jobs:
         env:
           PROJECT: ${{ matrix.project }}
         run: node walk/walk.mjs "$PROJECT" 0.8.1 https://github.com/birdtable/rulebook gragas-rules "$RUNNER_TEMP/$PROJECT"
-      # gragas leaves out a node whose folders others can write; this line puts a copy where only the runner can
-      - name: node where only this account writes
-        if: ${{ always() && matrix.project == 'web' }}
-        run: install -d -m 755 "$HOME/node/bin" && install -m 755 "$(command -v node)" "$HOME/node/bin/node" && echo "$HOME/node/bin" >> "$GITHUB_PATH"
-      - name: the check, in the step after
+      - name: the project's own workflow, which check reads
         if: ${{ always() && matrix.project == 'web' }}
         working-directory: ${{ runner.temp }}/web
         run: |
-          command -v node
-          "$HOME/.local/bin/gragas" check
+          mkdir -p .github/workflows
+          cp "$GITHUB_WORKSPACE/walk/ci-node.yml" .github/workflows/ci.yml
+          git add .github/workflows/ci.yml
+      # gragas leaves out a node whose folders others can write
+      - name: gragas and node in a folder only this account writes
+        if: ${{ always() && matrix.project == 'web' }}
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: 0.8.1
+        run: |
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/gragas_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/checksums.txt"
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz"
+          install -d -m 755 "$RUNNER_TEMP/gragas-bin"
+          install -m 755 "gragas_${VERSION}_linux_amd64/gragas" "$RUNNER_TEMP/gragas-bin/gragas"
+          install -m 755 "$(command -v node)" "$RUNNER_TEMP/gragas-bin/node"
+          echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
+      - name: check, in a step after
+        if: ${{ always() && matrix.project == 'web' }}
+        working-directory: ${{ runner.temp }}/web
+        run: |
+          command -v node gragas
+          gragas check
+      - name: a linter's own step after that
+        if: ${{ always() && matrix.project == 'web' }}
+        working-directory: ${{ runner.temp }}/web
+        run: node_modules/.bin/eslint .
       - name: the red steps
         if: ${{ always() }}
         env:

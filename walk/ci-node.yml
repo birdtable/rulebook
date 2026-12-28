@@ -1,0 +1,29 @@
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: gragas and node in a folder only this account writes
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: 0.8.1
+        run: |
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/gragas_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/birdtable/gragas/releases/download/v${VERSION}/checksums.txt"
+          sha256sum --check --ignore-missing checksums.txt
+          tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz"
+          install -d -m 755 "$RUNNER_TEMP/gragas-bin"
+          install -m 755 "gragas_${VERSION}_linux_amd64/gragas" "$RUNNER_TEMP/gragas-bin/gragas"
+          install -m 755 "$(command -v node)" "$RUNNER_TEMP/gragas-bin/node"
+          echo "$RUNNER_TEMP/gragas-bin" >> "$GITHUB_PATH"
+      - run: gragas check
+      - run: node_modules/.bin/eslint .
