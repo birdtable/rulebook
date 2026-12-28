@@ -248,14 +248,14 @@ console.log(`added by hand: ${settings} names git as ${git}`);
 
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
-const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", "4.1.0", "--kinds", sample.kinds, "--tools", sample.tools];
+const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", "5.0.0", "--kinds", sample.kinds, "--tools", sample.tools];
 if (sample.parts) init.push("--parts", sample.parts);
 // The rulebook's README: the run without --apply shows the plan, and where the release's plugins are not
 // approved it prints the line that shows them. That line ends on the one that records the approval.
 let plan = run(init);
-const hash = /gragas plugin approve --from \S+ --version 4\.1\.0\s+(?:\\\s+)?--content-hash (t2:[0-9a-f]{64})/.exec(plan.out)?.[1];
+const hash = /gragas plugin approve --from \S+ --version 5\.0\.0\s+(?:\\\s+)?--content-hash (t2:[0-9a-f]{64})/.exec(plan.out)?.[1];
 if (hash) {
-  const trust = ["gragas", "plugin", "approve", "--from", from, "--version", "4.1.0", "--content-hash", hash];
+  const trust = ["gragas", "plugin", "approve", "--from", from, "--version", "5.0.0", "--content-hash", hash];
   const shown = must(trust);
   const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
   if (!digest) {
@@ -361,7 +361,14 @@ for (const line of wiring) {
   }
   if (place.how === "command") {
     if (text.startsWith("run the program ")) red(`a program can't follow the ${named}`, text);
-    else must(text);
+    else {
+      const got = must(text);
+      // pnpm stops at a build script nobody has decided on: a person decides, here against it, and tries ast-grep
+      if (!got.ok && got.out.includes("ERR_PNPM_IGNORED_BUILDS")) {
+        run(["pnpm", "approve-builds", "!@ast-grep/cli"]);
+        if (text.includes("@ast-grep/cli")) run(["node_modules/.bin/ast-grep", "--version"]);
+      }
+    }
     continue;
   }
   if (place.how === "words") continue; // part of the command line: the tool's hook line holds them
