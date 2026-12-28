@@ -376,6 +376,33 @@ for (const line of wiring) {
   if (place.executable) chmodSync(join(dir, file), 0o755);
   files.add(file);
 }
+// The install lines say it too: gragas starts no program below the project, so a person installs each
+// tool once more, outside it, and names it. The tools file holds for every project, a clone too.
+const binary = { eslint: ["eslint", "eslint"], tsc: ["tsc", "typescript"], "ast-grep": ["ast-grep", "@ast-grep/cli"], "markdownlint-cli2": ["markdownlint-cli2", "markdownlint-cli2"] };
+const outside = [];
+for (const line of wiring) {
+  if (line.kind !== "install" || !line.where.includes("install one outside it too")) continue;
+  const goTool = /^go install \S+@v([\d.]+)$/.exec(line.text);
+  if (goTool) {
+    outside.push([`${line.tool}@${goTool[1]}`, join(process.env.HOME, "go", "bin", line.tool)]);
+    continue;
+  }
+  const [program, pkg] = binary[line.tool] ?? [];
+  const found = pkg && new RegExp(` ${pkg}@([\\d.]+)`).exec(line.text);
+  const command = /^(?:npm install|pnpm add) --save-dev --save-exact (.+)$/.exec(line.text);
+  if (!found || !command) {
+    red(`the walk can't install ${line.tool} outside the project`, line.text);
+    continue;
+  }
+  const own = join(process.env.HOME, "walk-tools", line.tool);
+  must(`npm install --prefix ${own} ${command[1]}`, process.env.HOME);
+  outside.push([`${line.tool}@${found[1]}`, join(own, "node_modules", ".bin", program)]);
+}
+if (outside.length) {
+  const toolsFile = join(dirname(settings), "tools.yaml");
+  writeFileSync(toolsFile, `version: 1\ntools:\n${outside.map(([key, path]) => `  ${key}: ${path}\n`).join("")}`);
+  console.log(`added by hand: ${toolsFile}\n${readFileSync(toolsFile, "utf8")}`);
+}
 // A person reads the text plan too: it names config lines that --json leaves out.
 const byText = /^ {2}(\S+) needs a line, which gragas never writes: (.+?),? goes in (.+)$/gm;
 const exported = {};
