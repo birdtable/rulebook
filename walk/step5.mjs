@@ -9,7 +9,7 @@
 // the run is green only where row 1 is red.
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { basename, delimiter, dirname, join, resolve } from "node:path";
 
 if (!process.env.GITHUB_ACTIONS) {
   console.error("step5.mjs runs on a hosted runner only");
@@ -351,31 +351,88 @@ row("6 a changed built file", {
   "and replaces the file": read(changed, placed) === original,
 });
 
-// the project the last release set up holds the pin in its old form
+// the project the last release set up holds the pin in its old form. The
+// refusal's numbered steps are done as printed, in their order.
+const approveAsked = (project, out) => {
+  const hash = /gragas plugin approve --from \S+ --version [\d.]+\s+(?:\\\s+)?--content-hash (t2:[0-9a-f]{64})/.exec(out);
+  if (!hash) return;
+  const line = hash[0].replace(/\\\s+/g, "");
+  const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(run(line, project).out)?.[1];
+  if (digest) run(`${line} --digest ${digest} --apply`, project);
+};
+const approveLock = (project) => {
+  run("gragas fetch --apply", project);
+  const shown = run("gragas plugin approve --from-lock", project);
+  const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out.replace(/\s+/g, " "))?.[1];
+  if (digest) run(`gragas plugin approve --from-lock --digest ${digest} --apply`, project);
+};
 const oldForm = (name, project) => {
-  commit(project, "as the last release left it");
-  const first = run("gragas check", project);
-  const commands = [...new Set([...first.out.matchAll(/\bgragas (?:[a-z][a-z-]*)(?: --?[A-Za-z][\w-]*(?: [\w.:\/@-]+)?)*/g)].map((m) => m[0]))];
-  console.log(`commands the refusal names: ${JSON.stringify(commands)}`);
-  const one = commands.length === 1 ? run(commands[0], project) : null;
-  commit(project, "after the named command");
+  console.log(`\n## ${name}: ${project}`);
+  // a change the person made in a file the lock names
+  const lock = JSON.parse(read(project, ".gragas/lock.json"));
+  const pin = pinOf(project);
+  const tools = (lock.tools ?? []).map((t) => t.path);
+  const written = [...new Set((lock.written ?? []).map((w) => w.plugin))];
+  const mine = tools.find((f) => /\.ya?ml$/.test(f)) ?? tools[0];
+  const mark = /\.ya?ml$/.test(mine) ? "# a line of my own" : "// a line of my own";
+  write(project, mine, `${read(project, mine)}${mark}\n`);
+  commit(project, "as the last release left it, with a line of my own");
+  const first = run("gragas check --json", project);
+  const said = ["set the project up anew", "1: note what", "2: take away", "3: run gragas init --kind project", "4: where the lock named files in written"];
+  // 1: note the pin and the fingerprint, keep a copy of the change
+  const kept = join(base, `kept-${basename(dirname(project))}-${basename(project)}`);
+  cpSync(join(project, mine), kept);
+  // 2: the pin, each file the lock names in tools, and the lock
+  for (const file of [...tools, ".gragas/pin.json", ".gragas/lock.json"]) rmSync(join(project, file), { force: true });
+  // 3: init with what was noted
+  const tagged = (kind) => (pin.tags ?? []).filter((t) => t.startsWith(kind)).map((t) => t.slice(kind.length)).join(",");
+  console.log(`noted: ${JSON.stringify(pin)} ${lock.fingerprint}`);
+  let init = `gragas init --kind project --rulebook ${pin.rulebook} --from ${pin.source} --version ${pin.version} --parts ${tagged("part:")} --kinds ${tagged("kind:")} --content-hash ${lock.fingerprint}`;
+  if (pin.places) {
+    const places = join(base, `places-${basename(project)}.json`);
+    writeFileSync(places, JSON.stringify(pin.places));
+    init += ` --places ${places}`;
+  }
+  approveAsked(project, run(init, project).out);
+  const made = run(`${init} --apply`, project);
+  // 4: what the old lock named in written
+  const agents = written.map((plugin) => run(`gragas init --kind project --agents ${plugin} --apply`, project));
+  approveLock(project);
+  commit(project, "set up anew");
   const next = run("gragas check", project);
   row(name, {
-    "check is refused": first.status !== 0,
-    "the refusal names one command": commands.length === 1,
-    "the command, as printed, ends 0": one?.status === 0,
+    "check is refused": first.status === 4,
+    "the one refusal says the numbered steps": said.every((w) => first.out.includes(w)),
+    "init ends 0": made.status === 0,
+    "step 4 ends 0": agents.every((a) => a.status === 0),
+    "the line of my own is in the copy kept": readFileSync(kept, "utf8").includes(mark),
     "the next check ends 0": next.status === 0,
   });
 };
 oldForm("old form of the pin, at the root", copyOf("old-form", `${from}-pair-1`));
+
+const without = { recursive: true, verbatimSymlinks: true, filter: (p) => !p.endsWith("/.git") };
 // the same project in a folder of a repository, its workflows at the root
 const holder = join(base, "old-form-folder");
 const app = join(holder, "app");
-cpSync(`${from}-pair-1`, app, { recursive: true, verbatimSymlinks: true, filter: (p) => !p.endsWith("/.git") });
+cpSync(`${from}-pair-1`, app, without);
 if (existsSync(join(app, ".github"))) renameSync(join(app, ".github"), join(holder, ".github"));
 run("git init --quiet", holder);
-console.log(`\n## old-form-folder: ${app}`);
+commit(holder, "a project in a folder");
 oldForm("old form of the pin, in a folder", app);
+
+// a project in the new form at the root, and one in the old form in a folder below
+const both = copyOf("both-forms");
+cpSync(`${from}-pair-1`, join(both, "app"), without);
+commit(both, "an inner project in the old form");
+const outer = run("gragas check --json", both);
+const inner = [...outer.out.matchAll(/"(?:path|at|file)":\s*"(app\/[^"]*)"/g)].map((m) => m[1]).filter((p) => !p.startsWith("app/.gragas/pin.json"));
+console.log(`findings on the inner project's files: ${JSON.stringify(inner)}`);
+row("new form at the root, old form in a folder below", {
+  "check from the root has no finding on the inner project's files": inner.length === 0,
+  "it lists the folder": /\bapp\b/.test(outer.out),
+  "it says the way out": outer.out.includes("set the project up anew"),
+});
 
 rmSync(join(base, "fresh-copy"), { recursive: true, force: true });
 console.log("\nSTEP5 rows");

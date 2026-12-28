@@ -9,7 +9,7 @@ permissions:
   contents: read
 env:
   # the head walked, set before a push
-  WALK_HEAD: set-before-the-push
+  WALK_HEAD: 7cde96bb098ef03e8544d130e56a0f29f5c0f8c6
   # the release whose projects hold the pin in its old form
   LAST: v0.12.0
 defaults:
@@ -60,15 +60,23 @@ jobs:
       - name: gragas built from the head, the last release beside it, and the head with the fault planted
         working-directory: head
         run: |
-          go build -o "$RUNNER_TEMP/built/gragas" ./cmd/gragas
+          export GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1
+          build() { go build -trimpath -buildvcs=true -ldflags "-X main.commit=$WALK_HEAD" -o "$1" ./cmd/gragas; }
+          build "$RUNNER_TEMP/built/gragas"
+          # the stamp, read back from the binary: this commit, from an unchanged tree
+          stamp=$(go version -m "$RUNNER_TEMP/built/gragas")
+          grep -q -x -F -- $'\tbuild\tvcs.revision='"$WALK_HEAD" <<<"$stamp"
+          grep -q -x -F -- $'\tbuild\tvcs.modified=false' <<<"$stamp"
           echo "GRAGAS_BUILT=$RUNNER_TEMP/built/gragas" >> "$GITHUB_ENV"
           GOBIN="$RUNNER_TEMP/old" go install github.com/birdtable/gragas/cmd/gragas@"$LAST"
           echo "GRAGAS_OLD=$RUNNER_TEMP/old/gragas" >> "$GITHUB_ENV"
-          # planted: a build is handed nothing to leave out
+          # planted: a build is handed nothing to leave out. This one is built from
+          # a changed tree on purpose, and says so in its stamp
           f=internal/core/api/pin_left_out.go
           perl -0pi -e 's/(\nfunc pinLeftOut\([^\n]*\{\n)/$1\treturn []plugin.RuleLeftOut{}\n/' "$f"
           grep -A1 '^func pinLeftOut(' "$f" | grep -q 'return \[\]plugin.RuleLeftOut{}'
-          go build -o "$RUNNER_TEMP/planted/gragas" ./cmd/gragas
+          build "$RUNNER_TEMP/planted/gragas"
+          go version -m "$RUNNER_TEMP/planted/gragas" | grep -F vcs.modified=true
       # node in a folder only this account writes: gragas leaves out the runner's own
       - name: node in a folder only this account writes
         run: |

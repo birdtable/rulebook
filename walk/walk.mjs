@@ -295,7 +295,7 @@ for (const line of [
 // a trial of an unreleased gragas: the build stands where the README installs the release
 if (process.env.GRAGAS_BUILT) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
 const built = must("gragas version", work);
-if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && word.endsWith(process.env.WALK_HEAD.slice(0, 12))))) {
+if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && (word === process.env.WALK_HEAD || word.endsWith(process.env.WALK_HEAD.slice(0, 12)))))) {
   red(`another gragas than ${version}`, built.out);
   end();
 }
