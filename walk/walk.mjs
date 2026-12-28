@@ -134,7 +134,7 @@ if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !
 }
 
 // the release this walk is of; another one, or another gragas, ends it
-const wanted = "6.0.0";
+const wanted = "6.1.0";
 console.log(`walk of ${rulebook} ${wanted} with gragas ${version}`);
 const dir = resolve(target);
 const work = `${dir}-work`;
@@ -348,7 +348,10 @@ try {
 const approve = (cwd) => {
   const shown = must(["gragas", "plugin", "approve", "--from-lock"], cwd);
   const digest = /gragas plugin approve --from-lock --digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
-  if (digest) must(["gragas", "plugin", "approve", "--from-lock", "--digest", digest, "--apply"], cwd);
+  if (digest) {
+    must(["gragas", "plugin", "approve", "--from-lock", "--digest", digest, "--apply"], cwd);
+    writeFileSync(join(work, "digest"), digest);
+  }
   else if (shown.ok && !/already approved/.test(shown.out)) red("plugin approve prints no line that records the approval", shown.out);
 };
 
@@ -510,6 +513,10 @@ const lint = () => run(sample.lint);
 // the tools' own steps, before committing
 if (which === "web" || which === "cli")
   cpSync(join(import.meta.dirname, which === "web" ? "ci-node.yml" : "ci-go.yml"), join(dir, ".github", "workflows", "ci.yml"));
+if (existsSync(join(dir, ".github", "workflows", "ci.yml")) && existsSync(join(work, "digest"))) {
+  const ci = join(dir, ".github", "workflows", "ci.yml");
+  writeFileSync(ci, readFileSync(ci, "utf8").replace(/--digest sha256:[0-9a-f]{64}/, `--digest ${readFileSync(join(work, "digest"), "utf8")}`));
+}
 if (sample.old) {
   // without this the green below says nothing: the old code must hold findings
   const found = run(["golangci-lint", "run", "--no-config", "--default=none", "--enable=errcheck"]);
