@@ -185,7 +185,7 @@ go_cap_pair() {
 
 # The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
 # ends: a pair that stops it would hide every pair after it.
-given=$(grep -cE '^go_(cap_|project_)?pair ' "$0")
+given=$(grep -cE '^go_((cap_|project_)?pair |root_main$)' "$0")
 tally() {
   local code=$?
   echo "golangci-lint pairs: $ran of $given ran"
