@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# The sample projects in samples/, each set up by gragas on the rulebook this commit releases, so that every
+# linter file is the one built for the project: check ends 0 on the good state and 1 on a bad file, and the tool
+# itself names its finding in a bad line. It approves plugins, so it runs on a hosted runner alone.
+#
+# usage, from the repository's root: bash .github/ci/samples.sh
+set -euo pipefail
+. .github/ci/gragas-tries-lib.sh
+guard samples.sh
+. .github/ci/gragas-project.sh
+. .github/ci/samples-lib.sh
+
+# A Go sample is told that ESLint is of other parts, and a TypeScript one that golangci-lint is, which is right.
+# The plants: such a row of the sample's own linter still counts, or a sample with nothing checked would be green.
+for pair in golangci-lint:eslint eslint:golangci-lint; do
+	planted=$(echo '{"not_checked":[{"tool":"'"${pair%:*}"'","left":{"other_parts":true},"msg":"planted"}]}' |
+		unchecked /dev/stdin "${pair#*:}")
+	[ "$planted" = planted ] || { echo "::error::a ${pair%:*} row of other parts did not count"; exit 1; }
+done
+
+work=$(mktemp -d "${RUNNER_TEMP:?}/samples.XXXXXX")
+root=$PWD
+: >"$work/steps"
+: >"$work/got"
+# The validate job sets up no Node of its own.
+. .github/ci/pins.sh
+pinned_node "$work"
+
+step go-good 0 - "Go alone, good state"
+step go-bad 1 go.errors.1 "Go alone, a new ignore comment (golangci-lint)"
+step go-tool 1 "(errcheck)" "Go alone, bad line, golangci-lint's own run"
+step ts-good 0 - "TypeScript server, good state"
+step ts-bad 1 ts.type-safety.1 "TypeScript server, a new ignore comment (eslint)"
+step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript server, bad line, eslint's own run"
+# The pairs of the rules gragas's own checks hold, each in the sample of its language: check names the rule over
+# the bad side and not over the good one. The end code only records, since the pair's files stand in a project
+# that was not written around them.
+pairs="ts-server:gates.shared.8 ts-server:supply.secrets.4 ts-server:ts.runtime.1 go-cli:gates.ratchets.1"
+for entry in $pairs; do
+	rule=${entry#*:}
+	step "$rule-bad" any "$rule" "$rule, the pair's bad side in ${entry%:*}"
+	step "$rule-good" any none "$rule, the pair's good side in ${entry%:*}"
+done
+
+# The golangci-lint pairs pairs-tools.sh lists, on the config built for the Go sample rather than the one in the
+# release's presets/. The service rules are left out: the sample is no service.
+go_pairs=$(grep -E '^go_pair ' .github/ci/pairs-tools.sh | grep -v -E '^go_pair service\.')
+while read -r _ rule pair _; do
+	step "lint-$rule-$pair" 0 - "golangci-lint pair, bad red and good clean"
+done <<<"$go_pairs"
+
+step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its built config"
+
+step ts-pairs-tsc 0 - "tsc pairs, on the TypeScript sample's built preset"
+step ts-modes 0 - "tsc's module mode files, over the TypeScript sample's built preset"
+
+step react-good 0 - "React app, good state"
+step react-bad 1 ts.type-safety.1 "React app, a new ignore comment (eslint)"
+step react-tool 1 react/no-array-index-key "React app, bad line, eslint's own run"
+step react-pairs-eslint 0 - "ESLint pairs of the React sample's parts, on its built config"
+# Astro: check alone, since no script here sets up an Astro project's own linter yet.
+step astro-good 0 - "Astro site, good state"
+step astro-bad 1 ts.type-safety.1 "Astro site, a new ignore comment"
+
+trap 'table || exit 1' EXIT
+
+samples_setup
+
+# paired <sample> <tool of other parts>: each side of its pairs laid over the sample's good state, judged, and taken out again.
+paired() {
+	local entry rule side code red key folder=$work/$1
+	for entry in $pairs; do
+		[ "${entry%:*}" = "$1" ] || continue
+		rule=${entry#*:}
+		# A pair the rulebook does not hold leaves its rows "not run", and the rest goes on.
+		[ -d "rulebook/pairs/$rule/1" ] || continue
+		for side in bad good; do
+			cp -r "rulebook/pairs/$rule/1/$side/." "$folder"
+			committed "$folder" "$rule-$side"
+			judged "$folder" "${2:-}"
+			key=$(jq -r --arg rule "$rule" 'if any(.findings[]; .rule == $rule) then $rule else "none" end' \
+				"$work/check.json" 2>/dev/null) || key=-
+			[ -z "$red" ] || code="$code, not judged"
+			got "$rule-$side" "$code" "$key" "$red"
+			git -C "$folder" reset -q --hard base
+		done
+	done
+}
+
+# go_pair <rule> <pair> <pair_path> <linter> <expected message>: each side alone in a module of its own, under
+# the Go sample's built config with that linter alone.
+go_pair() {
+	local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir code end=0 note=""
+	for side in bad good; do
+		dir=$work/go-pairs/$rule/$pair/$side
+		mkdir -p "$dir/$(dirname "$path")"
+		printf 'module example.test/pair\n\ngo %s\n' "$(. .github/ci/pins.sh && pin go)" >"$dir/go.mod"
+		cp "$work/go-cli/.gragas/presets/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+		cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
+		git init -q "$dir"
+		code=0
+		in_project "$dir" "$work/home-go-cli" golangci-lint run --config .golangci.yml --enable-only "$linter" \
+			--output.json.path "$dir/out.json" ./... >"$dir/out.txt" 2>&1 || code=$?
+		if [ "$side" = bad ]; then
+			[ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" \
+				'.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null 2>&1 ||
+				{ end=1 note="$note bad not as expected (exit $code)"; cat "$dir/out.txt"; }
+		else
+			[ "$code" = 0 ] || { end=1 note="$note good not clean (exit $code)"; cat "$dir/out.txt"; }
+		fi
+	done
+	got "lint-$rule-$pair" "$end" - "$note"
+}
+
+# eslint_pairs <sample> <parts> <step>: pairs-tools' ESLint run, with the config built for the sample beside the
+# packages it imports, over the bindings of the sample's parts.
+eslint_pairs() {
+	local end=0 node=$work/eslint-node-$1
+	mkdir "$node"
+	cp .github/ci/pairs-tools/{package.json,package-lock.json,eslint.mjs} "$node/"
+	cp "$work/$1/.gragas/presets/eslint/eslint.config.mjs" "$node/"
+	npm ci --prefix "$node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+	PAIR_PARTS=$2 node "$node/eslint.mjs" "$node/eslint.config.mjs" "$node/run" "$root" || end=1
+	got "$3" "$end" -
+}
+
+# tsc_pairs: tsc-pairs.sh on the preset built for the TypeScript sample, by the typescript the pairs' lock holds.
+tsc_pairs() {
+	local end=0
+	TSC_PRESET_DIR=$work/ts-server/.gragas/presets/tsc \
+		bash .github/ci/tsc-pairs.sh "$work/eslint-node-ts-server/node_modules/typescript/bin/tsc" || end=1
+	got ts-pairs-tsc "$end" -
+	end=0
+	npm ci --prefix checkers/eslint-plugin --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+	TSC_PRESET_DIR=$work/ts-server/.gragas/presets/tsc node --test held/tsc/test/modes.test.mjs || end=1
+	got ts-modes "$end" -
+}
+
+# Each block is a shell of its own, so that a red one hides none of the others.
+try_go() (
+	set -e
+	sample go-cli go code,tests,go,cli,gates,supply cli
+	good go-good "$work/go-cli" eslint
+	bad go-bad "$work/go-cli" go.errors.1 internal/ledger/clear.go \
+		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}' eslint
+	linted go-tool "$work/go-cli" "$work/home-go-cli" internal/ledger/clear.go \
+		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
+		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
+	paired go-cli eslint
+	eval "$go_pairs"
+)
+try_ts() (
+	set -e
+	sample ts-server ts code,tests,ts,service,gates,supply service
+	good ts-good "$work/ts-server" golangci-lint
+	bad ts-bad "$work/ts-server" ts.type-safety.1 src/held.ts \
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
+	linted ts-tool "$work/ts-server" "$work/home-ts-server" src/held.ts 'export const held: any = 1;' \
+		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
+	paired ts-server golangci-lint
+	eslint_pairs ts-server code,tests,ts,service,gates,supply ts-pairs-eslint
+	tsc_pairs
+)
+
+try_react() (
+	set -e
+	sample react-web ts code,tests,ts,web,react,gates,supply web-app
+	good react-good "$work/react-web" golangci-lint
+	bad react-bad "$work/react-web" ts.type-safety.1 src/held.ts \
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
+	linted react-tool "$work/react-web" "$work/home-react-web" src/rows.tsx \
+		'export const Rows = ({ names }: { names: string[] }) => names.map((name, at) => <li key={at}>{name}</li>);' \
+		react/no-array-index-key npx --no-install eslint src/rows.tsx
+	eslint_pairs react-web code,tests,ts,web,react,gates,supply react-pairs-eslint
+)
+try_astro() (
+	set -e
+	sample astro-site ts code,tests,ts,web,astro,gates,supply site
+	good astro-good "$work/astro-site" golangci-lint
+	bad astro-bad "$work/astro-site" ts.type-safety.1 src/held.ts \
+		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
+)
+
+for block in try_go try_ts try_react try_astro; do
+	echo "--- $block"
+	set +e
+	"$block"
+	echo "$block ended $?"
+	set -e
+done

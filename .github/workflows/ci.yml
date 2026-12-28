@@ -78,8 +78,9 @@ jobs:
       validate-minutes: 30
       links: false
       secrets-range: false
-  # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs of a release
-  # it builds. It is a call of its own because it takes longer than an extra check may.
+  # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs gragas builds
+  # for sample projects on the release of this commit. It approves plugins, so it runs on a hosted runner alone.
+  # It is a call of its own because it takes longer than an extra check may.
   pairs-tools:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main
