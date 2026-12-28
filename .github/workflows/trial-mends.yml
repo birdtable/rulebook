@@ -1,0 +1,31 @@
+# A trial run on one branch, never landed: the book validates, and every ast-grep pair is proven.
+name: trial-mends
+on:
+  push:
+    branches: [trial/a11y-ring]
+permissions:
+  contents: read
+concurrency:
+  group: trial-mends-${{ github.run_id }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: gragas validate
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  proof:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-minutes: 60
+      links: false
+      secrets-range: false
