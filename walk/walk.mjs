@@ -155,15 +155,15 @@ const step = (name) => {
 // up is red, and its row goes. K1: init's pnpm line for ast-grep ends on
 // ignored builds. K2: init gives no CI file to a project with no workflow.
 // K2 is held to the place init gives a ci line, not to its sentence.
-// K3: actionlint's hook line ends 1 in a project with no workflow yet, so the
-// commit is refused; a person who puts the CI file in first gets through.
+// K3: actionlint's hook line ends 1, and zizmor's 3, in a project with no
+// workflow yet, so the commit is refused; a person who puts the CI file in first gets through.
 const noCiLine = "init gives the ci lines no file a person has: they stand in the docs page's workflow";
 const noCiPlace = "no CI gragas knows is set up here";
 const k2 = [[noCiLine, "K2"], ["init prints no whole CI file", "K2"]];
 const known = {
   web: [...k2, ["failed: pnpm add --save-dev --save-exact @ast-grep/cli@0.51.0", "K1"]],
   cli: [...k2],
-  goparts: [...k2, ["actionlint's hook line refuses a project with no workflow", "K3"]],
+  goparts: [...k2, ["actionlint's hook line refuses a project with no workflow", "K3"], ["zizmor's hook line refuses a project with no workflow", "K3"]],
 };
 const unseen = [...(known[which] ?? [])];
 let met = 0;
