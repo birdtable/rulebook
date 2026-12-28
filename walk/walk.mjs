@@ -631,6 +631,11 @@ if (which === "web") {
   const upstream = join(work, "upstream");
   const clone = join(work, "clone");
   must(["git", "clone", "--quiet", dir, upstream], work);
+  // the wired project, which the hooks of the walked one may have refused: a
+  // clone has no hooks, and without .gragas check has nothing to judge
+  must(["rsync", "-a", "--exclude=.git", "--exclude=node_modules", `${dir}/`, `${upstream}/`], work);
+  must(["git", "add", "-A"], upstream);
+  must(["git", "-c", "user.name=walk", "-c", "user.email=walk@example.com", "commit", "--quiet", "--allow-empty", "-m", "the project"], upstream);
   must(["git", "switch", "--quiet", "--create", "change"], upstream);
   writeFileSync(join(upstream, "change.txt"), "a change\n");
   must(["git", "add", "change.txt"], upstream);
