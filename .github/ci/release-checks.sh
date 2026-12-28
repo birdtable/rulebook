@@ -286,13 +286,12 @@ def line_fault($b; $id; $is; $today):
 	else null end;
 '
 
-# unheld <book_of's file> <standing> <list> <today> <tree> <mode>: every active must rule that no check holds and
-# that no good line of the list excuses, as "id: why", one a line, then nothing else. Only the mode compare lets a
-# pair left for later pass.
+# unheld <book_of's file> <standing> <list> <today> <tree>: every active must rule that no check holds and
+# that no good line of the list excuses, as "id: why", one a line, then nothing else.
 # <standing> is {"tree", "knows_warns", "rules": [{"id", "standing", "marks", "pairs", "question"}]}.
 unheld() {
 	jq -r -n --slurpfile book "$1" --slurpfile standing "$2" --slurpfile list "$3" \
-		--arg today "$4" --arg tree "$5" --arg mode "${6:?the mode}" "$line_jq"'
+		--arg today "$4" --arg tree "$5" "$line_jq"'
 	$book[0] as $b | $standing[0] as $s
 	| (if $s.knows_warns != true then error("the engine is too old: it would call a warning enforced") else . end)
 	| (if $s.tree != $tree then error("the pairs ran on another tree, so they did not run") else . end)
@@ -302,7 +301,7 @@ unheld() {
 	| [$list[] | select(.rule == $r.id)] as $lines
 	| (if $is == null then "the engine gave no standing for it"
 		elif $is.standing == "enforced" then
-			if $is.pairs == "ran" or ($is.pairs == "later" and $mode == "compare") then null elif $is.pairs == "later" then "the record of its pair is missing" elif $is.pairs == "none" then "its check has no pair" else "its pair did not run" end
+			if $is.pairs == "ran" then null elif $is.pairs == "none" then "its check has no pair" else "its pair did not run" end
 		elif ($lines | length) == 0 then
 			([$is.standing] + ($is.marks // []) | join(", ")) + ": no check that can fail a run, and not on the list"
 		elif ($lines | length) > 1 then "it has two lines in the list"
@@ -377,66 +376,10 @@ reaches_less() {
 	| select(reach != ($r | reach)) | "\($r.id): was \($r | reach | tojson), is \(reach | tojson)"'
 }
 
-# standing_of <tree> <pairs folder> <explain answers> <proven ids>: the standing file rules_held reads. The answers
-# are gragas explain <id> --json, one for each active must rule, one after another. The last file holds, one a line,
-# the rules whose ast-grep pairs all passed. A rule with no pair folder has no pair. One with an ast-grep binding
-# did not run unless it is in that file. Pairs of any other tool are left for later, under the tools' names.
-# The caller has checked that this gragas marks a warning.
-standing_of() {
-	local tree=$1 pairs=$2 answers=$3 proven=$4 with
-	with=$(cd "$pairs" && find . -mindepth 2 -maxdepth 2 -type d | cut -d/ -f2 | sort -u | jq -R . | jq -s .) || return 1
-	jq -n --arg tree "$tree" --argjson with "$with" --rawfile proven "$proven" --slurpfile said "$answers" '
-		($proven | split("\n")) as $ran
-		| {tree: $tree, knows_warns: true, rules: [$said[].rules[] | . as $r
-			| ([$r.bindings[].tool] | unique) as $tools
-			| ($tools - ["ast-grep", "review"]) as $others
-			| {id: .rule, standing: .standing, marks: .marks}
-			+ (if ($with | index([$r.rule])) == null then {pairs: "none"}
-				elif ($tools | index(["ast-grep"])) != null and ($ran | index([$r.rule])) == null then {pairs: "skipped"}
-				elif ($tools | index(["ast-grep"])) != null and ($others | length) == 0 then {pairs: "ran"}
-				else {pairs: "later", tools: $others} end)]}'
-}
-# explained <answers> <command>...: reads rule ids, one a line, and writes to <answers> what
-# "<command> explain <id> --json" says of each, in the ids' order. The calls run side by side, one for each
-# processor, and the log gets a line at the start, about every 50 rules and at the end. Red where there is no id,
-# or where one call fails or says nothing.
-explained() {
-	local out=$1 ids total side dir id n=0 told=0 i start=$SECONDS
-	shift
-	ids=$(cat)
-	total=$(grep -c . <<<"$ids") || { echo "::error::explain: no rule to ask about" >&2; return 1; }
-	side=$(getconf _NPROCESSORS_ONLN) || return 1
-	dir=$(mktemp -d "${TMPDIR:-/tmp}/explained.XXXXXX") || return 1
-	echo "explain: $total rules to ask about, $side at a time" >&2
-	for id in $ids; do
-		n=$((n + 1))
-		{ "$@" explain "$id" --json >"$dir/$n" && [ -s "$dir/$n" ] && : >"$dir/$n.ok"; } </dev/null &
-		if [ $((n % side)) != 0 ] && [ "$n" != "$total" ]; then continue; fi
-		wait
-		if [ $((n - told)) -ge 50 ] || [ "$n" = "$total" ]; then
-			told=$n
-			echo "explain: $n of $total rules, $((SECONDS - start))s" >&2
-		fi
-	done
-	: >"$out"
-	i=0
-	for id in $ids; do
-		i=$((i + 1))
-		# Success is what is marked: a call whose shell was killed leaves no mark, and no whole answer.
-		[ -e "$dir/$i.ok" ] || { echo "::error::explain failed for $id" >&2; return 1; }
-		cat "$dir/$i" >>"$out" || return 1
-	done
-}
-# unchecked_line <explain answers>: how many of the rules asked about no failing check holds. The release prints it
-# and does not yet refuse them.
-unchecked_line() {
-	jq -r -s '[.[].rules[]] | if length == 0 then error("read no rule") else
-		"\([.[] | select(.standing != "enforced")] | length) of \(length) active must rules are held by no failing check; the release does not refuse them yet" end' "$1"
-}
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
 # report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
-# No release calls report or refuse yet. report is a passing stage: it is taken out whole, never switched.
+# report is a passing stage: it is taken out whole, never switched.
 # At a release the list before is the one in the only parent of the previous release's tag (one_parent),
 # read by git: the tag's own tree holds no .github.
 rules_held() {
@@ -457,19 +400,9 @@ rules_held() {
 		echo "::error::read 0 active must rules"
 		return 1
 	fi
-	refused=$(unheld "$tmp/now" "$standing" "$list" "$today" "$tree" "$mode") || return 1
+	refused=$(unheld "$tmp/now" "$standing" "$list" "$today" "$tree") || return 1
 	echo "read $total active must rules, $(grep -c . <<<"$refused") of them unheld"
 	[ -z "$refused" ] || sed 's/^/unheld: /' <<<"$refused"
-	# A pull request runs the pairs of some tools alone. The rules that wait for another tool's are named with it,
-	# and are not said to have passed.
-	if [ "$mode" = compare ]; then
-		jq -r -n --slurpfile book "$tmp/now" --slurpfile standing "$standing" '
-			(INDEX($standing[0].rules[]; .id)) as $st
-			| [$book[0].rules[] | select(.status == "active" and .strength == "must") | $st[.id]
-				| select(. != null and .standing == "enforced" and .pairs == "later")
-				| if (.tools | type == "array" and length > 0) then .tools[] else error("a pair left for later names no tool") end]
-			| group_by(.)[] | "not judged here, their pairs did not run: \(.[0] | tojson), \(length) rules"' || return 1
-	fi
 	# As JSON, so that no field can start a line of its own in the log.
 	jq -r '"listed: \(.rule | tojson) (\(.kind | tojson)) until \(.again_by | tojson): \(.why | tojson)"' "$list" || return 1
 	jq -r --arg today "$today" 'def day: strptime("%Y-%m-%d") | mktime;
@@ -485,7 +418,7 @@ rules_held() {
 		reaches_less "$tmp/before" "$tmp/now" || return 1
 		if [ "$mode" = compare ]; then
 			# Only the rules unheld now and not before. The tree of "before" is its own.
-			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")" compare) || return 1
+			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")") || return 1
 			bad+=$'\n'$(awk -F: 'NR == FNR { old[$1] = 1; next } !($1 in old)' <(echo "$was") <(echo "$refused"))
 			local fallen
 			fallen=$(lower "$standing_before" "$standing") || return 1
@@ -498,8 +431,6 @@ rules_held() {
 		echo "::error::cannot read the rules of $before"
 		return 1
 	fi
-	# report, which no release calls yet, takes every pair to have run: a missing record is red, the count is not.
-	[ "$mode" != report ] || bad+=$'\n'$(sed -n '/: the record of its pair is missing$/p' <<<"$refused")
 	[ "$mode" != refuse ] || bad+=$'\n'$refused
 	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1
 	local status=0

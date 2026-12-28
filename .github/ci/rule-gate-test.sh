@@ -80,12 +80,6 @@ held_case 1 refuse "too old" "an engine too old" standing 'del(.knows_warns)'
 held_case 1 refuse "x.a.1: the engine gave no standing" "a rule the engine skipped" standing '.rules |= .[1:]'
 held_case 1 refuse "x.a.2: reviewed: no check" "no line" no_line
 held_case 1 refuse "x.a.2: its line has no decision" "a line without its decision" line '.decision = "d-9"'
-later='.rules[0] |= (.pairs = "later" | .tools = ["golangci-lint"])'
-held_case 0 compare 'not judged here, their pairs did not run: "golangci-lint", 1 rules' "a pair left for later" standing "$later"
-held_case 1 compare "a pair left for later names no tool" "left for later with no tool" standing '.rules[0].pairs = "later"'
-held_case 1 report "x.a.1: the record of its pair is missing" "no pair record at a release" standing "$later"
-held_case 1 refuse "x.a.1: the record of its pair is missing" "no pair record where the count refuses" standing "$later"
-held_case 1 compare "x.a.1: its check has no pair" "a pair taken away" standing '.rules[0].pairs = "none"'
 held_case 1 refuse "x.a.2: its line is past again_by" "a line past its date" line '.again_by = "2026-12-23"'
 held_case 1 refuse "further than review_days" "a date too far ahead" line '.again_by = "2027-12-30"'
 held_case 1 refuse "has no review question" "a person line without a question" standing 'del(.rules[1].question)'
@@ -202,55 +196,6 @@ before=$work/past
 lay "$before"
 (cd "$before" && line '.again_by = "2026-12-23"')
 held_case 0 compare "unheld: x.a.2: its line is past again_by" "past its date before and now is not red" line '.again_by = "2026-12-23"'
-# The standing file, made from what the engine answers and what was proven.
-made=$work/made
-mkdir -p "$made/pairs/x.a.1/1" "$made/pairs/x.a.3/1" "$made/pairs/x.a.4/1"
-said() { printf '{"rules":[{"rule":"%s","standing":"enforced","marks":[],"bindings":%s}]}\n' "$@"; }
-said x.a.1 '[{"tool":"ast-grep"},{"tool":"review"}]' x.a.2 '[{"tool":"ast-grep"}]' \
-	x.a.3 '[{"tool":"golangci-lint"}]' x.a.4 '[{"tool":"ast-grep"},{"tool":"eslint"}]' >"$made/said.json"
-printf 'x.a.1\nx.a.4\n' >"$made/proven"
-: >"$made/none"
-# made_case <case> <rule's place> <what stands there> <proven ids>
-made_case() {
-	standing_of aaaa "$made/pairs" "$made/said.json" "$4" >"$made/out.json"
-	expect 0 "$1" jq -e ".rules[$2] | $3" "$made/out.json"
-}
-made_case "a proven rule ran" 0 '.pairs == "ran"' "$made/proven"
-made_case "a rule with no pair folder" 1 '.pairs == "none"' "$made/proven"
-made_case "another tool's pair waits, under its name" 2 '.pairs == "later" and .tools == ["golangci-lint"]' "$made/proven"
-made_case "a proven rule's other tool still waits" 3 '.pairs == "later" and .tools == ["eslint"]' "$made/proven"
-made_case "a rule not proven did not run" 0 '.pairs == "skipped"' "$made/none"
-
-printf '{"rules":[{"rule":"x.a.%s","standing":"%s","marks":[]}]}\n' 1 enforced 2 planned 3 reviewed >"$made/counted"
-expect 0 "the release's count" unchecked_line "$made/counted"
-if ! grep -q -x -F '2 of 3 active must rules are held by no failing check; the release does not refuse them yet' "$work/said"; then
-	echo "::error::rule-gate: the release's count is wrong"
-	exit 1
-fi
-expect 1 "a count of no rule" unchecked_line "$made/none"
-
-# explained with a command that answers for itself: the later an id, the sooner its answer.
-answering() {
-	case $2 in
-	bad) return 1 ;;
-	mute) return 0 ;;
-	# Takes the shell that runs the call with it, so nothing marks the failure.
-	killed) sh -c 'kill -9 $PPID' ;;
-	esac
-	sleep "0.$((9 - ${2#x.}))"
-	printf '{"id":"%s"}\n' "$2"
-}
-asked() { printf '%s\n' "$@" | explained "$work/answered" answering; }
-expect 0 "every rule asked" asked x.1 x.2 x.3 x.4 x.5 x.6 x.7 x.8 x.9
-if [ "$(jq -r .id "$work/answered" | tr '\n' ' ')" != "x.1 x.2 x.3 x.4 x.5 x.6 x.7 x.8 x.9 " ]; then
-	echo "::error::rule-gate: the answers are not one for each rule, in the ids' order"
-	exit 1
-fi
-expect 1 "a call that fails" asked x.1 bad x.2
-expect 1 "a call that says nothing" asked x.1 mute
-expect 1 "a call whose shell is killed" asked x.1 killed x.2
-expect 1 "no rule to ask about" asked ''
-
 before=$work/empty
 mkdir "$before"
 held_case 1 refuse "cannot read the rules of" "a previous release that cannot be read" true
