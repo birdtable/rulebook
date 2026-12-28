@@ -24,11 +24,17 @@ fetch_tools
 # The rulebook releases no checker that a second owner has not read and recorded, and none is recorded for this
 # head. This trial publishes nothing, so in this job's own checkout alone that requirement is off: no review is
 # recorded in anybody's name. A real release of this head is still refused until the reviews are recorded.
-jq '.checker_second_reviewer = false' rulebook/rulebook.json >"$work/rulebook.json"
+# The gragas under test also writes documents an older one can't read, so the job names that oldest engine too.
+jq '.checker_second_reviewer = false | .min_engine = "0.13.0"' rulebook/rulebook.json >"$work/rulebook.json"
 cp "$work/rulebook.json" rulebook/rulebook.json
-git -c user.name=walk -c user.email=walk@example.invalid commit -q -m "walk: no second reviewer in this trial" rulebook/rulebook.json
+git -c user.name=walk -c user.email=walk@example.invalid commit -q -m "walk: this trial's own reviewer requirement and oldest engine" rulebook/rulebook.json
 rulebook_source
 echo "this head releases $version, gragas $GRAGAS" | tee -a "${GITHUB_STEP_SUMMARY:?}"
+# A build from a sha has no version stamp, and calls itself older than the release asks for.
+engine=v$(jq -er .min_engine "$work/rulebook/rulebook.json")
+source=$work/build/source
+stamped "$work/stamped/gragas" ""
+gragas=$work/stamped/gragas
 # The release as a project installs it: a package, packed.
 package=$(jq -er .name "$work/rulebook/package.json")
 tarball=$work/$(cd "$work/rulebook" && npm pack --silent --ignore-scripts --pack-destination "$work" | tail -n 1)
