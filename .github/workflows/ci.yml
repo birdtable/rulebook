@@ -5,7 +5,8 @@
 # secrets run over the tree and the commits the run brings, and the extra-checks are the rulebook's own
 # scripts: the two checker scripts (.github/ci/checkers-go.sh, checkers-node.sh), each run when a file of
 # its paths changes and on every push to main, and the library registers' strict parse (registers.sh),
-# which names no paths, and version-row.sh, which names none either and is red where the version row is not the
+# which names no paths, subjects.sh (every rule in force names one or two subjects), which names
+# none either, and version-row.sh, which names none either and is red where the version row is not the
 # newest released tag's.
 # tools-file reads the go and node
 # versions they run on from tools.yaml, the rulebook's one file of tool versions.
@@ -41,7 +42,7 @@ jobs:
       # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers/go-analyzers/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers/eslint-plugin/**", "checkers/licence-exceptions/**", "docs/registers/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "rulebook/pairs/ts.compiler.5/**", "held/licences/**", "held/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "held/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers/package-pins/**", "held/pnpm/**", "held/astro/**", "held/tsc/**", "held/prettier/**", "held/size-limit/**", "held/eslint-suppressions/**", "checkers/project-config/**", "checkers/stylesheets/**", "checkers/design-values/**", "checkers/built-web/**", "checkers/web-source/**", "checkers/lint-reports/**", "checkers/gate-records/**", "checkers/baselines/**", "checkers/web-budget/**", "checkers/**", "checkers/command-tree/**", "checkers/copied-files/**", "checkers/fuzz-targets/**", "checkers/structure/**", "presets/golangci-lint/**", "rulebook/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["held/playwright/**", ".github/ci/presets-playwright.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/presets-browser-kit.sh", "paths":["held/playwright/browser-kit/**", "held/playwright/package*.json", ".github/ci/presets-browser-kit.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/version-row.sh"}, {"run":".github/ci/eslint-page.sh"}]'
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers/go-analyzers/**", "checkers/cli-driver/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers/eslint-plugin/**", "checkers/licence-exceptions/**", "docs/registers/ts/libraries.yaml", "tools.yaml", ".github/**", "checkers/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "rulebook/pairs/ts.compiler.5/**", "held/licences/**", "held/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "held/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers/package-pins/**", "held/pnpm/**", "held/astro/**", "held/tsc/**", "held/prettier/**", "held/size-limit/**", "held/eslint-suppressions/**", "checkers/project-config/**", "checkers/stylesheets/**", "checkers/design-values/**", "checkers/built-web/**", "checkers/web-source/**", "checkers/lint-reports/**", "checkers/gate-records/**", "checkers/baselines/**", "checkers/web-budget/**", "checkers/**", "checkers/command-tree/**", "checkers/copied-files/**", "checkers/fuzz-targets/**", "checkers/structure/**", "presets/golangci-lint/**", "rulebook/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["held/playwright/**", ".github/ci/presets-playwright.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/presets-browser-kit.sh", "paths":["held/playwright/browser-kit/**", "held/playwright/package*.json", ".github/ci/presets-browser-kit.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/version-row.sh"}, {"run":".github/ci/subjects.sh"}, {"run":".github/ci/eslint-page.sh"}]'
   # gragas prove over every rule with a paired ast-grep binding, in shards of those rules: each shard is a
   # call of its own, and prove-ast-grep.sh says how a shard runs its own cases alone. proof-whole is green
   # only when every shard ran and passed and their cases add up to the whole list's.
@@ -68,13 +69,18 @@ jobs:
       secrets-range: false
   # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs gragas builds
   # for sample projects on the release of this commit. It approves plugins, so it runs on a hosted runner alone.
-  # It is a call of its own because it takes longer than an extra check may.
+  # It is a call of its own because it takes longer than an extra check may, and one for each part of the
+  # script, side by side. The script is red where this list is not its own.
   pairs-tools:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [hook-folder, hook-tag, golangci-lint, eslint, install-pnpm, install-npm, install-npm-override]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 25m .github/ci/pairs-tools.sh
-      validate-minutes: 30
+      validate: timeout 12m .github/ci/pairs-tools.sh ${{ matrix.part }}
+      validate-minutes: 15
       links: false
       secrets-range: false
   verdict:

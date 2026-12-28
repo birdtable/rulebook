@@ -1,0 +1,36 @@
+# What the go-analyzers program may link (supply.intake.2). linked_test.go reads
+# the program's closure and is red on an entry that is missing here and on one
+# that the program no longer links, so the list only shrinks unless a change of
+# it is reviewed. The standard library is not listed, nor what tests alone use.
+#
+#   package <path below the module>
+#   module <path> <what it serves>
+
+module golang.org/x/mod the check that a build value is an import path (cmd/go-analyzers)
+module golang.org/x/tools the analysis framework and the vet tool protocol every analyzer is built on
+
+package internal/barego
+package internal/bodycap
+package internal/eventfamily
+package internal/fixedfake
+package internal/fixedport
+package internal/forward
+package internal/gotest
+package internal/leakcheck
+package internal/manageddouble
+package internal/marker
+package internal/moveflush
+package internal/noassert
+package internal/outboxpayload
+package internal/permissionstring
+package internal/promptflag
+package internal/registrycall
+package internal/reportfield
+package internal/selectinsert
+package internal/selfexpect
+package internal/sharedexport
+package internal/spec
+package internal/statewriter
+package internal/testenv
+package internal/wallclock
+package internal/writehandle

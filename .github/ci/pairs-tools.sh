@@ -8,25 +8,56 @@
 # sets up itself: the job it runs in sets up neither.
 # The linter files are the ones gragas builds for a sample project, which takes approving its plugins, so this
 # runs on a GitHub-hosted runner alone.
+#
+# usage: bash .github/ci/pairs-tools.sh [<part>]
+# ci.yml runs the parts side by side, each a job of its own; with no part, all of them run in turn.
+#   hook-folder, hook-tag  the push hook over the built release, and over its tag
+#   golangci-lint          its pairs, what each preset loads, and the tsc mode files
+#   eslint                 every ESLint binding's pair, and the load of our own checker
+#   install-pnpm, install-npm, install-npm-override   one row each of the ESLint page's install try
 set -eo pipefail
 . .github/ci/gragas-tries-lib.sh
 guard pairs-tools.sh
+parts=(hook-folder hook-tag golangci-lint eslint install-pnpm install-npm install-npm-override)
+part=${1:-all}
+case " all ${parts[*]} " in
+*" $part "*) ;;
+*) echo "::error::pairs-tools.sh has no part $part"; exit 1 ;;
+esac
+# A part that ci.yml does not run would take its rows with it, and every job left would be green.
+listed=$(printf '%s, ' "${parts[@]}")
+grep -qxF "        part: [${listed%, }]" .github/workflows/ci.yml || {
+  echo "::error file=.github/workflows/ci.yml::pairs-tools does not run exactly the parts pairs-tools.sh has"; exit 1
+}
+# has <part>...: whether this run holds one of those parts.
+has() {
+  local name
+  for name in "$@"; do
+    [ "$part" != all ] && [ "$part" != "$name" ] || return 0
+  done
+  return 1
+}
 # The push hook and the install try judge a built release: the folder RELEASE_DIR names, and where it names
 # none, one release.sh builds here. Nothing is tagged or published, and the build reads no secret.
 release=${RELEASE_DIR:-}
-if [ -z "$release" ]; then
+if [ -z "$release" ] && has hook-folder hook-tag install-pnpm install-npm install-npm-override; then
   release=$(mktemp -d "${RUNNER_TEMP:?}/pairs-release.XXXXXX")/release
   # The same release, tagged in a bare repository, is what the install try below reads.
   tagged=$(dirname "$release")/tagged
   TAG_INTO=$tagged bash .github/ci/release.sh folder "$release"
 fi
 # The push hook's whole judgement of that release, as built, beside its planted cases.
-sh gate/pre-push-test.sh "$release"
+if has hook-folder; then sh gate/pre-push-test.sh "$release"; fi
 # And of the tag gragas itself made for it, where one was made above: the tree, the modes and the messages a release
 # push would hand the hook.
-if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
-  sh gate/pre-push-test.sh "$tagged" "v$(jq -r .version "$release/rulebook.json")"
+if has hook-tag; then
+  if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
+    sh gate/pre-push-test.sh "$tagged" "v$(jq -r .version "$release/rulebook.json")"
+  else
+    echo "::notice::no release was tagged here, so the push hook judged no tag"
+  fi
 fi
+case $part in hook-*) exit 0 ;; esac
 . .github/ci/pins.sh
 . .github/ci/golangci-lint.sh
 tools=$(mktemp -d "${RUNNER_TEMP:?}/pairs-tools.XXXXXX")
@@ -41,6 +72,8 @@ want=$(pin go)
 if [ "$(go env GOVERSION)" != "go$want" ]; then
   echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
+failed=0
+if has golangci-lint eslint; then
 # The projects whose built files are judged: samples of .github/ci/samples/, set up with every part that binds a
 # rule to a tool of their language. The pairs run on the first two. The third is the Go sample again, as a daemon and
 # no cli: an exemption for cli takes a rule out of a cli's built file, so only its linter list is read.
@@ -53,25 +86,32 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
   . .github/ci/gragas-project.sh
   . .github/ci/samples-lib.sh
   samples_setup
-  sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
+  # go-cli is the Go sample's source, so go-daemon is copied from it.
+  if has golangci-lint; then
+    sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
+  fi
   sample ts-server ts code,tests,ts,service,web,react,astro,gates,supply,arch service,web-app,site
-  sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli
+  if has golangci-lint; then
+    sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli
+  fi
 )
 go_built=$work/go-cli/.gragas/presets
 daemon_built=$work/go-daemon/.gragas/presets
 ts_built=$work/ts-server/.gragas/presets
-for built in "$go_built/golangci-lint/.golangci.yml" "$daemon_built/golangci-lint/.golangci.yml" "$ts_built/eslint/eslint.config.mjs" "$ts_built/tsc/tsconfig.json"; do
+wanted=("$ts_built/eslint/eslint.config.mjs" "$ts_built/tsc/tsconfig.json")
+if has golangci-lint; then wanted+=("$go_built/golangci-lint/.golangci.yml" "$daemon_built/golangci-lint/.golangci.yml"); fi
+for built in "${wanted[@]}"; do
   if [ ! -f "$built" ]; then
     echo "::error::$built is not there, so no pair can run"; exit 1
   fi
 done
 work=$(mktemp -d "${RUNNER_TEMP:?}/pairs.XXXXXX")
-failed=0
-ran=0
 
 # golangci-lint, from its release.
-golangci_lint "$work"
-lint=$work/golangci-lint
+if has golangci-lint; then
+  golangci_lint "$work"
+  lint=$work/golangci-lint
+fi
 
 # ESLint and its plugins, from the lock file.
 mkdir "$work/node"
@@ -81,24 +121,31 @@ cp "$ts_built/eslint/eslint.config.mjs" "$work/node/"
 npm ci --prefix "$work/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 
 echo "commit $(git rev-parse HEAD)"
-echo "golangci-lint $lint_version"
+if has golangci-lint; then echo "golangci-lint $lint_version"; fi
 echo "node $(node --version), eslint $(node -p "require('$work/node/node_modules/eslint/package.json').version")," \
   "eslint-plugin-react $(node -p "require('$work/node/node_modules/eslint-plugin-react/package.json').version")," \
   "eslint-plugin-i18next $(node -p "require('$work/node/node_modules/eslint-plugin-i18next/package.json').version")"
+fi
+ran=0
 
 # go_pair <rule> <pair> <pair_path> <linter> <expected message>: the Go sample's built config, that linter alone, over a
 # module that holds one side of the pair at its pair_path.
 go_pair() {
+  has golangci-lint || return 0
   local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir
   echo "$rule pair $pair, golangci-lint $linter"
   for side in bad good; do
     dir=$work/go/$rule/$pair/$side
     mkdir -p "$dir/$(dirname "$path")"
     printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-    if ! cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"; then
+    # A side that is a folder is a module of its own, with its go.mod and stand-ins; a file lies at path.
+    local from=rulebook/pairs/$rule/$pair/$side to=$dir/$path
+    if [ -d "$from" ]; then from=$from/. to=$dir; else from=$from.go; fi
+    if ! cp -R "$from" "$to"; then
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
+    # After the side, so that no side brings a config of its own.
+    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
     # The preset counts its paths from the git root, so each side is a repository of its own.
     if ! git init --quiet "$dir"; then
       echo "  $side: NO REPOSITORY"; failed=1; return
@@ -135,22 +182,21 @@ lint_side() {
 # go_root_main: what a main.go at the git root may do that a file beside it may not. Both hold the same calls, so a
 # finding in main.go is an exception that is gone, and a rule with none in helper.go is one the exception widened.
 go_root_main() {
+  has golangci-lint || return 0
   local dir=$work/go/root-main code=0 file fn
-  echo "a root main.go, golangci-lint forbidigo and depguard"
+  echo "a root main.go, golangci-lint forbidigo"
   mkdir -p "$dir"
   printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
   cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
   for file in main helper; do
     fn=$file
     {
-      printf 'package main\n\nimport (\n\t"context"\n\t"flag"\n\t"fmt"\n\t"log"\n\t"os"\n)\n\n'
+      printf 'package main\n\nimport (\n\t"context"\n\t"fmt"\n\t"log"\n\t"os"\n)\n\n'
       printf 'func %s() {\n' "$fn"
-      printf '\tname := flag.String("name", "", "")\n'
-      printf '\tflag.Parse()\n'
       printf '\tctx := context.Background()\n'
       printf '\tif os.Getenv("LEDGER_HOME") == "" {\n\t\tlog.Fatal("no home")\n\t}\n'
       printf '\tif ctx.Err() != nil {\n\t\tpanic("ended")\n\t}\n'
-      printf '\tfmt.Println(*name)\n'
+      printf '\tfmt.Println("done")\n'
       printf '\tos.Exit(1)\n}\n'
     } >"$dir/$file.go"
   done
@@ -158,34 +204,12 @@ go_root_main() {
     echo "  NO REPOSITORY"; failed=1; return
   fi
   (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
-    "$lint" run --config .golangci.yml --enable-only forbidigo,depguard --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+    "$lint" run --config .golangci.yml --enable-only forbidigo --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
   if [ "$code" = 1 ] && jq -e '.Issues as $all
     | ($all | all(.Pos.Filename == "helper.go"))
-    and (["go.errors.3", "go.errors.4", "go.concurrency.1", "cli.config.3", "cli.config.7", "cli.errors.3"]
+    and (["go.errors.3", "go.errors.4", "go.concurrency.1", "cli.config.3", "cli.errors.3"]
       | all(. as $rule | $all | any(.Text | contains($rule))))' "$dir/out.json" >/dev/null; then
     echo "  main.go clean, helper.go red for each rule"
-  else
-    echo "  NOT AS EXPECTED, exit $code"; cat "$dir/out.txt"; [ ! -f "$dir/out.json" ] || cat "$dir/out.json"; failed=1
-  fi
-  ran=$((ran + 1))
-}
-
-# go_test_flags: a test file may define flags of its own; the same import in the file beside it is refused.
-go_test_flags() {
-  local dir=$work/go/test-flags code=0
-  echo "a test file's own flags, golangci-lint depguard"
-  mkdir -p "$dir/internal/ledger"
-  printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
-  cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
-  printf 'package ledger\n\nimport "flag"\n\nvar Name = flag.String("name", "", "")\n' >"$dir/internal/ledger/ledger.go"
-  printf 'package ledger\n\nimport (\n\t"flag"\n\t"testing"\n)\n\nvar update = flag.Bool("update", false, "")\n\nfunc TestName(t *testing.T) { t.Log(*update, *Name) }\n' >"$dir/internal/ledger/ledger_test.go"
-  if ! git init --quiet "$dir"; then
-    echo "  NO REPOSITORY"; failed=1; return
-  fi
-  (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
-    "$lint" run --config .golangci.yml --enable-only depguard --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
-  if [ "$code" = 1 ] && jq -e '.Issues | length == 1 and (.[0] | .Pos.Filename == "internal/ledger/ledger.go" and (.Text | contains("cli.config.7")))' "$dir/out.json" >/dev/null; then
-    echo "  ledger_test.go clean, ledger.go red"
   else
     echo "  NOT AS EXPECTED, exit $code"; cat "$dir/out.txt"; [ ! -f "$dir/out.json" ] || cat "$dir/out.json"; failed=1
   fi
@@ -195,6 +219,7 @@ go_test_flags() {
 # go_cap_pair <rule> <pair>: the sides are golangci-lint configs. Each lints a file with 51 findings; the bad config
 # keeps the default cap and must report fewer of them, the good one all.
 go_cap_pair() {
+  has golangci-lint || return 0
   local rule=$1 pair=$2 side dir n code found want_found
   echo "$rule pair $pair, golangci-lint issue cap"
   for side in bad good; do
@@ -229,13 +254,13 @@ go_cap_pair() {
 
 # The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
 # ends: a pair that stops it would hide every pair after it.
-given=$(grep -cE '^go_((cap_|project_)?pair |root_main$|test_flags$)' "$0")
+given=$(grep -cE '^go_((cap_|project_)?pair |root_main$)' "$0")
 tally() {
   local code=$?
   echo "golangci-lint pairs: $ran of $given ran"
   if [ "$ran" != "$given" ] && [ "$code" = 0 ]; then exit 1; fi
 }
-trap tally EXIT
+if has golangci-lint; then trap tally EXIT; fi
 
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
 go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
@@ -248,7 +273,6 @@ go_pair go.style.4 3 internal/ledger/ledger.go contextcheck 'context'
 go_pair go.concurrency.1 2 internal/ledger/ledger.go contextcheck 'context'
 go_pair code.size.4 1 internal/ledger/ledger.go revive "maximum number of arguments per function exceeded"
 go_pair service.config.1 2 internal/ledger/ledger.go forbidigo "read the environment in the config package"
-go_pair cli.config.7 1 internal/ledger/ledger.go depguard "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
 go_pair go.concurrency.1 1 internal/ledger/ledger.go forbidigo "go.concurrency.1: take the context from the caller"
 go_pair go.concurrency.2 1 internal/ledger/ledger.go revive "WaitGroup"
 go_pair go.concurrency.2 2 internal/ledger/ledger.go govet "WaitGroup.Add"
@@ -265,30 +289,39 @@ go_pair cli.process.2 1 internal/runner/runner.go noctx "os/exec.Command must no
 go_pair cli.config.1 1 internal/ledger/ledger.go forbidigo "read the environment in the config package"
 go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide explanation"
 go_root_main
-go_test_flags
 
 # Every ESLint binding's pair, taken from the rulebook.
-node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD" || failed=1
+if has eslint; then
+  node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD" || failed=1
+fi
 
-# What each preset loads against what the book binds for its tool, as each tool prints its own config.
-"$lint" linters --config "$go_built/golangci-lint/.golangci.yml" --json >"$work/linters.json" || failed=1
-"$lint" linters --config "$daemon_built/golangci-lint/.golangci.yml" --json >"$work/linters-daemon.json" || failed=1
-node "$work/node/loaded.mjs" "$work/node/eslint.config.mjs" "$PWD" "$work/linters.json" "$work/linters-daemon.json" || failed=1
+if has golangci-lint; then
+  # What each preset loads against what the book binds for its tool, as each tool prints its own config.
+  "$lint" linters --config "$go_built/golangci-lint/.golangci.yml" --json >"$work/linters.json" || failed=1
+  "$lint" linters --config "$daemon_built/golangci-lint/.golangci.yml" --json >"$work/linters-daemon.json" || failed=1
+  node "$work/node/loaded.mjs" "$work/node/eslint.config.mjs" "$PWD" "$work/linters.json" "$work/linters-daemon.json" || failed=1
 
-# Each tsc module mode's file, compiled against the sample's built strict core by the typescript the ESLint checker
-# locks.
-npm ci --prefix checkers/eslint-plugin --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
-TSC_PRESET_DIR=$ts_built/tsc node --test held/tsc/test/modes.test.mjs || failed=1
+  # Each tsc module mode's file, compiled against the sample's built strict core by the typescript the ESLint checker
+  # locks.
+  npm ci --prefix checkers/eslint-plugin --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+  TSC_PRESET_DIR=$ts_built/tsc node --test held/tsc/test/modes.test.mjs || failed=1
+fi
 
 # The page's install commands on the release built above, with pnpm and npm. Where nothing changed since the
 # last release, release.sh builds and tags none, and there is nothing new to try.
-if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
-  bash .github/ci/eslint-install-try.sh "$tagged" "$(jq -r .version "$release/rulebook.json")" || failed=1
-else
-  echo "::notice::no release was tagged here, so the install try did not run"
+rows=()
+if has install-pnpm; then rows+=(pnpm); fi
+if has install-npm; then rows+=(npm); fi
+if has install-npm-override; then rows+=(npm_override); fi
+if [ "${#rows[@]}" != 0 ]; then
+  if [ -n "${tagged:-}" ] && [ -d "$tagged" ]; then
+    bash .github/ci/eslint-install-try.sh "$tagged" "$(jq -r .version "$release/rulebook.json")" "${rows[@]}" || failed=1
+  else
+    echo "::notice::no release was tagged here, so the install try did not run"
+  fi
 fi
 
 # ESLint loads one of our own checks from an installed release, of a rulebook made for this try alone.
-bash .github/ci/checker-load-try.sh || failed=1
+if has eslint; then bash .github/ci/checker-load-try.sh || failed=1; fi
 
 exit "$failed"

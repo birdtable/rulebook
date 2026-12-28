@@ -37,6 +37,13 @@ expect 0 "picks the largest version" taken largest
 b tag -a -m x v3.13.0
 expect 1 "a larger version lacking bundle.json" taken larger
 
+# A release planted one byte past the bound is red.
+weight=$(git -C "$before" archive --format=tar 'v3.12.0^{commit}' | wc -c)
+weight=$((weight))
+expect 0 "a release as heavy as the bound" release_weight "$before" v3.12.0 "$weight"
+expect 1 "a release one byte past the bound" release_weight "$before" v3.12.0 "$((weight - 1))"
+expect 1 "no such tag to weigh" release_weight "$before" v9.9.9 "$weight"
+
 form() { [ "$(release_form "$1" v2.0.0)" = "$2" ]; }
 mkdir "$work/new" "$work/neither"
 printf '{}\n' >"$work/new/rulebook.json"
@@ -282,14 +289,14 @@ expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
 expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 
 # A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of eight versions.
-two_files="actionlint@5.0.0 sha256:54d3ad8db8b5a388dd670a51c6db6fc4d63fa5e4ed16db1a2d5683c2bb37bc73
-agnix@5.0.0 sha256:8118d10befe6bc0c58e851b36226623afb249adfe198f84dd6e7fb155eedae30
+two_files="actionlint@6.0.0 sha256:5bf4d1816a9822753437b1b088846533c1c84aaae4cdb9dd8d7606d7f3afd82e
+agnix@5.0.1 sha256:f1b4f9604d88bdb57db50db464d049df997217e47db3803819eaeaac857916f7
 ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
-eslint@5.1.1 sha256:5c7f05aebfdf065c9e2b76e4941c32d946f7b39cfee813ac61224c246ed3c79f
-golangci-lint@7.0.2 sha256:e451b3bbd26267e1036e429c4a7af29425c04336d61d46e8c199c1ba92d43b40
+eslint@5.1.3 sha256:f18c26277334f9a96c18d5dc4fc4183e328e11c3283e8f02ed5445a7e6a44920
+golangci-lint@7.0.3 sha256:edfa7b7db2f456b233aca48b3df813683d1df6bb2041b1d79842a6823d9948a9
 markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
 tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3
-zizmor@4.0.0 sha256:5628c59e9e602f6708dc8155404410ac5cfbde1e95efc6f0e36c7f6adcdf6156"
+zizmor@5.0.0 sha256:11ba06e1d78b38427a215457daa87afcbb3f2d266fdee544da4dfee2e939c5c4"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
 	local ref rest pins

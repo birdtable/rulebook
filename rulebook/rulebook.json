@@ -228,7 +228,7 @@
   ],
   "licence_presets": "Apache-2.0",
   "licence_rules": "Apache-2.0",
-  "min_engine": "0.7.0",
+  "min_engine": "0.10.0",
   "name": "gragas-rules",
   "owners": [
     {
@@ -735,7 +735,7 @@
   ],
   "statement_words": 0,
   "trial_releases": 3,
-  "version": "6.1.0",
+  "version": "7.0.0",
   "waivers": {
     "Answered": "recorded",
     "Hard": "native",

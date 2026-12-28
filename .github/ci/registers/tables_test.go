@@ -38,8 +38,9 @@ func table[T any](t *testing.T, name string) []T {
 	return rows
 }
 
-// wrongTags names each rule that does not hold exactly three tags, one of each
-// of the dimensions layer, part and concern.
+// wrongTags names each rule that, its subject tags set aside, does not hold
+// exactly three tags, one of each of the dimensions layer, part and concern.
+// How many subjects a rule names, and that each exists, subjects.sh holds.
 func wrongTags(rules []rule, tags []tag, ruleTags []ruleTag) []string {
 	dimension := map[string]string{}
 	for _, t := range tags {
@@ -47,6 +48,9 @@ func wrongTags(rules []rule, tags []tag, ruleTags []ruleTag) []string {
 	}
 	held := map[string][]string{}
 	for _, rt := range ruleTags {
+		if dimension[rt.Tag] == "subject" {
+			continue
+		}
 		held[rt.Rule] = append(held[rt.Rule], dimension[rt.Tag])
 	}
 	var out []string
@@ -88,22 +92,25 @@ func TestNoPairNumberStandsTwiceForARule(t *testing.T) {
 }
 
 func TestPlantedWrongTagsAreNamed(t *testing.T) {
-	tags := []tag{{"base", "layer"}, {"arch", "part"}, {"arch.ports", "concern"}, {"owner.core", "owner"}}
+	tags := []tag{{"base", "layer"}, {"arch", "part"}, {"arch.ports", "concern"}, {"owner.core", "owner"}, {"subject.security", "subject"}}
 	control := []string{"base", "arch", "arch.ports"}
+	beside := []string{"base", "arch", "arch.ports", "subject.security"}
 	for name, plant := range map[string][]string{
-		"no tag":                nil,
-		"a missing concern":     {"base", "arch"},
-		"a fourth tag":          {"base", "arch", "arch.ports", "owner.core"},
-		"two layers, no part":   {"base", "base", "arch.ports"},
-		"a tag that is no tag":  {"base", "arch", "arch.gone"},
-		"the control, unharmed": control,
+		"no tag":                           nil,
+		"a missing concern":                {"base", "arch"},
+		"a fourth tag":                     {"base", "arch", "arch.ports", "owner.core"},
+		"two layers, no part":              {"base", "base", "arch.ports"},
+		"a tag that is no tag":             {"base", "arch", "arch.gone"},
+		"a subject in the concern's place": {"base", "arch", "subject.security"},
+		"the control, unharmed":            control,
+		"the control beside a subject":     beside,
 	} {
 		var held []ruleTag
 		for _, id := range plant {
 			held = append(held, ruleTag{"arch.ports.1", id})
 		}
 		want := 1
-		if slices.Equal(plant, control) {
+		if slices.Equal(plant, control) || slices.Equal(plant, beside) {
 			want = 0
 		}
 		if got := wrongTags([]rule{{"arch.ports.1"}}, tags, held); len(got) != want {

@@ -29,6 +29,21 @@ release_form() {
 	echo previous
 }
 
+# gragas unpacks a release from one tar of its tagged commit, as git archive writes it, and reads no more than
+# this: maxArchive in internal/host/git/archive.go of birdtable/gragas, at 0.10.0. A project cannot take a
+# heavier release, though it can be published. Raise it only with a min_engine whose gragas reads more.
+release_max=67108864
+
+# release_weight <repository> <tag> <bound>: prints the weight of the tagged commit's tar and the room left, and
+# fails past the bound. It prints nothing where there is no tar to weigh.
+release_weight() {
+	local bytes
+	bytes=$(git -C "$1" -c core.autocrlf=false -c core.eol=lf archive --format=tar "$2^{commit}" | wc -c) || return 1
+	bytes=$((bytes))
+	echo "the release's tar is $bytes bytes of $3 that gragas reads, $(($3 - bytes)) left"
+	[ "$bytes" -le "$3" ]
+}
+
 # one_parent <repository> <tag> <source sha>: the source commit is the only parent of the tagged commit.
 one_parent() {
 	local parents
