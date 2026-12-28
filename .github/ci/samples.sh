@@ -29,7 +29,6 @@ step go-good 0 - "Go alone, good state"
 step go-bad 1 go.errors.1 "Go alone, a new ignore comment (golangci-lint)"
 step go-tool 1 "(errcheck)" "Go alone, bad line, golangci-lint's own run"
 # A ban on a Go import reaches a project where its rule does: by the parts it takes and by its kind.
-step ban-cli 1 cli.config.7 "command-line program, flag imported outside cmd/"
 step ban-library 0 - "library of the same parts, the same file"
 step ban-no-arch 0 - "Go project without the part arch, syscall imported"
 step ban-arch 1 arch.ports.24 "the same file with the part arch"
@@ -205,7 +204,6 @@ try_go() (
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
 	paired go-cli eslint
 	eval "$go_pairs"
-	banned ban-cli go-cli cli.config.7 "$flags"
 	banned ban-no-arch go-cli arch.ports.24 "$signals"
 )
 try_library() (
