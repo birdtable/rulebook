@@ -66,6 +66,8 @@ jobs:
         run: |
           mkdir -p .github/workflows
           cp "$GITHUB_WORKSPACE/walk/$CI_FILE" .github/workflows/ci.yml
+          L="$RUNNER_TEMP/${{ matrix.project }}-work/ci-lines"
+          if [ -f "$L" ]; then cat "$L" >> .github/workflows/ci.yml; fi
           D="$RUNNER_TEMP/${{ matrix.project }}-work/digest"
           if [ -f "$D" ]; then D=$D node -e 'const f=require("fs"),c=".github/workflows/ci.yml";f.writeFileSync(c,f.readFileSync(c,"utf8").replace(/--digest sha256:[0-9a-f]{64}/,"--digest "+f.readFileSync(process.env.D,"utf8")))'; fi
           git add .github/workflows/ci.yml

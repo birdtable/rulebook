@@ -39,7 +39,6 @@ const samples = {
     fault: ["fault.tsx", "src/counter.tsx"],
     kinds: "web-app",
     parts: "code,ts,web,react",
-    tools: "eslint,tsc,ast-grep",
     linter: "eslint",
     lint: ["pnpm", "exec", "eslint", "."],
     rule: "react.lint.1",
@@ -55,7 +54,6 @@ const samples = {
     source: [["src", "src"], ["astro.config.mjs", "astro.config.mjs"], ["tsconfig.json", "tsconfig.json"]],
     fault: ["fault.ts", "src/hours.ts"],
     kinds: "site",
-    tools: "eslint,tsc,ast-grep",
     linter: "eslint",
     lint: ["pnpm", "exec", "eslint", "."],
     // a rule of TypeScript's until the book binds one of Astro's own (astro.lint.1)
@@ -71,7 +69,6 @@ const samples = {
     fault: ["fault.go", "fault.go"],
     kinds: "cli",
     parts: "code,go,cli",
-    tools: "golangci-lint,go-vet,ast-grep",
     lint: presetLint,
     ...goLint,
   },
@@ -83,7 +80,6 @@ const samples = {
     fault: ["fault.go", "fault.go"],
     kinds: "cli",
     parts: "go,code,gates,supply,tests",
-    tools: "golangci-lint,go-vet,ast-grep",
     lint: presetLint,
     ...goLint,
   },
@@ -93,7 +89,6 @@ const samples = {
     source: [["main.go", "main.go"], ["old.go", "old.go"], [".golangci.yml", ".golangci.yml"]],
     fault: ["fault.go", "fault.go"],
     kinds: "cli",
-    tools: "golangci-lint,go-vet,ast-grep",
     lint: ["golangci-lint", "run"],
     // the file that holds the old findings, and the settings file that stays
     old: "old.go",
@@ -106,7 +101,6 @@ const samples = {
     source: [["server", "server"], ["web", "web"], ["tsconfig.json", "tsconfig.json"]],
     fault: ["fault.go", "server/fault.go"],
     kinds: "service,web-app",
-    tools: "eslint,tsc,golangci-lint,ast-grep",
     lint: bothLint,
     ...goLint,
   },
@@ -118,7 +112,6 @@ const samples = {
     fault: ["fault.go", "packages/libs/count/fault.go"],
     kinds: "service,web-app",
     parts: "code,ts,go,web,react",
-    tools: "eslint,tsc,golangci-lint,ast-grep",
     lint: bothLint,
     // the Go package leaves the web parts out and holds no web file: a row, no reason
     leftOut: { folder: "packages/libs/count", part: "web" },
@@ -294,7 +287,7 @@ console.log(`added by hand: ${settings} names git as ${git}`);
 
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
-const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", wanted, "--kinds", sample.kinds, "--tools", sample.tools];
+const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", wanted, "--kinds", sample.kinds];
 if (sample.parts) init.push("--parts", sample.parts);
 // The rulebook's README: the run without --apply shows the plan, and where the release's plugins are not
 // approved it prints the line that shows them. That line ends on the one that records the approval.
@@ -347,10 +340,13 @@ try {
 // Without --apply the command shows the plugins and prints the line that records the approval; a person types that line.
 const approve = (cwd) => {
   const shown = must(["gragas", "plugin", "approve", "--from-lock"], cwd);
-  const digest = /gragas plugin approve --from-lock --digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out)?.[1];
+  const line = /gragas plugin approve --from-lock --digest (sha256:[0-9a-f]{64}) --apply/;
+  const digest = line.exec(shown.out)?.[1];
+  // where all is approved no line is printed; the CI file's line is read on a machine that has approved nothing
+  const fresh = digest ?? line.exec(run(["gragas", "plugin", "approve", "--from-lock"], cwd, { XDG_STATE_HOME: join(work, "fresh-state") }).out)?.[1];
+  if (fresh) writeFileSync(join(work, "digest"), fresh);
   if (digest) {
     must(["gragas", "plugin", "approve", "--from-lock", "--digest", digest, "--apply"], cwd);
-    writeFileSync(join(work, "digest"), digest);
   }
   else if (shown.ok && !/already approved/.test(shown.out)) red("plugin approve prints no line that records the approval", shown.out);
 };
@@ -461,15 +457,28 @@ if (ciLines.length) {
   const held = existsSync(docs) ? readFileSync(docs, "utf8") : "";
   // a whole line, alone or as a step's run: a comment or a longer command does not count
   const lines = new Set(held.split("\n").map((l) => l.trim().replace(/^- run: /, "")));
-  for (const text of ciLines) if (!lines.has(text)) red(`the docs page's workflow lacks the ci line "${text}"`);
+  const bare = (l) => l.replace(/sha256:[0-9a-f]{64}/, "");
+  const has = new Set([...lines].map(bare));
+  const lacking = ciLines.filter((l) => !l.startsWith("GRAGAS_BASE_REF") && !has.has(bare(l)));
+  for (const text of lacking) red(`the docs page's workflow lacks the ci line "${text}"`);
+  // a user adds what init prints to the CI file they took from the page
+  writeFileSync(join(work, "ci-lines"), lacking.map((l) => `      - run: ${l}\n`).join(""));
   red(noCiLine, ciLines.join("\n"));
 }
 // The install lines say it too: gragas starts no program below the project, so a person installs each
 // tool once more, outside it, and names it. The tools file holds for every project, a clone too.
 const binary = { eslint: ["eslint", "eslint"], tsc: ["tsc", "typescript"], "ast-grep": ["ast-grep", "@ast-grep/cli"], "markdownlint-cli2": ["markdownlint-cli2", "markdownlint-cli2"] };
 const outside = [];
+// The release's three tools a runner holds already, outside the project: a person names each in the tools file.
+const held = { actionlint: "1.7.12", zizmor: "1.32.0", agnix: "0.62.0" };
+for (const [tool, version] of Object.entries(held)) {
+  if (!wiring.some((l) => l.tool === tool)) continue;
+  const found = process.env.PATH.split(":").map((d) => join(d, tool)).find(existsSync);
+  if (found) outside.push([`${tool}@${version}`, found]);
+  else red(`the walk holds no ${tool} outside the project`);
+}
 for (const line of wiring) {
-  if (line.kind !== "install" || !line.where.includes("install one outside it too")) continue;
+  if (held[line.tool] || line.kind !== "install" || !line.where.includes("install one outside it too")) continue;
   const goTool = /^go install \S+@v([\d.]+)$/.exec(line.text);
   if (goTool) {
     outside.push([`${line.tool}@${goTool[1]}`, join(process.env.HOME, "go", "bin", line.tool)]);
@@ -513,6 +522,7 @@ const lint = () => run(sample.lint);
 // the tools' own steps, before committing
 if (which === "web" || which === "cli")
   cpSync(join(import.meta.dirname, which === "web" ? "ci-node.yml" : "ci-go.yml"), join(dir, ".github", "workflows", "ci.yml"));
+if (existsSync(join(dir, ".github", "workflows", "ci.yml")) && existsSync(join(work, "ci-lines"))) appendFileSync(join(dir, ".github", "workflows", "ci.yml"), readFileSync(join(work, "ci-lines"), "utf8"));
 if (existsSync(join(dir, ".github", "workflows", "ci.yml")) && existsSync(join(work, "digest"))) {
   const ci = join(dir, ".github", "workflows", "ci.yml");
   writeFileSync(ci, readFileSync(ci, "utf8").replace(/--digest sha256:[0-9a-f]{64}/, `--digest ${readFileSync(join(work, "digest"), "utf8")}`));
