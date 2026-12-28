@@ -55,10 +55,18 @@ jobs:
           echo "$line"
           d=$(echo "$line" | grep -oE 'sha256:[0-9a-f]{64} --apply' | tail -1 | cut -d" " -f1)
           "$gragas" plugin approve --from-lock --digest "$d" --apply
-          table=$(find . -name tools.jsonl -not -path './plugins/*' | head -1)
-          if [ -n "$table" ] && ! grep -q '"golangci-lint"' "$table"; then echo "$row" | jq -c '.parts = ["go"]' >> "$table"; fi
+          grep -q '"golangci-lint"' tools.jsonl 2>/dev/null || echo "$row" | jq -c '.parts = ["go"]' >> tools.jsonl
+          # A new rule is proposed and in no preset: it goes on trial on a source, a pair and a decision.
+          echo '{"source_id":"go-blog","kind":"standard","title":"The Go blog","locator":"https://go.dev/blog","verified":"2026-12-28"}' >> sources.jsonl
+          echo '{"decision_id":"wrap","title":"Errors","text":"Every error is handled or returned.","rejected":[],"cited_sources":[],"cited_rules":[],"cited_bindings":[],"who":"trial","decided_on":"2026-12-28"}' >> decisions.jsonl
+          mkdir -p pairs/go.errors.1/1
+          cp "$RUNNER_TEMP/examples/bad.go" "$RUNNER_TEMP/examples/good.go" pairs/go.errors.1/1/
+          rules=$(grep -rl --include='*.jsonl' '"go.errors.1"' ./*/*/rules)
+          jq -c 'if .id == "go.errors.1" then .sources = [{"ref":"go-blog","backs":"statement"}] | .pairs = [{"number":1,"target":"source"}] else . end' "$rules" > "$RUNNER_TEMP/rules.jsonl"
+          cp "$RUNNER_TEMP/rules.jsonl" "$rules"
+          "$gragas" rule promote go.errors.1 --decision wrap --apply
           "$gragas" bind go.errors.1 golangci-lint errcheck --target source --severity error --rung 1 --run-point commit \
-            --bad "$RUNNER_TEMP/examples/bad.go" --good "$RUNNER_TEMP/examples/good.go" --pair-path internal/ledger/ledger.go --apply
+            --pair 1 --pair-path internal/ledger/ledger.go --apply
           git add -A
           git commit -q -m "one rule, one binding, one plugin"
       - name: v0.10.0 proves, and its check gives 0
