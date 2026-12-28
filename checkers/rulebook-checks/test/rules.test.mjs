@@ -179,8 +179,6 @@ test("a waivers file with one line that can't be read ends the run, and names th
 		["an empty line", "\n"],
 		["a list", "[]\n"],
 		["null", "null\n"],
-		["a line end of two characters", lines(LINE).replace("\n", "\r\n")],
-		["a member written twice", lines(LINE).replace('"path":', '"path":"**","path":')],
 		["the format 2", lines({ ...LINE, format: 2 })],
 		["the format as a word", lines({ ...LINE, format: "1" })],
 		["an id written twice", lines({ ...LINE, id: "w-0" })],
@@ -192,6 +190,27 @@ test("a waivers file with one line that can't be read ends the run, and names th
 		["a day no month has", lines({ ...LINE, expiry: "2027-02-30" })],
 		...["format", "id", "rule", "path", "state", "expiry"].map((member) => [`no ${member}`, lines(without(member))]),
 	]) assert.throws(() => waiversOf(good + line, "f"), (e) => e instanceof Stop && e.message.startsWith("f:2: "), name);
+});
+
+test("a waiver line as gragas writes it is read, whatever its reason holds", () => {
+	// The text as gragas's canonical writer gives it: <, & and U+2028 as they are, the quote and the tab escaped.
+	const line = `{"created":{"when":"2026-11-01","who":"a-team"},"expiry":"2027-03-01","format":1,"id":"w-1","kind":"planned-fix","owner":"a-team","path":"a/b.go","reason":"a < b && \\"c\\"\\t\u2028\u00e9","rule":"go.err.1","state":"active"}\n`;
+	assert.deepEqual(waiversOf(line, "f").map(({ id }) => id), ["w-1"]);
+	assert.equal(JSON.parse(line).reason, 'a < b && "c"\t\u2028\u00e9');
+});
+
+test("a waiver line in another form than the one is refused, and the refusal says how to write it", () => {
+	const good = lines({ ...LINE, id: "w-0" });
+	const said = "f:2: the line is not in the one form this program reads: write it as one JSON object with no space outside its strings, each member once, no escape JSON can do without, and an LF at its end";
+	for (const [name, line] of [
+		["a space after a colon", lines(LINE).replace('"path":', '"path": ')],
+		["a line end of two characters", lines(LINE).replace("\n", "\r\n")],
+		["a member written twice", lines(LINE).replace('"path":', '"path":"**","path":')],
+		["a letter written as an escape", lines(LINE).replace('"path"', '"\\u0070ath"')],
+	]) {
+		assert.notEqual(line, lines(LINE), name);
+		assert.throws(() => waiversOf(good + line, "f"), (e) => e instanceof Stop && e.message === said, name);
+	}
 });
 
 test("a day is a real one, written YYYY-MM-DD", () => {

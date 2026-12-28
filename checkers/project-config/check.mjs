@@ -663,6 +663,7 @@ function noFullList(x) {
 	const tiers = [x.set["gate-tiers"] ?? []].flat();
 	if (tiers.length === 0) throw new NotJudged("the place gate-tiers names no task");
 	eachTaskfile(x, (path, tasks) => {
+		if (!tasks.some((t) => tiers.includes(t.name))) throw new NotJudged(`${path} declares no task of the tiers`);
 		const names = tasks.map((t) => t.name).filter((name) => !tiers.includes(name));
 		if (names.length < 3) return;
 		x.files[path].split("\n").forEach((line, i) => {

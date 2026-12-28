@@ -45,9 +45,14 @@ that holds it. Each finding is asked, in this order:
 An entry that could not be judged is lifted by no waiver, no `files` and no `exempt`. Its `level` counts only where
 the check itself ran to its end and says so. A check that broke, gave no answer or was not let in is red at any level.
 
-A waivers file is read whole or not at all: one line that can't be read ends the run. gragas holds the same questions
-to the same rows, in `internal/pathglob/pathglob_test.go`, and in `waiver_covers_test.go` and `applies_test.go` under
-`internal/core/project/`. A row that changes there changes in `test/rules.test.mjs` here.
+Waivers are read from `.gragas/waivers.jsonl` and from no other place. That file is read whole or not at all: one line
+that can't be read ends the run. This is stricter than `gragas check`: each line is one JSON object with no space
+outside its strings, each member once, no escape JSON can do without, and an LF at its end, which is how gragas
+writes it.
+
+gragas holds the same questions to the same rows, in `internal/pathglob/pathglob_test.go`, and in
+`waiver_covers_test.go` and `applies_test.go` under `internal/core/project/`. A row that changes there changes in
+`test/rules.test.mjs` here.
 
 ## With which rights
 

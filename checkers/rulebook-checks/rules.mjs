@@ -101,12 +101,14 @@ export function misses(waiver, rule, file, today) {
 
 // The waivers a text holds, one to a line. Every line has to be one: a file that is read in part would clear or keep
 // a finding by chance. The members no question here is asked of are left to gragas check.
+const ONE_FORM = "write it as one JSON object with no space outside its strings, each member once, no escape JSON can do without, and an LF at its end";
+
 export function waiversOf(text, said) {
 	const lines = text.split("\n");
 	if (lines.at(-1) === "") lines.pop();
 	const ids = new Set();
 	return lines.map((line, i) => {
-		const refuse = (why) => new Stop(`${said}:${i + 1}: ${why}: gragas check says how to mend it`);
+		const refuse = (why, next = "gragas check says how to mend it") => new Stop(`${said}:${i + 1}: ${why}: ${next}`);
 		let one;
 		try {
 			one = JSON.parse(line);
@@ -114,8 +116,9 @@ export function waiversOf(text, said) {
 			throw refuse("the line is not JSON");
 		}
 		if (!isObject(one)) throw refuse("the line is not a JSON object");
-		// A name written twice, which two readers can take in two ways, does not come back the same.
-		if (JSON.stringify(one) !== line) throw refuse("the line is not in the form gragas writes");
+		// A name written twice, which two readers can take in two ways, does not come back the same. Nor does a line
+		// with a space or a CR, which gragas check takes, so the way to mend it is said here.
+		if (JSON.stringify(one) !== line) throw refuse("the line is not in the one form this program reads", ONE_FORM);
 		if (one.format !== FORMAT) throw refuse(`its format is not ${FORMAT}, the one this program reads`);
 		for (const name of ["id", "rule", "path"]) if (!isWord(one[name])) throw refuse(`the waiver has no ${name}`);
 		if (!STATES.includes(one.state)) throw refuse(`its state is not one of ${STATES.join(", ")}`);

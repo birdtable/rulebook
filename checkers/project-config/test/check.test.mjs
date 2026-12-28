@@ -113,6 +113,15 @@ test("gates-command-15: with no gate-tiers, the tiers and the full list are not 
 	}
 });
 
+test("gates-command-15: with tiers the task file does not declare, the tiers and the full list are not judged", () => {
+	for (const entry of ["gates-command-15-tier", "gates-command-15-list"]) {
+		for (const kind of ["bad", "good"]) {
+			const got = check({ entries: [{ entry, places: { "gate-tiers": ["no-such-task"] } }], files: read(join(pairs, entry, kind)) });
+			assert.deepEqual(got, { findings: [], notJudged: [{ entry, reason: "Taskfile.yml declares no task of the tiers" }] }, `${entry} ${kind}`);
+		}
+	}
+});
+
 test("gates-command-15: a task file with no text, or with an anchor, is not judged", () => {
 	for (const text of [null, "tasks:\n  a:\n    <<: *shared\n"]) {
 		const got = check({ entries: [{ entry: "gates-command-15-once" }], files: { "Taskfile.yml": text } });
