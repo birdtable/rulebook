@@ -35,6 +35,8 @@ function toolFiles(x, { keys = true } = {}) {
 			x.skip(`${record.tool_file} is of the tool ${record.tool}, whose form is not read`);
 		} else if (own(x.files, record.tool_file)) {
 			found.push([record.tool_file, counts(x, record.tool_file), record]);
+		} else {
+			x.skip(`${record.tool_file} is named in the register and is not in the tree`);
 		}
 	}
 	x.some(found, "the register, of suppressions files,");
@@ -48,7 +50,8 @@ function earlier(x, before, path, record) {
 	if (own(before, path)) return path;
 	if (!own(before, x.set.register)) return undefined;
 	const named = records(x, before).filter((r) => r.tool === "eslint" && own(before, r.tool_file));
-	const same = named.find((r) => r.id === record.id) ?? named.find((r) => r.rule === record.rule);
+	const by = (key) => (typeof record[key] === "string" && record[key] !== "" ? named.find((r) => r[key] === record[key]) : undefined);
+	const same = by("id") ?? by("rule");
 	return same?.tool_file;
 }
 

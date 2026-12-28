@@ -20,4 +20,6 @@ counts. `read.mjs` and `options.one` are as in [gate-records](../gate-records/RE
 `oversize-count` reads the tree and the merge base alone: the number of code files with more than `max` lines may not
 rise. It sees the number, so one file falling under the limit while another passes it goes unseen.
 
-A rename is a file gone from the base and new in the tree with the same text.
+A rename is a file gone from the base and new in the tree with the same text. A tool file under a new name is
+compared with the one the record of the same `id`, else the same `rule`, named at the base, so a record that
+changes `id`, `rule` and `tool_file` in one change counts as new and goes unseen.
