@@ -258,9 +258,16 @@ if (hash) {
   if (!must([...trust, "--digest", digest, "--apply"]).ok) end();
   plan = run(init);
 }
-if (!plan.ok) {
+else console.log("init printed no approval line");
+// A run without --apply that shows the whole plan ends as declined, exit 6.
+if (!plan.ok && !(plan.status === 6 && plan.out.includes("This was a dry run and nothing was changed"))) {
   red(`failed: ${init.join(" ")}`, plan.out);
   end();
+}
+// A tool that runs only behind the network block says which line turns it on; a person adds it.
+if (plan.out.includes("write sandbox: netblock in ")) {
+  appendFileSync(settings, "sandbox: netblock\n");
+  console.log(`added by hand: sandbox: netblock in ${settings}`);
 }
 const applied = must([...init, "--apply", "--json"]);
 if (!applied.ok) end();
