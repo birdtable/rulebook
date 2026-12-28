@@ -67,7 +67,7 @@ while read -r rule pair entry value path; do
   elif [ "$good" != 0 ]; then
     echo "$head RED, the good side ends $good"; cat "$dir/good/out.txt"; failed=1
   elif [ "$cased" = 1 ] && casing_pair "$rule" "$pair"; then
-    echo "$head NOT SHOWN on this disk, which tells case apart: bad side ${codes}good side 0, $entry switched $switched; prove-tsc-macos.sh shows it"
+    echo "$head NOT SHOWN on this disk, which tells case apart: bad side ${codes}good side 0, $entry switched $switched; prove-tsc.sh shows it"
     cat "$dir/switched/out.txt"; apart=$((apart + 1))
   elif [ "$switched" != 0 ]; then
     echo "$head NOT TOLD APART, bad side ${codes}still ends $switched with $entry switched"
@@ -81,9 +81,7 @@ tsc_bindings '.pair == null' | while read -r rule _ entry _; do
   echo "$rule $entry: no pair, not shown"
 done
 # A pair lost on the way, by a changed file format, must not pass quietly.
-# No mapfile: macOS runs this with bash 3.2.
-rules=()
-while read -r rule; do rules+=("$rule"); done < <(provable tsc)
+mapfile -t rules < <(provable tsc)
 want=$(cases tsc "${rules[@]}")
 echo "tsc pairs: $ran run of $want, $apart of them not shown on this disk"
 if [ "$want" = 0 ] || [ "$ran" != "$want" ]; then echo "::error::$ran tsc pairs run, the rulebook holds $want"; exit 1; fi
