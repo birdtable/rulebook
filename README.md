@@ -160,8 +160,7 @@ The book itself is under `rulebook/`: the rules, one line a rule, and the tables
 | `rulebook.json` | The rulebook's name, version, licences, governance, owners, parts, layers and guides. |
 | `history.jsonl` | The record of the changes made through gragas's commands. |
 
-Beside it, at the repository's root, `docs/registers/<part>/` holds a part's choice of tools
-(`tools.yaml`) and of libraries (`libraries.yaml`), `presets/` holds what a person writes for a tool's config, `held/` the configs and
+Beside it, at the repository's root, `presets/` holds what a person writes for a tool's config, `held/` the configs and
 scripts a project takes by hand, in no release,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
 every tool the repository's own CI steps run, pinned. `checkers/` holds the book's own
