@@ -225,7 +225,8 @@ if (process.env.GRAGAS_BUILT) {
 }
 
 step("step 3: follow the rulebook");
-const init = ["gragas", "init", "--from", from, "--rulebook", rulebook, "--kinds", sample.kinds, "--tools", sample.tools];
+// --kind answers the question a person at a terminal is asked first.
+const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--kinds", sample.kinds, "--tools", sample.tools];
 if (sample.parts) init.push("--parts", sample.parts);
 if (!must(init).ok) end();
 const applied = must([...init, "--apply", "--json"]);
