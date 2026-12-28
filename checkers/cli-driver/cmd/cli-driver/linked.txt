@@ -1,0 +1,17 @@
+# What the cli-driver program may link (supply.intake.2). linked_test.go reads
+# the program's closure and is red on an entry that is missing here and on one
+# that the program no longer links, so the list only shrinks unless a change of
+# it is reviewed. The standard library is not listed, nor what tests alone use.
+# The closure depends on the system, and the driver runs on Linux: this is the
+# one for GOOS=linux, wherever the test runs.
+#
+#   package <path below the module>
+#   module <path> <what it serves>
+
+module github.com/birdtable/go-proc the run of each command and each listing, held to a time and an output size (internal/steps)
+module golang.org/x/sys go-proc's Linux system calls, among them the /proc reads that see a command left a process running
+module golang.org/x/term the check by which go-proc refuses a stdin that is a terminal (go-proc's proc/tty_unix.go)
+
+package internal/casefile
+package internal/runfile
+package internal/steps
