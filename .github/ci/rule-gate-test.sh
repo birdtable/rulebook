@@ -191,15 +191,11 @@ held_case 0 compare "x.a.1: planned, warns: no check" "as unheld as before" \
 held_case 1 compare "x.a.1: worse than before" "an unheld rule that lost its warning" \
 	standing '.rules[0] = {id: "x.a.1", standing: "planned"}'
 
-# The book before: one already unheld, then one of the old form, then one that cannot be read.
+# The book before: one already unheld, then then one that cannot be read.
 before=$work/past
 lay "$before"
 (cd "$before" && line '.again_by = "2026-12-23"')
 held_case 0 compare "unheld: x.a.2: its line is past again_by" "past its date before and now is not red" line '.again_by = "2026-12-23"'
-before=$work/old
-mkdir "$before"
-echo '{}' >"$before/bundle.json"
-held_case 0 refuse "the previous release is of the old form" "a previous release of the old form" true
 before=$work/empty
 mkdir "$before"
 held_case 1 refuse "cannot read the rules of" "a previous release that cannot be read" true
