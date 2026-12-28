@@ -37,6 +37,13 @@ expect 0 "picks the largest version" taken largest
 b tag -a -m x v3.13.0
 expect 1 "a larger version lacking bundle.json" taken larger
 
+# A release planted one byte past the bound is red.
+weight=$(git -C "$before" archive --format=tar 'v3.12.0^{commit}' | wc -c)
+weight=$((weight))
+expect 0 "a release as heavy as the bound" release_weight "$before" v3.12.0 "$weight"
+expect 1 "a release one byte past the bound" release_weight "$before" v3.12.0 "$((weight - 1))"
+expect 1 "no such tag to weigh" release_weight "$before" v9.9.9 "$weight"
+
 form() { [ "$(release_form "$1" v2.0.0)" = "$2" ]; }
 mkdir "$work/new" "$work/neither"
 printf '{}\n' >"$work/new/rulebook.json"
