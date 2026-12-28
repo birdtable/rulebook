@@ -391,15 +391,13 @@ for (const line of wiring) {
   }
   const [program, pkg] = binary[line.tool] ?? [];
   const found = pkg && new RegExp(` ${pkg}@([\\d.]+)`).exec(line.text);
-  const command = /^(?:npm install|pnpm add) --save-dev --save-exact (.+)$/.exec(line.text);
-  if (!found || !command) {
+  if (!found) {
     red(`the walk can't install ${line.tool} outside the project`, line.text);
     continue;
   }
   const own = join(process.env.HOME, "walk-tools", line.tool);
-  // the set for ESLint holds a peer range npm refuses; a line init prints for npm says so itself, one for pnpm doesn't
-  const peers = command[1].includes("--legacy-peer-deps") ? "" : "--legacy-peer-deps ";
-  must(`npm install --prefix ${own} ${peers}${command[1]}`, process.env.HOME);
+  // the program alone, as docs/settings.md says: its plugins stay in the project
+  must(`npm install --prefix ${own} ${pkg}@${found[1]}`, process.env.HOME);
   outside.push([`${line.tool}@${found[1]}`, join(own, "node_modules", ".bin", program)]);
 }
 if (outside.length) {
