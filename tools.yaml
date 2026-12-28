@@ -36,5 +36,6 @@ plugins:
   eslint@5.1.1: {tag: eslint/v5.1.1, object: 6023a97a05810b9f7dc4c14e91950b3c510b244b, commit: d60b9ca246961c6ff0d016f79b56f518bc320174, digest: "sha256:74b518a4966f4023862216d8f4f603f3e1af3bc8b1f08be36d784009bb60e904"}
   golangci-lint@7.0.2: {tag: golangci-lint/v7.0.2, object: 0aed6200a192d4b488165f355949ce9bf3248ff3, commit: d60b9ca246961c6ff0d016f79b56f518bc320174, digest: "sha256:55fa84d7c8f7fee926e4c1befdbf8556852b48136f2cd11967b3e094505329ec"}
   markdownlint-cli2@4.0.0: {tag: markdownlint-cli2/v4.0.0, object: eb07244042520b85871f14462b9c5abdb2ae46c6, commit: 8c2b8a664a4f21bbbf582944adeebd791a9db1b8, digest: "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b"}
+  stylelint@4.0.1: {tag: stylelint/v4.0.1, object: bf57d585ab8b3d3dd3f1a4d14a175aa388eed26a, commit: 8bcf4d35f428dd7201cfb2d4fd50a7ce8989dd4b, digest: "sha256:34e00a377e2aef368cb8965dba1ab45a1504db4a56246b5ca3b3eb1df4cd1b12"}
   tsc@5.0.0: {tag: tsc/v5.0.0, object: ca7277c48a0bda3d7a55a1099dcc589482e2ce1d, commit: 8c2b8a664a4f21bbbf582944adeebd791a9db1b8, digest: "sha256:fc99f1fea3c056b791559ba155a09433fd0d5eb804bfcc645bd911d2cf446cf0"}
   zizmor@4.0.0: {tag: zizmor/v4.0.0, object: 1e6a9fcb3fcc881a908fcdab091d99ac7d07aba0, commit: 6d10448d2741517ff937c16169303422b905065e, digest: "sha256:863e3f7492a5927ad403444841a179f8b97f4060a75f95032366ee4366f23afe"}

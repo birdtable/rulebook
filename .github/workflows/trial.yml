@@ -1,0 +1,24 @@
+# A trial, never landed: runs on a push to its own branch and nowhere else. It holds no secret.
+name: trial
+on:
+  push:
+    branches: [stylelint-trial]
+permissions:
+  contents: read
+jobs:
+  walk:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m .github/ci/trial-stylelint-walk.sh
+      validate-minutes: 30
+      links: false
+      secrets-range: false
+  prove:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 25m .github/ci/trial-stylelint-prove.sh
+      validate-minutes: 30
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false

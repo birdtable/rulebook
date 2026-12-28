@@ -38,6 +38,12 @@
       "version": "4.0.0"
     },
     {
+      "digest": "sha256:34e00a377e2aef368cb8965dba1ab45a1504db4a56246b5ca3b3eb1df4cd1b12",
+      "name": "stylelint",
+      "source": "local",
+      "version": "4.0.1"
+    },
+    {
       "digest": "sha256:fc99f1fea3c056b791559ba155a09433fd0d5eb804bfcc645bd911d2cf446cf0",
       "name": "tsc",
       "source": "local",
