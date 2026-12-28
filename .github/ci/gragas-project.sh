@@ -25,7 +25,9 @@ fetch_tools() {
 			git -C "$work/bundles/$name" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
 			git -C "$work/bundles/$name" checkout -q --detach "$commit" || return 1
 		else
-			git clone -q --depth 1 --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name" || return 1
+			# That plugin's folder alone: the whole tree at a tag takes some twenty seconds, seven times over.
+			git clone -q --depth 1 --filter=blob:none --sparse --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name" || return 1
+			git -C "$work/bundles/$name" sparse-checkout set "plugins/$name" || return 1
 			[ "$(git -C "$work/bundles/$name" rev-parse "refs/tags/$tag")" = "$object" ] || return 1
 		fi
 		[ "$(git -C "$work/bundles/$name" rev-parse HEAD)" = "$commit" ] || return 1
