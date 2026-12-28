@@ -123,9 +123,9 @@ function loads(path, text) {
 	return out;
 }
 
-const host = (url) => {
+const origin = (url) => {
 	try {
-		return new URL(url, "https://self.invalid/").host;
+		return new URL(url, "https://self.invalid/").origin;
 	} catch {
 		return url;
 	}
@@ -133,14 +133,14 @@ const host = (url) => {
 
 function origins(x) {
 	const listed = own(x.files, x.set.origins) ? json(x.files, x.set.origins) : [];
-	const allowed = new Set((Array.isArray(listed) ? listed : []).map(host));
+	const allowed = new Set((Array.isArray(listed) ? listed : []).map(origin));
 	const shown = built(x).filter(({ name }) => /\.(html|css)$/.test(name));
 	if (shown.length === 0) throw new NotJudged(`${x.made.out.path} holds no page or stylesheet`);
 	for (const file of shown) {
 		const { path } = file;
 		for (const { url, line } of loads(path, textOf(file))) {
 			if (!/^(https?:)?\/\//i.test(url)) continue;
-			if (!allowed.has(host(url))) x.at(path, line, `loads ${url}, whose origin is not on the allow list`);
+			if (!allowed.has(origin(url))) x.at(path, line, `loads ${url}, whose origin is not on the allow list`);
 		}
 	}
 }
@@ -155,9 +155,11 @@ function budgets(x) {
 		const [kind, group] = key.split(":");
 		const takes = classes.find(([name]) => name === group)?.[1];
 		if (!["js", "css", "html"].includes(kind) || !takes) throw new NotJudged(`${x.set.budget} names ${key}, which is no kind and class the check reads`);
-		const sum = files
-			.filter(({ name }) => (name.endsWith(`.${kind}`) || (kind === "js" && name.endsWith(".mjs"))) && takes.some((r) => r.test(name)))
-			.reduce((n, file) => n + gzipSync(textOf(file), { level: 9 }).length, 0);
+		if (!Number.isFinite(limit)) throw new NotJudged(`${x.set.budget}: the limit of ${key} is not a number of bytes`);
+		const taken = files.filter(({ name }) => (name.endsWith(`.${kind}`) || (kind === "js" && name.endsWith(".mjs"))) && takes.some((r) => r.test(name)));
+		// A kind a project has none of is 0 bytes; a class that takes no file at all judges nothing.
+		if (!files.some(({ name }) => takes.some((r) => r.test(name)))) throw new NotJudged(`the class ${group} takes no built file`);
+		const sum = taken.reduce((n, file) => n + gzipSync(textOf(file), { level: 9 }).length, 0);
 		if (sum > limit) {
 			const line = lineAt(x.files[x.set.budget], Math.max(0, x.files[x.set.budget].indexOf(`"${key}"`)));
 			x.at(x.set.budget, line, `${key} is ${sum} bytes compressed, over its limit of ${limit}`);

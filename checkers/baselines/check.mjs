@@ -34,7 +34,7 @@ function toolFiles(x, { keys = true } = {}) {
 		if (record.tool !== "eslint") {
 			x.skip(`${record.tool_file} is of the tool ${record.tool}, whose form is not read`);
 		} else if (own(x.files, record.tool_file)) {
-			found.push([record.tool_file, counts(x, record.tool_file)]);
+			found.push([record.tool_file, counts(x, record.tool_file), record]);
 		}
 	}
 	x.some(found, "the register, of suppressions files,");
@@ -42,12 +42,22 @@ function toolFiles(x, { keys = true } = {}) {
 	return found;
 }
 
+// Where a record's counts stood at the base: its own file, or, where the base lacks that one, the file the
+// same record named there. So a tool file under a new name does not start its counts anew.
+function earlier(x, before, path, record) {
+	if (own(before, path)) return path;
+	if (!own(before, x.set.register)) return undefined;
+	const named = records(x, before).filter((r) => r.tool === "eslint" && own(before, r.tool_file));
+	const same = named.find((r) => r.id === record.id) ?? named.find((r) => r.rule === record.rule);
+	return same?.tool_file;
+}
+
 // The files of the base that are gone, each with the new file that has its text.
 function renames(x, before) {
-	const gone = Object.keys(before).filter((path) => !own(x.files, path)).sort();
+	const gone = Object.keys(before).filter((path) => !own(x.files, path) && !x.baseSubmodules().includes(path)).sort();
 	const moved = new Map();
 	for (const path of Object.keys(x.files).sort()) {
-		if (own(before, path)) continue;
+		if (own(before, path) || x.submodules.includes(path)) continue;
 		const at = gone.findIndex((old) => x.baseDigest(old) === x.digest(path));
 		if (at >= 0) moved.set(path, gone.splice(at, 1)[0]);
 	}
@@ -80,10 +90,11 @@ export const ENTRIES = {
 			(v) => [v.baseline, v.key, v.to, v.by],
 		);
 		const moved = renames(x, before);
-		for (const [path, now] of toolFiles(x)) {
+		for (const [path, now, record] of toolFiles(x)) {
 			// A baseline that is new has no ceiling to rise from.
-			if (!own(before, path)) continue;
-			const old = counts(x, path, before);
+			const was_at = earlier(x, before, path, record);
+			if (was_at === undefined) continue;
+			const old = counts(x, was_at, before);
 			for (const [file, count] of now) {
 				// A moved entry is baseline-rename's.
 				if (!old.has(file) && old.has(moved.get(file))) continue;
@@ -106,9 +117,10 @@ export const ENTRIES = {
 	"baseline-rename": (x) => {
 		const before = x.base();
 		const moved = renames(x, before);
-		for (const [path, now] of toolFiles(x)) {
-			if (!own(before, path)) continue;
-			const old = counts(x, path, before);
+		for (const [path, now, record] of toolFiles(x)) {
+			const was_at = earlier(x, before, path, record);
+			if (was_at === undefined) continue;
+			const old = counts(x, was_at, before);
 			for (const [file, count] of now) {
 				const from = moved.get(file);
 				if (old.has(from) && count > old.get(from)) at(x, path, file, `${file}: moved from ${from}: the number ${old.get(from)} may not rise to ${count}`);

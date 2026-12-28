@@ -81,6 +81,9 @@ function context(input, options, places, defaults, entry, found, skipped) {
 		today,
 		// The digests of a file now and at the base, to tell equal files with no text.
 		digest: (path) => input.digest(path),
+		// The paths that are submodules, which have no digest.
+		submodules: input.submodules,
+		baseSubmodules: () => input.base?.submodules ?? [],
 		baseDigest: (path) => {
 			base();
 			return input.base.digest(path);

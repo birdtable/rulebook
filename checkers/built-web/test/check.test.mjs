@@ -54,3 +54,21 @@ for (const entry of Object.keys(ENTRIES)) {
 		assert.deepEqual(got.notJudged.map((n) => n.entry), [entry]);
 	});
 }
+
+test("a limit that is no number, or that takes no built file, is not judged", () => {
+	for (const [budget, options] of [['{"js:core": "170 KB"}'], ['{"js:core": {}}'], ['{"js:core": 10}', { classes: { core: ["none/**"] } }]]) {
+		const got = check({
+			entries: [{ entry: "web-speed-1", options, made: { out: { path: "dist/", files: [{ path: "dist/a.js", text: "1" }] } } }],
+			files: { "budget.json": budget },
+		});
+		assert.deepEqual([got.findings, got.notJudged.map((n) => n.entry)], [[], ["web-speed-1"]], budget);
+	}
+});
+
+test("an http load is not the listed https origin", () => {
+	const got = check({
+		entries: [{ entry: "web-speed-7", made: { out: { path: "dist/", files: [{ path: "dist/i.html", text: '<img src="http://a.test/x.png">' }] } } }],
+		files: { "origins.json": '["https://a.test"]' },
+	});
+	assert.equal(got.findings.length, 1, JSON.stringify(got));
+});

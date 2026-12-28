@@ -75,3 +75,31 @@ test("the oversize count is not judged with no merge base", () => {
 	const got = check({ entries: [{ entry: "oversize-count" }], files: { "a.go": "x\n" } });
 	assert.deepEqual(got, { findings: [], notJudged: [{ entry: "oversize-count", reason: "there is no merge base" }] });
 });
+
+// A register and one suppressions file under the name given, with the count given.
+const registered = (name, count) => ({
+	".gragas/baselines.json": JSON.stringify({ format: 1, baselines: [{ id: "b", rule: "r", tool: "eslint", tool_file: name }] }),
+	[name]: JSON.stringify({ "a.ts": { x: { count } } }),
+});
+
+test("a tool file under a new name starts no count anew", () => {
+	const places = { register: ".gragas/baselines.json", verdicts: "gate/verdicts.json" };
+	for (const entry of ["ceiling-raise", "baseline-rename"]) {
+		const files = { ...registered("new.json", 9), "b.ts": "moved" };
+		const before = { ...registered("old.json", 1), "a.ts": "moved" };
+		if (entry === "ceiling-raise") delete files["b.ts"], delete before["a.ts"];
+		else files["new.json"] = JSON.stringify({ "b.ts": { x: { count: 9 } } });
+		const sha256 = (of) => Object.fromEntries(Object.entries(of).map(([path, text]) => [path, text]));
+		const got = check({ entries: [{ entry, options: { author: "u" }, places }], files, sha256: sha256(files), base: { files: before, sha256: sha256(before) } });
+		assert.deepEqual([got.findings.length, got.notJudged], [1, []], `${entry}: ${JSON.stringify(got)}`);
+	}
+});
+
+test("a submodule that comes beside a file that goes does not stop the rename entry", () => {
+	const places = { register: ".gragas/baselines.json" };
+	const before = { ...registered("s.json", 1), "gone.ts": "g" };
+	const files = { ...registered("s.json", 1), dep: null };
+	const sha256 = { "gone.ts": "1", "s.json": "2", ".gragas/baselines.json": "3" };
+	const got = check({ entries: [{ entry: "baseline-rename", places }], files, submodules: ["dep"], sha256, base: { files: before, sha256 } });
+	assert.deepEqual([got.findings, got.notJudged], [[], []], JSON.stringify(got));
+});

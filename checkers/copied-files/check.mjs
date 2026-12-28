@@ -41,6 +41,7 @@ function lineOf(text, needle) {
 const lines = (text) => text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 const head = (text) => text.split("\n").slice(0, 5);
 const basename = (path) => path.slice(path.lastIndexOf("/") + 1);
+const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
 
 function glob(pattern) {
 	const body = pattern
@@ -126,11 +127,13 @@ export const ENTRIES = {
 	"arch-shared-5-1": (x) => {
 		for (const c of some(copies(x), x.set.copies)) {
 			if (!c.reason || !c.until) x.at(x.set.copies, c.path, `${c.path} is listed with no ${c.reason ? "removal date" : "reason"}`);
+			else if (!isDate(c.until)) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} is not a date (YYYY-MM-DD)`);
 		}
 	},
 	"arch-shared-5-2": (x) => {
 		for (const c of some(copies(x), x.set.copies)) {
-			if (c.until && c.until < x.set.today) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} has passed; remove the copy or give it a new date`);
+			if (c.until && !isDate(c.until)) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} is not a date, so it never passes`);
+			else if (c.until && c.until < x.set.today) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} has passed; remove the copy or give it a new date`);
 		}
 	},
 	"arch-shared-5-3": (x) => {
@@ -163,7 +166,8 @@ export const ENTRIES = {
 	},
 	"code-duplication-2-1": (x) => {
 		const gate = lines(read(x.files, x.set.gate)).filter((l) => /\bjscpd\b/.test(l));
-		if (gate.length && !gate.some((l) => l.includes("--ignore-identifiers"))) x.at(x.set.gate, "jscpd", "the renamed-copy pass is not run");
+		if (!gate.length) throw new NotJudged(`${x.set.gate} has no jscpd command`);
+		if (!gate.some((l) => l.includes("--ignore-identifiers"))) x.at(x.set.gate, "jscpd", "the renamed-copy pass is not run");
 	},
 	"code-duplication-2-2": (x) => {
 		const count = (text) => (/^\s*\d+\s*$/.test(text) ? Number(text) : lines(text).length);

@@ -112,3 +112,16 @@ test("git diff --quiet compares as --exit-code does", () => {
 	});
 	assert.deepEqual(got, { findings: [], notJudged: [] });
 });
+
+test("a gate file with no jscpd command is not judged", () => {
+	const got = check({ entries: [{ entry: "code-duplication-2-1", places }], files: { "Taskfile.yml": "tasks: {}\n" } });
+	assert.deepEqual([got.findings, got.notJudged.map((n) => n.entry)], [[], ["code-duplication-2-1"]]);
+});
+
+test("a removal date that is not a date is found by both entries", () => {
+	const files = { "copies.json": JSON.stringify([{ path: "a.ts", reason: "r", until: "never" }]) };
+	for (const entry of ["arch-shared-5-1", "arch-shared-5-2"]) {
+		const got = check({ entries: [{ entry, options: { today: "2026-12-28" }, places }], files });
+		assert.deepEqual([got.findings.length, got.notJudged], [1, []], `${entry}: ${JSON.stringify(got)}`);
+	}
+});
