@@ -38,6 +38,7 @@ export function declared(x, manifests) {
 export function newWays(x) {
 	const old = x.before;
 	if (old === undefined) throw new NotJudged("there is no merge base");
+	x.moved("manifests", "port-files");
 	const manifests = matcher(x.set.manifests);
 	const had = new Set(Object.keys(old).filter(manifests).flatMap((m) => required(old, m)));
 	const current = Object.keys(x.files).filter(manifests);

@@ -65,7 +65,7 @@ const places = { lists: ["l.json"], limits: "l.json", manifest: "package.json", 
 const judge = (entry, files, before) => check({ entries: [{ entry, places }], files, before });
 const reason = (got) => got.notJudged[0]?.reason ?? "";
 
-test("a file the merge base lacks is not judged, and named", () => {
+test("a file the merge base lacks is green, and named in a note", () => {
 	const manifest = '{"dependencies":{"a":"1"}}';
 	for (const [entry, path, files] of [
 		["allowed-list-shrinks", "l.json", { "l.json": '["x"]' }],
@@ -73,7 +73,9 @@ test("a file the merge base lacks is not judged, and named", () => {
 		["dependency-count-shrinks", "package.json", { "package.json": manifest }],
 		["banned-present-shrinks", "package.json", { "package.json": manifest, "banned.json": '["a"]' }],
 	]) {
-		assert.equal(reason(judge(entry, files, {})), `${path} is not in the merge base`);
+		const got = judge(entry, files, {});
+		assert.deepEqual([got.findings, got.notJudged], [[], []], entry);
+		assert.deepEqual(got.notes.map((n) => n.message), [`${path} is not at the merge base: nothing to compare with`]);
 	}
 });
 

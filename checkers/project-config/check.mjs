@@ -101,8 +101,21 @@ function configs(x) {
 
 const on = (opts, flag) => opts[flag] ?? (STRICT.includes(flag) ? (opts.strict ?? false) : false);
 
+// A compiler file the settings at the merge base took, still in the tree and taken no more, is compared by nothing.
+function leftOut(x) {
+	if (x.had === null || x.was === null) return x.skip("the settings at the merge base can't be read");
+	// Neither is there where the runner hands over no settings of the merge base.
+	if (x.had === undefined && x.was === undefined) return;
+	const old = { ...DEFAULTS, ...x.was, ...x.had };
+	const now = matching(x.files, x.set.tsconfigs, x.set.skip);
+	for (const path of matching(x.before, [old.tsconfigs].flat(), old.skip)) {
+		if (own(x.files, path) && !now.includes(path)) x.skip(`${path} was read by the settings at the merge base and is read no more`);
+	}
+}
+
 function compilerFlagsKept(x) {
 	if (!x.before) throw new NotJudged("there is no merge base");
+	leftOut(x);
 	const both = configs(x).filter((path) => own(x.before, path));
 	if (both.length === 0) throw new NotJudged("no compiler file is at both ends, so nothing is compared");
 	for (const path of configs(x).filter((p) => !own(x.before, p))) x.skip(`${path} is not at the merge base, so its flags are not compared`);
@@ -130,11 +143,13 @@ function parted(line) {
 function compilerReasons(x) {
 	for (const path of configs(x)) {
 		const lines = x.files[path].split("\n");
+		const met = new Set();
 		lines.forEach((line, i) => {
 			// Every flag of the line, so that an object written on one line is read; none of a comment.
 			const { code, comment } = parted(line);
 			const flags = [...code.matchAll(/"(\w+)"\s*:\s*(true|false)/g)].filter((found) => FLAGS.includes(found[1]));
 			if (!flags.length) return;
+			for (const found of flags) met.add(found[1]);
 			const above = [];
 			for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) above.push(lines[j]);
 			const reason = [comment, ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
@@ -144,6 +159,11 @@ function compilerReasons(x) {
 				if (found[2] === "true" && reason) x.at(path, i + 1, `${found[1]} is on and still has an "off:" reason`);
 			}
 		});
+		// A flag the compiler reads as off and no line shows: its value on another line, or behind a comment's end.
+		const read = jsonc(x.files[path], path).compilerOptions ?? {};
+		for (const flag of FLAGS) {
+			if (read[flag] === false && !met.has(flag)) x.skip(`${path}: ${flag} is off and no line of it was read for an "off:" reason`);
+		}
 	}
 }
 
@@ -894,7 +914,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options: set, places, made = {} } of input.entries) {
+	for (const { entry, options: set, places, basePlaces, baseOptions, made = {} } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -905,6 +925,8 @@ export function check(input) {
 				set: { ...DEFAULTS, ...set, ...places },
 				files: input.files,
 				before: input.before,
+				had: basePlaces,
+				was: baseOptions,
 				made,
 				scanned: () => scanned(input),
 				linked: (path) => leadsToFile(input, path),

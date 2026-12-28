@@ -1,6 +1,6 @@
 // The rulebook's checks of a project's declared layers and modules against its paths and imports.
 // check(input) reads nothing but input: the runner reads the files and fills `before` and each entry's `made`.
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, renamed } from "./input.mjs";
 import { unmatched } from "./modules.mjs";
 import { exactlyOne } from "./exactly-one.mjs";
 import { family } from "./family.mjs";
@@ -48,7 +48,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 // The places and options that hold path patterns: tables of them, or lists of them.
 const PATTERNS = ["layers", "library-adapters", "domain-modules", "port-files", "module-manifests", "manifests"];
 
-function context(input, options, places, made, found, unjudged, notes, entry) {
+function context(input, options, places, made, found, unjudged, notes, entry, had) {
 	// A place the program has not filled leaves the entry unjudged.
 	const written = { ...options, ...places };
 	const read = new Set();
@@ -68,10 +68,18 @@ function context(input, options, places, made, found, unjudged, notes, entry) {
 				// A list of manifests may be a shipped one naming every kind: one that matches is enough.
 				const enough = key === "manifests" && gone.length < [written[key]].flat().length;
 				for (const pattern of gone) {
-					if (enough) notes.push({ entry, message: `the ${key} pattern ${pattern} matches nothing` });
+					// One that matched at the merge base has lost what it judged.
+					const lost = input.before !== undefined && !unmatched(input.before, [pattern]).length;
+					if (enough && lost) unjudged.push({ entry, reason: `the ${key} pattern ${pattern} matched at the merge base and matches nothing` });
+					else if (enough) notes.push({ entry, message: `the ${key} pattern ${pattern} matches nothing` });
 					else unjudged.push({ entry, reason: `the ${key} pattern ${pattern} matches nothing` });
 				}
 			}
+		},
+		// Places the settings at the merge base name and these do not, or settings there that can't be read.
+		moved(...keys) {
+			const whys = keys.map((key) => renamed(had, key, written[key])).filter(Boolean);
+			for (const reason of new Set(whys)) unjudged.push({ entry, reason });
 		},
 		files: input.files,
 		before: input.before,
@@ -94,14 +102,14 @@ export function check(input) {
 	const findings = [];
 	const notJudged = [];
 	const notes = [];
-	for (const { entry, options, places, made } of input.entries) {
+	for (const { entry, options, places, basePlaces, made } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
 		}
 		const found = [];
 		try {
-			const x = context(input, options, places, made, found, notJudged, notes, entry);
+			const x = context(input, options, places, made, found, notJudged, notes, entry, basePlaces);
 			ENTRIES[entry](x);
 			x.unmatched();
 		} catch (e) {

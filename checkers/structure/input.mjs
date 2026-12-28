@@ -69,15 +69,22 @@ export const scanned = (of) =>
 		(path) => of.hasText(path) || !(BINARY.test(path) || (leadsToFile(of, path) && posix.extname(path) === posix.extname(of.links[path]))),
 	);
 
+// Why the settings at the merge base keep an entry from comparing by the place `key`, or nothing: they can't be
+// read, or name a path there that `now` names no more.
+export function renamed(had, key, now) {
+	if (had === null) return "the settings at the merge base can't be read";
+	const flat = (v) => (v === undefined ? [] : typeof v === "string" ? [v] : Object.values(v).flat());
+	const named = flat(now);
+	const gone = flat(had?.[key]).filter((p) => !named.includes(p));
+	return gone.length ? `the settings at the merge base name ${gone.join(" and ")} for ${key}, which they name no more` : undefined;
+}
+
 // Whether a file of this entry can be compared with the merge base's: `why` where it can't, `note` where the
 // base has nothing to compare with. `had` is the entry's places at the merge base, as the runner hands them
 // over: null where the settings there can't be read. `now` is what the place `key` names today.
 export function unlike(files, before, had, key, now, path) {
-	if (had === null) return { why: "the settings at the merge base can't be read" };
-	const named = [now].flat();
-	const old = had?.[key] === undefined ? [] : typeof had[key] === "string" ? [had[key]] : Object.values(had[key]).flat();
-	const gone = old.filter((p) => !named.includes(p));
-	if (gone.length) return { why: `the settings at the merge base name ${gone.join(" and ")} for ${key}, which they name no more` };
+	const why = renamed(had, key, now);
+	if (why) return { why };
 	if (maybeMoved(files, before, path)) return { why: `${path} is not at the merge base` };
 	return Object.hasOwn(before, path) ? {} : { note: `${path} is not at the merge base: nothing to compare with` };
 }

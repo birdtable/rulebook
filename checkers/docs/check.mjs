@@ -403,7 +403,7 @@ export const ENTRIES = {
 		}
 		// A record the base lacks, beside a file the change takes away, may be an old one moved here.
 		const moved = x.paths.find((p) => decision(p) && p.endsWith(".md") && maybeMoved(x.files, before, p));
-		const seen = moved ?? Object.keys(before).find(decision) ?? x.paths.find((p) => decision(p) && p.endsWith(".md"));
+		const seen = moved ?? Object.keys(before).find(decision) ?? x.paths.find(decision);
 		const why = seen === undefined ? undefined : x.compare("decisions", seen);
 		if (why && !(red && moved)) x.skip(why);
 	},

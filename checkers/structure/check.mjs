@@ -1,6 +1,6 @@
 // The rulebook's checks of a project's structure: its folders, owners, lists and dependencies.
 // check(input) reads nothing but input: the runner reads the files and fills `before` and each entry's `made`.
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, renamed } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -118,6 +118,7 @@ function required(files, path) {
 
 export const ENTRIES = {
 	"arch-decisions-2": (x) => {
+		x.moved("manifests", "modules");
 		const old = base(x);
 		const like = list(x.set.modules).map(glob);
 		const had = folders(x, old);
@@ -245,6 +246,7 @@ export const ENTRIES = {
 		}
 	},
 	"arch-structure-9": (x) => {
+		x.moved("lists");
 		for (const { file, folder, generated } of some(json(x.files, x.set.lists), x.set.lists)) {
 			const entries = lines(read(x.files, file));
 			if (!generated) {
@@ -276,7 +278,7 @@ export const ENTRIES = {
 	},
 };
 
-function context(input, options, places, made, found, unjudged, notes, entry) {
+function context(input, options, places, made, found, unjudged, notes, entry, had) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
@@ -295,6 +297,11 @@ function context(input, options, places, made, found, unjudged, notes, entry) {
 		made: made ?? {},
 		filled: (name) => places?.[name] !== undefined,
 		skip: (reason) => unjudged.push({ entry, reason }),
+		// Places the settings at the merge base name and these do not, or settings there that can't be read.
+		moved(...keys) {
+			const whys = keys.map((key) => renamed(had, key, { ...options, ...places }[key])).filter(Boolean);
+			for (const reason of new Set(whys)) unjudged.push({ entry, reason });
+		},
 		// A line that is no finding.
 		note: (message) => notes.push({ entry, message }),
 		at(path, needle, message) {
@@ -310,14 +317,14 @@ export function check(input) {
 	const findings = [];
 	const notJudged = [];
 	const notes = [];
-	for (const { entry, options, places, made } of input.entries) {
+	for (const { entry, options, places, basePlaces, made } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
 		}
 		const found = [];
 		try {
-			ENTRIES[entry](context(input, options, places, made, found, notJudged, notes, entry));
+			ENTRIES[entry](context(input, options, places, made, found, notJudged, notes, entry, basePlaces));
 			findings.push(...found);
 		} catch (e) {
 			// One entry's broken file does not take the others' findings with it.

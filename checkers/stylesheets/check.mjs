@@ -350,6 +350,18 @@ function roleValues(x) {
 	}
 }
 
+// A stylesheet the settings at the merge base took, still in the tree and taken no more, is compared by nothing.
+function leftOut(x) {
+	if (x.had === null || x.was === null) return x.skip("the settings at the merge base can't be read");
+	// Neither is there where the runner hands over no settings of the merge base.
+	if (x.had === undefined && x.was === undefined) return;
+	const old = { ...DEFAULTS, ...x.was, ...x.had };
+	const now = matching(x.files, x.set.styles, x.set.skip);
+	for (const path of matching(x.before, [old.styles].flat(), old.skip)) {
+		if (own(x.files, path) && !now.includes(path)) x.skip(`${path} was read by the settings at the merge base and is read no more`);
+	}
+}
+
 export const ENTRIES = {
 	"web-accessibility-5": reducedMotion,
 	"web-tokens-11-override": storedChoice,
@@ -365,6 +377,7 @@ export const ENTRIES = {
 	},
 	"web-tokens-17-unread": (x) => {
 		if (!x.before) throw new NotJudged("there is no merge base");
+		leftOut(x);
 		const themed = matching(x.files, x.set.styles, x.set.skip).find((p) => /@theme\b|@tailwind\b|@import\s+["']tailwindcss/.test(bare(x.files[p])));
 		if (themed) throw new NotJudged(`${themed} makes theme classes of the tokens, and class reads are not followed`);
 		const now = unread(tokens(x));
@@ -378,7 +391,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	for (const { entry, options, places, basePlaces, baseOptions } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -395,7 +408,7 @@ export function check(input) {
 					return all[key];
 				},
 			});
-			run({ set, files: input.files, before: input.before, at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
+			run({ set, files: input.files, before: input.before, had: basePlaces, was: baseOptions, skip: (reason) => notJudged.push({ entry, reason }), at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
 			// A pattern the project wrote that matches no file judges nothing.
 			for (const key of read) {
 				for (const pattern of written[key].filter((p) => !matching(input.files, [p], []).length)) notJudged.push({ entry, reason: `the ${key} pattern ${pattern} matches nothing` });

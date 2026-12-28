@@ -1,6 +1,6 @@
 // The rulebook's checks over which files a web project holds, and over its message files.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, renamed } from "./input.mjs";
 
 const DEFAULTS = {
 	pages: ["**/pages/*.tsx"],
@@ -27,6 +27,8 @@ function matching(files, patterns) {
 
 function componentFolders(x) {
 	if (!x.before) throw new NotJudged("there is no merge base");
+	const why = x.moved("component-folders");
+	if (why) x.skip(why);
 	const roots = [x.set["component-folders"] ?? []].flat().map((p) => p.replace(/\/+$/, ""));
 	if (roots.length === 0) throw new NotJudged("the place component-folders names no folder");
 	for (const root of roots) {
@@ -178,7 +180,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -191,6 +193,7 @@ export function check(input) {
 				set: { ...DEFAULTS, ...options, ...places },
 				files: input.files,
 				before: input.before,
+				moved: (key) => renamed(basePlaces, key, { ...options, ...places }[key]),
 				skip: (reason) => notJudged.push({ entry, reason }),
 				at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }),
 			});
