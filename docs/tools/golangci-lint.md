@@ -110,6 +110,13 @@ No depguard rule here holds go.logging.1's ban on the standard `log` package in 
 
 `config.global.nosec`: cli.process.1, gates.exemptions.1: a #nosec comment silences nothing; a suppression is a nolint with its reason, counted.
 
+G703 (a path from outside reaches a file function) stays on in every file, `main.go` too: gosec cannot tell a path typed on a command line from one in a request, and a small service has its handler in that file. Write it so that it passes:
+
+- A program that reads files of one folder opens the folder and reads through it: `root, err := os.OpenRoot(".")`, then `root.ReadFile(name)`. `..`, an absolute path and a link that leaves the folder are refused.
+- A program that has to open any file its caller names takes `//nolint:gosec` on that line, with the reason that the path is the caller's own command line and that the program runs with the caller's rights. It is counted like every other. Not for a program that a server starts, or that has more rights than its caller.
+
+These quiet gosec and confine nothing: `os.OpenRoot(filepath.Dir(p))` with `filepath.Base(p)`, where whoever gives the path picks the folder; `filepath.Rel`, whose answer can begin with `..`; and `filepath.Clean`, which quiets G304 alone.
+
 ## govet
 
 `enable [waitgroup]`: go.concurrency.2 (on top of the default analyzers, code.format.2)

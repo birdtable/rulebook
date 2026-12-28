@@ -86,7 +86,7 @@ go_pair() {
   ran=$((ran + 1))
 }
 
-# lint_side <module folder> <bad|good> <linter> <expected message>
+# lint_side <module folder> <bad|good> <linter, or several with commas> <expected message>
 lint_side() {
   local dir=$1 side=$2 linter=$3 expected=$4 code=0 found
   (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
@@ -98,7 +98,7 @@ lint_side() {
     echo "  $side: NO REPORT, exit $code"; cat "$dir/out.json"; failed=1; return
   }
   if [ "$side" = bad ]; then
-    if [ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" '.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null; then
+    if [ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" '.Issues // [] | length > 0 and all((.FromLinter as $from | $linter | split(",") | index($from)) and (.Text | contains($want)))' "$dir/out.json" >/dev/null; then
       echo "  bad:  red $found"
     else
       echo "  bad:  NOT AS EXPECTED, exit $code: ${found:-no issue}"; cat "$dir/out.txt"; failed=1
@@ -173,6 +173,12 @@ go_pair go.concurrency.2 2 internal/ledger/ledger.go govet "WaitGroup.Add"
 go_pair go.errors.3 1 internal/ledger/ledger.go forbidigo "go.errors.3: panic is for programmer errors"
 go_pair go.errors.3 2 internal/ledger/ledger.go errcheck "is not checked"
 go_pair supply.scans.6 1 internal/ledger/ledger.go gosec "G404"
+# No binding names supply.scans.3 pairs 2 to 4: the lines below are what runs them. A path from a request stands in
+# main.go, so that an exception for that file would turn it green here. A nolint is judged with both linters on: the
+# good side shows that it quiets gosec.
+go_pair supply.scans.3 2 main.go gosec "G703"
+go_pair supply.scans.3 3 main.go gosec "G703"
+go_pair supply.scans.3 4 main.go gosec,nolintlint "should provide explanation"
 go_pair cli.process.2 1 internal/runner/runner.go noctx "os/exec.Command must not be called"
 go_pair cli.config.1 1 internal/ledger/ledger.go forbidigo "read the environment in the config package"
 go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide explanation"
