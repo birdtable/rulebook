@@ -1,6 +1,7 @@
 # zizmor
 
-The rulebook's workflow security audit, at 1.32.0, run offline. The plugin writes no config: the project writes its own.
+The rulebook's workflow security audit, at 1.32.0, run offline. The plugin builds `.gragas/presets/zizmor/zizmor.yml` from the rules,
+and zizmor reads it with `--config`. A project's own settings go in `project.yml` beside it.
 
 | Audit | Rule |
 |---|---|
