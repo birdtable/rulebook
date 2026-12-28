@@ -495,6 +495,7 @@ must(["gragas", "check"]);
 if (which === "web") {
   // the same check with node copied to a folder only this account can write, to see whether its folder was the cause
   run('install -d -m 755 "$HOME/node/bin" && install -m 755 "$(command -v node)" "$HOME/node/bin/node"');
+  run('namei -m "$HOME/node/bin/node"');
   const before = env.PATH;
   env.PATH = [join(process.env.HOME, "node", "bin"), before].join(delimiter);
   run(["gragas", "check"]);
