@@ -804,9 +804,27 @@ test("a base ref that stands for more than one ref ends 2 and names them, and on
 		assert.equal(got.code, 1, `${name}: ${got.said}`);
 		assert.equal(told(got).base.files["a.txt"], "old\n", `${name}: ${got.said}`);
 	}
+	const digits = made(remote);
+	assert.equal(run(t, of, digits, against(git(digits, "rev-parse", "before").slice(0, 12))).code, 1);
 	const unlisted = run(t, release(t, { tell: loads }, [['git("for-each-ref"', 'git("no-such-command"']]), made(remote), against("origin/main"));
 	assert.equal(unlisted.code, 2, unlisted.said);
 	assert.match(unlisted.lines[0], /^rulebook-checks: nothing was judged: git no-such-command ended with 1/);
+});
+
+test("a base ref for which git reads another commit than its ref holds ends 2", (t) => {
+	const full = "refs/remotes/origin/main";
+	const at = changed(t, { "a.txt": "old\n" }, { "a.txt": "new\n" }, "tell/part");
+	git(at, "update-ref", full, "before");
+	// With the list of refs planted.
+	const listed = (text) => release(t, { tell: loads }, [['git("for-each-ref", "--format=%(refname) %(objectname)", ...all)', JSON.stringify(text)]]);
+	for (const ref of ["origin/main", full]) {
+		const got = run(t, listed(`${full} ${git(at, "rev-parse", "HEAD")}\n`), at, against(ref));
+		assert.equal(got.code, 2, got.said);
+		assert.deepEqual(got.lines, [`rulebook-checks: nothing was judged: GRAGAS_BASE_REF: git reads another commit for ${ref} than ${full} holds: write the commit's full id`]);
+	}
+	const none = run(t, listed(""), at, against("origin/main"));
+	assert.equal(none.code, 2, none.said);
+	assert.deepEqual(none.lines, ["rulebook-checks: nothing was judged: GRAGAS_BASE_REF: git finds a commit for origin/main, and no ref of this clone has that very name: write a ref as git for-each-ref lists it, or a commit's full id"]);
 });
 
 test("the files of the merge base are git's alone, whatever a place there names", (t) => {

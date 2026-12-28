@@ -517,31 +517,44 @@ function filesAt(git, commit, known) {
 	return tree.done();
 }
 
-// Ends the run where ref stands for more than one ref here: git takes the first it finds and only warns, and a tag comes
-// before a branch. HEAD, a commit's whole id and a ref written in full are that one, whatever else has the name, and a
-// ref in full that isn't here ends the run too: git would take a tag of that very name for it.
+// Ends the run where ref is not one ref of this clone. HEAD and a commit's whole id are taken as they are. The commit
+// git reads for ref is the one that ref holds, and a name that is no ref's is a commit's first digits or one git keeps
+// itself, such as FETCH_HEAD.
 function oneRef(git, ref) {
 	if (ref === "HEAD") return;
 	if (/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(ref) && ref.length === (git("rev-parse", "--show-object-format").trim() === "sha1" ? 40 : 64)) return;
 	const all = [ref, `refs/${ref}`, `refs/tags/${ref}`, `refs/heads/${ref}`, `refs/remotes/${ref}`, `refs/remotes/${ref}/HEAD`].filter((name) => name.startsWith("refs/"));
-	const there = new Set(git("for-each-ref", "--format=%(refname)", ...all).split("\n"));
-	if (there.has(ref)) return;
-	if (ref.startsWith("refs/")) throw new Stop(`${BASE_REF}: this clone has no ref ${ref}: fetch it, or name one it has`);
-	const names = all.filter((name) => there.has(name));
+	const there = new Map(git("for-each-ref", "--format=%(refname) %(objectname)", ...all).split("\n").map((line) => line.split(" ")));
+	const full = ref.startsWith("refs/");
+	if (full && !there.has(ref)) throw new Stop(`${BASE_REF}: this clone has no ref ${ref}: fetch it, or name one it has`);
+	const names = full ? [ref] : all.filter((name) => there.has(name));
 	if (names.length > 1) throw new Stop(`${BASE_REF}: ${ref} stands for more than one ref, ${names.join(" and ")}: write the ref in full, such as ${names.at(-1)}`);
+	const tip = tipOf(git, ref);
+	if (tip === undefined) return;
+	if (names.length === 0) {
+		const digits = /^(?:.+-g)?([0-9a-f]{4,64})$/i.exec(ref)?.[1].toLowerCase();
+		if ((digits !== undefined && tip.startsWith(digits)) || ["@", "FETCH_HEAD", "ORIG_HEAD", "MERGE_HEAD"].includes(ref)) return;
+		throw new Stop(`${BASE_REF}: git finds a commit for ${ref}, and no ref of this clone has that very name: write a ref as git for-each-ref lists it, or a commit's full id`);
+	}
+	if (tipOf(git, there.get(names[0])) !== tip) throw new Stop(`${BASE_REF}: git reads another commit for ${ref} than ${names[0]} holds: write the commit's full id`);
+}
+
+// The commit git reads for a name, undefined where it finds none.
+function tipOf(git, name) {
+	try {
+		return git("rev-parse", "--verify", "--end-of-options", `${name}^{commit}`).trim();
+	} catch (e) {
+		if (!(e instanceof Stop)) throw e;
+		return undefined;
+	}
 }
 
 // The commit both sides come from, or why there is none. A cut history would answer with a wrong commit, so a shallow
 // clone is asked nothing.
 function mergeBase(git, ref) {
 	if (git("rev-parse", "--is-shallow-repository").trim() !== "false") return { why: "this clone is shallow: fetch its whole history, with fetch-depth: 0 on the checkout step" };
-	let tip;
-	try {
-		tip = git("rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`).trim();
-	} catch (e) {
-		if (!(e instanceof Stop)) throw e;
-		return { why: `this clone has no commit ${ref}, which ${BASE_REF} names: fetch it` };
-	}
+	const tip = tipOf(git, ref);
+	if (tip === undefined) return { why: `this clone has no commit ${ref}, which ${BASE_REF} names: fetch it` };
 	let bases;
 	try {
 		bases = git("merge-base", "--all", tip, "HEAD").split("\n").filter((line) => line !== "");
