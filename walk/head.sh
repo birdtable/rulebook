@@ -30,13 +30,22 @@ want() {
 }
 lint() { (cd "$1" && golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml ./...); }
 
+# planted <folder>: red for the planted fault's own reason, or 9.
+planted() {
+	local out code=0
+	out=$(lint "$1" 2>&1) || code=$?
+	echo "$out"
+	grep -q 'errcheck' <<<"$out" || return 9
+	return "$code"
+}
+
 new=$work/new
 set_up "$new" go all
 want 0 "check, an empty Go project on this head" gg "$new" check
 want 0 "golangci-lint, the same project" lint "$new"
 printf 'package main\n\nimport "os"\n\nfunc main() {\n\tos.Remove("x")\n}\n' >"$new/main.go"
 committed "$new" fault
-want 1 "golangci-lint, with a fault planted" lint "$new"
+want 1 "golangci-lint, with a fault planted" planted "$new"
 printf 'package main\n\nfunc main() {}\n' >"$new/main.go"
 committed "$new" mended
 want 0 "golangci-lint, the fault mended" lint "$new"
