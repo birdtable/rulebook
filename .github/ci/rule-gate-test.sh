@@ -221,6 +221,14 @@ made_case "another tool's pair waits, under its name" 2 '.pairs == "later" and .
 made_case "a proven rule's other tool still waits" 3 '.pairs == "later" and .tools == ["eslint"]' "$made/proven"
 made_case "a rule not proven did not run" 0 '.pairs == "skipped"' "$made/none"
 
+printf '{"rules":[{"rule":"x.a.%s","standing":"%s","marks":[]}]}\n' 1 enforced 2 planned 3 reviewed >"$made/counted"
+expect 0 "the release's count" unchecked_line "$made/counted"
+if ! grep -q -x -F '2 of 3 active must rules are held by no failing check; the release does not refuse them yet' "$work/said"; then
+	echo "::error::rule-gate: the release's count is wrong"
+	exit 1
+fi
+expect 1 "a count of no rule" unchecked_line "$made/none"
+
 before=$work/empty
 mkdir "$before"
 held_case 1 refuse "cannot read the rules of" "a previous release that cannot be read" true

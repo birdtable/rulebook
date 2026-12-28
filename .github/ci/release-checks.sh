@@ -395,6 +395,12 @@ standing_of() {
 				elif ($tools | index(["ast-grep"])) != null and ($others | length) == 0 then {pairs: "ran"}
 				else {pairs: "later", tools: $others} end)]}'
 }
+# unchecked_line <explain answers>: how many of the rules asked about no failing check holds. The release prints it
+# and does not yet refuse them.
+unchecked_line() {
+	jq -r -s '[.[].rules[]] | if length == 0 then error("read no rule") else
+		"\([.[] | select(.standing != "enforced")] | length) of \(length) active must rules are held by no failing check; the release does not refuse them yet" end' "$1"
+}
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
 # report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
