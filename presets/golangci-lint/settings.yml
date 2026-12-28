@@ -15,16 +15,17 @@ linters:
           files:
             - $all
             - "!**/cmd/**"
+            - "!**/internal/cli/**"
             - "!${base-path}/main.go"
           deny:
             - pkg: flag
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
             - pkg: github.com/spf13/pflag
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
             - pkg: github.com/spf13/cobra
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
             - pkg: github.com/urfave/cli
-              desc: "cli.config.7: flags are parsed in cmd/ only"
+              desc: "cli.config.7: flags are parsed in cmd/ and internal/cli/ only"
         owner-ui:
           files:
             - $all
