@@ -146,7 +146,7 @@ go_pair() {
 			--output.json.path "$dir/out.json" ./... >"$dir/out.txt" 2>&1 || code=$?
 		if [ "$side" = bad ]; then
 			[ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" \
-				'.Issues // [] | length > 0 and all(.FromLinter == $linter and (.Text | contains($want)))' "$dir/out.json" >/dev/null 2>&1 ||
+				'.Issues // [] | length > 0 and all((.FromLinter as $from | $linter | split(",") | index($from)) and (.Text | contains($want)))' "$dir/out.json" >/dev/null 2>&1 ||
 				{ end=1 note="$note bad not as expected (exit $code)"; cat "$dir/out.txt"; }
 		else
 			[ "$code" = 0 ] || { end=1 note="$note good not clean (exit $code)"; cat "$dir/out.txt"; }
