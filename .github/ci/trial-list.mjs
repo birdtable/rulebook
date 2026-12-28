@@ -52,10 +52,27 @@ const ours = (f) => !/(^|\/)(testdata|vendor|node_modules|fixtures?|_pnpm|pairs|
 
 mkdirSync(work, { recursive: true });
 const projects = [];
-for (const name of ["gragas", "gragas-plugins", "gragas-plugin-sdk", "hatch", "ci", "go-console", "go-files", "go-gitrun",
-  "go-proc", "go-sql", "go-testkit", "go-shell", "go-socket", "go-run"]) {
+const AT = {
+  "gragas": "1702be38df3ed3aec5441992c06e8abef7b94af5",
+  "gragas-plugins": "ee0f926cff494241ae1eb6f95c3696829f96d4e7",
+  "gragas-plugin-sdk": "c1778425fafd32dcf7f787814a20ab974918ef2f",
+  "hatch": "4ca9a5d0b609873019d94a2e24c6b69bf462b1d7",
+  "ci": "d5c6ccc603b739556fefca039b965d132c12b46f",
+  "go-console": "99e6d92a0afd628a9d9e0724774feec68c2d8a1b",
+  "go-files": "0a3fdac078f71a9d94eb9ea15d6f00e4e06c39f8",
+  "go-gitrun": "5df1d5f5746856db22aceb7d5ebf2812e493bee2",
+  "go-proc": "e7d4a4bc795c41fa780a07b94b4f6eb7905892a4",
+  "go-sql": "f2fc7323f2012a4b2fc687af553a921e3690aa1b",
+  "go-testkit": "389830a08dda5cf0839f71e7725e073a91e4357a",
+  "go-shell": "1235d3df74fd0443d6ec712a47aa811306a3abe7",
+  "go-socket": "29ca864cc61e164bca88226bcaf80da8985caacd",
+  "go-run": "b38574751d15641545f8bd7c98e20a569e9e9eb8",
+};
+for (const [name, sha] of Object.entries(AT)) {
   const dir = path.join(work, name);
-  execFileSync("git", ["clone", "-q", "--depth", "1", `https://github.com/birdtable/${name}`, dir]);
+  execFileSync("git", ["init", "-q", dir]);
+  git(dir, "fetch", "-q", "--depth", "1", `https://github.com/birdtable/${name}`, sha);
+  git(dir, "checkout", "-q", "--detach", "FETCH_HEAD");
   console.log(`project ${name} at ${git(dir, "rev-parse", "HEAD").trim()}`);
   projects.push({ name, dir, files: git(dir, "ls-files", "-z").split("\0").filter((f) => f && existsSync(path.join(dir, f))) });
 }
@@ -133,7 +150,7 @@ for (const p of projects) {
       for (const f of JSON.parse(out)) {
         for (const m of f.messages) {
           if (m.fatal) notRun.push(`eslint on ${name}: could not parse ${path.relative(dir, f.filePath)}`);
-          else if (m.ruleId) claim("eslint", m.ruleId, at(path.relative(dir, f.filePath), m.line), m.message);
+          else if (m.ruleId) claim("eslint", m.ruleId, `${at(path.relative(dir, f.filePath), m.line)} ${m.ruleId}`, m.message);
         }
       }
     });
@@ -151,7 +168,7 @@ for (const p of projects) {
       copyFileSync(path.join(book, "presets/markdownlint-cli2/shared.markdownlint.jsonc"), path.join(dir, ".markdownlint.jsonc"));
       const got = spawnSync(path.join(tools, "node_modules/.bin/markdownlint-cli2"), md.map((f) => `:${f}`), { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
       if (![0, 1].includes(got.status)) throw new Error(`exit ${got.status}`);
-      for (const m of got.stderr.matchAll(/^(.+?):(\d+)(?::\d+)? (?:error |warning )?(MD\d{3})/gm)) claim("markdownlint-cli2", m[3], at(m[1], m[2]));
+      for (const m of got.stderr.matchAll(/^(.+?):(\d+)(?::\d+)? (?:error |warning )?(MD\d{3})/gm)) claim("markdownlint-cli2", m[3], `${at(m[1], m[2])} ${m[3]}`);
     });
   }
   const sh = files.filter((f) => ours(f) && f.endsWith(".sh"));
@@ -163,7 +180,13 @@ for (const p of projects) {
 }
 
 const RUNNABLE = new Set(["ast-grep", "golangci-lint", "eslint", "zizmor", "markdownlint-cli2", "shellcheck"]);
-const show = (hits) => { for (const h of hits.slice(0, 60)) console.log(`    ${h}`); if (hits.length > 60) console.log(`    and ${hits.length - 60} more`); };
+const show = (hits) => {
+  const by = new Map();
+  for (const h of hits) { const name = /:\d+ (\S+)$/.exec(h)?.[1]; if (name) by.set(name, (by.get(name) ?? 0) + 1); }
+  for (const [name, n] of [...by].toSorted((a, b) => b[1] - a[1])) console.log(`    count ${name} ${n}`);
+  for (const h of hits.slice(0, 400)) console.log(`    ${h}`);
+  if (hits.length > 400) console.log(`    and ${hits.length - 400} more`);
+};
 console.log(`\n== ${trial.length} rules on trial`);
 for (const r of trial.toSorted((a, b) => a.id.localeCompare(b.id))) {
   const tools_ = [...new Set(binds(r).map((b) => b.tool))];
