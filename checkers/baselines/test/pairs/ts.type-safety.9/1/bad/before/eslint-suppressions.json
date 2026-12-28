@@ -1,7 +1,0 @@
-{
-	"src/client.ts": {
-		"@typescript-eslint/no-explicit-any": {
-			"count": 2
-		}
-	}
-}

@@ -1,4 +1,0 @@
-[
-	{"path":"a/x.go","reason":"forked for one caller","until":"2099-01-01"},
-	{"path":"a/y.go","reason":"forked for one caller","until":"2099-01-01"}
-]

@@ -1,1 +1,0 @@
-grantConnect(fn, appRole);

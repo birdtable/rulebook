@@ -1,2 +1,0 @@
-no-label field-label
-bad-alt alt-says-what

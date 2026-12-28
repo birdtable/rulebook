@@ -1,7 +1,0 @@
-[
-  { "name": "script", "path": "dist/**/*.js", "limit": "170 kB" },
-  { "name": "style", "path": "dist/**/*.css", "limit": "30 kB" },
-  { "name": "page", "path": "dist/**/*.html", "limit": "30 kB", "gzip": true },
-  { "name": "font", "path": "dist/**/*.woff2", "limit": "100 kB", "brotli": false, "gzip": false },
-  { "name": "image", "path": "dist/**/*.{avif,webp,png,jpg}", "limit": "300 kB", "brotli": false, "gzip": false }
-]
