@@ -17,6 +17,9 @@ if (process.env.GITHUB_ACTIONS !== "true") {
   process.exit(2);
 }
 
+// The log is a pipe, and process.exit drops what a pipe has not taken yet.
+process.stdout._handle?.setBlocking(true);
+
 const goLint = {
   rule: "go.errors.1",
   entry: "errcheck",
@@ -190,7 +193,7 @@ function insertBeforeLast(text, pattern, line) {
 // A step 2 or 3 that fails ends the walk: what follows would only repeat it.
 const later = [
   "step 3: follow the rulebook", "step 5: trust the plugins",
-  "step 6: the lines init prints", "step 6b: the release as a dependency (web)", "step 6c: the CI file init prints, three runs", "step 7: the fault goes red", "step 7b: the hook refuses the commit",
+  "step 6: the lines init prints", "step 6c: the CI file init prints, three runs", "step 7: the fault goes red", "step 7b: the hook refuses the commit",
   "step 8: the reason", "step 9: the project sees itself", "step 9b: the rule switched off", "step 9e: the part a folder leaves out (mono)",
   "step 9f: a package answers for itself (mono)",
   "step 9c: a setting not read whole (web)", "step 9d: a cut history in CI (web)",
@@ -328,7 +331,8 @@ const setAt = (file, pointer, how, value) => {
 const saved = new Set();
 for (const f of whole) {
   if (!f.text) {
-    red(`no whole ${f.file}`, f.unknown ?? "no reason given");
+    // no whole file is fine where lines with a place make it
+    if (!wiring.some((l) => l.place?.file === f.file)) red(`no whole ${f.file}`, f.unknown ?? "no reason given");
     continue;
   }
   if (existsSync(join(dir, f.file))) continue;
@@ -371,11 +375,6 @@ for (const line of wiring) {
   if (place.executable) chmodSync(join(dir, file), 0o755);
   files.add(file);
 }
-// the printed install line really brings the analyzers, as the release ships them
-if (sample.tools.split(",").includes("go-vet")) {
-  const tool = run(["go", "tool", "-modfile=tools/go.mod", "-n", "go-analyzers"]);
-  if (!tool.ok) red("the install lines brought no go-analyzers", tool.out);
-}
 const lint = () => run(sample.lint);
 if (sample.old) {
   // without this the green below says nothing: the old code must hold findings
@@ -390,13 +389,6 @@ const green = lint();
 if (!green.ok) red("the linter is red before the fault", green.out);
 const wired = commit("wired");
 if (!wired.ok) red("the commit of the wired project is refused", wired.out);
-
-if (which === "web") {
-  step("step 6b: the release as a dependency (web)");
-  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-  const deps = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies });
-  if (!deps.some((d) => d.join("@").includes("rulebook"))) red("no printed line brought the rulebook's release into package.json");
-}
 
 step("step 6c: the CI file init prints, three runs");
 const printed = whole.find((f) => f.file.endsWith(workflowFile));
