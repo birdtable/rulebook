@@ -1,5 +1,0 @@
-{
-  "verdicts": [
-    { "baseline": "eslint-suppressions.json", "key": "src/client.ts", "to": 14, "by": "reviewer", "author": "builder" }
-  ]
-}

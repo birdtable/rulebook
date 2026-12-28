@@ -1,8 +1,0 @@
-[Unit]
-Description=appd
-
-[Service]
-Type=notify
-ExecStart=/usr/bin/appd
-User=root
-NoNewPrivileges=yes

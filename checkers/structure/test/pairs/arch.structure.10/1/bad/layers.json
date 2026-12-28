@@ -1,7 +1,0 @@
-[
-	{
-		"package": "internal/a",
-		"layer": "core",
-		"why": "imports the model because the parser needs its types"
-	}
-]

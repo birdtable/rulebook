@@ -1,5 +1,0 @@
-{
-  "name": "app",
-  "type": "module",
-  "dependencies": {"@mui/material": "6.0.0"}
-}
