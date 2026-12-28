@@ -234,6 +234,8 @@ answering() {
 	case $2 in
 	bad) return 1 ;;
 	mute) return 0 ;;
+	# Takes the shell that runs the call with it, so nothing marks the failure.
+	killed) sh -c 'kill -9 $PPID' ;;
 	esac
 	sleep "0.$((9 - ${2#x.}))"
 	printf '{"id":"%s"}\n' "$2"
@@ -246,6 +248,7 @@ if [ "$(jq -r .id "$work/answered" | tr '\n' ' ')" != "x.1 x.2 x.3 x.4 x.5 x.6 x
 fi
 expect 1 "a call that fails" asked x.1 bad x.2
 expect 1 "a call that says nothing" asked x.1 mute
+expect 1 "a call whose shell is killed" asked x.1 killed x.2
 expect 1 "no rule to ask about" asked ''
 
 before=$work/empty

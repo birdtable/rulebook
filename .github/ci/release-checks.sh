@@ -410,7 +410,7 @@ explained() {
 	echo "explain: $total rules to ask about, $side at a time" >&2
 	for id in $ids; do
 		n=$((n + 1))
-		{ "$@" explain "$id" --json >"$dir/$n" && [ -s "$dir/$n" ] || echo "$id" >"$dir/$n.failed"; } </dev/null &
+		{ "$@" explain "$id" --json >"$dir/$n" && [ -s "$dir/$n" ] && : >"$dir/$n.ok"; } </dev/null &
 		if [ $((n % side)) != 0 ] && [ "$n" != "$total" ]; then continue; fi
 		wait
 		if [ $((n - told)) -ge 50 ] || [ "$n" = "$total" ]; then
@@ -419,8 +419,11 @@ explained() {
 		fi
 	done
 	: >"$out"
-	for ((i = 1; i <= n; i++)); do
-		[ ! -e "$dir/$i.failed" ] || { echo "::error::explain failed for $(cat "$dir/$i.failed")" >&2; return 1; }
+	i=0
+	for id in $ids; do
+		i=$((i + 1))
+		# Success is what is marked: a call whose shell was killed leaves no mark, and no whole answer.
+		[ -e "$dir/$i.ok" ] || { echo "::error::explain failed for $id" >&2; return 1; }
 		cat "$dir/$i" >>"$out" || return 1
 	done
 }
