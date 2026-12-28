@@ -17,3 +17,6 @@ a:focus,
 button:focus {
   outline: none;
 }
+a:focus-visible {
+  outline: var(--ring);
+}
