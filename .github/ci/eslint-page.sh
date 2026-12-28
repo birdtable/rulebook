@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The ESLint install commands of docs/tools/eslint.md are the line the locked ESLint plugin installs by
 # (plugin.json, /wiring/install), with globals after it, and no package of the rulebook's. The page imports the
-# preset from the file gragas builds. Red where any of these differ.
+# preset from the file gragas builds. Red where any of these differ. Red too where README.md installs a gragas
+# older than the book's min_engine, or none.
 #
 # usage: bash .github/ci/eslint-page.sh [command pnpm|npm], from the repository's root; with command, it prints the
 # page's install command for that installer
@@ -81,6 +82,22 @@ agrees() {
 	fi
 }
 
+# installs <readme>: every gragas its install lines name reads this book, so none is older than min_engine.
+installs() {
+	local named version
+	named=$(sed -n -E 's#^go install github\.com/birdtable/gragas/cmd/gragas@v([0-9]+\.[0-9]+\.[0-9]+)$#\1#p' "$1")
+	if [ -z "$named" ]; then
+		echo "::error file=README.md::no line installs gragas by a release's version"
+		return 1
+	fi
+	for version in $named; do
+		if [ "$(printf '%s\n' "$engine" "$version" | sort -t. -k1,1n -k2,2n -k3,3n | head -n 1)" != "$engine" ]; then
+			echo "::error file=README.md::README.md installs gragas $version and the book needs $engine or later"
+			return 1
+		fi
+	done
+}
+
 # The plants: the check has to be red over each before its green over the page counts.
 plant=$(mktemp -d "${TMPDIR:-/tmp}/eslint-page.XXXXXX")
 sed 's/eslint-plugin-zod@5\.4\.0/eslint-plugin-zod@5.3.0/' "$page" >"$plant/version.md"
@@ -99,5 +116,14 @@ for case in version missing import digest release-plan release-apply init plan f
 		exit 1
 	fi
 done
+sed -E 's#(cmd/gragas@v)[0-9.]+$#\10.0.1#' README.md >"$plant/readme-old.md"
+sed '/cmd\/gragas@v/d' README.md >"$plant/readme-none.md"
+for case in readme-old readme-none; do
+	if installs "$plant/$case.md" >/dev/null; then
+		echo "::error::the plant passed: $case"
+		exit 1
+	fi
+done
 
 agrees "$page"
+installs README.md
