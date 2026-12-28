@@ -172,6 +172,8 @@ const must = (command, cwd) => {
   if (!got.ok) red(`failed: ${typeof command === "string" ? command : command.join(" ")}`, got.out);
   return got;
 };
+// Every run without --apply that shows its plan ends as declined: exit 6 and this line, and nothing else is one.
+const dryRun = (got) => got.status === 6 && got.out.includes("This was a dry run and nothing was changed. Add --apply to make these changes.");
 const commit = (message) => {
   must(["git", "add", "-A"]);
   return run(["git", "-c", "user.name=walk", "-c", "user.email=walk@example.com", "commit", "-m", message]);
@@ -259,9 +261,10 @@ if (hash) {
   plan = run(init);
 }
 else console.log("init printed no approval line");
-// A run without --apply that shows the whole plan ends as declined, exit 6.
-if (!plan.ok && !(plan.status === 6 && plan.out.includes("This was a dry run and nothing was changed"))) {
-  red(`failed: ${init.join(" ")}`, plan.out);
+// The person takes the line the plan prints with --apply.
+const taken = /^\s+(gragas init [A-Za-z0-9 ._:\/=-]+ --apply)$/m.exec(plan.out)?.[1];
+if (!dryRun(plan) || !taken) {
+  red(`init shows no whole plan with its apply line (exit ${plan.status}): ${init.join(" ")}`, plan.out);
   end();
 }
 // A tool that runs only behind the network block says which line turns it on; a person adds it.
@@ -269,7 +272,7 @@ if (plan.out.includes("write sandbox: netblock in ")) {
   appendFileSync(settings, "sandbox: netblock\n");
   console.log(`added by hand: sandbox: netblock in ${settings}`);
 }
-const applied = must([...init, "--apply", "--json"]);
+const applied = must([...taken.split(" "), "--json"]);
 if (!applied.ok) end();
 if (!must(["gragas", "fetch", "--apply"]).ok) end();
 let wiring = [];
@@ -534,9 +537,13 @@ if (which === "web") {
         .replace("<kind>", "planned-fix")
         .replace("<who>", "walk")
         .replace("<YYYY-MM-DD>", `${year}-01-31`);
-      const waived = must(filled);
-      // without --apply a waive shows the plan; its own words have to ask for it
-      if (!filled.includes("--apply") && waived.out.includes("--apply")) must(`${filled} --apply`);
+      // without --apply a waive shows the plan, and the person then adds it
+      if (filled.includes("--apply")) must(filled);
+      else {
+        const shown = run(filled);
+        if (dryRun(shown)) must(`${filled} --apply`);
+        else red(`the waive line shows no plan (exit ${shown.status})`, shown.out);
+      }
       const after = run(["gragas", "check"]);
       if (!after.ok) red(`check is still red with the waiver in (exit ${after.status})`, after.out);
     }
