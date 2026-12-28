@@ -1,0 +1,3 @@
+changesDir: .changes
+unreleasedDir: pending
+changelogPath: CHANGELOG.md
