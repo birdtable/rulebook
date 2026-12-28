@@ -154,7 +154,9 @@ prove_tool() {
     fi
   done
   local passed
-  passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass")] | length' "$grid")
+  # gragas also proves placed pairs of rules that are not judged here, so only the judged rules' cells count.
+  passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass"
+    and (.binding | split("#")[0] as $id | $ARGS.positional | index($id)))] | length' "$grid" --args "$@")
   echo "cells that pass: $passed, cases: $want"
   if [ "$passed" != "$want" ]; then
     echo "NOT PROVEN: $passed cells pass, not the $want cases"; failed=1
