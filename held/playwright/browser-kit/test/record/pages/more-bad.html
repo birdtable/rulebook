@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+a, button { display: inline-block; min-width: 44px; min-height: 44px; }
+.wide { overflow-x: auto; }
+table { width: 30rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<h3>Shelves</h3>
+<p><span data-part="status"></span></p>
+<p><a href="https://example.com/" target="_blank">Carrier <span>rates</span></a></p>
+<div class="wide" tabindex="0" aria-label="Shelves">
+<table><tr><td>A</td></tr><tr><td>B</td></tr><tr><td>C</td></tr></table>
+</div>
+<div></div>
+<button type="button" id="save">Save</button>
+<button type="button" id="open">Rename</button>
+<dialog aria-labelledby="t"><h2 id="t">Rename shelf</h2><button type="button" id="done">Done</button></dialog>
+<div class="late"></div></main>
+<script>
+const say = document.querySelector("main > div:not(.wide)");
+document.querySelector("#save").onclick = () => {
+  say.textContent = "Saved";
+  setTimeout(() => { say.textContent = ""; }, 5000);
+};
+const dialog = document.querySelector("dialog");
+const open = document.querySelector("#open");
+open.onclick = () => dialog.show();
+document.querySelector("#done").onclick = () => dialog.close();
+
+requestAnimationFrame(() => requestAnimationFrame(() => { document.querySelector("h1").style.marginTop = "60px"; }));
+</script>
+</body>
+</html>

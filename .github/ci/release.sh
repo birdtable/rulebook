@@ -20,8 +20,7 @@
 # How it gets there:
 # - The source is the newest commit that HEAD shares with main; on top of it HEAD may differ under .github only.
 # - gragas is compiled from the commit in tools.yaml, and the previous release is the tree of the highest v* tag.
-#   The new version is the one gragas's plan names. Where that tree is of the old form, the release is planned
-#   as a first one, at the version the rulebook declares, whose major has to be above the tag's.
+#   The new version is the one gragas's plan names.
 # - gragas writes the release's package.json itself, from the rulebook's name, version and licence.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
@@ -115,11 +114,9 @@ build() {
 		gragas "$n" plugin approve "$ref" --digest "$digest" --apply </dev/null
 	done <<<"$pins"
 	gragas "$n" plugin list
-	local since=(--previous ../previous) form tag declared
+	local since=(--previous ../previous) tag
 	tag=$(previous_tag "$src") || fail "could not read the previous release's tag"
-	declared=$(jq -r .version "$work/b$n/clone/rulebook/rulebook.json") || fail "could not read the declared version"
-	form=$(release_form "$work/b$n/previous" "$tag" "$declared") || fail "cannot release after $tag"
-	[ "$form" != first ] || since=()
+	release_form "$work/b$n/previous" "$tag" >/dev/null || fail "cannot release after $tag"
 	echo "--- planning"
 	# A run without --apply exits as declined, and its output says what stands in the way.
 	local plan

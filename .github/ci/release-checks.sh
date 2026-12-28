@@ -19,25 +19,14 @@ previous_folder() {
 	mkdir "$2" && git -C "$1" archive "$tag^{commit}" | tar -x -C "$2"
 }
 
-# release_form <previous folder> <its tag> <declared version>: how a release is planned against that folder.
-# A release tag's tree is the release's folder. Prints previous where it holds rulebook.json. A folder of the
-# old form holds bundle.json and no rulebook.json, and gragas cannot read it: the release is then a first one,
-# taking the declared version, and prints first where that version's major is above the tag's.
+# release_form <previous folder> <its tag>: how a release is planned against that folder. A release tag's tree is
+# the release's folder. Prints previous where it holds rulebook.json, and is red where it does not.
 release_form() {
-	if [ -f "$1/rulebook.json" ]; then
-		echo previous
-		return
-	fi
-	if [ ! -f "$1/bundle.json" ]; then
-		echo "::error::the folder of $2 holds neither rulebook.json nor bundle.json" >&2
+	if [ ! -f "$1/rulebook.json" ]; then
+		echo "::error::the folder of $2 holds no rulebook.json" >&2
 		return 1
 	fi
-	local was=${2#v} is=$3 form='^[0-9]+\.[0-9]+\.[0-9]+$'
-	if ! [[ $was =~ $form && $is =~ $form ]] || ((10#${is%%.*} <= 10#${was%%.*})); then
-		echo "::error::$2 is of the old form, and the declared version '$is' has no major above ${was}" >&2
-		return 1
-	fi
-	echo first
+	echo previous
 }
 
 # one_parent <repository> <tag> <source sha>: the source commit is the only parent of the tagged commit.
@@ -438,8 +427,6 @@ rules_held() {
 			lines=$(new_lines "$tmp/now" "$standing" "$list_before" "$list" "$today") || return 1
 			bad+=$'\n'$lines
 		fi
-	elif [ "$mode" != compare ] && [ ! -f "$before/rulebook.json" ] && [ -f "$before/bundle.json" ]; then
-		echo "the previous release is of the old form, so there is nothing to compare with"
 	else
 		echo "::error::cannot read the rules of $before"
 		return 1
