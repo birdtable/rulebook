@@ -376,6 +376,25 @@ reaches_less() {
 	| select(reach != ($r | reach)) | "\($r.id): was \($r | reach | tojson), is \(reach | tojson)"'
 }
 
+# standing_of <tree> <pairs folder> <explain answers> [<prove grid>...]: the standing file rules_held reads. The
+# answers are gragas explain <id> --json, one for each active must rule, one after another. A grid is what gragas
+# prove wrote for ast-grep, the one tool a pull request proves. A rule with no pair folder has no pair. One with an
+# ast-grep binding ran only if it has a cell of ast-grep and each one passes. Any other waits for the release, under
+# the tools its bindings name. The caller has checked that this gragas marks a warning.
+standing_of() {
+	local tree=$1 pairs=$2 answers=$3 with
+	shift 3
+	with=$(cd "$pairs" && find . -mindepth 2 -maxdepth 2 -type d | cut -d/ -f2 | sort -u | jq -R . | jq -s .) || return 1
+	cat /dev/null "$@" | jq -s --arg tree "$tree" --argjson with "$with" --slurpfile said "$answers" '
+		[.[].cells[]] as $cells
+		| {tree: $tree, knows_warns: true, rules: [$said[].rules[] | . as $r
+			| [$cells[] | select(.tool == "ast-grep" and (.binding | startswith($r.rule + "#")))] as $mine
+			| {id: .rule, standing: .standing, marks: .marks}
+			+ (if ($with | index([$r.rule])) == null then {pairs: "none"}
+				elif any($r.bindings[]; .tool == "ast-grep") then
+					{pairs: (if ($mine | length) > 0 and all($mine[]; .result == "pass") then "ran" else "skipped" end)}
+				else {pairs: "later", tools: ([$r.bindings[].tool] | unique)} end)]}'
+}
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
 # report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
