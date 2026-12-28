@@ -333,6 +333,7 @@ for (const f of whole) {
   if (!f.text) {
     // no whole file is fine where lines with a place make it
     if (!wiring.some((l) => l.place?.file === f.file)) red(`no whole ${f.file}`, f.unknown ?? "no reason given");
+    else console.log(`no whole ${f.file}, made from its lines: ${f.unknown ?? "no reason given"}`);
     continue;
   }
   if (existsSync(join(dir, f.file))) continue;
