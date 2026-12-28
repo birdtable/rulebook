@@ -1,0 +1,6 @@
+{
+  "name": "basket",
+  "private": true,
+  "engines": { "node": "24.x" },
+  "devDependencies": { "@types/node": "^22.15.0" }
+}
