@@ -86,19 +86,24 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
   . .github/ci/gragas-project.sh
   . .github/ci/samples-lib.sh
   samples_setup
+  # A library's rule is in a preset only where the pin has its library: every_library chooses every one.
+  every_library() {
+    jq -cS --slurpfile tags rulebook/tags.jsonl '.tags += [$tags[] | select(.tag_id | startswith("library.")) | "library:" + (.tag_id | ltrimstr("library."))]' \
+      "$work/$1/.gragas/pin.json" >"$work/$1.pin"
+    cp "$work/$1.pin" "$work/$1/.gragas/pin.json"
+    gg "$work/$1" fetch --apply
+  }
   # go-cli is the Go sample's source, so go-daemon is copied from it.
   if has golangci-lint; then
     sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
   fi
   sample ts-server ts code,tests,ts,service,web,react,astro,gates,supply,arch service,web-app,site
+  every_library ts-server
   if has golangci-lint; then
     sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli
-    # A library rule is in its built file only where its library is: the Go sample once more, with every one chosen.
+    # The Go library pairs run on a sample of their own, so the others run without the libraries.
     sample go-libs go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service go-cli
-    jq -cS --slurpfile tags rulebook/tags.jsonl '.tags += [$tags[] | select(.tag_id | startswith("library.")) | "library:" + (.tag_id | ltrimstr("library."))]' \
-      "$work/go-libs/.gragas/pin.json" >"$work/go-libs.pin"
-    cp "$work/go-libs.pin" "$work/go-libs/.gragas/pin.json"
-    gg "$work/go-libs" fetch --apply
+    every_library go-libs
   fi
 )
 go_built=$work/go-cli/.gragas/presets
