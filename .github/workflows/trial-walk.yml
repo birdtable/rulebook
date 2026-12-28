@@ -51,7 +51,7 @@ jobs:
           fi
       - name: gragas built from the walk head, and v0.10.0 beside it
         run: |
-          GOBIN="$RUNNER_TEMP/built" go install github.com/birdtable/gragas/cmd/gragas@69ef09a19c11b352b79ea48a270a783171d71d33
+          GOBIN="$RUNNER_TEMP/built" go install github.com/birdtable/gragas/cmd/gragas@70f25aabe4b244c6dada20408220d1145734fa01
           echo "GRAGAS_BUILT=$RUNNER_TEMP/built/gragas" >> "$GITHUB_ENV"
           GOBIN="$RUNNER_TEMP/old" go install github.com/birdtable/gragas/cmd/gragas@v0.10.0
           echo "GRAGAS_OLD=$RUNNER_TEMP/old/gragas" >> "$GITHUB_ENV"
