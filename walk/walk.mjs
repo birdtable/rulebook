@@ -53,7 +53,7 @@ const samples = {
     source: [["src", "src"], ["astro.config.mjs", "astro.config.mjs"], ["tsconfig.json", "tsconfig.json"]],
     fault: ["fault.ts", "src/hours.ts"],
     kinds: "site",
-    tools: "eslint,tsc",
+    tools: "eslint,tsc,ast-grep",
     linter: "eslint",
     lint: ["pnpm", "exec", "eslint", "."],
     // a rule of TypeScript's until the book binds one of Astro's own (astro.lint.1)
@@ -489,7 +489,8 @@ if (reason.ok && !reason.out.includes(sample.rule)) red(`explain did not name ${
 
 step("step 9: the project sees itself");
 // where the person's node is, and the PATH gragas is started with
-run("command -v node; printf '%s\\n' \"$PATH\"");
+// gragas leaves out a folder of the PATH that others can write, so each folder on the way to node is shown
+run("command -v node; printf '%s\\n' \"$PATH\"; namei -m \"$(readlink -f \"$(command -v node)\")\"");
 must(["gragas", "check"]);
 must(["gragas", "status"]);
 
