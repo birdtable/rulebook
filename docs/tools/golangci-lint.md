@@ -26,7 +26,7 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 ## depguard
 
-`rules.cli-flags`: cli.config.7: flag parsing lives in cmd/, the command packages and a `main.go` at the git root only.
+`rules.cli-flags`: cli.config.7: flag parsing lives in cmd/, internal/cli/, the command packages and a `main.go` at the git root only. A test file may import a flag package: its flags are the test binary's own.
 
 `rules.cli-flags.deny`: per-project: also "!**/<command package>/**"
 
@@ -181,7 +181,7 @@ These quiet gosec and confine nothing: `os.OpenRoot(filepath.Dir(p))` with `file
 
 `rules [(^|/)cmd/|^main\.go$|_test\.go$]`: go.errors.3, go.errors.4: main and tests may panic and exit. A `main.go` at the git root counts as main; revive's deep-exit still refuses an exit outside `func main` and `init` there.
 
-`rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$|_test\.go$]`: go.concurrency.1: a root context is made in main and in tests.
+`rules [(^|/)main\.go$|_test\.go$]`: go.concurrency.1: a root context is made in main and in tests. Any `main.go` counts as main, a tool's and a gate's included.
 
 `rules [(^|/)cmd/[^/]+/main\.go$|^main\.go$|(^|/)internal/config/[^/]+\.go$|_test\.go$]`: cli.config.3: the config package and main read the environment; only the config package's own files, not a package below it. A test reads it with std.
 
@@ -208,3 +208,5 @@ These quiet gosec and confine nothing: `os.OpenRoot(filepath.Dir(p))` with `file
 `rules [(^|/)cmd/|(^|/)internal/cli/]`: per-project: add the root command file.
 
 `rules [_test\.go$]`: tests.admission.5, tests.isolation.6: test files only.
+
+`rules [ST1005: error strings should not end with punctuation]`: go.errors.5: a message that ends by naming the path `..` or `refs/...` ends in a name, not in punctuation. The source is the line, so it holds only where the message's closing quote is on the line reported.
