@@ -16,12 +16,13 @@ root=$PWD
 : >"$work/got"
 
 jobs="service.jobs.1 service.authz.4"
-commands="cli.output.2 cli.environment.1"
+# The daemon's exemption for no JSON is cli.output.1's; cli.output.2 exempts a library alone.
+commands="cli.output.1 cli.environment.1"
 lint="react.lint.1 react.lint.2 react.lint.3"
 # name | parts | kinds | marks | the rules asked about | listed or lifted, once the marks are in
 projects="service-jobs|code,go,service|service||$jobs|listed
 service-bare|code,go,service|service|no-jobs,anonymous-visitors|$jobs|lifted
-go-cli|code,go,cli|cli|no-json,no-terminal|$commands|listed
+go-cli|code,go,cli|cli|no-json,no-terminal|$commands cli.output.2|listed
 daemon-bare|code,go,cli,daemon|cli,daemon|no-json,no-terminal|$commands|lifted
 react-library|code,ts,react|library||$lint|listed
 react-app|code,ts,react|web-app||$lint|listed"
