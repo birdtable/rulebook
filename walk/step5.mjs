@@ -347,6 +347,20 @@ linters:
     "the run ends 0": got.status === 0,
     "check ends 0": checked.status === 0,
   });
+  // and a line that asks less than the rulebook ends the check
+  const less = copyOf("weaker");
+  write(less, own, `version: "2"
+linters:
+  settings:
+    gocognit:
+      min-complexity: 25
+`);
+  commit(less, "a weaker line of its own");
+  const refused = run("gragas check", less);
+  row("4 a weaker line", {
+    "check ends red": refused.status !== 0 && refused.status !== null,
+    "and names the linter": refused.out.includes("gocognit"),
+  });
 }
 if (which === "web") {
   const project = copyOf("kept-file", mine);
@@ -402,6 +416,11 @@ const wire = (project) => {
   for (const file of ["sgconfig.yml", ".github", ".git/hooks", ".markdownlint.jsonc", "tsconfig.json", "eslint.config.mjs"]) {
     if (existsSync(join(from, file))) cpSync(join(from, file), join(project, file), { recursive: true });
   }
+  // the copy was taken before any install line ran: take the walked project's
+  // packages too
+  const packages = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"].filter((file) => existsSync(join(from, file)));
+  for (const file of packages) cpSync(join(from, file), join(project, file));
+  if (packages.includes("pnpm-lock.yaml")) run("pnpm install --frozen-lockfile", project);
   commit(project, "the printed wiring lines are in");
 };
 const oldForm = (name, project, wiring) => {
