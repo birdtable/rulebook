@@ -66,6 +66,18 @@ jobs:
       validate: .github/ci/prove-ast-grep.sh whole 4 ${{ needs.proof.result }}
       links: false
       secrets-range: false
+  # rule-gate.sh: no active must rule unheld that was held before. It reads the shards' pairs as run, so it
+  # follows proof-whole.
+  rule-gate:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [proof-whole]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 25m .github/ci/rule-gate.sh
+      validate-minutes: 30
+      links: false
+      secrets-range: false
   # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs of a release
   # it builds. It is a call of its own because it takes longer than an extra check may.
   pairs-tools:
@@ -78,7 +90,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, pairs-tools]
+    needs: [ci, proof, proof-whole, rule-gate, pairs-tools]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
