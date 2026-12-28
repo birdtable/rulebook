@@ -170,6 +170,19 @@ func TestAListingThatFailsIsAnError(t *testing.T) {
 	}
 }
 
+// The folder the program left cannot be written to and holds a link to the root, which is not the driver's to change.
+func TestAReadOnlyFolderIsRemovedWithTheRest(t *testing.T) {
+	top := t.TempDir()
+	t.Setenv("TMPDIR", top)
+	at := take(t, caseOf("seal"))
+	if got := string(at[7].Stdout); !strings.Contains(got, "  ./work/box/shelf.txt\n") {
+		t.Errorf("the last listing is %q, want the note in the sealed folder", got)
+	}
+	if left, err := filepath.Glob(filepath.Join(top, "cli-driver-*")); err != nil || len(left) != 0 {
+		t.Errorf("the driver left %q, %v", left, err)
+	}
+}
+
 func TestAStepPastItsDeadlineIsAnError(t *testing.T) {
 	c := caseOf("hang")
 	c.Seconds = 1

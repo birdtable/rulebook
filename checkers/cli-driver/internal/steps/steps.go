@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -49,7 +50,7 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	if err != nil {
 		return nil, err
 	}
-	defer func() { err = errors.Join(err, os.RemoveAll(top)) }()
+	defer func() { err = errors.Join(err, remove(top)) }()
 	work, env, err := lay(top)
 	if err != nil {
 		return nil, err
@@ -113,6 +114,22 @@ func lay(top string) (work string, env []string, err error) {
 		"XDG_STATE_HOME=" + at("state"), "XDG_RUNTIME_DIR=" + at("runtime"),
 		"TMPDIR=" + at("temp"), "TMP=" + at("temp"), "TEMP=" + at("temp"),
 	}, nil
+}
+
+// remove deletes top and all that is beneath it. The program may have left a folder nobody can write to, which would
+// keep its files, so each folder is the owner's to write first. No link is followed, and none leads out of top.
+func remove(top string) error {
+	root, err := os.OpenRoot(top)
+	if err != nil {
+		return errors.Join(err, os.RemoveAll(top))
+	}
+	err = fs.WalkDir(root.FS(), ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() {
+			return err
+		}
+		return root.Chmod(path, 0o700)
+	})
+	return errors.Join(err, root.Close(), os.RemoveAll(top))
 }
 
 // findVersion is the version GNU find prints of itself.

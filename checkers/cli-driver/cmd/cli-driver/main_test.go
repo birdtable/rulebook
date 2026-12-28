@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/birdtable/go-testkit"
@@ -75,6 +76,38 @@ func TestAMissingCaseFileIsTheReason(t *testing.T) {
 	err := drive(t.Context(), []string{"apply", "--case", missing, "--program", "a", "--out", "b"})
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("drive = %v, want a file that does not exist", err)
+	}
+}
+
+// SIGTERM is sent while the driver waits for its case, a pipe the test has yet to write, so it has arrived before the
+// first step.
+func TestATerminatedDriverSaysThatNothingIsRecorded(t *testing.T) {
+	shelf, driver := testkit.Build("internal/shelf"), testkit.Build("cmd/cli-driver")
+	if shelf.Path() == "" || driver.Path() == "" {
+		t.Fatal(shelf.Run().Stderr, driver.Run().Stderr)
+	}
+	top := t.TempDir()
+	casePath, out := filepath.Join(top, "case.json"), filepath.Join(top, "runs", "hang")
+	if err := syscall.Mkfifo(casePath, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	started := driver.StartFor(t, 0, "apply", "--case", casePath, "--program", shelf.Path(), "--out", out)
+	pipe, err := os.OpenFile(casePath, os.O_WRONLY, 0) // returns once the driver has opened it to read
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := started.Terminate(); err != nil {
+		t.Error(err)
+	}
+	_, err = pipe.WriteString(`{"format":1,"tool":"shelf","version":"1.0.0","args":["hang"],"seconds":3600}`)
+	if err := errors.Join(err, pipe.Close()); err != nil && !errors.Is(err, syscall.EPIPE) {
+		t.Error(err)
+	}
+	if ended := started.Wait(); ended.Code != 2 || !strings.HasPrefix(ended.Stderr, "cli-driver: not recorded: ") {
+		t.Errorf("the driver ended with exit %d and %q, want exit 2 and its reason", ended.Code, ended.Stderr)
+	}
+	if _, err := os.Lstat(out); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("there is a record of a run that was ended: %v", err)
 	}
 }
 

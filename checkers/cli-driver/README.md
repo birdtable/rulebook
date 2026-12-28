@@ -8,8 +8,8 @@ cli-driver apply --case <case.json> --program <path of the built program> --out 
 ```
 
 It is run in the project's CI on Linux, from the project's repository, before `gragas check`. It reads the id of HEAD's
-tree from git. It exits 0 when the case is recorded and 2 when it is not, with the reason on stderr. A program that
-breaks a rule is recorded too, and the driver exits 0.
+tree from git. It exits 0 when the case is recorded and 2 when it is not, with the reason on stderr, also
+when an interrupt or SIGTERM ends it. A program that breaks a rule is recorded too, and the driver exits 0.
 
 ## The seven steps
 
@@ -42,7 +42,7 @@ Nothing is recorded when
 
 - a step reaches the deadline, or ends with no exit code
 - a listing fails, for example at a file nobody can read
-- an output is over 16 MiB, the outputs are over 64 MiB together, or `run.json` is over 1 MiB
+- an output is over 16 MiB, `run.json` is over 1 MiB, or all of them are over 64 MiB together
 
 ## The case file
 
@@ -60,7 +60,10 @@ A case has no step that prepares the folder, so a command that needs something t
 
 ## What it does not see
 
-- a new link, and an empty folder that was made or removed
+- a link that was made, changed or removed, and a pipe or a socket: the listing is of files alone
+- an empty folder that was made or removed
 - a change of a file's mode, owner or time
 - a write outside the folder
-- a write by a process that left the program's process group and outlived it
+- a write that a process the command left running would have made later: go-testkit ends the command's process group
+  when the command ends
+- a write by a process that left that group and outlived the command, where it comes after the last listing

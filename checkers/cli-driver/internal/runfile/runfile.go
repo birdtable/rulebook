@@ -18,10 +18,10 @@ import (
 
 // The bounds of the form. A run over one of them is not written, and nothing is cut.
 const (
-	maxName    = 64
-	maxOutput  = 16 << 20
-	maxOutputs = 64 << 20
-	maxRun     = 1 << 20
+	maxName     = 64
+	maxOutput   = 16 << 20
+	maxRun      = 1 << 20
+	maxTogether = 64 << 20 // the outputs and run.json
 )
 
 type run struct {
@@ -114,15 +114,15 @@ func Write(dir, tree string, taken []steps.Step) error {
 		}
 		r.Commands = append(r.Commands, c)
 	}
-	if total > maxOutputs {
-		return fmt.Errorf("the outputs hold %d bytes, over the %d of a run", total, maxOutputs)
-	}
 	text, err := json.Marshal(r, json.Deterministic(true))
 	if err != nil {
 		return err
 	}
 	if len(text) > maxRun {
 		return fmt.Errorf("run.json holds %d bytes, over its %d", len(text), maxRun)
+	}
+	if total += len(text); total > maxTogether {
+		return fmt.Errorf("the outputs and run.json hold %d bytes, over the %d of a run", total, maxTogether)
 	}
 
 	if err := os.MkdirAll(dir, 0o755); err != nil {

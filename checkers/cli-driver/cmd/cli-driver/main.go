@@ -3,8 +3,8 @@
 //	cli-driver apply --case <case.json> --program <path> --out .gragas/runs/<name>
 //
 // It is run on Linux, from the project's repository, whose HEAD the record names. It exits 0 when the case is recorded
-// and 2 when it is not, with the reason on stderr. It judges nothing: a program that fails a rule is recorded and
-// exits 0.
+// and 2 when it is not, with the reason on stderr, also when an interrupt or SIGTERM ends it. It judges
+// nothing: a program that fails a rule is recorded and exits 0.
 package main
 
 import (
@@ -18,6 +18,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/casefile"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/runfile"
@@ -27,7 +28,7 @@ import (
 const usage = "usage: cli-driver apply --case <case.json> --program <path> --out .gragas/runs/<name>"
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	err := drive(ctx, os.Args[1:])
 	stop()
 	if err != nil {

@@ -54,6 +54,8 @@ func run(command string, apply bool) error {
 			return err
 		}
 		return os.Chmod("shelf.txt", 0)
+	case "seal": // --apply leaves a folder nobody can write to, with a link that leads out of it
+		return seal(apply)
 	case "hang":
 		time.Sleep(time.Hour)
 		return nil
@@ -73,6 +75,23 @@ func keep(apply bool) error {
 		return nil
 	}
 	return write(f, err)
+}
+
+// seal writes the note into a folder of its own, where there is none, and closes the folder.
+func seal(apply bool) error {
+	if !apply {
+		fmt.Println("would write a note")
+		return nil
+	}
+	err := os.Mkdir("box", 0o700)
+	if errors.Is(err, fs.ErrExist) {
+		fmt.Println("nothing to do")
+		return nil
+	}
+	if err := errors.Join(err, os.Symlink("/", filepath.Join("box", "root")), add(filepath.Join("box", "shelf.txt"), true)); err != nil {
+		return err
+	}
+	return os.Chmod("box", 0o500)
 }
 
 // add writes one note more.

@@ -55,8 +55,10 @@ func TestARunOverABoundIsNotWritten(t *testing.T) {
 		want  string
 	}{
 		"an output":   {[]steps.Step{step(strings.Repeat("a", output+1))}, "1.out holds"},
-		"all outputs": {[]steps.Step{full, full, full, full, step("a")}, "the outputs hold"},
-		"run.json":    {[]steps.Step{{Args: []string{strings.Repeat("a", 1<<20)}}}, "run.json holds"},
+		"all outputs": {[]steps.Step{full, full, full, full, step("a")}, "the outputs and run.json hold"},
+		// Four full outputs are the bound to the byte, and run.json is counted with them.
+		"all outputs with run.json": {[]steps.Step{full, full, full, full}, "the outputs and run.json hold"},
+		"run.json":                  {[]steps.Step{{Args: []string{strings.Repeat("a", 1<<20)}}}, "run.json holds"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "over")
