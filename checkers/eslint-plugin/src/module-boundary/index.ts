@@ -77,7 +77,7 @@ export const moduleBoundary: Rule.RuleModule = {
           continue;
         }
         // Resolved first, so that a .. does not hide the module it lands in.
-        const at = path.resolve(root, spec.slice(alias.length + 1));
+        const at = path.join(root, spec.slice(alias.length + 1));
         const name = moduleOf(root, at)?.name;
         if (name === undefined || name === own?.name) {
           return;

@@ -29,6 +29,13 @@ tester.run("module-boundary", moduleBoundary, {
     { code: `import { Ledger } from "@/modules/ledger/index.ts";`, filename: "src/modules/billing/x.ts", options: [{ aliases: ["@/modules"] }] },
   ],
   invalid: [
+    // Two slashes after the alias name the same file.
+    {
+      code: `import { post } from "@/modules//ledger/core/post.ts";`,
+      filename: inBilling,
+      options,
+      errors: [{ messageId: "deep", data: { module: "ledger", entry: "@/modules/ledger" } }],
+    },
     {
       code: `import { post } from "@/modules/billing/../ledger/core/post.ts";`,
       filename: inBilling,
