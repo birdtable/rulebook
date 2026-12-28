@@ -38,7 +38,7 @@ const claim = (tool, entry, hit, message = "") => {
   shared.get(key).hits.push(hit);
 };
 const run = (cmd, args, cwd, ok) => {
-  const got = spawnSync(cmd, args, { cwd, encoding: "utf8", maxBuffer: 1 << 29, timeout: 900_000 });
+  const got = spawnSync(cmd, args, { env: { ...process.env, GOWORK: "off" }, cwd, encoding: "utf8", maxBuffer: 1 << 29, timeout: 900_000 });
   if (got.error || got.signal || !ok.includes(got.status)) {
     const line = `${got.stderr}\n${got.stdout}`.split("\n").map((l) => l.trim()).find((l) => /level=error|Error|ERR_/.test(l)) ?? "";
     throw new Error(`exit ${got.status ?? got.signal ?? got.error.code} ${line.replaceAll(cwd, ".").slice(0, 300)}`);
@@ -110,7 +110,11 @@ for (const p of projects) {
       writeFileSync(report, "");
       run(path.join(tools, "golangci-lint"), ["run", "-c", ".golangci-trial.yml", "--issues-exit-code=0", "--max-issues-per-linter=0", "--max-same-issues=0", "--timeout=15m", `--output.json.path=${report}`, "./..."], cwd, [0]);
       for (const i of JSON.parse(readFileSync(report, "utf8")).Issues ?? []) {
-        claim("golangci-lint", i.FromLinter, at(path.join(path.dirname(mod), i.Pos.Filename), i.Pos.Line), i.Text);
+        const file = path.join(path.dirname(mod), i.Pos.Filename);
+        claim("golangci-lint", i.FromLinter, at(file, i.Pos.Line), i.Text);
+        // errcheck is shared: an unchecked type assertion is the trial rule go.errors.3.
+        const source = i.FromLinter === "errcheck" ? readFileSync(path.join(dir, file), "utf8").split("\n")[i.Pos.Line - 1] : "";
+        if (/\.\([*\[\]A-Za-z_][^()]*\)/.test(source) && !/\.\(type\)/.test(source)) add("go.errors.3", "assertion " + at(file, i.Pos.Line));
       }
     });
   }
