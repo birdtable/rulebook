@@ -8,7 +8,7 @@
 // asks holds. PLANTED=1: the gragas on PATH leaves nothing out of a build, and
 // the run is green only where row 1 is red.
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 
 if (!process.env.GITHUB_ACTIONS) {
@@ -366,14 +366,15 @@ const approveLock = (project, program = "gragas") => {
   const digest = /--digest (sha256:[0-9a-f]{64}) --apply/.exec(shown.out.replace(/\s+/g, " "))?.[1];
   if (digest) run(`${program} plugin approve --from-lock --digest ${digest} --apply`, project);
 };
-// a project the last release set up bare has the wiring still to add
-const onlyWiring = (project) => {
-  const got = run("gragas check --json", project);
-  const doc = JSON.parse(got.stdout);
-  const body = doc.data ?? doc;
-  return Array.isArray(body.findings) && body.findings.every((f) => f.kind === "wiring-missing" || f.entity === "sgconfig.yml");
+// a project the last release set up bare has the wiring still to add: the lines
+// the walked project took as printed
+const wire = (project) => {
+  for (const file of ["sgconfig.yml", ".github", ".git/hooks"]) {
+    if (existsSync(join(from, file))) cpSync(join(from, file), join(project, file), { recursive: true });
+  }
+  commit(project, "the printed wiring lines are in");
 };
-const oldForm = (name, project) => {
+const oldForm = (name, project, wiring) => {
   console.log(`\n## ${name}: ${project}`);
   // a change the person made in a file the lock names
   const lock = JSON.parse(read(project, ".gragas/lock.json"));
@@ -406,16 +407,18 @@ const oldForm = (name, project) => {
   const agents = written.map((plugin) => run(`gragas init --kind project --agents ${plugin} --apply`, project));
   approveLock(project);
   commit(project, "set up anew");
+  wiring?.(project);
+  const next = run("gragas check", project);
   row(name, {
     "check is refused": first.status === 4,
     "the one refusal says the numbered steps": said.every((w) => first.out.includes(w)),
     "init ends 0": made.status === 0,
     "step 4 ends 0": agents.every((a) => a.status === 0),
     "the line of my own is in the copy kept": readFileSync(kept, "utf8").includes(mark),
-    "the next check asks for nothing but wiring": onlyWiring(project),
+    "the next check ends 0": next.status === 0,
   });
 };
-oldForm("old form of the pin, at the root", copyOf("old-form", `${from}-pair-1`));
+oldForm("old form of the pin, at the root", copyOf("old-form", `${from}-pair-1`), wire);
 
 const without = { recursive: true, verbatimSymlinks: true, filter: (p) => !p.endsWith("/.git") };
 // a project the last release set up in a folder itself. It serves ast-grep for
