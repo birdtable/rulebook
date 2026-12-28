@@ -148,6 +148,28 @@ go_root_main() {
   ran=$((ran + 1))
 }
 
+# go_test_flags: a test file may define flags of its own; the same import in the file beside it is refused.
+go_test_flags() {
+  local dir=$work/go/test-flags code=0
+  echo "a test file's own flags, golangci-lint depguard"
+  mkdir -p "$dir/internal/ledger"
+  printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
+  cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+  printf 'package ledger\n\nimport "flag"\n\nvar Name = flag.String("name", "", "")\n' >"$dir/internal/ledger/ledger.go"
+  printf 'package ledger\n\nimport (\n\t"flag"\n\t"testing"\n)\n\nvar update = flag.Bool("update", false, "")\n\nfunc TestName(t *testing.T) { t.Log(*update, *Name) }\n' >"$dir/internal/ledger/ledger_test.go"
+  if ! git init --quiet "$dir"; then
+    echo "  NO REPOSITORY"; failed=1; return
+  fi
+  (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
+    "$lint" run --config .golangci.yml --enable-only depguard --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+  if [ "$code" = 1 ] && jq -e '.Issues | length == 1 and (.[0] | .Pos.Filename == "internal/ledger/ledger.go" and (.Text | contains("cli.config.7")))' "$dir/out.json" >/dev/null; then
+    echo "  ledger_test.go clean, ledger.go red"
+  else
+    echo "  NOT AS EXPECTED, exit $code"; cat "$dir/out.txt"; [ ! -f "$dir/out.json" ] || cat "$dir/out.json"; failed=1
+  fi
+  ran=$((ran + 1))
+}
+
 # go_cap_pair <rule> <pair>: the sides are golangci-lint configs. Each lints a file with 51 findings; the bad config
 # keeps the default cap and must report fewer of them, the good one all.
 go_cap_pair() {
@@ -185,7 +207,7 @@ go_cap_pair() {
 
 # The last line counts the golangci-lint pairs that ran to their end against those named below, however the script
 # ends: a pair that stops it would hide every pair after it.
-given=$(grep -cE '^go_((cap_|project_)?pair |root_main$)' "$0")
+given=$(grep -cE '^go_((cap_|project_)?pair |root_main$|test_flags$)' "$0")
 tally() {
   local code=$?
   echo "golangci-lint pairs: $ran of $given ran"
@@ -221,6 +243,7 @@ go_pair cli.process.2 1 internal/runner/runner.go noctx "os/exec.Command must no
 go_pair cli.config.1 1 internal/ledger/ledger.go forbidigo "read the environment in the config package"
 go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide explanation"
 go_root_main
+go_test_flags
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD" || failed=1

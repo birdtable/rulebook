@@ -16,6 +16,7 @@ linters:
             - $all
             - "!**/cmd/**"
             - "!**/internal/cli/**"
+            - "!$test"
             - "!${base-path}/main.go"
           deny:
             - pkg: flag

@@ -26,7 +26,7 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 ## depguard
 
-`rules.cli-flags`: cli.config.7: flag parsing lives in cmd/, internal/cli/, the command packages and a `main.go` at the git root only.
+`rules.cli-flags`: cli.config.7: flag parsing lives in cmd/, internal/cli/, the command packages and a `main.go` at the git root only. A test file may import a flag package: its flags are the test binary's own.
 
 `rules.cli-flags.deny`: per-project: also "!**/<command package>/**"
 
