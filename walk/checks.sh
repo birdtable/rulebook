@@ -11,7 +11,7 @@ guard walk/checks.sh
 . .github/ci/gragas-project.sh
 
 # The one place that names the gragas under test.
-GRAGAS=bdd97f8f489830b6077b00deccda1c52e599615d
+GRAGAS=9542533f9c04aa80c52f866720b0d7e5e922b503
 PUBLISHER=birdtable
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/checks.XXXXXX")
