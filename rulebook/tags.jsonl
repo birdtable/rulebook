@@ -246,3 +246,15 @@
 {"description":"a facet of the part store before the format; a rule scoped to it names this mark","dimension_id":"mark","name":"stateless","position":32,"tag_id":"stateless"}
 {"description":"a facet of the part postgres before the format; a rule scoped to it names this kind","dimension_id":"kind","name":"postgres","position":15,"tag_id":"kind.postgres"}
 {"description":"**/*_test.go **/*.test.* **/*.spec.*","dimension_id":"path","tag_id":"path.s-14"}
+{"description":"Code that does the wrong thing, or loses or mixes up data.","dimension_id":"subject","name":"Bugs","position":1,"tag_id":"subject.bugs"}
+{"description":"Keeping secrets safe, keeping out whoever should not get in, and trusting nothing from outside unchecked.","dimension_id":"subject","name":"Security","position":2,"tag_id":"subject.security"}
+{"description":"How tests are written and run, and whether they can be trusted.","dimension_id":"subject","name":"Testing","position":3,"tag_id":"subject.testing"}
+{"description":"How code reads: names, comments, size and formatting.","dimension_id":"subject","name":"Style","position":4,"tag_id":"subject.style"}
+{"description":"Where code lives and which part may use which.","dimension_id":"subject","name":"Design","position":5,"tag_id":"subject.design"}
+{"description":"What a person meets on a command line or a screen.","dimension_id":"subject","name":"Ease of use","position":6,"tag_id":"subject.ease-of-use"}
+{"description":"What is written down for people and agents to read.","dimension_id":"subject","name":"Docs","position":7,"tag_id":"subject.docs"}
+{"description":"How a program behaves once it is live.","dimension_id":"subject","name":"Running","position":8,"tag_id":"subject.running"}
+{"description":"What other programs rely on, and how it changes without breaking them.","dimension_id":"subject","name":"Compatibility","position":9,"tag_id":"subject.compatibility"}
+{"description":"What runs on a change before it is accepted, when it runs, and what may switch it off.","dimension_id":"subject","name":"Checks","position":10,"tag_id":"subject.checks"}
+{"description":"How work is planned, reviewed and handed on.","dimension_id":"subject","name":"Teamwork","position":11,"tag_id":"subject.teamwork"}
+{"description":"What you build on from others, and what you ship to others.","dimension_id":"subject","name":"Libraries and releases","position":12,"tag_id":"subject.libraries-releases"}

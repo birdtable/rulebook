@@ -5,3 +5,4 @@
 {"description":"What a program has or does without","dimension_id":"mark","when_missing":"nothing"}
 {"description":"Where a file is","dimension_id":"path","when_missing":"nothing"}
 {"description":"Who answers for a rule","dimension_id":"owner","when_missing":"nothing"}
+{"description":"What a rule is about","dimension_id":"subject","when_missing":"nothing"}
