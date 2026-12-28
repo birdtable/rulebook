@@ -110,6 +110,44 @@ lint_side() {
   fi
 }
 
+# go_root_main: what a main.go at the git root may do that a file beside it may not. Both hold the same calls, so a
+# finding in main.go is an exception that is gone, and a rule with none in helper.go is one the exception widened.
+go_root_main() {
+  local dir=$work/go/root-main code=0 file fn
+  echo "a root main.go, golangci-lint forbidigo and depguard"
+  mkdir -p "$dir"
+  printf 'module example.test/pair\n\ngo %s\n' "$want" >"$dir/go.mod"
+  cp "$made/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+  for file in main helper; do
+    fn=$file
+    {
+      printf 'package main\n\nimport (\n\t"context"\n\t"flag"\n\t"fmt"\n\t"log"\n\t"os"\n)\n\n'
+      printf 'func %s() {\n' "$fn"
+      printf '\tname := flag.String("name", "", "")\n'
+      printf '\tflag.Parse()\n'
+      printf '\tctx := context.Background()\n'
+      printf '\tif os.Getenv("LEDGER_HOME") == "" {\n\t\tlog.Fatal("no home")\n\t}\n'
+      printf '\tif ctx.Err() != nil {\n\t\tpanic("ended")\n\t}\n'
+      printf '\tfmt.Println(*name)\n'
+      printf '\tos.Exit(1)\n}\n'
+    } >"$dir/$file.go"
+  done
+  if ! git init --quiet "$dir"; then
+    echo "  NO REPOSITORY"; failed=1; return
+  fi
+  (cd "$dir" && GOTOOLCHAIN=local GOWORK=off GOLANGCI_LINT_CACHE="$work/lint-cache" \
+    "$lint" run --config .golangci.yml --enable-only forbidigo,depguard --output.json.path "$dir/out.json" ./...) >"$dir/out.txt" 2>&1 || code=$?
+  if [ "$code" = 1 ] && jq -e '.Issues as $all
+    | ($all | all(.Pos.Filename == "helper.go"))
+    and (["go.errors.3", "go.errors.4", "go.concurrency.1", "cli.config.3", "cli.config.7", "cli.errors.3"]
+      | all(. as $rule | $all | any(.Text | contains($rule))))' "$dir/out.json" >/dev/null; then
+    echo "  main.go clean, helper.go red for each rule"
+  else
+    echo "  NOT AS EXPECTED, exit $code"; cat "$dir/out.txt"; [ ! -f "$dir/out.json" ] || cat "$dir/out.json"; failed=1
+  fi
+  ran=$((ran + 1))
+}
+
 # go_cap_pair <rule> <pair>: the sides are golangci-lint configs. Each lints a file with 51 findings; the bad config
 # keeps the default cap and must report fewer of them, the good one all.
 go_cap_pair() {
@@ -176,6 +214,7 @@ go_pair supply.scans.6 1 internal/ledger/ledger.go gosec "G404"
 go_pair cli.process.2 1 internal/runner/runner.go noctx "os/exec.Command must not be called"
 go_pair cli.config.1 1 internal/ledger/ledger.go forbidigo "read the environment in the config package"
 go_pair code.comments.6 2 internal/ledger/ledger.go nolintlint "should provide explanation"
+go_root_main
 
 # Every ESLint binding's pair, taken from the rulebook.
 node "$work/node/eslint.mjs" "$work/node/eslint.config.mjs" "$work/eslint" "$PWD" || failed=1
