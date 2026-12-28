@@ -388,7 +388,7 @@ for (const [, tool, text, where] of plan.out.matchAll(byText)) {
   const entry = /^an entry of the list (\S+) exports/.exec(where)?.[1];
   const [, how, pointer, keyed] = /^(an entry of the list|the value) at (\/\S+) in (\S+?)(?:,|$)/.exec(where) ?? [];
   const file = import_ ?? entry ?? keyed;
-  if (wiring.some((l) => l.place?.file === file && l.text === text)) continue;
+  if (wiring.some((l) => l.place?.file === file && l.text.replace(/,$/, "") === text)) continue;
   red(`--json holds no line for ${tool}, the text plan names it`, `${text} goes in ${where}`);
   if (import_) put(import_, "head", text);
   else if (entry) (exported[entry] ??= []).push(text);
