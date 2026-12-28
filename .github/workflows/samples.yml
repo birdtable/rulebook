@@ -1,11 +1,11 @@
 # The sample projects in .github/ci/samples/, set up by the gragas tools.yaml pins on the rulebook this commit
 # releases (.github/ci/samples.sh says what it proves). It approves plugins, so it runs on a hosted runner alone.
-# By push of the sample-projects branch, since a dispatch needs this file on main first; after that by dispatch.
+# By push of the samples-on-main branch, since a dispatch needs this file on main first; after that by dispatch.
 name: samples
 on:
   workflow_dispatch:
   push:
-    branches: [sample-projects]
+    branches: [samples-on-main]
 # The shared concurrency block, explained in birdtable/ci docs/own-ci.md. Newer runs replace older ones for
 # some pull requests only; any other run gets a group to itself.
 concurrency:
@@ -24,8 +24,7 @@ jobs:
   samples:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: 'true'
+      validate: timeout 28m bash .github/ci/samples.sh
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/samples.sh", "timeout":40}]'

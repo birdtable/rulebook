@@ -13,6 +13,9 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/samples.XXXXXX")
 root=$PWD
 : >"$work/steps"
 : >"$work/got"
+# The validate job sets up no Node of its own.
+. .github/ci/pins.sh
+pinned_node "$work"
 
 step go-good 0 - "Go alone, good state"
 step go-bad 1 go.errors.1 "Go alone, a new ignore comment (golangci-lint)"
