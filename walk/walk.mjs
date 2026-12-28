@@ -267,13 +267,11 @@ for (const line of [
     '  tar -xzf "gragas_${VERSION}_linux_amd64.tar.gz" &&',
     '  install -D "gragas_${VERSION}_linux_amd64/gragas" "$HOME/.local/bin/gragas"',
   ].join("\n"),
-].filter(() => !process.env.GRAGAS_BUILT)) {
+]) {
   if (!must(line, work).ok) end();
 }
-// a trial of an unreleased gragas: the build stands where the README installs the release
-if (process.env.GRAGAS_BUILT) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
 const built = must("gragas version", work);
-if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && word.endsWith("56e8815058dc")))) {
+if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}`)) {
   red(`another gragas than ${version}`, built.out);
   end();
 }
@@ -556,10 +554,6 @@ if (which === "goparts") {
   if (had) renameSync(flows, held);
   console.log("a without git add, no term: the placed files not yet tracked");
   run(["gragas", "check"]);
-  if (process.env.GRAGAS_OLD) {
-    console.log("a without git add, the last release on the same project:");
-    run([process.env.GRAGAS_OLD, "check"]);
-  }
   must(["git", "add", "-A"]);
   console.log("TERM a: no workflow at all, after git add -A");
   const none = run(["gragas", "check"]);
@@ -573,11 +567,6 @@ if (which === "goparts") {
   console.log(text);
   console.log("c, the gragas walked:");
   run(["gragas", "check"]);
-  // beside a build not yet released, the last release answers on the same project
-  if (process.env.GRAGAS_OLD) {
-    console.log("c, the last release on the same project:");
-    run([process.env.GRAGAS_OLD, "check"]);
-  }
   rmSync(flows, { recursive: true });
   if (had) renameSync(held, flows);
 }
