@@ -24,3 +24,7 @@ a number or one duplicate a line.
 The test runs every entry over its own pair in `test/pairs/`: the bad side is found, the good side gives nothing.
 
 `supply-provenance-8` takes `tokens` and `manifest`. A copy is any other file named as the token file is named; the manifest holds its hash and its bytes are equal to it. Whether the source at the named version has that hash is not judged.
+
+Not seen: `arch-templates-1` takes the lock's own `owned` list, so a changed file added to it in the same change is
+let off. A file the base lacks is not judged where the change also takes away a file of the same ending; one kept
+beside a place pointed elsewhere goes unseen.

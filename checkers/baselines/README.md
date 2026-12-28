@@ -22,4 +22,6 @@ rise. It sees the number, so one file falling under the limit while another pass
 
 A rename is a file gone from the base and new in the tree with the same text. A tool file under a new name is
 compared with the one the record of the same `id`, else the same `rule`, named at the base, so a record that
-changes `id`, `rule` and `tool_file` in one change counts as new and goes unseen.
+changes `id`, `rule` and `tool_file` in one change counts as new and goes unseen. A suppressed file moved and grown
+in one change is not the same text, so `suppressed-file-lines` does not see it. A file the base lacks is not judged
+where the change also takes away a file of the same ending; one kept beside a place pointed elsewhere goes unseen.

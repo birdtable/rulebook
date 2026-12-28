@@ -173,3 +173,14 @@ test("one line names one command, a help golden may be at several widths, a remo
 	const before = { [tree]: treeOf([built("p a")], { json_fields: ["name"] }) };
 	assert.deepEqual(found("cli-output-4-2", { [tree]: treeOf([built("p a")]), "readers.txt": "independent" }, before), []);
 });
+
+const storedTree = (schema, hidden) => JSON.stringify({ schema, commands: [{ path: "p list", state: "built" }, { path: "p show", state: "built", hidden }] });
+const judged = (entry, files, before) => check({ entries: [{ entry, places: { tree: "tree.json", readers: "readers" } }], files, before });
+
+test("a moved tree, a hidden command, changed readers and a schema that is text do not pass", () => {
+	const before = { "tree.json": storedTree(1), readers: "independent" };
+	assert.equal(judged("cli-output-4-2", { "tree.json": storedTree(1, true), readers: "independent" }, before).findings.length, 1);
+	assert.equal(judged("cli-output-4-2", { "tree.json": storedTree(2, true), readers: "owned" }, before).findings.length, 1);
+	assert.equal(judged("cli-output-4-1", { "new.json": "", "tree.json": storedTree(1), readers: "owned" }, { "old.json": storedTree(1) }).notJudged.length, 1);
+	assert.equal(judged("cli-output-4-1", { "tree.json": storedTree("2", true), readers: "owned" }, { "tree.json": storedTree("10") }).notJudged.length, 1);
+});

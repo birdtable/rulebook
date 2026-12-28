@@ -119,3 +119,17 @@ test("two records with no id and no rule are not each other", () => {
 	const got = check({ entries: [{ entry: "ceiling-raise", options: { author: "u" }, places: { register: ".gragas/baselines.json", verdicts: "v.json" } }], files: at("new.json"), before: at("old.json") });
 	assert.deepEqual([got.findings, got.notJudged.map((n) => n.reason.includes("new.json"))], [[], [true]], JSON.stringify(got));
 });
+
+const reg = (names) => JSON.stringify({ format: 1, baselines: names.map((tool_file) => ({ id: tool_file, tool: "eslint", tool_file })) });
+const sup = (count) => JSON.stringify({ "a.ts": { x: { count } } });
+const run1 = (entry, files, before, options = {}) =>
+	check({ entries: [{ entry, options: { author: "u", ...options }, places: { register: "r.json", verdicts: "v.json", suppressions: "s.json", excluded: [] } }], files, before });
+
+test("a row taken out of the register, a count below zero and a setting of the wrong type are named", () => {
+	const before = { "r.json": reg(["s.json", "t.json"]), "s.json": sup(1), "t.json": sup(1) };
+	assert.equal(run1("ceiling-raise", { ...before, "r.json": reg(["t.json"]), "s.json": sup(9) }, before).notJudged.length, 1);
+	assert.equal(run1("ceiling-raise", { ...before, "s.json": sup(-8) }, before).notJudged.length, 1);
+	assert.equal(run1("oversize-count", { "a.ts": "x" }, {}, { max: "many" }).notJudged.length, 1);
+	assert.equal(run1("escape-suppressions-shrink", before, before, { escapes: [] }).notJudged.length, 1);
+	assert.equal(run1("escape-suppressions-shrink", { "s.json": sup(9) }, { "old.json": sup(1) }).notJudged.length, 1);
+});

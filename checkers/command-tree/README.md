@@ -34,3 +34,6 @@ The change against what was released is taken against the merge base, not the la
 by its name, in a comment too.
 
 The test runs every entry over its own pair in `test/pairs/`: the bad side is found, the good side gives nothing.
+
+A stored tree the base lacks is not judged where the change also takes away a file of the same ending; one kept
+beside a place pointed elsewhere goes unseen.

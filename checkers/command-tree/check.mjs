@@ -115,10 +115,16 @@ function families(cmds) {
 	return by;
 }
 
+// Whether a file the base lacks may be one it had under another path: the change also takes away a file of the
+// same ending. Comparing with nothing would then start anew what the entry guards.
+const maybeMoved = (files, before, path) =>
+	!own(before, path) && Object.keys(before).some((old) => !own(files, old) && old.slice(old.lastIndexOf(".")) === path.slice(path.lastIndexOf(".")));
+
 // What the tree at the merge base offered and this one no longer does.
 function breaks(x) {
 	if (x.before === undefined) throw new NotJudged("there is no merge base");
 	const now = json(x.files, x.set.tree);
+	if (maybeMoved(x.files, x.before, x.set.tree)) throw new NotJudged(`${x.set.tree} is not at the merge base`);
 	// A tree that is new has taken nothing away.
 	if (!own(x.before, x.set.tree)) return { out: [], raised: false };
 	const old = json(x.before, x.set.tree);
@@ -127,7 +133,7 @@ function breaks(x) {
 	const fields = new Set(now.json_fields ?? []);
 	for (const f of old.json_fields ?? []) if (!fields.has(f)) out.push({ what: `the --json field ${f} was removed`, field: true });
 	for (const was of old.commands.filter((c) => c.state === "built" && !c.hidden)) {
-		const is = now.commands.find((c) => c.path === was.path && c.state === "built");
+		const is = now.commands.find((c) => c.path === was.path && c.state === "built" && !c.hidden);
 		if (!is) {
 			out.push({ what: `${was.path} was removed`, deprecated: was.deprecated });
 			continue;
@@ -142,6 +148,7 @@ function breaks(x) {
 			if (!g || g.code !== e.code) out.push({ what: `${was.path} changed the exit code of ${e.word}` });
 		}
 	}
+	if (out.length && !(Number.isFinite(now.schema) && Number.isFinite(old.schema))) throw new NotJudged(`${x.set.tree}: schema is not a number`);
 	return { out, raised: now.schema > old.schema };
 }
 
@@ -274,7 +281,8 @@ export const ENTRIES = {
 		if (!raised) for (const b of out) x.at(x.set.tree, "", `${b.what} and the contract number did not rise`);
 	},
 	"cli-output-4-2": (x) => {
-		if (readers(x) !== "independent") return;
+		// A change that stops calling its readers independent is still judged by what the base called them.
+		if (readers(x) !== "independent" && x.before?.[x.set.readers]?.trim() !== "independent") return;
 		// The tree has no mark that says a --json field was deprecated.
 		for (const b of breaks(x).out) if (!b.field && !b.deprecated) x.at(x.set.tree, "", `${b.what} and the base had not deprecated it`);
 	},
@@ -294,7 +302,7 @@ export const ENTRIES = {
 		}
 	},
 	"cli-environment-13": (x) => {
-		const call = new RegExp(`\\b${x.set.conformance}\\(`);
+		const call = new RegExp(`\\b${x.set.conformance.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\(`);
 		for (const program of new Set(x.tree().map((c) => c.path.split(" ")[0]))) {
 			const folder = x.set.programFolder.replaceAll("{program}", program);
 			const sources = Object.keys(x.files).filter((p) => p.startsWith(folder) && p.endsWith(".go")).sort();

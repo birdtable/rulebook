@@ -98,7 +98,14 @@ function banner(x, place) {
 	if (!head(read(x.files, path)).some((l) => /generated.*do not edit/i.test(l))) x.at(path, "", `${path} has no banner saying it is generated and not to be edited`);
 }
 
+// Whether a file the base lacks may be one it had under another path: the change also takes away a file of the
+// same ending. Comparing with nothing would then start anew what the entry guards.
+const maybeMoved = (files, before, path) =>
+	!own(before, path) && Object.keys(before).some((old) => !own(files, old) && old.slice(old.lastIndexOf(".")) === path.slice(path.lastIndexOf(".")));
+
 function compares(line, command) {
+	// A compare whose failure is thrown away compares nothing.
+	if (/\|\|\s*(true\b|:(\s|$))/.test(line)) return false;
 	if (/\bgit diff\b.*--(exit-code|quiet)\b/.test(line)) return true;
 	if (/\bgit status --porcelain\b/.test(line) && /\btest -z\b|\[ -[zn]\b|\bgrep\b|\bexit 1\b/.test(line)) return true;
 	return line.includes(command) && /\s--check\b/.test(line);
@@ -173,6 +180,7 @@ export const ENTRIES = {
 		const count = (text) => (/^\s*\d+\s*$/.test(text) ? Number(text) : lines(text).length);
 		const now = count(read(x.files, x.set.baseline));
 		if (x.before === undefined) throw new NotJudged("there is no merge base");
+		if (maybeMoved(x.files, x.before, x.set.baseline)) throw new NotJudged(`${x.set.baseline} is not at the merge base`);
 		if (!own(x.before, x.set.baseline)) return;
 		const was = count(x.before[x.set.baseline]);
 		if (now > was) x.at(x.set.baseline, "", `the duplicate baseline grew from ${was} to ${now}`);

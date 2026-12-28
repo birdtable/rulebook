@@ -1,5 +1,6 @@
 // Runs every entry over its own pair: the bad side is found at its path, the good side gives nothing, and with no
 // merge base the bad side does not pass.
+import { required } from "../shared.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -66,4 +67,11 @@ test("a counter with no hyphen is refused", () => {
 
 test("every entry has a pair", () => {
 	assert.deepEqual(pairs.map((p) => p.entry).sort(), Object.keys(ENTRIES).sort());
+});
+
+test("a require block with a comment, a replacing module and an alias are all read", () => {
+	const x = { json: (path, files) => JSON.parse(files[path]) };
+	const mod = "require ( // direct\n\ta.test/one v1.0.0\n)\nreplace a.test/one => b.test/two v1.0.0\nreplace a.test/three => ./three\n";
+	assert.deepEqual(required(x, "go.mod", { "go.mod": mod }), ["a.test/one", "b.test/two"]);
+	assert.deepEqual(required(x, "package.json", { "package.json": '{"dependencies":{"x":"npm:@o/other@1.0.0"}}' }), ["@o/other"]);
 });

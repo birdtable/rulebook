@@ -190,7 +190,7 @@ export function check(input) {
 	const findings = [];
 	const notJudged = [];
 	for (const { entry, options, places, made } of input.entries) {
-		const run = ENTRIES[entry];
+		const run = own(ENTRIES, entry) ? ENTRIES[entry] : undefined;
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
 			continue;

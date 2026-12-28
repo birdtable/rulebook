@@ -125,3 +125,20 @@ test("a removal date that is not a date is found by both entries", () => {
 		assert.deepEqual([got.findings.length, got.notJudged], [1, []], `${entry}: ${JSON.stringify(got)}`);
 	}
 });
+
+test("a moved duplicate baseline and a compare thrown away do not pass", () => {
+	const got = check({ entries: [{ entry: "code-duplication-2-2", places }], files: { "duplicates.baseline": "99\n" }, before: { "duplicates.baseline": "99\n" } });
+	assert.deepEqual(got.findings, []);
+	const moved = check({ entries: [{ entry: "code-duplication-2-2", places: { baseline: "b.baseline" } }], files: { "b.baseline": "99\n" }, before: { "a.baseline": "1\n" } });
+	assert.deepEqual(moved.notJudged.map((n) => n.entry), ["code-duplication-2-2"], JSON.stringify(moved));
+});
+
+test("a compare whose failure is thrown away is no compare", () => {
+	const { pair, places: own } = pairs.find((p) => p.entry === "supply-provenance-4");
+	const dir = join(here, "pairs", ...pair.split("/"), "good");
+	const good = read(dir);
+	const thrown = Object.fromEntries(Object.entries(good).map(([path, text]) => [path, text.replace(/^(.*\bgit (diff|status)\b.*?)$/gm, "$1 || true")]));
+	assert.notDeepEqual(thrown, good);
+	const got = check({ entries: [{ entry: "supply-provenance-4", places: { ...places, ...own } }], files: thrown });
+	assert.ok(got.findings.length, JSON.stringify(got));
+});
