@@ -5,10 +5,7 @@
 // Every line added to the project is init's own text, at init's own place.
 // A place a program can't follow is a red step that names the line.
 import { spawnSync } from "node:child_process";
-import {
-  appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync,
-  readdirSync, rmSync, writeFileSync,
-} from "node:fs";
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, renameSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { threeRuns, workflowFile } from "./ci.mjs";
 
@@ -549,8 +546,31 @@ if (which === "goparts") {
     }
   }
 }
-// a project with no workflow at all gets advice alone: its first check ends 0
-if (which === "goparts") must(["gragas", "check"]);
+// Before the page's workflow goes in, on a build not yet released: (a) no
+// workflow at all has to be green; (c) init's own CI lines as the only workflow
+// are printed beside the last release's answer, and count for nothing.
+if (process.env.GRAGAS_BUILT) {
+  const flows = join(dir, ".github", "workflows");
+  const held = join(work, "flows");
+  const had = existsSync(flows);
+  if (had) renameSync(flows, held);
+  console.log("TERM a: no workflow at all");
+  const none = run(["gragas", "check"]);
+  if (!none.ok) red("a: a project with no workflow is not green", none.out);
+  console.log("c, no term: init's own CI lines as the only workflow");
+  mkdirSync(flows, { recursive: true });
+  const base = existsSync(join(held, "ci.yml")) ? join(held, "ci.yml") : join(import.meta.dirname, "sample-ci.yml");
+  let text = readFileSync(base, "utf8") + ciLines.filter((l) => !l.startsWith("GRAGAS_BASE_REF")).map((l) => `      - run: ${l}\n`).join("");
+  if (existsSync(join(work, "digest"))) text = text.replace(/--digest sha256:[0-9a-f]{64}/, `--digest ${readFileSync(join(work, "digest"), "utf8")}`);
+  writeFileSync(join(flows, "ci.yml"), text);
+  console.log(text);
+  console.log("c, the build:");
+  run(["gragas", "check"]);
+  console.log("c, the last release on the same project:");
+  run([process.env.GRAGAS_OLD, "check"]);
+  rmSync(flows, { recursive: true });
+  if (had) renameSync(held, flows);
+}
 mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
 cpSync(join(import.meta.dirname, { web: "ci-node.yml", cli: "ci-go.yml", goparts: "ci-goparts.yml" }[which]), join(dir, ".github", "workflows", "ci.yml"));
 if (existsSync(join(dir, ".github", "workflows", "ci.yml")) && existsSync(join(work, "ci-lines"))) appendFileSync(join(dir, ".github", "workflows", "ci.yml"), readFileSync(join(work, "ci-lines"), "utf8"));
@@ -567,6 +587,9 @@ if (sample.old) {
   const gone = had.split("\n").filter((l) => l.trim() && !now.includes(l));
   if (gone.length) red(`lines of the project's own ${sample.own} are gone`, gone.join("\n"));
 }
+console.log("TERM b: the docs page's workflow is in");
+const checked = run(["gragas", "check"]);
+if (!checked.ok) red("b: check with the docs page's workflow is not green", checked.out);
 const green = lint();
 if (!green.ok) red("the linter is red before the fault", green.out);
 const wired = commit("wired");

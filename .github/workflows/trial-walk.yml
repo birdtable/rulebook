@@ -53,6 +53,8 @@ jobs:
         run: |
           GOBIN="$RUNNER_TEMP/built" go install github.com/birdtable/gragas/cmd/gragas@53b8b0033a2c7ff1bbeef3fa90331bd41dab1a62
           echo "GRAGAS_BUILT=$RUNNER_TEMP/built/gragas" >> "$GITHUB_ENV"
+          GOBIN="$RUNNER_TEMP/old" go install github.com/birdtable/gragas/cmd/gragas@v0.9.0
+          echo "GRAGAS_OLD=$RUNNER_TEMP/old/gragas" >> "$GITHUB_ENV"
       - name: the walk
         env:
           PROJECT: ${{ matrix.project }}
