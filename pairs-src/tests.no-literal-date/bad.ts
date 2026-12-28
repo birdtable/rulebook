@@ -1,8 +1,0 @@
-import { expect, test } from 'vitest';
-import { isLate } from './delivery';
-
-// isLate compares with the current time, so this test turns red once the date passes.
-test('a delivery due tomorrow is not late', () => {
-  const due = new Date('2027-03-01');
-  expect(isLate({ due })).toBe(false);
-});

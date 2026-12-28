@@ -1,4 +1,0 @@
-has:
-  field: constructor
-  regex: ^pg\.Client$
-kind: new_expression

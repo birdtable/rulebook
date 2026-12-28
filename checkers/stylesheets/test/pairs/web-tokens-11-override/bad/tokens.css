@@ -1,2 +1,0 @@
-:root { --ink: #111; }
-@media (prefers-color-scheme: dark) { :root { --ink: #eee; } }
