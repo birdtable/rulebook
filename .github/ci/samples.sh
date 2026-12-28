@@ -173,7 +173,6 @@ try_go() (
 	linted go-tool "$work/go-cli" "$work/home-go-cli" internal/ledger/clear.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
-	rm "$work/go-cli/internal/ledger/clear.go"
 	paired go-cli
 	eval "$go_pairs"
 )
@@ -185,7 +184,6 @@ try_ts() (
 		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;'
 	linted ts-tool "$work/ts-server" "$work/home-ts-server" src/held.ts 'export const held: any = 1;' \
 		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
-	rm "$work/ts-server/src/held.ts"
 	paired ts-server
 	eslint_pairs ts-server code,tests,ts,service,gates,supply ts-pairs-eslint
 	tsc_pairs
@@ -200,7 +198,6 @@ try_react() (
 	linted react-tool "$work/react-web" "$work/home-react-web" src/rows.tsx \
 		'export const Rows = ({ names }: { names: string[] }) => names.map((name, at) => <li key={at}>{name}</li>);' \
 		react/no-array-index-key npx --no-install eslint src/rows.tsx
-	rm "$work/react-web/src/held.ts"
 	eslint_pairs react-web code,tests,ts,web,react,gates,supply react-pairs-eslint
 )
 try_astro() (
