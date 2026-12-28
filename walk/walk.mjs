@@ -155,13 +155,15 @@ const step = (name) => {
 // up is red, and its row goes. K1: init's pnpm line for ast-grep ends on
 // ignored builds. K2: init gives no CI file to a project with no workflow.
 // K2 is held to the place init gives a ci line, not to its sentence.
+// K3: actionlint's hook line ends 1 in a project with no workflow yet, so the
+// commit is refused; a person who puts the CI file in first gets through.
 const noCiLine = "init gives the ci lines no file a person has: they stand in the docs page's workflow";
 const noCiPlace = "no CI gragas knows is set up here";
 const k2 = [[noCiLine, "K2"], ["init prints no whole CI file", "K2"]];
 const known = {
   web: [...k2, ["failed: pnpm add --save-dev --save-exact @ast-grep/cli@0.51.0", "K1"]],
   cli: [...k2],
-  goparts: [...k2],
+  goparts: [...k2, ["actionlint's hook line refuses a project with no workflow", "K3"]],
 };
 const unseen = [...(known[which] ?? [])];
 let met = 0;
@@ -462,7 +464,10 @@ if (ciLines.length) {
   const lacking = ciLines.filter((l) => !l.startsWith("GRAGAS_BASE_REF") && !has.has(bare(l)));
   for (const text of lacking) red(`the docs page's workflow lacks the ci line "${text}"`);
   // a user adds what init prints to the CI file they took from the page
-  writeFileSync(join(work, "ci-lines"), lacking.map((l) => `      - run: ${l}\n`).join(""));
+  // where no CI is set up init names no CI step for these two, and check asks
+  // for one, followed through no task: the step holds the hook line init prints
+  const steps = wiring.filter((l) => l.kind === "hook" && (l.tool === "actionlint" || l.tool === "zizmor")).map((l) => l.text).filter((t) => !has.has(bare(t)));
+  writeFileSync(join(work, "ci-lines"), [...new Set([...lacking, ...steps])].map((l) => `      - run: ${l}\n`).join(""));
   red(noCiLine, ciLines.join("\n"));
 }
 // The install lines say it too: gragas starts no program below the project, so a person installs each
@@ -520,8 +525,19 @@ if (which === "goparts") must(["git", "config", "core.hooksPath", "hooks"]);
 const lint = () => run(sample.lint);
 // init prints no whole CI file for these (K2): a user takes the docs page's, with
 // the tools' own steps, before committing
-if (which === "web" || which === "cli")
-  cpSync(join(import.meta.dirname, which === "web" ? "ci-node.yml" : "ci-go.yml"), join(dir, ".github", "workflows", "ci.yml"));
+// goparts first as a person who sets up the hooks before any CI file meets it
+if (which === "goparts") {
+  for (const tool of ["actionlint", "zizmor"]) {
+    const hook = wiring.find((l) => l.tool === tool && l.kind === "hook")?.text;
+    if (!hook) red(`init prints no hook line for ${tool}`);
+    else {
+      const got = run(hook);
+      if (!got.ok) red(`${tool}'s hook line refuses a project with no workflow`, got.out);
+    }
+  }
+}
+mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
+cpSync(join(import.meta.dirname, { web: "ci-node.yml", cli: "ci-go.yml", goparts: "ci-goparts.yml" }[which]), join(dir, ".github", "workflows", "ci.yml"));
 if (existsSync(join(dir, ".github", "workflows", "ci.yml")) && existsSync(join(work, "ci-lines"))) appendFileSync(join(dir, ".github", "workflows", "ci.yml"), readFileSync(join(work, "ci-lines"), "utf8"));
 if (existsSync(join(dir, ".github", "workflows", "ci.yml")) && existsSync(join(work, "digest"))) {
   const ci = join(dir, ".github", "workflows", "ci.yml");
