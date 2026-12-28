@@ -47,8 +47,14 @@ Nothing is recorded when
   again. In a container, start it with an init that reaps (`docker run --init`)
 - a listing fails, for example at a file nobody can read
 - an output is over 16 MiB, `run.json` is over 1 MiB, or all of them are over 64 MiB together
+- the driver's own folder couldn't be removed
 
 A run made by hand, or by another driver, is not held to this, and the judge can't tell from the record.
+
+The judge refuses more than the driver does. The driver records both of these and exits 0:
+
+- a stream of step 2, 4 or 6 that is over 1 MiB
+- a listing with a line `sha256sum` had to escape, for a newline or a backslash in a file's name
 
 ## The case file
 

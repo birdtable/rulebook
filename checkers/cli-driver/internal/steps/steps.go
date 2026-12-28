@@ -121,19 +121,22 @@ func lay(top string) (work string, env []string, err error) {
 }
 
 // remove deletes top and all that is beneath it. The program may have left a folder nobody can write to, which would
-// keep its files, so each folder is the owner's to write first. No link is followed, and none leads out of top.
+// keep its files, so each folder is the owner's to write first. No link is followed, and none leads out of top. The
+// walk goes on past a folder that cannot be changed, so the rest is still removed, and its error is answered.
 func remove(top string) error {
 	root, err := os.OpenRoot(top)
 	if err != nil {
 		return errors.Join(err, os.RemoveAll(top))
 	}
+	var failed error
 	err = fs.WalkDir(root.FS(), ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || !d.IsDir() {
-			return err
+		if err == nil && d.IsDir() {
+			err = root.Chmod(path, 0o700)
 		}
-		return root.Chmod(path, 0o700)
+		failed = errors.Join(failed, err)
+		return nil
 	})
-	return errors.Join(err, root.Close(), os.RemoveAll(top))
+	return errors.Join(failed, err, root.Close(), os.RemoveAll(top))
 }
 
 // findVersion is the version GNU find prints of itself.

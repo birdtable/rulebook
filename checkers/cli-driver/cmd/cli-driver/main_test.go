@@ -92,19 +92,41 @@ func TestATerminatedDriverSaysThatNothingIsRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	started := driver.StartFor(t, 0, "apply", "--case", casePath, "--program", shelf.Path(), "--out", out)
-	pipe, err := os.OpenFile(casePath, os.O_WRONLY, 0) // returns once the driver has opened it to read
-	if err != nil {
-		t.Fatal(err)
+	type opening struct {
+		pipe *os.File
+		err  error
+	}
+	opened, ended := make(chan opening, 1), make(chan testkit.Result, 1)
+	go func() {
+		pipe, err := os.OpenFile(casePath, os.O_WRONLY, 0) // returns once the pipe is open to read
+		opened <- opening{pipe, err}
+	}()
+	go func() { ended <- started.Wait() }()
+	var pipe *os.File
+	select {
+	case o := <-opened:
+		if o.err != nil {
+			t.Fatal(o.err)
+		}
+		pipe = o.pipe
+	case r := <-ended:
+		// The test opens the pipe to read itself, so that its open to write returns.
+		reader, err := os.OpenFile(casePath, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+		if err == nil {
+			o := <-opened
+			err = errors.Join(o.err, o.pipe.Close(), reader.Close())
+		}
+		t.Fatalf("the driver ended before it was sent SIGTERM, with exit %d and %q (the pipe: %v)", r.Code, r.Stderr, err)
 	}
 	if err := started.Terminate(); err != nil {
 		t.Error(err)
 	}
-	_, err = pipe.WriteString(`{"format":1,"tool":"shelf","version":"1.0.0","args":["hang"],"seconds":3600}`)
+	_, err := pipe.WriteString(`{"format":1,"tool":"shelf","version":"1.0.0","args":["hang"],"seconds":3600}`)
 	if err := errors.Join(err, pipe.Close()); err != nil && !errors.Is(err, syscall.EPIPE) {
 		t.Error(err)
 	}
-	if ended := started.Wait(); ended.Code != 2 || !strings.HasPrefix(ended.Stderr, "cli-driver: not recorded: ") {
-		t.Errorf("the driver ended with exit %d and %q, want exit 2 and its reason", ended.Code, ended.Stderr)
+	if r := <-ended; r.Code != 2 || !strings.HasPrefix(r.Stderr, "cli-driver: not recorded: ") {
+		t.Errorf("the driver ended with exit %d and %q, want exit 2 and its reason", r.Code, r.Stderr)
 	}
 	if _, err := os.Lstat(out); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("there is a record of a run that was ended: %v", err)
