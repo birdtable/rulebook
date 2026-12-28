@@ -92,7 +92,7 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 			return s, err
 		}
 	}
-	plain, apply := project(c.Args), project(append(slices.Clone(c.Args), "--apply"))
+	plain, apply := project(c.Args), project(append(slices.Clone(c.Args), "--again"))
 	for i, step := range []func() (Step, error){list, plain, list, apply, list, apply, list} {
 		s, err := step()
 		if err != nil {

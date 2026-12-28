@@ -43,7 +43,7 @@ func run(pass *analysis.Pass) (any, error) {
 			}
 			callee := forwards(pass.TypesInfo, fn)
 			if fn.Recv == nil {
-				if callee != "" && !exempt(fn) && !marker.Allowed(pass, fn.Pos(), rule) {
+				if callee != "" && exempt(fn) && !marker.Allowed(pass, fn.Pos(), rule) {
 					pass.Reportf(fn.Name.Pos(), "%s only forwards to %s, with the same parameters and results: "+
 						"call %s where %s is called, or mark a seam //rulebook:allow %s <reason> (%s)",
 						fn.Name.Name, callee, callee, fn.Name.Name, rule, rule)
