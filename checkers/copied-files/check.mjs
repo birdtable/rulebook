@@ -118,11 +118,11 @@ function runs(line, command) {
 
 // Every other file named as the token file is named is a copy: the manifest holds its hash, and the bytes match it.
 function tokenCopies(x) {
-	const token = x.set.tokens;
-	read(x.files, token);
+	const designFile = x.set.tokens;
+	read(x.files, designFile);
 	const record = json(x.files, x.set.manifest);
-	const name = basename(token);
-	const copied = Object.keys(x.files).filter((p) => p !== token && basename(p) === name && !p.split("/").some((part) => part === "testdata"));
+	const name = basename(designFile);
+	const copied = Object.keys(x.files).filter((p) => p !== designFile && basename(p) === name && !p.split("/").some((part) => part === "testdata"));
 	for (const path of some([...new Set([...copied, ...Object.keys(record).filter((p) => basename(p) === name)])], "the list of token copies")) {
 		if (!own(record, path)) x.at(path, "", `supply.provenance.8: ${path} is a copy of the token file that ${x.set.manifest} does not record`);
 		else if (!own(x.files, path) || x.digest(path) !== record[path]) x.at(path, "", `supply.provenance.8: ${path} is not equal to what ${x.set.manifest} records for it`);
