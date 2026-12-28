@@ -76,6 +76,6 @@ A case has no step that prepares the folder, so a command that needs something t
 - an empty folder that was made or removed
 - a change of a file's mode, owner or time
 - a write outside the folder
-- a write by a process that left the command's tree and holds none of its output. go-proc runs each step and ends its
-  tree with it, across process groups and sessions, but it is a guard against accidents and no jail: a process that
-  had left the tree before that is not reached
+- a write by a process that left the command's tree: go-proc ends the command's tree when the command ends; a process
+  that had left it by a session or group of its own is neither ended nor seen, unless it holds the command's output,
+  and then there is no record

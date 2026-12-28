@@ -194,7 +194,7 @@ func TestAStepThatIsNotWholeIsAnError(t *testing.T) {
 		seconds int
 		want    string
 	}{
-		"hang":  {1, "reached its timeout"},
+		"hang":  {5, "reached its timeout"}, // the limit of find --version and the first listing too
 		"flood": {60, "more than the output cap"},
 		"leave": {60, "may have left a process running"},
 	} {
