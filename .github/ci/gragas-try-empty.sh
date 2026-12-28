@@ -35,6 +35,7 @@ step go-bad 1 go.errors.1 "Go, a new ignore comment (golangci-lint)"
 step go-tool 1 "(errcheck)" "Go, bad line, golangci-lint's own run"
 step go-config 1 tool-config "Go, a second .golangci.yml turns a must rule off"
 step go-project any - "Go, project.yml turns errcheck off: what check says"
+step go-general 0 - "Go with the general parts code, gates, supply and tests, good state"
 step grep-bad 1 ts.gates.1 "TypeScript, a new ignore comment (ast-grep)"
 step grep-tool 1 ts-gates-1-process-exit "TypeScript, bad line, ast-grep's own run"
 step page 0 - "ESLint page, every plugin of its parts"
@@ -157,6 +158,9 @@ try_go() (
 		"$(yq '.linters.disable += ["errcheck"]' "$work/go/.gragas/presets/golangci-lint/.golangci.yml")"
 	bad go-project "$work/go" go.errors.1 .gragas/presets/golangci-lint/project.yml \
 		$'linters:\n  disable:\n    - errcheck'
+	# Last, so that a set up that stops here hides none of the Go rows above.
+	set_up "$work/go-general" go-general all
+	good go-general "$work/go-general"
 )
 # row <step> <function>: one row in a shell of its own, so that a red one hides none after it. One that stops
 # before its answer is red, with the last line it printed.

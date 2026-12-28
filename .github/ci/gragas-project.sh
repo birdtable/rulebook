@@ -157,13 +157,14 @@ approve_release() {
 	gg "$folder" "${words[@]:1}" --digest "$one" --apply
 }
 
-# set_up <folder> <ts|go|react> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
+# set_up <folder> <ts|go|go-general|react> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
 # tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
 # TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
 # hold for that kind alone. ts and go are of the kind cli.
 set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
 	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
+	if [ "$part" = go-general ]; then part=go parts=go,code,gates,supply,tests; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
@@ -181,13 +182,13 @@ set_up() {
 	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
-	if [ "$parts" != "$2" ]; then react_package "$folder"; fi
+	if [ "$kinds" = web-app ]; then react_package "$folder"; fi
 	[ "$which" != all ] || which=$locked
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $which
 	configure "$folder" "$part"
 	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
-	if [ "$parts" != "$2" ]; then
+	if [ "$kinds" = web-app ]; then
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
 	fi
 	[ "$part" != go ] || exempt_tiers "$folder"
