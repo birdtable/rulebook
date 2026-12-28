@@ -71,7 +71,7 @@ parts and kinds.
 
 ```sh
 git init
-gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 6.1.0 \
+gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 6.1.1 \
   --parts ts --kinds cli
 ```
 
@@ -79,7 +79,7 @@ The release's plugins are not approved on this machine yet, so gragas writes not
 the line that shows what they may do, with the release's hash. Run it:
 
 ```sh
-gragas plugin approve --from https://github.com/birdtable/rulebook --version 6.1.0 \
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 6.1.1 \
   --content-hash t2:<hash>
 ```
 
@@ -93,9 +93,9 @@ so they are not the ones in the `RELEASES` file of gragas-plugins. What you deci
 release you pinned. Read the grants, type the line, then set the project up:
 
 ```sh
-gragas plugin approve --from https://github.com/birdtable/rulebook --version 6.1.0 \
+gragas plugin approve --from https://github.com/birdtable/rulebook --version 6.1.1 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
-gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 6.1.0 \
+gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 6.1.1 \
   --parts ts --kinds cli --apply
 gragas fetch --apply
 ```
