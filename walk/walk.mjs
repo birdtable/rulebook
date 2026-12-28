@@ -33,6 +33,7 @@ const samples = {
     source: [["src", "src"], ["tsconfig.json", "tsconfig.json"]],
     fault: ["fault.tsx", "src/counter.tsx"],
     kinds: "web-app",
+    parts: "code,ts,web,react",
     tools: "eslint,tsc",
     linter: "eslint",
     lint: ["pnpm", "exec", "eslint", "."],
@@ -63,6 +64,7 @@ const samples = {
     source: [["main.go", "main.go"]],
     fault: ["fault.go", "fault.go"],
     kinds: "cli",
+    parts: "code,go,cli",
     tools: "golangci-lint,go-vet",
     lint: ["golangci-lint", "run"],
     ...goLint,
@@ -226,7 +228,7 @@ if (process.env.GRAGAS_BUILT) {
 
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
-const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--kinds", sample.kinds, "--tools", sample.tools];
+const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", "4.1.0", "--kinds", sample.kinds, "--tools", sample.tools];
 if (sample.parts) init.push("--parts", sample.parts);
 if (!must(init).ok) end();
 const applied = must([...init, "--apply", "--json"]);
