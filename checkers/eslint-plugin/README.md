@@ -96,5 +96,5 @@ npm run build
 npm test
 ```
 
-Every dependency is one exact release with its row in `docs/registers/ts/libraries.yaml`, past the 7-day window,
+Every dependency is one exact release with its row in `test/releases.json`, past the 7-day window,
 and `test/register.test.ts` holds the two together.

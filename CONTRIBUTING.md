@@ -40,7 +40,6 @@ order. `gragas validate` names what is not in canonical form, and `gragas valida
 | A rule's examples | `pairs/<rule id>/<number>/` with a bad and a good file, and the pair in the rule's line |
 | A decision about the book | `decisions.jsonl` |
 | A part's guide | `<layer>/<part>/guide.md` |
-| A part's choice of tools | `docs/registers/<part>/tools.yaml` |
 | The book's version and governance, its owners, parts and guides | `rulebook.json` |
 
 `gragas rule new` writes the rule and its id in `ids.lock`, and nothing else: add its tags,

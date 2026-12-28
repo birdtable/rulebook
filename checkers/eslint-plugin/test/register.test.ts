@@ -1,10 +1,8 @@
-// The package's installs are held to the rulebook's TypeScript register,
-// docs/registers/ts/libraries.yaml (supply.intake.6, supply.age.1): each
-// dependency is one exact release with one row at that release, published at
-// least 7 days before the day the test runs, and each row is a dependency. The
-// lockfile resolves every package from the npm registry with a sha512
-// integrity. The register is read by the exact shape of its use lines, so a
-// line of another shape is refused rather than skipped.
+// The package's installs are held to releases.json beside this test
+// (supply.intake.6, supply.age.1): each dependency is one exact release with one
+// row at that release, published at least 7 days before the day the test runs,
+// and each row is a dependency. The lockfile resolves every package from the npm
+// registry with a sha512 integrity.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,11 +10,31 @@ import { describe, expect, it } from "vitest";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
-const registerFile = path.join(root, "..", "..", "docs", "registers", "ts", "libraries.yaml");
+const releasesFile = path.join(here, "releases.json");
 
 interface Manifest {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
+}
+
+interface Release {
+  module: string;
+  version: string;
+  released: string;
+  licence: string;
+}
+
+// parse reads releases.json in its one shape: a row a line, with these keys in
+// this order. A key written twice, a key left out and a key of no use are
+// refused, where JSON.parse alone takes each.
+function parse(text: string): Release[] {
+  const rows = JSON.parse(text) as Release[];
+  const lines = rows.map(({ module, version, released, licence }) => JSON.stringify({ module, version, released, licence }));
+  const shaped = `[\n${lines.map((line) => `  ${line}`).join(",\n")}\n]\n`;
+  if (text !== shaped || rows.some((row) => Object.values(row).length !== 4 || !row.licence)) {
+    throw new Error("releases.json: not one row a line with module, version, released and licence, each once");
+  }
+  return rows;
 }
 
 interface Lock {
@@ -24,8 +42,6 @@ interface Lock {
 }
 
 const exact = /^[0-9]+\.[0-9]+\.[0-9]+$/;
-const useLine =
-  /^    use: \{module: ("?)((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)\1, version: ([0-9]+\.[0-9]+\.[0-9]+), released: "([0-9]{4}-[0-9]{2}-[0-9]{2})", age: "([0-9]{4}-[0-9]{2}-[0-9]{2})", licence: ([A-Za-z0-9.+-]+), package: "[^"]+"\}$/;
 const registry = "https://registry.npmjs.org/";
 const ageWindow = 7 * 24 * 60 * 60 * 1000;
 
@@ -36,52 +52,39 @@ function day(text: string): number | undefined {
 }
 
 // check answers each problem a line; none means the three files agree.
-function check(register: string, manifest: Manifest, lock: Lock, today: string): string[] {
+function check(releases: Release[], manifest: Manifest, lock: Lock, today: string): string[] {
   const bad: string[] = [];
   const installs = { ...manifest.dependencies, ...manifest.devDependencies };
-  const rows = new Map<string, { version: string; at: number }>();
+  const rows = new Map<string, string>();
   const todayOn = day(today);
   if (todayOn === undefined) {
     return [`today ${today} is not a day`];
   }
-  register.split("\n").forEach((line, i) => {
-    const at = i + 1;
-    if (!/^\s*use:/.test(line)) {
-      return;
-    }
-    const m = useLine.exec(line);
-    if (m === null) {
-      bad.push(`libraries.yaml:${at}: a use line the test cannot read`);
-      return;
-    }
-    const [, , name = "", version = "", released = "", age = ""] = m;
+  for (const { module: name, version, released } of releases) {
     if (rows.has(name)) {
-      bad.push(`libraries.yaml:${at}: ${name} has a row already`);
+      bad.push(`releases.json: ${name} has a row already`);
     }
-    rows.set(name, { version, at });
+    rows.set(name, version);
     const on = day(released);
-    const clear = day(age);
-    if (on === undefined || clear === undefined) {
-      bad.push(`libraries.yaml:${at}: released ${released} and age ${age} are each a day`);
-    } else if (clear - on !== ageWindow) {
-      bad.push(`libraries.yaml:${at}: age is ${age}, and released ${released} and the 7-day window make another day`);
-    } else if (clear > todayOn) {
-      bad.push(`libraries.yaml:${at}: age is ${age}, after today ${today}: the release is inside the window`);
+    if (on === undefined) {
+      bad.push(`releases.json: ${name} released ${released}, which is not a day`);
+    } else if (on + ageWindow > todayOn) {
+      bad.push(`releases.json: ${name} released ${released}, inside the 7-day window on ${today}`);
     }
-  });
+  }
   for (const [name, version] of Object.entries(installs)) {
     const row = rows.get(name);
     if (!exact.test(version)) {
       bad.push(`package.json: ${name} is ${version}, which is not one exact release`);
     } else if (row === undefined) {
-      bad.push(`package.json: ${name} has no row in libraries.yaml`);
-    } else if (row.version !== version) {
-      bad.push(`package.json: ${name} is ${version}, and its row at libraries.yaml:${row.at} holds ${row.version}`);
+      bad.push(`package.json: ${name} has no row in releases.json`);
+    } else if (row !== version) {
+      bad.push(`package.json: ${name} is ${version}, and its row in releases.json holds ${row}`);
     }
   }
-  for (const [name, row] of rows) {
+  for (const name of rows.keys()) {
     if (!(name in installs)) {
-      bad.push(`libraries.yaml:${row.at}: ${name} is installed by no checker: drop the row`);
+      bad.push(`releases.json: ${name} is installed by no checker: drop the row`);
     }
   }
   for (const [where, entry] of Object.entries(lock.packages)) {
@@ -98,27 +101,22 @@ function check(register: string, manifest: Manifest, lock: Lock, today: string):
   return bad;
 }
 
-const register = readFileSync(registerFile, "utf8");
+const releases = parse(readFileSync(releasesFile, "utf8"));
 const manifest = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as Manifest;
 const lock = JSON.parse(readFileSync(path.join(root, "package-lock.json"), "utf8")) as Lock;
 
-describe("the register", () => {
-  it("holds every install of the package, today", () => {
-    expect(check(register, manifest, lock, new Date().toISOString().slice(0, 10))).toEqual([]);
+describe("the releases", () => {
+  it("hold every install of the package, today", () => {
+    expect(check(releases, manifest, lock, new Date().toISOString().slice(0, 10))).toEqual([]);
   });
 });
 
 // The plants run on fixed files and a fixed day, so a plant's refusal never
 // depends on the day the test runs.
 const plantToday = "2026-12-09";
-const plantRegister = [
-  "libraries:",
-  "  - key: a",
-  '    use: {module: eslint, version: 10.16.0, released: "2026-11-27", age: "2026-12-04", licence: MIT, package: "p"}',
-  "  - key: b",
-  '    use: {module: "@types/node", version: 24.19.4, released: "2026-11-25", age: "2026-12-02", licence: MIT, package: "p"}',
-  "",
-].join("\n");
+const eslint: Release = { module: "eslint", version: "10.16.0", released: "2026-11-27", licence: "MIT" };
+const types: Release = { module: "@types/node", version: "24.19.4", released: "2026-11-25", licence: "MIT" };
+const plantReleases = [eslint, types];
 const plantManifest: Manifest = { devDependencies: { eslint: "10.16.0", "@types/node": "24.19.4" } };
 const plantLock: Lock = {
   packages: {
@@ -127,74 +125,67 @@ const plantLock: Lock = {
   },
 };
 
-function swap(text: string, from: string, to: string): string {
-  if (text.split(from).length !== 2) {
-    throw new Error(`the plant's text is not in the file once: ${from}`);
-  }
-  return text.replace(from, to);
-}
+describe("the releases' file refuses", () => {
+  const row = '{"module":"eslint","version":"10.16.0","released":"2026-11-27","licence":"MIT"}';
+  it("nothing in its one shape", () => {
+    expect(parse(`[\n  ${row}\n]\n`)).toEqual([eslint]);
+  });
+  it.each([
+    ["a key written twice", row.replace('"licence"', '"version":"10.15.0","licence"')],
+    ["a row with no licence", row.replace(',"licence":"MIT"', "")],
+    ["an empty licence", row.replace('"MIT"', '""')],
+    ["a key of no use", row.replace("}", ',"age":"2026-12-04"}')],
+  ])("%s", (_, bad) => {
+    expect(() => parse(`[\n  ${bad}\n]\n`)).toThrow("releases.json: not one row a line");
+  });
+});
 
-describe("the register refuses", () => {
+describe("the releases refuse", () => {
   it("nothing on the clean plants", () => {
-    expect(check(plantRegister, plantManifest, plantLock, plantToday)).toEqual([]);
+    expect(check(plantReleases, plantManifest, plantLock, plantToday)).toEqual([]);
   });
 
   const plants: [string, () => string[], string][] = [
     [
       "a range in package.json",
-      () => check(plantRegister, { devDependencies: { ...plantManifest.devDependencies, eslint: "^10.16.0" } }, plantLock, plantToday),
+      () => check(plantReleases, { devDependencies: { ...plantManifest.devDependencies, eslint: "^10.16.0" } }, plantLock, plantToday),
       "package.json: eslint is ^10.16.0, which is not one exact release",
     ],
     [
       "a runtime dependency with no row",
-      () => check(plantRegister, { ...plantManifest, dependencies: { zod: "4.1.0" } }, plantLock, plantToday),
-      "package.json: zod has no row in libraries.yaml",
+      () => check(plantReleases, { ...plantManifest, dependencies: { zod: "4.1.0" } }, plantLock, plantToday),
+      "package.json: zod has no row in releases.json",
     ],
     [
       "another release than the row",
-      () => check(plantRegister, { devDependencies: { ...plantManifest.devDependencies, eslint: "10.15.0" } }, plantLock, plantToday),
-      "package.json: eslint is 10.15.0, and its row at libraries.yaml:3 holds 10.16.0",
+      () => check(plantReleases, { devDependencies: { ...plantManifest.devDependencies, eslint: "10.15.0" } }, plantLock, plantToday),
+      "package.json: eslint is 10.15.0, and its row in releases.json holds 10.16.0",
     ],
     [
       "a row no checker installs",
-      () => check(plantRegister, { devDependencies: { eslint: "10.16.0" } }, plantLock, plantToday),
-      "libraries.yaml:5: @types/node is installed by no checker: drop the row",
+      () => check(plantReleases, { devDependencies: { eslint: "10.16.0" } }, plantLock, plantToday),
+      "releases.json: @types/node is installed by no checker: drop the row",
     ],
     [
       "a package in two rows",
-      () => check(plantRegister + plantRegister.split("\n")[2] + "\n", plantManifest, plantLock, plantToday),
-      "libraries.yaml:6: eslint has a row already",
-    ],
-    [
-      "a use line of another shape",
-      () => check(swap(plantRegister, 'age: "2026-12-04", licence: MIT, package', 'age: "2026-12-04", package'), plantManifest, plantLock, plantToday),
-      "libraries.yaml:3: a use line the test cannot read",
-    ],
-    [
-      "a range in a row",
-      () => check(swap(plantRegister, "version: 10.16.0", "version: ^10.16.0"), plantManifest, plantLock, plantToday),
-      "libraries.yaml:3: a use line the test cannot read",
+      () => check([...plantReleases, eslint], plantManifest, plantLock, plantToday),
+      "releases.json: eslint has a row already",
     ],
     [
       "a date that is not a day",
-      () => check(swap(plantRegister, '"2026-11-27"', '"2026-11-31"'), plantManifest, plantLock, plantToday),
-      "libraries.yaml:3: released 2026-11-31 and age 2026-12-04 are each a day",
-    ],
-    [
-      "an age that is not released plus 7 days",
-      () => check(swap(plantRegister, '"2026-12-04"', '"2026-12-03"'), plantManifest, plantLock, plantToday),
-      "libraries.yaml:3: age is 2026-12-03, and released 2026-11-27 and the 7-day window make another day",
+      () => check([{ ...eslint, released: "2026-11-31" }, types], plantManifest, plantLock, plantToday),
+      "releases.json: eslint released 2026-11-31, which is not a day",
     ],
     [
       "a release still inside the window",
-      () => check(plantRegister, plantManifest, plantLock, "2026-12-03"),
-      "libraries.yaml:3: age is 2026-12-04, after today 2026-12-03: the release is inside the window",
+      () => check(plantReleases, plantManifest, plantLock, "2026-12-03"),
+      "releases.json: eslint released 2026-11-27, inside the 7-day window on 2026-12-03",
     ],
     [
       "a lock entry from another registry",
       () =>
         check(
-          plantRegister,
+          plantReleases,
           plantManifest,
           { packages: { "node_modules/eslint": { resolved: "https://registry.example.test/eslint.tgz", integrity: "sha512-x" } } },
           plantToday,
@@ -205,7 +196,7 @@ describe("the register refuses", () => {
       "a lock entry with no sha512",
       () =>
         check(
-          plantRegister,
+          plantReleases,
           plantManifest,
           { packages: { "node_modules/eslint": { resolved: `${registry}eslint/-/eslint-10.16.0.tgz`, integrity: "sha1-x" } } },
           plantToday,
