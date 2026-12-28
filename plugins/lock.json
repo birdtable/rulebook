@@ -14,10 +14,10 @@
       "version": "5.1.0"
     },
     {
-      "digest": "sha256:1b0493768a8b731940cb7ec001833040a88e97309130f495b93844110df20647",
+      "digest": "sha256:54a8df88287d1a091e8e4f79511f86cd98fd5719201be52f45d01b7fc2812ffe",
       "name": "golangci-lint",
       "source": "local",
-      "version": "7.0.0"
+      "version": "7.0.1"
     },
     {
       "digest": "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b",
