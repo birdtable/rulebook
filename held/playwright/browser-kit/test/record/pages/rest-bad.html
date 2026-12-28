@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depot</title>
+<style>
+body { margin: 0; font: 16px/1.2 monospace; }
+button, input, a { min-width: 44px; min-height: 44px; }
+#sort:active { transform: translateY(2px) scale(1.1); }
+[data-long] { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<h1>Depot</h1>
+<p data-long>Shelf name</p>
+<p data-long><b>Parcel</b> note</p>
+<form id="signup" novalidate>
+<p data-part="error-summary" tabindex="-1" hidden>Fix the address.</p>
+<input id="email" name="email" type="text">
+<p id="hint" data-part="hint">As on the parcel.</p>
+<p id="wrong" hidden>Give an address with an @.</p>
+<button type="submit">Join</button>
+</form>
+<div id="card">Open card</div>
+<button type="button" id="copy">Copy number</button>
+<button type="button" id="delete">Delete shelf</button>
+<button type="button" id="undo" hidden>Undo</button>
+<button type="button" id="fail">Send</button>
+<button type="button" id="sort">Sort</button>
+<div role="status"></div>
+<div id="alerts"></div>
+<dialog aria-labelledby="q"><h2 id="q">Delete shelf A and its parcels?</h2><button type="button" id="gone" autofocus>Delete</button><button type="button" id="keep">Keep it</button></dialog>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const status = $("[role=status]");
+$("#signup").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const field = $("#email");
+  if (field.value.includes("@")) return;
+  field.setAttribute("aria-invalid", "true");
+  field.value = "";
+});
+$("#card").addEventListener("click", () => {});
+$("#copy").addEventListener("click", () => {
+  navigator.clipboard.writeText("A-1").then(
+    () => (status.textContent = "Copied"),
+    () => {},
+  );
+});
+$("#delete").addEventListener("click", () => $("dialog").showModal());
+$("#keep").addEventListener("click", () => $("dialog").close());
+$("#gone").addEventListener("click", () => { $("dialog").close(); });
+const alert = (words) => {
+  const note = document.createElement("div");
+  note.setAttribute("role", "alert");
+  $("#alerts").append(note);
+  note.textContent = words;
+  return note;
+};
+$("#fail").addEventListener("click", () => { const n = alert("Sending failed"); setTimeout(() => n.remove(), 5000); });
+$("#sort").addEventListener("click", () => { const n = alert("3 parcels were moved. Undo?"); setTimeout(() => n.remove(), 5000); });
+</script>
+</body>
+</html>
