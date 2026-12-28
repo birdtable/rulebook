@@ -170,9 +170,7 @@ build() {
 
 build 1
 ids=$(jq -r 'select(.status == "active" and .strength == "must") | .id' "$work"/b1/clone/rulebook/*/*/rules/*.jsonl)
-for id in $ids; do
-	gragas 1 explain "$id" --json
-done >"$work/explained"
+explained "$work/explained" gragas 1 <<<"$ids" || fail "gragas explain did not answer for every active must rule"
 line=$(unchecked_line "$work/explained") || fail "could not count the rules no failing check holds"
 summary "- $line"
 if [ "$mode" = push ]; then

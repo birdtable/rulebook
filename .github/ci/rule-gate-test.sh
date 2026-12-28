@@ -229,6 +229,25 @@ if ! grep -q -x -F '2 of 3 active must rules are held by no failing check; the r
 fi
 expect 1 "a count of no rule" unchecked_line "$made/none"
 
+# explained with a command that answers for itself: the later an id, the sooner its answer.
+answering() {
+	case $2 in
+	bad) return 1 ;;
+	mute) return 0 ;;
+	esac
+	sleep "0.$((9 - ${2#x.}))"
+	printf '{"id":"%s"}\n' "$2"
+}
+asked() { printf '%s\n' "$@" | explained "$work/answered" answering; }
+expect 0 "every rule asked" asked x.1 x.2 x.3 x.4 x.5 x.6 x.7 x.8 x.9
+if [ "$(jq -r .id "$work/answered" | tr '\n' ' ')" != "x.1 x.2 x.3 x.4 x.5 x.6 x.7 x.8 x.9 " ]; then
+	echo "::error::rule-gate: the answers are not one for each rule, in the ids' order"
+	exit 1
+fi
+expect 1 "a call that fails" asked x.1 bad x.2
+expect 1 "a call that says nothing" asked x.1 mute
+expect 1 "no rule to ask about" asked ''
+
 before=$work/empty
 mkdir "$before"
 held_case 1 refuse "cannot read the rules of" "a previous release that cannot be read" true

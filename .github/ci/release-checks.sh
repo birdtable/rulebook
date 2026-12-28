@@ -396,6 +396,34 @@ standing_of() {
 				elif ($tools | index(["ast-grep"])) != null and ($others | length) == 0 then {pairs: "ran"}
 				else {pairs: "later", tools: $others} end)]}'
 }
+# explained <answers> <command>...: reads rule ids, one a line, and writes to <answers> what
+# "<command> explain <id> --json" says of each, in the ids' order. The calls run side by side, one for each
+# processor, and the log gets a line at the start, about every 50 rules and at the end. Red where there is no id,
+# or where one call fails or says nothing.
+explained() {
+	local out=$1 ids total side dir id n=0 told=0 i start=$SECONDS
+	shift
+	ids=$(cat)
+	total=$(grep -c . <<<"$ids") || { echo "::error::explain: no rule to ask about" >&2; return 1; }
+	side=$(getconf _NPROCESSORS_ONLN) || return 1
+	dir=$(mktemp -d "${TMPDIR:-/tmp}/explained.XXXXXX") || return 1
+	echo "explain: $total rules to ask about, $side at a time" >&2
+	for id in $ids; do
+		n=$((n + 1))
+		{ "$@" explain "$id" --json >"$dir/$n" && [ -s "$dir/$n" ] || echo "$id" >"$dir/$n.failed"; } </dev/null &
+		if [ $((n % side)) != 0 ] && [ "$n" != "$total" ]; then continue; fi
+		wait
+		if [ $((n - told)) -ge 50 ] || [ "$n" = "$total" ]; then
+			told=$n
+			echo "explain: $n of $total rules, $((SECONDS - start))s" >&2
+		fi
+	done
+	: >"$out"
+	for ((i = 1; i <= n; i++)); do
+		[ ! -e "$dir/$i.failed" ] || { echo "::error::explain failed for $(cat "$dir/$i.failed")" >&2; return 1; }
+		cat "$dir/$i" >>"$out" || return 1
+	done
+}
 # unchecked_line <explain answers>: how many of the rules asked about no failing check holds. The release prints it
 # and does not yet refuse them.
 unchecked_line() {
