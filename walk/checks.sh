@@ -57,10 +57,20 @@ new=(--kind project --rulebook gragas-rules --from "$from" --version "$version" 
 
 # runner <folder> [config]: the release's own program, over the project's commit, as the step of a CI job would run it.
 runner() {
-	local installed=$1/node_modules/$package table
-	table=$(sha256sum "$(find "$installed" -name checkers.jsonl | head -n 1)" | cut -d ' ' -f 1)
+	local installed=$1/node_modules/$package rows table
+	# The table's sum is the release's, read at its tag: never that of the files under test.
+	rows=$(git -C "$from" ls-tree -r --name-only "v$version" | grep -E '(^|/)checkers\.jsonl$')
+	table=$(git -C "$from" show "v$version:$rows" | sha256sum | cut -d ' ' -f 1)
 	in_project "$1" "$work/home-runner" env GRAGAS_BASE_REF=base \
 		node "$installed/checkers/rulebook-checks/run.mjs" --config "${2:-checks.json}" --table "sha256:$table"
+}
+
+# untouched <folder>: fails, naming them, where a file is new, changed or ignored.
+untouched() {
+	local left
+	left=$(git -C "$1" status --porcelain --ignored) || return 1
+	echo "$left"
+	[ -z "$left" ]
 }
 
 # B first: nothing is said yes to yet.
@@ -71,7 +81,7 @@ want 6 'Checks by publishers this project has not said yes to' "B: the plan of a
 	gg "$b" init "${new[@]}"
 want 5 "--publisher $PUBLISHER" "B: unanswered, with --apply and nobody to answer: refused" \
 	gg "$b" init "${new[@]}" --apply
-want 1 - "B: nothing was written" test -e "$b/.gragas/pin.json"
+want 0 - "B: nothing was written" untouched "$b"
 
 # A: the yes is the flag, on this runner alone, and then the plugins' approval.
 a=$work/a
@@ -79,7 +89,7 @@ start "$a"
 yes=("${new[@]}" --publisher "$PUBLISHER")
 approve_release "$a" "${yes[@]}"
 want 0 - "A: init with the publisher's yes" gg "$a" init "${yes[@]}" --apply
-want 0 true "A: the pin holds the yes" jq -e --arg p "$PUBLISHER" '.publishers == [$p]' "$a/.gragas/pin.json"
+want 0 true "A: the pin holds the yes" jq -e --arg p "$PUBLISHER" '.rulebooks[0].publishers == [$p]' "$a/.gragas/pin.json"
 (cd "$a" && npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund "$tarball")
 # No rule of this release binds one of these checks yet, so init writes no config for them: the project's own.
 jq -n '{checks: {"name-lists/write-list": {rules: ["arch.measures.7"], level: "error", files: [], exempt: []}}}' >"$a/checks.json"
@@ -92,11 +102,12 @@ committed "$a" fault
 want 1 'finding name-lists/write-list services/shop/drop.go:3' "A: the installed check, on the planted fault" runner "$a"
 
 # B again, on a project that was set up: its pin no longer says yes.
-jq 'del(.publishers)' "$a/.gragas/pin.json" >"$work/pin.json"
+jq 'del(.rulebooks[0].publishers)' "$a/.gragas/pin.json" >"$work/pin.json"
 cp "$work/pin.json" "$a/.gragas/pin.json"
 committed "$a" unsaid
 want 1 'has not said yes to that' "B: check names the check nobody said yes to" gg "$a" check
 want 1 'a publisher .gragas/pin.json does not name, so it was not run' "B: the runner does not run it" runner "$a"
+want 1 '0 findings, 1 not judged' "B: and it says that nothing was judged" runner "$a"
 # C: a check a rule binds. No rule of this release binds one yet, so in this job's own checkout one is put on
 # trial, and a release is built from that; init then writes the config itself.
 rule=go.cycle.5
