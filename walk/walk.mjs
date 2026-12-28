@@ -375,6 +375,35 @@ for (const line of wiring) {
   if (place.executable) chmodSync(join(dir, file), 0o755);
   files.add(file);
 }
+// A person reads the text plan too: it names config lines that --json leaves out.
+const byText = /^ {2}(\S+) needs a line, which gragas never writes: (.+?),? goes in (.+)$/gm;
+const exported = {};
+for (const [, tool, text, where] of plan.out.matchAll(byText)) {
+  const import_ = /^a line among the imports at the top of (\S+?),?(?: |$)/.exec(where)?.[1];
+  const entry = /^an entry of the list (\S+) exports/.exec(where)?.[1];
+  const [, how, pointer, keyed] = /^(an entry of the list|the value) at (\/\S+) in (\S+?)(?:,|$)/.exec(where) ?? [];
+  const file = import_ ?? entry ?? keyed;
+  if (wiring.some((l) => l.place?.file === file && l.text === text)) continue;
+  red(`--json holds no line for ${tool}, the text plan names it`, `${text} goes in ${where}`);
+  if (import_) put(import_, "head", text);
+  else if (entry) (exported[entry] ??= []).push(text);
+  else if (keyed?.endsWith(".yml") && !existsSync(join(dir, keyed))) put(keyed, "line", `${pointer.slice(1)}:\n  - ${text}`);
+  else if (keyed) {
+    try {
+      setAt(keyed, pointer, how === "the value" ? "value" : "entry", JSON.parse(text));
+    } catch (e) {
+      red(`the walk can't write ${tool}'s line into ${keyed}: ${e.message}`, text);
+      continue;
+    }
+  }
+  else {
+    red(`a program can't follow ${tool}'s line`, `${text} goes in ${where}`);
+    continue;
+  }
+  toAdd += 1;
+  files.add(file);
+}
+for (const [file, entries] of Object.entries(exported)) put(file, "line", `\nexport default [\n  ${entries.join(",\n  ")},\n];`);
 const lint = () => run(sample.lint);
 if (sample.old) {
   // without this the green below says nothing: the old code must hold findings
