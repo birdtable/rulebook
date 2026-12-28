@@ -37,6 +37,12 @@ An empty `-fixedfake.fakes` or a space in it is an error, and so is an item of `
 `fixedfake` takes a type for a fake, of a store or of anything else, by its name alone. It does not see a method of more
 than one statement, a conversion such as `[]byte("x")`, or a package variable.
 
+`fixedport` does not see `crypto/tls.Listen`, `net.ListenMulticastUDP`, `srv.Addr = ":8080"` set after the literal, an
+`http.Server` with no `Addr` that is then served (port 80), or a listener in a package-level function literal.
+`testenv` does not see `os.StartProcess` or `syscall.Exec`, and any call that takes the `Cmd` settles it,
+`t.Log(cmd)` too. `selfexpect` reads the equality functions it lists: `assert.Equal(t, F(2), F(2))` passes. A marker
+at the end of a code line also frees the line below it.
+
 `registrycall` does not see that a name clash refuses at start, that the command layer never imports a plug-in, a
 registration made through an interface or a function of another name, or one inside the package that declares the
 function, or a name in the flag that no package has, such as a typing error: that run is clean, and nothing says so.
@@ -52,7 +58,7 @@ a form of another library, or a prompt taken as a function value. With `-promptf
 `statewriter` takes each `-statewriter.writers` item as `import/path.Func@import/path`, the constructor and the package
 that writes the file. It follows the path through variables of one file, `filepath.Join`, `Clean` and `+`, and
 through `Dir` where the whole folder is removed or renamed. It does not see a path kept in a struct's field (the usual
-`store{path: ...}`, then `s.path`), the methods of `os.Root`, a path handed to another function or package, a writer of the project's own, a second process, the folder's
+`store{path: ...}`, then `s.path`), `os.Mkdir`, `os.CreateTemp`, `os.CopyFS`, the methods of `os.Root`, a path handed to another function or package, a writer of the project's own, a second process, the folder's
 permissions, or what a daemon passes on for its callers. With the flag unset it judges nothing.
 
 `selectinsert` reads the constant SQL handed to calls in one function, function literals included. SQL built at run

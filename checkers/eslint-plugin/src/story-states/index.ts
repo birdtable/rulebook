@@ -72,8 +72,19 @@ export const storyStates: Rule.RuleModule = {
           }
         }
       },
-      ExportAllDeclaration() {
-        open = true;
+      ExportAllDeclaration(node) {
+        // A type gives no value, and a named one gives its one name.
+        if ((node as { exportKind?: string }).exportKind === "type") {
+          return;
+        }
+        if (!node.exported) {
+          open = true;
+          return;
+        }
+        const as = node.exported.type === "Identifier" ? node.exported.name : textOf(node.exported);
+        if (as !== undefined) {
+          exported.add(as);
+        }
       },
       "Program:exit"(program) {
         // A re-export of everything may hold any name.

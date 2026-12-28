@@ -8,6 +8,7 @@ const inRoutes = "src/routes/billing.tsx";
 
 tester.run("module-boundary", moduleBoundary, {
   valid: [
+    { code: `import { Ledger } from "@/modules/billing/../ledger";`, filename: inBilling, options },
     // A module's own files, by relative path.
     { code: `import { total } from "../core/total.ts";`, filename: inBilling, options },
     // Another module through its public entry, and a listed entry file.
@@ -28,6 +29,12 @@ tester.run("module-boundary", moduleBoundary, {
     { code: `import { Ledger } from "@/modules/ledger/index.ts";`, filename: "src/modules/billing/x.ts", options: [{ aliases: ["@/modules"] }] },
   ],
   invalid: [
+    {
+      code: `import { post } from "@/modules/billing/../ledger/core/post.ts";`,
+      filename: inBilling,
+      options,
+      errors: [{ messageId: "deep", data: { module: "ledger", entry: "@/modules/ledger" } }],
+    },
     {
       code: `import { post } from "@/modules/ledger/core/post.ts";`,
       filename: inBilling,

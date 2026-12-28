@@ -3,7 +3,7 @@
 import path from "node:path";
 import type { Rule } from "eslint";
 import type { Node } from "estree";
-import { nameOf } from "../shared/syntax.ts";
+import { unwrap } from "../shared/syntax.ts";
 
 const rule = "daemon.lifecycle.3";
 
@@ -35,7 +35,15 @@ export const comparesContract: Rule.RuleModule = {
     }
     const field = options.field ?? "contract";
     const equality = new Set(["==", "!=", "===", "!=="]);
-    const named = (node: Node) => nameOf(node)?.split(".").at(-1) === field;
+    // The last name alone: whatever it is read off, through ?. as well.
+    const named = (wrapped: Node): boolean => {
+      const node = unwrap(wrapped);
+      if (node.type === "ChainExpression") {
+        return named(node.expression);
+      }
+      const last = node.type === "MemberExpression" && !node.computed ? node.property : node;
+      return last.type === "Identifier" && last.name === field;
+    };
     let compared = false;
     return {
       // The shared pairing helper takes the number, and a switch compares it.

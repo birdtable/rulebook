@@ -39,7 +39,7 @@ export default [
 `no-warn-severity` reads every property named `rules`, whatever object holds it, so turn it on for config files alone,
 and add to `files` any other file that holds a shared config. A severity held in a name, or `rules` that is itself a
 name, a call or a spread, is not seen: the rule reads one file's text and cannot know the value, and shared rule sets
-are common in a config. Nor can a rule, which sees one file at a time, know that a `named` pattern matches no file.
+are common in a config. Nor can a rule, which sees one file at a time, know that a `named` pattern matches no file. It does not see an unset `reportUnusedDisableDirectives`, which ESLint reads as a warning in a flat config.
 
 `module-boundary` reads three options: `root`, the folder with one folder per module (`src/modules` when unset);
 `aliases`, the import prefixes that name `root`; and `entries`, the file names besides `index` that a module
@@ -74,8 +74,8 @@ write a query key's first segment. It sees a key only as a `queryKey` property, 
 - A key array held in a `const` and passed by name.
 - Two key files claiming one namespace.
 
-`story-states` reads `states`, the export names a story file must have; it looks only at `*.stories.*` files, or those `named` (a pattern) matches. It does not check what a story shows. `route-permissions` compares only inside one object holding
-`routes` and `nav`, and no permission worked out at run time.
+`story-states` reads `states`, the export names a story file must have; it looks only at `*.stories.*` files, or those `named` (a pattern) matches. It does not check what a story shows. A file with a bare `export *` passes, as it may give any name. `route-permissions` compares only inside one object holding
+`routes` and `nav`, and no permission worked out at run time. It gives the string `"a"` and the name `a` the same text, so the two count as equal. `cache-policy` does not see an assignment, such as `o.staleTime = 5000`.
 
 `known-message-keys` reads `keys` and `calls` (`t` and `msg` when unset); `owned-events` reads `families` and `calls`
 (`bus.publish`); `registered-events` reads `events`, `calls` (`outbox.write`) and `argument`, the place of the name
