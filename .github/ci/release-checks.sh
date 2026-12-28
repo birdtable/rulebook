@@ -291,7 +291,7 @@ def line_fault($b; $id; $is; $today):
 # <standing> is {"tree", "knows_warns", "rules": [{"id", "standing", "marks", "pairs", "question"}]}.
 unheld() {
 	jq -r -n --slurpfile book "$1" --slurpfile standing "$2" --slurpfile list "$3" \
-		--arg today "$4" --arg tree "$5" "$line_jq"'
+		--arg today "$4" --arg tree "$5" --arg mode "${6:?the mode}" "$line_jq"'
 	$book[0] as $b | $standing[0] as $s
 	| (if $s.knows_warns != true then error("the engine is too old: it would call a warning enforced") else . end)
 	| (if $s.tree != $tree then error("the pairs ran on another tree, so they did not run") else . end)
@@ -301,7 +301,7 @@ unheld() {
 	| [$list[] | select(.rule == $r.id)] as $lines
 	| (if $is == null then "the engine gave no standing for it"
 		elif $is.standing == "enforced" then
-			if $is.pairs == "ran" then null elif $is.pairs == "none" then "its check has no pair" else "its pair did not run" end
+			if $is.pairs == "ran" or ($is.pairs == "later" and $mode == "compare") then null elif $is.pairs == "later" then "the record of its pair is missing" elif $is.pairs == "none" then "its check has no pair" else "its pair did not run" end
 		elif ($lines | length) == 0 then
 			([$is.standing] + ($is.marks // []) | join(", ")) + ": no check that can fail a run, and not on the list"
 		elif ($lines | length) > 1 then "it has two lines in the list"
@@ -400,9 +400,19 @@ rules_held() {
 		echo "::error::read 0 active must rules"
 		return 1
 	fi
-	refused=$(unheld "$tmp/now" "$standing" "$list" "$today" "$tree") || return 1
+	refused=$(unheld "$tmp/now" "$standing" "$list" "$today" "$tree" "$mode") || return 1
 	echo "read $total active must rules, $(grep -c . <<<"$refused") of them unheld"
 	[ -z "$refused" ] || sed 's/^/unheld: /' <<<"$refused"
+	# A pull request runs the pairs of some tools alone. The rules that wait for another tool's are named with it,
+	# and are not said to have passed.
+	if [ "$mode" = compare ]; then
+		jq -r -n --slurpfile book "$tmp/now" --slurpfile standing "$standing" '
+			(INDEX($standing[0].rules[]; .id)) as $st
+			| [$book[0].rules[] | select(.status == "active" and .strength == "must") | $st[.id]
+				| select(. != null and .standing == "enforced" and .pairs == "later")
+				| if (.tools | type == "array" and length > 0) then .tools[] else error("a pair left for later names no tool") end]
+			| group_by(.)[] | "not judged here, judged at the release: \(.[0] | tojson), \(length) rules"' || return 1
+	fi
 	# As JSON, so that no field can start a line of its own in the log.
 	jq -r '"listed: \(.rule | tojson) (\(.kind | tojson)) until \(.again_by | tojson): \(.why | tojson)"' "$list" || return 1
 	jq -r --arg today "$today" 'def day: strptime("%Y-%m-%d") | mktime;
@@ -418,7 +428,7 @@ rules_held() {
 		reaches_less "$tmp/before" "$tmp/now" || return 1
 		if [ "$mode" = compare ]; then
 			# Only the rules unheld now and not before. The tree of "before" is its own.
-			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")") || return 1
+			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")" compare) || return 1
 			bad+=$'\n'$(awk -F: 'NR == FNR { old[$1] = 1; next } !($1 in old)' <(echo "$was") <(echo "$refused"))
 			local fallen
 			fallen=$(lower "$standing_before" "$standing") || return 1
@@ -431,6 +441,8 @@ rules_held() {
 		echo "::error::cannot read the rules of $before"
 		return 1
 	fi
+	# At a release every pair has run: a record left out is red while the count is still only printed.
+	[ "$mode" != report ] || bad+=$'\n'$(sed -n '/: the record of its pair is missing$/p' <<<"$refused")
 	[ "$mode" != refuse ] || bad+=$'\n'$refused
 	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1
 	local status=0
