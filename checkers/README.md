@@ -7,6 +7,7 @@ The rulebook's own checkers, one folder each, built and tested here. Every folde
 |---|---|
 | `eslint-plugin` | the rulebook's own ESLint rules |
 | `go-analyzers` | the Go analyzers, built as one vet tool |
+| `cli-driver` | the program that runs a built CLI in a project's CI and records the run: it judges nothing |
 | `licence-exceptions` | the check of dated licence exceptions |
 | `coverage-floor` | a check of each file's committed coverage floor, which a project runs itself: no rule runs it |
 | `tsconfig-overlay` | the check of what a project compiler file sets |
