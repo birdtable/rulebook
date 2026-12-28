@@ -209,4 +209,4 @@ These quiet gosec and confine nothing: `os.OpenRoot(filepath.Dir(p))` with `file
 
 `rules [_test\.go$]`: tests.admission.5, tests.isolation.6: test files only.
 
-`rules [ST1005:]`: go.errors.5: a message that ends by naming the path `..` or `refs/...` ends in a name, not in punctuation. The source is the line, so it holds only where the message's closing quote is on the line reported.
+`rules [ST1005: error strings should not end with punctuation]`: go.errors.5: a message that ends by naming the path `..` or `refs/...` ends in a name, not in punctuation. The source is the line, so it holds only where the message's closing quote is on the line reported.

@@ -288,5 +288,5 @@ linters:
         text: "tests\\.admission\\.5:"
       - linters:
           - staticcheck
-        text: "ST1005:"
+        text: "ST1005: error strings should not end with punctuation"
         source: (\s\.\.|/\.\.\.)"[,)]
