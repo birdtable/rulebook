@@ -57,7 +57,7 @@ test("a manifests pattern that matched at the base and matches nothing is not ju
 });
 
 test("a flag the compiler reads as off and no line shows is named", () => {
-	for (const text of ['{ "compilerOptions": { "strict":\n false } }', '{ "compilerOptions": {\n/* a\n// */ "strict": false\n} }']) {
+	for (const text of ['{ "compilerOptions": { "strict":\n false } }', '{ "compilerOptions": {\n/* a\n// */ "strict": false\n} }', '{ "other": { "strict": true },\n"compilerOptions": { "strict":\n false } }']) {
 		const got = judge(projectConfig, "ts-compiler-4", { "tsconfig.json": text });
 		assert.deepEqual(why(got), ['tsconfig.json: strict is off and no line of it was read for an "off:" reason'], text);
 	}

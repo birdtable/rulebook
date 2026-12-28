@@ -149,7 +149,7 @@ function compilerReasons(x) {
 			const { code, comment } = parted(line);
 			const flags = [...code.matchAll(/"(\w+)"\s*:\s*(true|false)/g)].filter((found) => FLAGS.includes(found[1]));
 			if (!flags.length) return;
-			for (const found of flags) met.add(found[1]);
+			for (const found of flags) if (found[2] === "false") met.add(found[1]);
 			const above = [];
 			for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) above.push(lines[j]);
 			const reason = [comment, ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
