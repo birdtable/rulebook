@@ -129,7 +129,7 @@ want 1 '0 findings, 1 not judged' "B: and it says that nothing was judged" runne
 # C: a check a rule binds. No rule of this release binds one, so in this job's own checkout the rulebook-checks
 # plugin is added and one rule is bound to the check, and a release is built from that; init then writes the config
 # itself, and the line it prints is the line that is run.
-PLUGIN=565f545337d397cd113aafca3d1bdb9bfaa33adb
+PLUGIN=c150d337610648c18d1e151b3c09a7e77af51587
 rule=arch.measures.7
 entry='name-lists/write-list'
 config=.gragas/presets/rulebook-checks/checks.json
