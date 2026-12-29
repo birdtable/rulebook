@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # A project set up as a user would, on a gragas and a rulebook the caller chose. The caller sets work, root,
-# gragas (the binary), from (the rulebook's repository) and version. Sourced after gragas-tries-lib.sh.
+# gragas (the binary), source (the checkout it was built from), from (the rulebook's repository) and version.
+# Sourced after gragas-tries-lib.sh.
 
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
@@ -58,16 +59,31 @@ fetch_tools() {
 	export PATH="$work/bin:$work/bin/npm/bin:$PATH" GOBIN="$work/bin"
 }
 
+# reads_yaml: whether the gragas under test reads a person's and a project's files as YAML. Its own source keeps its
+# exceptions in the form it reads, so that file tells. One form is written, never both.
+reads_yaml() { [ -f "${source:?the checkout of the gragas under test}/gate/exemptions.yaml" ]; }
+
 # machine <home>: what the gragas under test asks of a machine, written once: the network block on, which
 # eslint and tsc are read behind, and each tool's program outside the project, since none is started below it.
 machine() {
-	local dir=$1/.config/gragas
-	[ ! -f "$dir/settings.yaml" ] || return 0
+	local dir=$1/.config/gragas tools
+	[ ! -f "$dir/settings.json" ] && [ ! -f "$dir/settings.yaml" ] || return 0
 	mkdir -p "$dir"
-	printf 'version: 1\nsandbox: netblock\n' >"$dir/settings.yaml"
-	printf 'version: 1\ntools:\n  actionlint@1.7.12: %s\n  zizmor@1.32.0: %s\n  ast-grep@0.51.0: %s\n  eslint@10.16.0: %s\n  golangci-lint@%s: %s\n  markdownlint-cli2@0.24.0: %s\n  tsc@6.0.3: %s\n' \
-		"$work/bin/actionlint" "$work/bin/zizmor" "$work/bin/ast-grep" "$work/bin/npm/bin/eslint" "${lint_version:?}" "$work/bin/golangci-lint" \
-		"$work/bin/npm/bin/markdownlint-cli2" "$work/bin/npm/bin/tsc" >"$dir/tools.yaml"
+	tools=$(jq -n --arg bin "$work/bin" --arg npm "$work/bin/npm/bin" --arg lint "${lint_version:?}" '{version: 1, tools: {
+		"actionlint@1.7.12": "\($bin)/actionlint",
+		"zizmor@1.32.0": "\($bin)/zizmor",
+		"ast-grep@0.51.0": "\($bin)/ast-grep",
+		"eslint@10.16.0": "\($npm)/eslint",
+		"golangci-lint@\($lint)": "\($bin)/golangci-lint",
+		"markdownlint-cli2@0.24.0": "\($npm)/markdownlint-cli2",
+		"tsc@6.0.3": "\($npm)/tsc"}}') || return 1
+	if reads_yaml; then
+		printf 'version: 1\nsandbox: netblock\n' >"$dir/settings.yaml"
+		jq -r '"version: \(.version)", "tools:", (.tools | to_entries[] | "  \(.key): \(.value)")' <<<"$tools" >"$dir/tools.yaml"
+	else
+		printf '%s\n' "$tools" >"$dir/tools.json"
+		printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
+	fi
 }
 
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
@@ -206,10 +222,16 @@ set_up() {
 # exempt_tiers <folder>: a new Go project has no Taskfile, so it takes the exception the finding's own words
 # offer, as a person would: the rule, why, an owner and an end day.
 exempt_tiers() {
+	local row
 	mkdir -p "$1/gate"
-	printf '%s\n' 'exemptions:' '  - id: gates-command-1' '    rule: gates.command.1' '    path: .' \
-		'    reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile"' \
-		'    exit: go.mod' '    owner: try' '    expires: "2027-06-30"' >"$1/gate/exemptions.yaml"
+	row=$(jq -n '{id: "gates-command-1", rule: "gates.command.1", path: ".",
+		reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile",
+		exit: "go.mod", owner: "try", expires: "2027-06-30"}') || return 1
+	if reads_yaml; then
+		jq -r '"exemptions:", "  - id: \(.id)", (del(.id) | to_entries[] | "    \(.key): \(.value | @json)")' <<<"$row" >"$1/gate/exemptions.yaml"
+	else
+		jq '{exemptions: [.]}' <<<"$row" >"$1/gate/exemptions.json"
+	fi
 }
 
 # eslint_package <folder>: the ESLint page's own npm command.
