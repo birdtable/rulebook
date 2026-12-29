@@ -11,7 +11,7 @@ guard walk/checks.sh
 . .github/ci/gragas-project.sh
 
 # The one place that names the gragas under test.
-GRAGAS=9542533f9c04aa80c52f866720b0d7e5e922b503
+GRAGAS=2959e8b7112536de191a53ef0fbab4f03fb89ed1
 PUBLISHER=birdtable
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/checks.XXXXXX")
@@ -85,6 +85,20 @@ runner() {
 # whatever its publishers: nothing would load the ast-grep rules init placed.
 wired() { printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$1/sgconfig.yml"; }
 
+# stepped <folder> [<line>...]: the steps check looks for in a CI, as a workflow of the project: a step for each
+# line given, one for each tool that holds a MUST rule of a Go project, and check's own. The trial never runs this
+# workflow.
+stepped() {
+	local at=$1
+	shift
+	mkdir -p "$at/.github/workflows"
+	{
+		printf '%s\n' 'name: ci' 'on: [push, pull_request]' 'jobs:' '  check:' '    runs-on: ubuntu-latest' '    steps:'
+		printf '      - run: %s\n' "$@" 'node_modules/.bin/ast-grep scan' \
+			'golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml' 'gragas check'
+	} >"$at/.github/workflows/ci.yml"
+}
+
 # untouched <folder>: fails, naming them, where a file is new, changed or ignored.
 untouched() {
 	local left
@@ -115,6 +129,7 @@ want 0 true "A: the pin holds the yes" jq -e --arg p "$PUBLISHER" '.rulebooks[0]
 jq -n '{checks: {"name-lists/write-list": {rules: ["arch.measures.7"], level: "error", files: [], exempt: []}}}' >"$a/checks.json"
 ls -R "$a/.gragas/presets" | head -n 40
 wired "$a"
+stepped "$a"
 committed "$a" set-up
 git -C "$a" branch -f base
 want 0 '0 findings, 0 not judged; not red: 0 listed' "A: the installed check, on right code" runner "$a"
@@ -134,7 +149,7 @@ want 1 '0 findings, 1 not judged' "B: and it says that nothing was judged" runne
 # C: a check a rule binds. No rule of this release binds one, so in this job's own checkout the rulebook-checks
 # plugin is added and one rule is bound to the check, and a release is built from that; init then writes the config
 # itself, and the line it prints is the line that is run.
-PLUGIN=c150d337610648c18d1e151b3c09a7e77af51587
+PLUGIN=a7b16e9ceae77e3073f830f0f4ba2ade1e6c40ef
 rule=arch.measures.7
 entry='name-lists/write-list'
 config=.gragas/presets/rulebook-checks/checks.json
@@ -189,6 +204,7 @@ want 0 - "C: init printed the run line" test -n "$line"
 want 0 true "C: init wrote the check's config" jq -e --arg e "$entry" --arg r "$rule" '.checks[$e].rules == [$r]' "$c/$config"
 (cd "$c" && npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund "$tarball")
 wired "$c"
+stepped "$c" ${line:+"$line"}
 committed "$c" set-up
 git -C "$c" branch -f base
 read -r -a printed <<<"$line"
