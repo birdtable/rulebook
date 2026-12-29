@@ -81,6 +81,10 @@ runner() {
 		node "$installed/checkers/rulebook-checks/run.mjs" --config "${2:-checks.json}" --table "sha256:$table"
 }
 
+# wired <folder>: the one file init prints for the project to save, without which check ends 1 on a Go project
+# whatever its publishers: nothing would load the ast-grep rules init placed.
+wired() { printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$1/sgconfig.yml"; }
+
 # untouched <folder>: fails, naming them, where a file is new, changed or ignored.
 untouched() {
 	local left
@@ -110,6 +114,7 @@ want 0 true "A: the pin holds the yes" jq -e --arg p "$PUBLISHER" '.rulebooks[0]
 # No rule of this release binds one of these checks yet, so init writes no config for them: the project's own.
 jq -n '{checks: {"name-lists/write-list": {rules: ["arch.measures.7"], level: "error", files: [], exempt: []}}}' >"$a/checks.json"
 ls -R "$a/.gragas/presets" | head -n 40
+wired "$a"
 committed "$a" set-up
 git -C "$a" branch -f base
 want 0 '0 findings, 0 not judged; not red: 0 listed' "A: the installed check, on right code" runner "$a"
@@ -183,6 +188,7 @@ echo "init printed: $line"
 want 0 - "C: init printed the run line" test -n "$line"
 want 0 true "C: init wrote the check's config" jq -e --arg e "$entry" --arg r "$rule" '.checks[$e].rules == [$r]' "$c/$config"
 (cd "$c" && npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund "$tarball")
+wired "$c"
 committed "$c" set-up
 git -C "$c" branch -f base
 read -r -a printed <<<"$line"
