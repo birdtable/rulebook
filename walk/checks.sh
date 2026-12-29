@@ -126,15 +126,45 @@ committed "$a" unsaid
 want 1 'has not said yes to that' "B: check names the check nobody said yes to" gg "$a" check
 want 1 'a publisher .gragas/pin.json does not name, so it was not run' "B: the runner does not run it" runner "$a"
 want 1 '0 findings, 1 not judged' "B: and it says that nothing was judged" runner "$a"
-# C: a check a rule binds. No rule of this release binds one yet, so in this job's own checkout one is put on
-# trial, and a release is built from that; init then writes the config itself.
-rule=go.cycle.5
-entry=gate-steps/vet-32-bit
+# C: a check a rule binds. No rule of this release binds one, so in this job's own checkout the rulebook-checks
+# plugin is added and one rule is bound to the check, and a release is built from that; init then writes the config
+# itself, and the line it prints is the line that is run.
+PLUGIN=565f545337d397cd113aafca3d1bdb9bfaa33adb
+rule=arch.measures.7
+entry='name-lists/write-list'
 config=.gragas/presets/rulebook-checks/checks.json
-sed -i "/\"id\":\"$rule\"/s/\"status\":\"proposed\"/\"status\":\"trial\"/" rulebook/lang/go/rules/cycle.jsonl
-git -c user.name=walk -c user.email=walk@example.invalid commit -q -m "walk: $rule on trial" rulebook/lang/go/rules/cycle.jsonl
+git init -q "$work/bundles/rulebook-checks"
+git -C "$work/bundles/rulebook-checks" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$PLUGIN"
+git -C "$work/bundles/rulebook-checks" checkout -q --detach "$PLUGIN"
+# The rulebook's pinned gragas, the one that builds its release, writes the addition.
+bash .github/ci/gragas-build.sh "$work/prep"
+prepare() { env -i HOME="$work/home-prepare" PATH=/usr/bin:/bin GRAGAS_GIT="$(command -v git)" "$work/prep/gragas" "$@"; }
+prepare plugin add "$work/bundles/rulebook-checks/plugins/rulebook-checks/1.0.0" --apply
+digest=$(jq -er '.plugins[] | select(.name == "rulebook-checks") | .digest' plugins/lock.json)
+awk -v line="  rulebook-checks@1.0.0: {tag: rulebook-checks/v1.0.0, object: untagged, commit: $PLUGIN, digest: \"$digest\"}" \
+	'{print} /^  ast-grep@/ {print line}' tools.yaml >"$work/tools.yaml"
+cp "$work/tools.yaml" tools.yaml
+binding='{tool: "rulebook-checks", target: "config", entry: $entry, severity: "error", rung: 1, run_point: "commit", pair: 1,
+	pair_path: "services/shop/shop.go", misses: "This trial binds it, to run one check."}'
+jq -c --arg rule "$rule" --arg entry "$entry" \
+	"if .id == \$rule then .status = \"active\" | .pairs = [{number: 1, target: \"config\"}] | .bindings = [$binding] else . end" \
+	rulebook/base/arch/rules/measures.jsonl >"$work/rules.jsonl"
+cp "$work/rules.jsonl" rulebook/base/arch/rules/measures.jsonl
+for half in good bad; do
+	pair=rulebook/pairs/$rule/1/$half
+	mkdir -p "$pair/services/shop"
+	printf 'module example.invalid/try\n\ngo 1.27\n' >"$pair/go.mod"
+	printf '{"stores":["orders"],"events":[],"flows":{}}\n' >"$pair/services/shop/writes.json"
+	sql='insert into orders (id) values ($1)' name=add
+	[ "$half" = good ] || sql='delete from users' name=drop
+	printf 'package shop\n\nconst %s = "%s"\n' "$name" "$sql" >"$pair/services/shop/shop.go"
+done
+prepare validate --apply
+prepare validate
+git add plugins rulebook tools.yaml
+git -c user.name=walk -c user.email=walk@example.invalid commit -q -m "walk: the plugin added, and $rule bound to one check"
 ab=$work
-work=$ab/trial
+work=$ab/bound
 mkdir "$work"
 rulebook_source
 package=$(jq -er .name "$work/rulebook/package.json")
@@ -146,21 +176,20 @@ start "$c"
 yes=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --parts go --kinds cli --publisher "$PUBLISHER")
 approve_release "$c" "${yes[@]}"
 want 0 - "C: init with the publisher's yes" gg "$c" init "${yes[@]}" --apply
+# The line as init printed it: the screen may break it, so the lines are joined first.
+line=$(tr -s '[:space:]' ' ' <"$work/out" |
+	grep -o -E 'node node_modules/[^ ]+/run\.mjs --config [^ ]+ --table sha256:[0-9a-f]{64}' | head -n 1) || line=
+echo "init printed: $line"
+want 0 - "C: init printed the run line" test -n "$line"
 want 0 true "C: init wrote the check's config" jq -e --arg e "$entry" --arg r "$rule" '.checks[$e].rules == [$r]' "$c/$config"
 (cd "$c" && npm install --ignore-scripts --no-save --no-package-lock --no-audit --no-fund "$tarball")
-# workflow <command>...: a job that builds for a 32-bit target, one step for each command.
-workflow() {
-	mkdir -p "$c/.github/workflows"
-	{
-		printf 'jobs:\n  c:\n    steps:\n'
-		printf '      - env:\n          GOARCH: "386"\n        run: %s\n' "$@"
-	} >"$c/.github/workflows/c.yml"
-}
-workflow 'go build ./...' 'go vet ./...'
 committed "$c" set-up
 git -C "$c" branch -f base
-want 0 '0 findings, 0 not judged; not red: 0 listed' "C: the bound check, on right code" runner "$c" "$config"
-workflow 'go build ./...'
+read -r -a printed <<<"$line"
+printed_line() { in_project "$c" "$work/home-runner" env GRAGAS_BASE_REF=base "${printed[@]}"; }
+want 0 - "C: check ends 0 with the config init wrote" gg "$c" check
+want 0 '0 findings, 0 not judged; not red: 0 listed' "C: the printed line, on right code" printed_line
+printf 'package shop\n\nconst drop = "delete from users"\n' >"$c/services/shop/drop.go"
 committed "$c" fault
-want 0 "warning $entry .github/workflows/c.yml" "C: the bound check, on the planted fault (a warning, so 0)" runner "$c" "$config"
+want 1 "finding $entry services/shop/drop.go:3" "C: the printed line, on the planted fault" printed_line
 exit "$red"
