@@ -34,6 +34,18 @@ export function matcher(patterns) {
 	return (path) => all.some(([r, below]) => r.test(path) || (below && r.test(`${path}/`)));
 }
 
+// The patterns of a list, or of a table of lists, that no tracked file and no folder of one lies under.
+export function unmatched(files, value) {
+	const patterns = typeof value === "object" && !Array.isArray(value) && value !== null ? Object.values(value).flat() : list(value);
+	const paths = new Set();
+	for (const path of Object.keys(files)) {
+		const parts = path.split("/");
+		parts.forEach((_, i) => paths.add(parts.slice(0, i + 1).join("/")));
+	}
+	const all = [...paths];
+	return patterns.filter((p) => typeof p === "string" && !all.some(matcher(p)));
+}
+
 export function json(files, path) {
 	if (!Object.prototype.hasOwnProperty.call(files, path)) throw new NotJudged(`${path} is not there`);
 	try {
@@ -46,7 +58,7 @@ export function json(files, path) {
 
 export const sources = (x) =>
 	Object.keys(x.files)
-		.filter((p) => x.set.sources.some((e) => p.endsWith(e)) && !dirname(p).split("/").some((part) => x.set.skipped.includes(part)))
+		.filter((p) => x.set.sources.some((e) => p.endsWith(e)) && !dirname(p).split("/").some((part) => list(x.set.skipped).includes(part)))
 		.sort();
 
 // {"layers": [the layers it enforces, where the project's rules were read], "files": {path it parsed: [what it imports, a tracked path or a

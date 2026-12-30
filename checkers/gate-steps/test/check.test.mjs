@@ -291,3 +291,12 @@ test("the race run is followed into a make or task target", () => {
 	red("task race", task("  race:\n    cmds:\n      - go test ./...\n  other:\n    cmds:\n      - go test -race ./...\n"));
 	said("task race", task("  test:\n    cmds:\n      - go test ./...\n"), /task race.*no such target/);
 });
+
+test("a package.json script counts where a gate calls it, and its GOARCH is seen", () => {
+	const scripts = (s) => ({ "x.sh": script, "package.json": JSON.stringify({ scripts: s }) });
+	const called = { ...scripts({ lint: "npm run sh", sh: "shellcheck x.sh" }), "lefthook.yml": hook("npm run lint") };
+	green("shell-linted", called);
+	open("shell-linted", { ...scripts({ sh: "shellcheck x.sh" }), "lefthook.yml": hook("echo ok") });
+	const mod = { "go.mod": "module example.com/m\n", "lefthook.yml": hook("go vet ./...") };
+	open("vet-32-bit", { ...mod, "package.json": JSON.stringify({ scripts: { b: "GOARCH=386 go build" } }) });
+});

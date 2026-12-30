@@ -174,3 +174,39 @@ test("a read that does not name the end attribute is red", () => {
 	assert.equal(run("a.ts", null).notJudged.length, 1);
 	assert.equal(scan("live-reads", {}, { "a.ts": "" }).notJudged.length, 1);
 });
+
+const judge = (entries, files) => check(asRunner({ entries, files }));
+const unjudged = (entry, files, reason, extra = {}) => {
+	const got = judge([{ entry, ...extra }], files);
+	assert.deepEqual(got.findings, []);
+	assert.equal(got.notJudged.length, 1, JSON.stringify(got));
+	assert.equal(got.notJudged[0].entry, entry);
+	assert.match(got.notJudged[0].reason, reason);
+};
+const empty = JSON.stringify({ stores: [], events: [] });
+
+test("a setting of the wrong type costs its own entry only", () => {
+	const got = judge([{ entry: "write-list", places: { services: 5 } }, { entry: "own-tables" }], tree());
+	assert.deepEqual(got.notJudged.map((n) => n.entry), ["write-list"]);
+});
+
+test("services with no code are not judged", () => {
+	unjudged("write-list", { "services/shop/writes.json": empty }, /no code is under services\//);
+});
+
+test("own-tables with no list at all is not judged", () => {
+	unjudged("own-tables", { "services/shop/writer.ts": code }, /no service has a list/);
+});
+
+test("terminal-queries with no code is not judged", () => {
+	unjudged("terminal-queries", { "README.md": "" }, /no code/, { places: { rendering: "internal/ui" } });
+});
+
+test("a word scan whose owner holds no code, and finds nothing, is not judged", () => {
+	const of = { places: { "visibility-owner": "authz" }, options: { "visibility-functions": ["canSee"] } };
+	unjudged("visibility-owner", { "a.ts": "x\n" }, /no code is under authz\//, of);
+});
+
+test("settings with an empty list and no code is not judged", () => {
+	unjudged("settings", { "s.json": "[]", "d.md": "" }, /no code/, { places: { settings: "s.json", "settings-doc": "d.md" } });
+});

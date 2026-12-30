@@ -16,7 +16,7 @@ export const ownedEvents: Rule.RuleModule = {
       {
         type: "object",
         properties: {
-          calls: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+          calls: { type: "array", minItems: 1, items: { type: "string", minLength: 1 }, uniqueItems: true },
           families: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
         },
         additionalProperties: false,

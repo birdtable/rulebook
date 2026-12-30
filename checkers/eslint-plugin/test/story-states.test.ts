@@ -12,8 +12,11 @@ tester.run("story-states", storyStates, {
     { code: `const a = {}; export { a as Default, a as Empty };`, options, filename },
     { code: `export function Default() {} export class Empty {}`, options, filename },
     { code: `export * from "./shared-states";`, options, filename },
+    { code: `export const Default = {}; export * as Empty from "./y";`, options, filename },
   ],
   invalid: [
+    { code: `export * as Extra from "./y";`, options, filename, errors: [missing("Default"), missing("Empty")] },
+    { code: `export type * from "./y";`, options, filename, errors: [missing("Default"), missing("Empty")] },
     { code: `export const Default = {}; export type Empty = string;`, options, filename, errors: [missing("Empty")] },
     { code: `export const Default = {}; interface E {} export type { E as Empty };`, options, filename, errors: [missing("Empty")] },
     { code: `export const Default = {};`, options, filename, errors: [missing("Empty")] },

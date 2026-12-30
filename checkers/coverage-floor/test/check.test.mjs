@@ -146,3 +146,9 @@ test("the README's git line gives plain paths from the folder it runs in", () =>
   git(repo, "commit", "-q", "-m", "change");
   assert.equal(git(app, ...words), "\u00e9.ts\n");
 });
+
+test("a floor written with ./ is the same file, and a root with none of the files is refused", () => {
+  const got = ran({ "floor.json": JSON.stringify({ "./src/price.ts": 70 }) });
+  assert.match(got.stdout, /went from 80 down to 70/);
+  assert.equal(ran({ "floor.json": '{"src/price.ts": 80}' }, ["--root", "nowhere"]).status, 2);
+});

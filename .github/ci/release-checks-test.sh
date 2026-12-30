@@ -122,24 +122,29 @@ echo 'see /srv/two/file' >"$work/built/leak"
 expect 1 "a path inside" clean_of "$work/built" /srv/one /srv/two
 expect 1 "an empty search string" clean_of "$work/built" ''
 
-# The analyzers' tag against the module path.
+# The analyzers' tag: its major is the module path's, its minor the next after the last one tagged.
 mods=$work/mods
 git init -q "$mods"
 git -C "$mods" config user.name tester
 git -C "$mods" config user.email tester@example.org
-git -C "$mods" commit -q --allow-empty -m base
 mkdir -p "$mods/checkers/go-analyzers"
-# tagged <module path> <version>
+# tagged <tag wanted, "" for none> <module path> <content>: commits a release of them and tags it.
 tagged() {
-	printf 'module %s\n' "$1" >"$mods/checkers/go-analyzers/go.mod"
-	go_tag "$mods" HEAD "$2" && git -C "$mods" rev-parse -q --verify "refs/tags/checkers/go-analyzers/v$2" >/dev/null
+	printf 'module %s\n' "$2" >"$mods/checkers/go-analyzers/go.mod"
+	echo "$3" >"$mods/checkers/go-analyzers/a.go"
+	git -C "$mods" add -A && git -C "$mods" commit -q --allow-empty -m release &&
+		go_tag "$mods" "$mods" HEAD && [ "$gotag" = "$1" ] &&
+		{ [ -z "$1" ] || git -C "$mods" rev-parse -q --verify "refs/tags/$1" >/dev/null; }
 }
-expect 0 "version 1 on a bare path" tagged example.org/m/checkers/go-analyzers 1.6.0
-expect 1 "version 1 on a /v2 path" tagged example.org/m/checkers/go-analyzers/v2 1.7.0
-expect 0 "version 5 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
-expect 1 "version 5 on a bare path" tagged example.org/m/checkers/go-analyzers 5.1.0
-expect 1 "version 6 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 6.0.0
-expect 1 "the same tag twice" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
+p=example.org/m/checkers/go-analyzers
+a=checkers/go-analyzers
+expect 1 "a module path with no major" tagged "" $p one
+expect 0 "the first tag" tagged $a/v3.0.0 $p/v3 one
+expect 0 "the same analyzers again" tagged "" $p/v3 one
+expect 0 "changed analyzers" tagged $a/v3.1.0 $p/v3 two
+git -C "$mods" tag $a/v3.9.0
+git -C "$mods" tag $a/v3.10.0
+expect 0 "3.10 is past 3.9" tagged $a/v3.11.0 $p/v3 three
 
 # Folders the search cannot vouch for.
 mkdir "$work/empty" "$work/locked"
@@ -293,7 +298,7 @@ two_files="actionlint@6.0.0 sha256:5bf4d1816a9822753437b1b088846533c1c84aaae4cdb
 agnix@5.0.1 sha256:f1b4f9604d88bdb57db50db464d049df997217e47db3803819eaeaac857916f7
 ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
 eslint@5.1.3 sha256:f18c26277334f9a96c18d5dc4fc4183e328e11c3283e8f02ed5445a7e6a44920
-golangci-lint@7.0.3 sha256:edfa7b7db2f456b233aca48b3df813683d1df6bb2041b1d79842a6823d9948a9
+golangci-lint@7.0.4 sha256:a99886cfdc55efdfaa668d8f173bcb6e133fac705f1ae226cca34242dc280c02
 markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
 tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3
 zizmor@5.0.0 sha256:11ba06e1d78b38427a215457daa87afcbb3f2d266fdee544da4dfee2e939c5c4"

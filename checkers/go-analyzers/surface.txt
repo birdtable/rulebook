@@ -26,7 +26,7 @@ github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/reportfield: var
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/selectinsert: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/selfexpect: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/sharedexport: var Analyzer
-github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Arguments(pass *analysis.Pass, calls map[string]int, each func(arg ast.Expr))
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Arguments(pass *analysis.Pass, calls map[string]int, rule string, each func(arg ast.Expr)) error
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Calls(name, flag string) (map[string]int, error)
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Func(fn *types.Func) string
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Items(name, flag string) ([]string, error)

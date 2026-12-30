@@ -1,7 +1,7 @@
 // The rulebook's checks over what the project's CI had ESLint write earlier in the job:
 // its JSON report and the printed config of a named file.
 // check(input) reads nothing but input: an entry's `made` holds those files, `files` the tracked ones.
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, renamed } from "./input.mjs";
 
 const DEFAULTS = { testRules: ["max-lines-per-function", "@typescript-eslint/no-non-null-assertion"] };
 
@@ -43,6 +43,7 @@ function report(x) {
 		// A built file may bear a tracked file's name: the shortest root is the project's.
 		const under = at >= 0 ? parts.slice(0, at).join("/") : undefined;
 		if (under !== undefined && (root === undefined || under.length < root.length)) root = under;
+		if (!Array.isArray(row.messages)) throw new NotJudged(`${path}: ${row.filePath} has no list of messages`);
 		return { full: parts.join("/"), messages: row.messages };
 	});
 	if (root === undefined) throw new NotJudged(`${path} names no file of the project`);
@@ -66,7 +67,7 @@ function typed(x) {
 
 function testRules(x) {
 	const { path, config } = printed(x);
-	for (const name of x.set.testRules) {
+	for (const name of list(x, "testRules")) {
 		if (!own(config.rules, name)) continue;
 		const severity = [config.rules[name]].flat()[0];
 		if (severity !== 0 && severity !== "off") x.at(path, 1, `${name} is on for the test file`);
@@ -78,14 +79,22 @@ function rootConfigs(x) {
 	const patterns = list(x, "configs").map(glob);
 	const named = Object.keys(x.files).filter((p) => patterns.some((r) => r.test(p))).sort();
 	if (named.length === 0) throw new NotJudged("there is no root config file");
+	const why = renamed(x.had, "configs", x.set.configs);
+	if (why) x.skip(why);
+	for (const gone of Object.keys(x.before ?? {}).sort()) {
+		if (!own(x.files, gone) && patterns.some((r) => r.test(gone))) x.skip(`${gone} is a root config at the merge base and is gone or renamed`);
+	}
 	const { rows } = report(x);
 	return named.map((file) => [file, rows.find((r) => r.file === file)]);
 }
 
 function parse(x) {
+	const unlinted = [];
 	for (const [file, row] of rootConfigs(x)) {
+		if (!row || row.messages.some((m) => !m.fatal && /^File ignored\b/.test(m.message))) unlinted.push(file);
 		for (const m of row?.messages ?? []) if (m.fatal) x.at(file, m.line ?? 1, `the file does not parse: ${m.message}`);
 	}
+	if (unlinted.length) throw new NotJudged(`the linter did not lint ${unlinted.join(", ")}`);
 }
 
 function ignored(x) {
@@ -115,7 +124,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places, made } of input.entries) {
+	for (const { entry, options, places, basePlaces, made } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -125,6 +134,9 @@ export function check(input) {
 			run({
 				set: { ...DEFAULTS, ...options, ...places },
 				files: input.files ?? {},
+				before: input.before,
+				had: basePlaces,
+				skip: (reason) => notJudged.push({ entry, reason }),
 				made: made ?? {},
 				at: (path, line, message) => findings.push({ entry, path, line, message }),
 			});

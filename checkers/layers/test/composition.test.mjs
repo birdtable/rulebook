@@ -33,3 +33,8 @@ test("a report without the composition file is not judged and finds nothing", ()
 	const out = one("arch-ports-13", files, { imports: short, placed: places });
 	assert.deepEqual([out.findings.length, out.notJudged.length], [0, 1]);
 });
+
+test("an app shell that holds no file is not judged", () => {
+	const out = one("arch-ports-13", files, { imports, placed: { ...places, "app-shell": ["src/moved/**"] } });
+	assert.match(out.notJudged.map((n) => n.reason).join("; "), /app shell/);
+});

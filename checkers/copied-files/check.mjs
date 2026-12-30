@@ -1,7 +1,7 @@
 // The rulebook's checks of copied and generated files.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { createHash } from "node:crypto";
-import { blobs, NotJudged, openInput, scanned } from "./input.mjs";
+import { blobs, NotJudged, openInput, scanned, unlike } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -41,6 +41,7 @@ function lineOf(text, needle) {
 const lines = (text) => text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 const head = (text) => text.split("\n").slice(0, 5);
 const basename = (path) => path.slice(path.lastIndexOf("/") + 1);
+const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
 
 function glob(pattern) {
 	const body = pattern
@@ -50,18 +51,26 @@ function glob(pattern) {
 	return new RegExp(`^${body}$`);
 }
 
-function context(input, options, places, found, entry) {
+function context(input, options, places, found, entry, skipped, had, notes) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
 			if (all[key] === undefined) throw new NotJudged(`the place ${String(key)} is not filled`);
+			if (Array.isArray(DEFAULTS[key]) && !Array.isArray(all[key])) throw new NotJudged(`the option ${String(key)} is not a list`);
 			return all[key];
 		},
 	});
 	return {
 		set,
+		skip: (reason) => skipped.push({ entry, reason }),
 		files: input.files,
 		before: input.before,
+		// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
+		compare: (key, path = set[key]) => {
+			const { why, note } = unlike(input.files, input.before, had, key, set[key], path);
+			if (note && !notes.some((n) => n.entry === entry && n.message === note)) notes.push({ entry, message: note });
+			return why;
+		},
 		digest: (path) => input.digest(path),
 		scanned: () => scanned(input),
 		blobs: () => blobs(input),
@@ -98,6 +107,9 @@ function banner(x, place) {
 }
 
 function compares(line, command) {
+	// A compare whose failure is thrown away compares nothing.
+	if (/\|\|\s*(true\b|:(?=[\s;&|)]|$)|exit\s+0\b|echo\b(?!.*\bexit\s+[1-9]))/.test(line)) return false;
+	if (/;\s*true\s*($|[;#"'])/.test(line)) return false;
 	if (/\bgit diff\b.*--(exit-code|quiet)\b/.test(line)) return true;
 	if (/\bgit status --porcelain\b/.test(line) && /\btest -z\b|\[ -[zn]\b|\bgrep\b|\bexit 1\b/.test(line)) return true;
 	return line.includes(command) && /\s--check\b/.test(line);
@@ -110,11 +122,11 @@ function runs(line, command) {
 
 // Every other file named as the token file is named is a copy: the manifest holds its hash, and the bytes match it.
 function tokenCopies(x) {
-	const token = x.set.tokens;
-	read(x.files, token);
+	const designFile = x.set.tokens;
+	read(x.files, designFile);
 	const record = json(x.files, x.set.manifest);
-	const name = basename(token);
-	const copied = Object.keys(x.files).filter((p) => p !== token && basename(p) === name && !p.split("/").some((part) => part === "testdata"));
+	const name = basename(designFile);
+	const copied = Object.keys(x.files).filter((p) => p !== designFile && basename(p) === name && !p.split("/").some((part) => part === "testdata"));
 	for (const path of some([...new Set([...copied, ...Object.keys(record).filter((p) => basename(p) === name)])], "the list of token copies")) {
 		if (!own(record, path)) x.at(path, "", `supply.provenance.8: ${path} is a copy of the token file that ${x.set.manifest} does not record`);
 		else if (!own(x.files, path) || x.digest(path) !== record[path]) x.at(path, "", `supply.provenance.8: ${path} is not equal to what ${x.set.manifest} records for it`);
@@ -126,11 +138,14 @@ export const ENTRIES = {
 	"arch-shared-5-1": (x) => {
 		for (const c of some(copies(x), x.set.copies)) {
 			if (!c.reason || !c.until) x.at(x.set.copies, c.path, `${c.path} is listed with no ${c.reason ? "removal date" : "reason"}`);
+			else if (!isDate(c.until)) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} is not a date (YYYY-MM-DD)`);
 		}
 	},
 	"arch-shared-5-2": (x) => {
+		if (!isDate(x.set.today)) throw new NotJudged("today is not a date");
 		for (const c of some(copies(x), x.set.copies)) {
-			if (c.until && c.until < x.set.today) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} has passed; remove the copy or give it a new date`);
+			if (c.until && !isDate(c.until)) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} is not a date, so it never passes`);
+			else if (c.until && c.until < x.set.today) x.at(x.set.copies, c.path, `${c.path}: the removal date ${c.until} has passed; remove the copy or give it a new date`);
 		}
 	},
 	"arch-shared-5-3": (x) => {
@@ -155,6 +170,7 @@ export const ENTRIES = {
 		const managed = new Set(lines(read(x.files, x.set.managed)));
 		let compared = 0;
 		for (const path of some(lines(read(x.files, x.set.skip)), x.set.skip)) {
+			if (/[*?[]/.test(path)) x.skip(`${x.set.skip}: ${path} is a pattern, which is not read`);
 			const origin = `${x.set.template}${path}`;
 			if (own(x.files, origin)) compared++;
 			if (managed.has(path) && own(x.files, path) && x.digest(path) === x.digest(origin)) x.at(path, "", `${path} is on the skip list and equals the template`);
@@ -163,12 +179,15 @@ export const ENTRIES = {
 	},
 	"code-duplication-2-1": (x) => {
 		const gate = lines(read(x.files, x.set.gate)).filter((l) => /\bjscpd\b/.test(l));
-		if (gate.length && !gate.some((l) => l.includes("--ignore-identifiers"))) x.at(x.set.gate, "jscpd", "the renamed-copy pass is not run");
+		if (!gate.length) throw new NotJudged(`${x.set.gate} has no jscpd command`);
+		if (!gate.some((l) => l.includes("--ignore-identifiers"))) x.at(x.set.gate, "jscpd", "the renamed-copy pass is not run");
 	},
 	"code-duplication-2-2": (x) => {
 		const count = (text) => (/^\s*\d+\s*$/.test(text) ? Number(text) : lines(text).length);
 		const now = count(read(x.files, x.set.baseline));
 		if (x.before === undefined) throw new NotJudged("there is no merge base");
+		const why = x.compare("baseline");
+		if (why) throw new NotJudged(why);
 		if (!own(x.before, x.set.baseline)) return;
 		const was = count(x.before[x.set.baseline]);
 		if (now > was) x.at(x.set.baseline, "", `the duplicate baseline grew from ${was} to ${now}`);
@@ -238,10 +257,14 @@ export const ENTRIES = {
 		const locks = Object.keys(x.files).filter((p) => basename(p) === "package-lock.json");
 		if (!locks.length) throw new NotJudged("no package-lock.json");
 		let held = 0;
+		const at = `node_modules/${tokens.package}`;
 		for (const path of locks) {
-			const locked = json(x.files, path).packages?.[`node_modules/${tokens.package}`]?.version;
-			if (locked) held++;
-			if (locked && locked !== tokens.version) x.at(path, `node_modules/${tokens.package}`, `${path} locks ${locked}, the record says ${tokens.version}`);
+			// A copy nested under another package or a workspace is locked too.
+			for (const [name, entry] of Object.entries(json(x.files, path).packages ?? {})) {
+				const locked = name === at || name.endsWith(`/${at}`) ? entry.version : undefined;
+				if (locked) held++;
+				if (locked && locked !== tokens.version) x.at(path, `"${name}"`, `${path} locks ${locked}, the record says ${tokens.version}`);
+			}
 		}
 		if (!held) throw new NotJudged(`no package-lock.json holds ${tokens.package}`);
 	},
@@ -273,19 +296,22 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
 		}
 		const found = [];
+		const skipped = [];
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped, basePlaces, notes));
 			findings.push(...found);
+			notJudged.push(...skipped);
 		} catch (e) {
 			// One entry's broken file does not take the others' findings with it.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

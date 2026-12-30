@@ -39,7 +39,7 @@ func run(pass *analysis.Pass) (any, error) {
 		return nil, err
 	}
 	generated := spec.Set(packages)
-	spec.Arguments(pass, calls, func(arg ast.Expr) {
+	err = spec.Arguments(pass, calls, rule, func(arg ast.Expr) {
 		if pass.TypesInfo.Types[arg].Value == nil {
 			return
 		}
@@ -59,7 +59,7 @@ func run(pass *analysis.Pass) (any, error) {
 			pass.Reportf(arg.Pos(), "this permission is written by hand: name the generated registry's constant (%s)", rule)
 		}
 	})
-	return nil, nil
+	return nil, err
 }
 
 // converted is e without its parentheses and conversions.

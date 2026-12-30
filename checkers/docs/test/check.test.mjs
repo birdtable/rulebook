@@ -9,6 +9,8 @@ import { check as checkInput, ENTRIES } from "../check.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
+import { asRunner as runnerInput } from "../../runner-input.mjs";
+import { check as asBuilt } from "../check.mjs";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
 
@@ -46,7 +48,13 @@ function run(entry, dir) {
 	const before = existsSync(join(dir, "before")) ? read(join(dir, "before")) : undefined;
 	const files = before ? read(join(dir, "after")) : read(dir);
 	// Only the product pair has a file of kinds; the others take the defaults.
-	const set = own(files, "readme-kinds.json") ? places : { ...places, "readme-kinds": undefined };
+	const set = own(files, "readme-kinds.json") ? { ...places } : { ...places, "readme-kinds": undefined };
+	// The shared places name both forms of the decisions; a pair holds one.
+	const held = [...Object.keys(before ?? {}), ...Object.keys(files)];
+	set.decisions = places.decisions.filter((d) => held.some((p) => p === d || (d.endsWith("/**") && p.startsWith(d.slice(0, -2)))));
+	if (!set.decisions.length) set.decisions = places.decisions;
+	// A pair with no how-to names its README as the one.
+	if (!held.some((p) => p.startsWith("docs/howto/"))) set.howto = "README.md";
 	return check({ entries: [{ entry, places: set }], files, before });
 }
 
@@ -82,7 +90,7 @@ test("an entry without its input says why", () => {
 test("no merge base is not judged", () => {
 	const entries = [{ entry: "docs-freshness-5-edited", places: { decisions: "d/**" } }];
 	assert.equal(check({ entries, files: {} }).notJudged.length, 1);
-	assert.deepEqual(check({ entries, files: { "d/1.md": "Status: accepted.\n" }, before: {} }), { findings: [], notJudged: [] });
+	assert.deepEqual(check({ entries, files: { "d/1.md": "Status: accepted.\n" }, before: {} }), { findings: [], notJudged: [], notes: [{ entry: "docs-freshness-5-edited", message: "d/1.md is not at the merge base: nothing to compare with" }] });
 });
 
 const paths = (entry, places, files, before) => check({ entries: [{ entry, places }], files, before }).findings.map((f) => f.path);
@@ -145,4 +153,66 @@ test("a link that leaves the project is not read as a file of it", () => {
 	const files = { "docs/a.md": "> Superseded 2026-12-23 by [the readme](../../README.md).\n", "README.md": "Takes over from [a](docs/a.md).\n" };
 	const { findings } = check({ entries: [{ entry, places }], files });
 	assert.deepEqual(findings.map((f) => [f.path, f.message]), [["docs/a.md", "../../README.md does not link back"]]);
+});
+
+const judged = (entry, places, files, before) => check({ entries: [{ entry, places }], files, before });
+
+test("an accepted status is read however it is written, or the decision is not judged", () => {
+	const at = { decisions: "d/**" };
+	const edited = (head) => judged("docs-freshness-5-edited", at, { "d/1.md": `${head}\n\nNow.\n` }, { "d/1.md": `${head}\n\nBefore.\n` });
+	for (const head of ["Status: accepted", '---\nstatus: "accepted"\n---', "---\r\nstatus: accepted\r\n---\r"]) {
+		assert.equal(edited(head).findings.length, 1, head);
+	}
+	for (const head of ["## Status\n\nAccepted", "**Status:** Accepted."]) assert.match(edited(head).notJudged[0].reason, /d\/1\.md/, head);
+});
+
+test("a decision moved to another folder is not judged", () => {
+	const got = judged("docs-freshness-5-edited", { decisions: "adr/**" }, { "adr/a.md": "Status: accepted.\nNow.\n" }, { "d/a.md": "Status: accepted.\nBefore.\n" });
+	assert.deepEqual(got.notJudged.map((n) => n.reason), ["adr/a.md is not at the merge base"]);
+});
+
+test("a row of the register that cannot be read, or has an unknown status, is said", () => {
+	const at = { tickets: "t.md" };
+	const got = judged("agents-tickets-8-no-link", at, { "t.md": "| AB-1 | wip | |\n| [AB-2](x) | open | |\n| `AB-3` | Open | |\n" });
+	assert.deepEqual(got.notJudged.map((n) => /line (\d)/.exec(n.reason)[1]).sort(), ["1", "2"]);
+	assert.deepEqual(got.findings.map((f) => f.line), [3]);
+});
+
+test("a supersession of a record known by its file is held", () => {
+	const at = { decisions: "d/**" };
+	const got = judged("docs-freshness-5-unmarked", at, { "d/1.md": "# D-1\n", "d/use-a.md": "# A\n", "d/use-b.md": "Supersedes use-a.\nSupersedes old-one.\n" });
+	assert.deepEqual(got.findings.map((f) => f.path), ["d/use-b.md"]);
+	assert.match(got.notJudged[0].reason, /old-one/);
+});
+
+test("a how-to pattern that matches nothing is named", () => {
+	const at = { "jargon-list": "j.json", howto: "guides/**" };
+	const got = judged("docs-glossary-4-jargon", at, { "j.json": '["saga"]', "README.md": "Words.\n" });
+	assert.match(got.notJudged[0].reason, /guides\/\*\*/);
+});
+
+test("a renamed doc with only its date moved is red", () => {
+	const doc = (date) => `# A\n\nStatus: current. As of ${date}\n\nWords.\n`;
+	const got = judged("docs-freshness-3-date-only", { "docs-folder": "docs/**" }, { "docs/b.md": doc("2026-04-01") }, { "docs/a.md": doc("2026-03-02") });
+	assert.deepEqual(got.findings.map((f) => f.path), ["docs/b.md"]);
+});
+
+test("an empty list of parts or a pnpm lock in no known form is said", () => {
+	const empty = check({ entries: [{ entry: "docs-samples-2-folder", options: { readmeKinds: { folder: [] } } }], files: { "a/README.md": "# A\n" } });
+	assert.equal(empty.notJudged.length, 1);
+	const files = { "pnpm-lock.yaml": "dependencies:\n  zod: 3.2.0\n", "go.mod": "require example.test/m v1.0.0\n", "README.md": "zod 1.0.0\n" };
+	assert.match(judged("docs-links-3-version", {}, files).notJudged[0].reason, /pnpm-lock/);
+});
+
+test("docs-freshness-5-edited: base settings that name another decisions, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "docs-freshness-5-edited" && p.pair === "docs.freshness.5/1");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...places, ...row.places };
+	const run = (basePlaces, was = before) =>
+		asBuilt(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "decisions": "elsewhere/x" }), "name elsewhere/x for decisions");
+	unjudged(run(null), "settings at the merge base can't be read");
 });

@@ -27,6 +27,7 @@ export function composition(x) {
 	for (const module of taken.map(name).filter((module) => !listed.includes(module))) x.at(composed, "", `${composed} composes ${module} and ${graph} does not list it`);
 
 	const shell = matcher(x.set["app-shell"]);
+	if (!all.some(shell)) x.skip("the tree holds no file of the app shell");
 	const router = matcher(x.set["app-router"]);
 	const entry = matcher(x.set["module-entries"]);
 	const page = matcher(x.set["module-pages"]);

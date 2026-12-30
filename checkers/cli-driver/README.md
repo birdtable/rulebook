@@ -8,7 +8,7 @@ cli-driver apply --case <case.json> --program <path of the built program> --out 
 ```
 
 It is run in the project's CI on Linux, from the project's repository, before `gragas check`. It reads the id of HEAD's
-tree from git. It exits 0 when the case is recorded and 2 when it is not, with the reason on stderr, also
+tree from git, and does not check that the program was built from that tree: the working tree may have changed. It exits 0 when the case is recorded and 2 when it is not, with the reason on stderr, also
 when an interrupt or SIGTERM ends it. A program that breaks a rule is recorded too, and the driver exits 0.
 
 ## The seven steps

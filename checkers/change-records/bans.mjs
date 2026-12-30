@@ -18,6 +18,8 @@ export function banList(x) {
 		x.skip("there is no merge base: a family that lost a member is not seen");
 		return;
 	}
+	const why = x.compare("banned-libraries");
+	if (why) x.skip(why);
 	if (!Object.hasOwn(old, path)) return;
 	for (const was of x.rows(path, "banned", old)) {
 		const now = rows.find((row) => row.name === was.name);

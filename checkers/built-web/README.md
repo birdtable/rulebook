@@ -18,3 +18,8 @@ other entries have nothing in it to judge. A folder that is missing or holds a t
 `.keep` is not judged.
 
 The settings each entry reads, with their defaults, are `DEFAULTS` at the top of `check.mjs`. `test/pairs/<entry>/` holds the good and the bad project of each entry.
+
+Not seen: an origin named only in `image-set("…")`, in an `import` inside a page's script, or a script in
+`<iframe src="javascript:…">`.
+
+A built file in no class has no budget. An address in `srcdoc` or in `href="javascript:"` is not seen.

@@ -76,8 +76,14 @@ export const moduleBoundary: Rule.RuleModule = {
         if (!spec.startsWith(alias + "/")) {
           continue;
         }
-        const [name, ...inner] = spec.slice(alias.length + 1).split("/");
-        if (name === undefined || name === "" || name === own?.name || inner.length === 0) {
+        // Resolved first, so that a .. does not hide the module it lands in.
+        const at = path.join(root, spec.slice(alias.length + 1));
+        const name = moduleOf(root, at)?.name;
+        if (name === undefined || name === own?.name) {
+          return;
+        }
+        const inner = path.relative(path.join(root, name), at).split(path.sep).filter(Boolean);
+        if (inner.length === 0) {
           return;
         }
         const last = stem(inner[0] ?? "");

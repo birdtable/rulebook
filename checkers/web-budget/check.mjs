@@ -17,7 +17,15 @@ function limits(x, path, files) {
 	return new Map(list.filter((e) => e.limit !== undefined).map((e) => [e.name ?? String(e.path), e.limit]));
 }
 
-const dependencies = (x, files) => Object.keys(x.json(x.set.manifest, files)?.dependencies ?? {});
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+function dependencies(x, files) {
+	const manifest = x.json(x.set.manifest, files);
+	const held = manifest?.dependencies ?? {};
+	if (!isObject(manifest) || !isObject(held)) throw new NotJudged(`${x.set.manifest} holds no object of dependencies`);
+	return Object.keys(held);
+}
+
 
 // A list of allowed texts. An empty text is in every message, so it is refused.
 function allowed(x, path, files) {
@@ -28,13 +36,21 @@ function allowed(x, path, files) {
 	return list;
 }
 
+// Why the file can't be compared with the base's is thrown; false where the base has none to compare with.
+function atBase(x, before, key, path) {
+	const why = x.compare(key, path);
+	if (why) throw new NotJudged(why);
+	return own(before, path);
+}
+
 export const ENTRIES = {
 	"allowed-list-shrinks": (x) => {
 		const before = x.base();
 		for (const path of x.some([x.set.lists].flat(), "the allowed lists")) {
 			const now = allowed(x, path);
-			// A list the merge base lacks holds nothing yet.
-			if (!own(before, path)) continue;
+			const why = x.compare("lists", path);
+			if (why) x.skip(why);
+			if (why || !own(before, path)) continue;
 			for (const entry of fresh(now, allowed(x, path, before), (e) => e)) {
 				x.at(path, lineOf(x.text(path), JSON.stringify(entry)), `added: ${entry}: the list only shrinks`);
 			}
@@ -44,9 +60,17 @@ export const ENTRIES = {
 		const before = x.base();
 		const path = x.set.limits;
 		const now = limits(x, path);
-		const was = own(before, path) ? limits(x, path, before) : new Map();
+		const was = atBase(x, before, "limits", path) ? limits(x, path, before) : new Map();
 		// Judged while either side holds a limit, so that removing every one is found.
 		x.some([...now, ...was], path);
+		for (const [name, limit] of now) {
+			if (was.has(name)) continue;
+			try {
+				bytes(limit, path);
+			} catch (error) {
+				x.skip(error.message);
+			}
+		}
 		for (const [name, limit] of was) {
 			const line = () => lineOf(x.text(path), JSON.stringify(name));
 			if (!now.has(name)) x.at(path, 1, `${name} is gone, its limit was ${limit}: a budget only shrinks`);
@@ -59,19 +83,20 @@ export const ENTRIES = {
 		const now = dependencies(x);
 		const was = own(before, path) ? dependencies(x, before).length : 0;
 		if (!was && !now.length) throw new NotJudged(`${path} holds no dependency, before or now`);
-		if (!own(before, path)) return;
+		if (!atBase(x, before, "manifest", path)) return;
 		if (now.length > was) x.at(path, lineOf(x.text(path), '"dependencies"'), `${now.length} direct dependencies, ${was} before: the list only shrinks`);
 	},
 	"banned-present-shrinks": (x) => {
 		const before = x.base();
 		const path = x.set.manifest;
 		const banned = x.json(x.set.banned);
-		if (!Array.isArray(banned)) throw new NotJudged(`${x.set.banned} is not a list of names`);
+		if (!Array.isArray(banned) || !banned.every((name) => typeof name === "string" && name !== "")) throw new NotJudged(`${x.set.banned} is not a list of names`);
 		x.some(banned, x.set.banned);
 		const now = dependencies(x);
 		const had = new Set(own(before, path) ? dependencies(x, before) : []);
 		if (!had.size && !now.length) throw new NotJudged(`${path} holds no dependency, before or now`);
-		if (!own(before, path)) return;
+		// Without the base's manifest every dependency is new; a moved one is still not judged.
+		atBase(x, before, "manifest", path);
 		for (const name of now) {
 			if (banned.includes(name) && !had.has(name)) x.at(path, lineOf(x.text(path), JSON.stringify(name)), `${name}: banned and newly present: use what replaces it`);
 		}

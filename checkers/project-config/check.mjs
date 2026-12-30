@@ -1,7 +1,7 @@
 // The rulebook's checks over a project's manifest and compiler files.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { posix } from "node:path";
-import { leadsToFile, NotJudged, openInput, scanned } from "./input.mjs";
+import { leadsToFile, NotJudged, openInput, scanned, renamed } from "./input.mjs";
 
 const DEFAULTS = {
 	tsconfigs: ["**/tsconfig*.json"],
@@ -9,7 +9,7 @@ const DEFAULTS = {
 	workspace: "pnpm-workspace.yaml",
 	browsers: ".browserslistrc",
 	testPlugins: ["@vitest/eslint-plugin", "eslint-plugin-playwright"],
-	skip: ["**/node_modules/**", "**/dist/**", "before/**"],
+	skip: ["**/node_modules/**", "**/dist/**"],
 	"ui-kits": ["@headlessui/react", "radix-ui", "react-aria-components", "cmdk", "vaul", "@mui/*", "@radix-ui/*", "@ark-ui/*"],
 };
 
@@ -101,10 +101,23 @@ function configs(x) {
 
 const on = (opts, flag) => opts[flag] ?? (STRICT.includes(flag) ? (opts.strict ?? false) : false);
 
+// A compiler file the settings at the merge base took, still in the tree and taken no more, is compared by nothing.
+function leftOut(x) {
+	if (x.had === null || x.was === null) return x.skip("the settings at the merge base can't be read");
+	const old = { ...DEFAULTS, ...x.was, ...x.had };
+	const now = matching(x.files, x.set.tsconfigs, x.set.skip);
+	for (const path of matching(x.before, [old.tsconfigs].flat(), old.skip)) {
+		if (!own(x.files, path)) x.skip(`${path} is at the merge base and is gone, so its flags are not compared`);
+		else if (!now.includes(path)) x.skip(`${path} was read by the settings at the merge base and is read no more`);
+	}
+}
+
 function compilerFlagsKept(x) {
 	if (!x.before) throw new NotJudged("there is no merge base");
+	leftOut(x);
 	const both = configs(x).filter((path) => own(x.before, path));
 	if (both.length === 0) throw new NotJudged("no compiler file is at both ends, so nothing is compared");
+	for (const path of configs(x).filter((p) => !own(x.before, p))) x.skip(`${path} is not at the merge base, so its flags are not compared`);
 	for (const path of both) {
 		const was = options(x.before, path);
 		const is = options(x.files, path);
@@ -115,18 +128,41 @@ function compilerFlagsKept(x) {
 }
 
 // A reason is the comment on the flag's line or just above it, and starts with "off:".
+// A line's text and its comments. A "//" inside a string starts none.
+function parted(line) {
+	let code = "";
+	let comment = "";
+	for (const [token] of line.matchAll(/"(?:\\.|[^"\\])*"|\/\*.*?(?:\*\/|$)|\/\/.*$|[\s\S]/g)) {
+		if (token.startsWith("//") || token.startsWith("/*")) comment += token;
+		else code += token;
+	}
+	return { code, comment };
+}
+
 function compilerReasons(x) {
 	for (const path of configs(x)) {
 		const lines = x.files[path].split("\n");
+		const met = new Set();
 		lines.forEach((line, i) => {
-			const found = /^\s*"(\w+)"\s*:\s*(true|false)/.exec(line);
-			if (!found || !FLAGS.includes(found[1])) return;
+			// Every flag of the line, so that an object written on one line is read; none of a comment.
+			const { code, comment } = parted(line);
+			const flags = [...code.matchAll(/"(\w+)"\s*:\s*(true|false)/g)].filter((found) => FLAGS.includes(found[1]));
+			if (!flags.length) return;
+			for (const found of flags) if (found[2] === "false") met.add(found[1]);
 			const above = [];
 			for (let j = i - 1; j >= 0 && /^\s*\/\//.test(lines[j]); j--) above.push(lines[j]);
-			const reason = [line.slice(found[0].length), ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
-			if (found[2] === "false" && !reason) x.at(path, i + 1, `${found[1]} is off with no "off:" reason`);
-			if (found[2] === "true" && reason) x.at(path, i + 1, `${found[1]} is on and still has an "off:" reason`);
+			const reason = [comment, ...above].some((t) => /(\/\/|\/\*)\s*off:\s*\S/.test(t));
+			if (reason && flags.length > 1) return x.skip(`${path}:${i + 1} holds several flags and one "off:" reason: write each flag on a line of its own`);
+			for (const found of flags) {
+				if (found[2] === "false" && !reason) x.at(path, i + 1, `${found[1]} is off with no "off:" reason`);
+				if (found[2] === "true" && reason) x.at(path, i + 1, `${found[1]} is on and still has an "off:" reason`);
+			}
 		});
+		// A flag the compiler reads as off and no line shows: its value on another line, or behind a comment's end.
+		const read = jsonc(x.files[path], path).compilerOptions ?? {};
+		for (const flag of FLAGS) {
+			if (read[flag] === false && !met.has(flag)) x.skip(`${path}: ${flag} is off and no line of it was read for an "off:" reason`);
+		}
 	}
 }
 
@@ -301,8 +337,7 @@ function families(x) {
 function familyPins(x) {
 	const all = families(x);
 	const lock = lockFile(x);
-	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
-		const held = jsonc(x.files[path], path);
+	for (const { path, held } of manifests(x)) {
 		// A peer is rightly a range: it says what the package works with, not what is installed.
 		for (const section of DEPENDENCIES.filter((s) => s !== "peerDependencies")) {
 			for (const [name, spec] of Object.entries(held[section] ?? {})) {
@@ -317,6 +352,10 @@ function familyPins(x) {
 		const cut = key.lastIndexOf("@");
 		const name = key.slice(0, cut);
 		if (cut > 0 && all.some((f) => f.has(name))) versions.set(name, [...(versions.get(name) ?? []), key.slice(cut + 1)]);
+	}
+	const known = [...versions.keys(), ...manifests(x).flatMap(({ held }) => [...declared(held, DEPENDENCIES)])];
+	for (const family of all) {
+		if (!known.some(family.has)) x.skip(`no manifest and no lock file holds the family ${family.word}`);
 	}
 	for (const [name, held] of versions) {
 		if (held.length > 1) x.at(LOCK, lineOf(x.files[LOCK], name), `supply.age.5: ${name} is held in ${held.length} versions: ${held.join(", ")}`);
@@ -339,6 +378,8 @@ function direct(lock) {
 
 // A change moves one family at most, and every member of it that the project had and still has.
 function familyMoves(x) {
+	const why = renamed(x.had, "package-families", x.set["package-families"]);
+	if (why) x.skip(why);
 	const all = families(x);
 	if (!x.before) throw new NotJudged("there is no merge base");
 	const now = direct(lockFile(x));
@@ -368,6 +409,7 @@ function requiredShared(x) {
 	const shared = [x.set["shared-packages"] ?? []].flat();
 	if (shared.length === 0) throw new NotJudged("the place shared-packages names no module");
 	const found = new Map();
+	if (matching(x.files, ["**/package.json", "**/go.mod"], x.set.skip).length === 0) throw new NotJudged("there is no package.json or go.mod");
 	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
 		const held = jsonc(x.files[path], path);
 		for (const section of DEPENDENCIES) {
@@ -406,6 +448,9 @@ function sharedLicences(x) {
 			return [word.slice(0, cut), visibility];
 		}),
 	);
+	for (const name of [x.set["shared-packages"]].flat()) {
+		if (!required.has(name)) x.skip(`no package.json or go.mod requires the shared package ${name}`);
+	}
 	for (const [name, where] of required) {
 		if (!listed.has(name)) x.at(where.path, where.line, `supply.licences.5: the visibility of ${name} is not listed`);
 	}
@@ -435,7 +480,12 @@ const declared = (held, sections) => new Set(sections.flatMap((s) => Object.keys
 
 // The lock file's direct list of each project is what its manifest declares, both ways.
 function lockedDirect(x) {
-	for (const { folder, path, held, manifest: m } of projects(x, lockFile(x))) {
+	const all = projects(x, lockFile(x));
+	const read = new Set(all.map((p) => p.path));
+	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
+		if (!read.has(path)) x.skip(`${path} is in no project of ${LOCK}`);
+	}
+	for (const { folder, path, held, manifest: m } of all) {
 		const wanted = declared(m, INSTALLED);
 		const locked = declared(held, DEPENDENCIES);
 		// The package manager may write a peer into the list or leave it out.
@@ -509,6 +559,7 @@ const NOT_A_KIT = ["@radix-ui/colors", "@radix-ui/react-icons"];
 // Only the design system's own manifest may declare a UI kit.
 function oneUiKit(x) {
 	const kits = [x.set["ui-kits"]].flat();
+	if (kits.length === 0) throw new NotJudged("the option ui-kits names no kit");
 	const isKit = (name) => !NOT_A_KIT.includes(name) && kits.some((k) => (k.endsWith("*") ? name.startsWith(k.slice(0, -1)) : k === name));
 	const found = manifests(x).flatMap(({ path, held }) => [...declared(held, DEPENDENCIES)].filter(isKit).map((name) => ({ path, name })));
 	if (found.length === 0) return;
@@ -814,6 +865,7 @@ function languageVersions(x) {
 		} else {
 			const range = jsonc(text, path).engines?.node;
 			found = typeof range === "string";
+			if (range !== undefined && !found) x.skip(`${path}: engines.node is not a text`);
 			if (found) judge("node", path, range, lineOf(text, '"engines"'));
 		}
 		if (found) seen += 1;
@@ -863,7 +915,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options: set, places, made = {} } of input.entries) {
+	for (const { entry, options: set, places, basePlaces, baseOptions, made = {} } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -874,6 +926,8 @@ export function check(input) {
 				set: { ...DEFAULTS, ...set, ...places },
 				files: input.files,
 				before: input.before,
+				had: basePlaces,
+				was: baseOptions,
 				made,
 				scanned: () => scanned(input),
 				linked: (path) => leadsToFile(input, path),

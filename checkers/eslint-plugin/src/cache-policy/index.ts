@@ -3,6 +3,7 @@
 import path from "node:path";
 import type { Rule } from "eslint";
 import type { Expression, Node, Pattern, Property } from "estree";
+import { unwrap } from "../shared/syntax.ts";
 
 const rule = "react.server-state.2";
 
@@ -77,13 +78,6 @@ export const cachePolicy: Rule.RuleModule = {
     };
   },
 };
-
-// unwrap drops the TypeScript wrappers, such as as const, that leave a value
-// as it is.
-function unwrap(node: Expression | Pattern): Expression | Pattern {
-  const wrapper = node as unknown as { type: string; expression?: Expression };
-  return wrapper.type.startsWith("TS") && wrapper.expression ? unwrap(wrapper.expression) : node;
-}
 
 // isNumber answers whether the value is a number written in place: a literal,
 // Infinity, or arithmetic over them.

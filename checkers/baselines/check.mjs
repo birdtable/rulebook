@@ -18,7 +18,7 @@ function counts(x, path, files) {
 	const sum = (rules) => {
 		if (!isMap(rules)) throw new NotJudged(`${path} is not a suppressions file`);
 		return Object.values(rules).reduce((total, rule) => {
-			if (typeof rule?.count !== "number") throw new NotJudged(`${path} is not a suppressions file`);
+			if (!Number.isInteger(rule?.count) || rule.count < 0) throw new NotJudged(`${path} is not a suppressions file`);
 			return total + rule.count;
 		}, 0);
 	};
@@ -34,7 +34,9 @@ function toolFiles(x, { keys = true } = {}) {
 		if (record.tool !== "eslint") {
 			x.skip(`${record.tool_file} is of the tool ${record.tool}, whose form is not read`);
 		} else if (own(x.files, record.tool_file)) {
-			found.push([record.tool_file, counts(x, record.tool_file)]);
+			found.push([record.tool_file, counts(x, record.tool_file), record]);
+		} else {
+			x.skip(`${record.tool_file} is named in the register and is not in the tree`);
 		}
 	}
 	x.some(found, "the register, of suppressions files,");
@@ -42,12 +44,41 @@ function toolFiles(x, { keys = true } = {}) {
 	return found;
 }
 
+// Where a record's counts stood at the base: its own file, or, where the base lacks that one, the file the
+// same record named there. So a tool file under a new name does not start its counts anew.
+function earlier(x, before, path, record) {
+	if (own(before, path)) return path;
+	if (!own(before, x.set.register)) {
+		const why = x.compare("register");
+		if (why) throw new NotJudged(why);
+		return undefined;
+	}
+	const named = records(x, before).filter((r) => r.tool === "eslint" && own(before, r.tool_file));
+	const by = (key) => (typeof record[key] === "string" && record[key] !== "" ? named.find((r) => r[key] === record[key]) : undefined);
+	const same = by("id") ?? by("rule");
+	if (![record.id, record.rule].some((value) => typeof value === "string" && value !== "")) {
+		x.skip(`${path}: its record has no id and no rule, so its counts at the base can't be found`);
+	}
+	return same?.tool_file;
+}
+
+// A tool file the base's register named, still in the tree and named by no record now, is judged by nothing.
+function dropped(x, before) {
+	const why = x.compare("register");
+	if (why) return x.skip(why);
+	if (!own(before, x.set.register)) return;
+	const named = new Set(records(x).map((r) => r.tool_file));
+	for (const r of records(x, before)) {
+		if (r.tool === "eslint" && own(x.files, r.tool_file) && !named.has(r.tool_file)) x.skip(`${r.tool_file}: the register no longer names it`);
+	}
+}
+
 // The files of the base that are gone, each with the new file that has its text.
 function renames(x, before) {
-	const gone = Object.keys(before).filter((path) => !own(x.files, path)).sort();
+	const gone = Object.keys(before).filter((path) => !own(x.files, path) && !x.baseSubmodules().includes(path)).sort();
 	const moved = new Map();
 	for (const path of Object.keys(x.files).sort()) {
-		if (own(before, path)) continue;
+		if (own(before, path) || x.submodules.includes(path)) continue;
 		const at = gone.findIndex((old) => x.baseDigest(old) === x.digest(path));
 		if (at >= 0) moved.set(path, gone.splice(at, 1)[0]);
 	}
@@ -72,6 +103,9 @@ export const ENTRIES = {
 	"ceiling-raise": (x) => {
 		const before = x.base();
 		const { author, verdicts: place } = x.set;
+		if (typeof author !== "string" || author === "") throw new NotJudged("author is not a name");
+		const why = x.compare("verdicts");
+		if (why) throw new NotJudged(why);
 		const stored = (files) => x.rows(place, "verdicts", files);
 		// Only a verdict the base lacks lets this change raise a count.
 		const verdicts = fresh(
@@ -80,10 +114,12 @@ export const ENTRIES = {
 			(v) => [v.baseline, v.key, v.to, v.by],
 		);
 		const moved = renames(x, before);
-		for (const [path, now] of toolFiles(x)) {
+		dropped(x, before);
+		for (const [path, now, record] of toolFiles(x)) {
 			// A baseline that is new has no ceiling to rise from.
-			if (!own(before, path)) continue;
-			const old = counts(x, path, before);
+			const was_at = earlier(x, before, path, record);
+			if (was_at === undefined) continue;
+			const old = counts(x, was_at, before);
 			for (const [file, count] of now) {
 				// A moved entry is baseline-rename's.
 				if (!old.has(file) && old.has(moved.get(file))) continue;
@@ -106,9 +142,11 @@ export const ENTRIES = {
 	"baseline-rename": (x) => {
 		const before = x.base();
 		const moved = renames(x, before);
-		for (const [path, now] of toolFiles(x)) {
-			if (!own(before, path)) continue;
-			const old = counts(x, path, before);
+		dropped(x, before);
+		for (const [path, now, record] of toolFiles(x)) {
+			const was_at = earlier(x, before, path, record);
+			if (was_at === undefined) continue;
+			const old = counts(x, was_at, before);
 			for (const [file, count] of now) {
 				const from = moved.get(file);
 				if (old.has(from) && count > old.get(from)) at(x, path, file, `${file}: moved from ${from}: the number ${old.get(from)} may not rise to ${count}`);
@@ -126,7 +164,9 @@ export const ENTRIES = {
 		const before = x.base();
 		const moved = renames(x, before);
 		const path = x.set.suppressions;
-		for (const file of x.some(Object.keys(x.json(path) ?? {}), path).sort()) {
+		const listed = x.json(path);
+		if (!isMap(listed)) throw new NotJudged(`${path} is not a suppressions file`);
+		for (const file of x.some(Object.keys(listed), path).sort()) {
 			if (!own(x.files, file)) continue;
 			const from = own(before, file) ? file : moved.get(file);
 			if (from === undefined) continue;
@@ -138,17 +178,20 @@ export const ENTRIES = {
 	"escape-suppressions-shrink": (x) => {
 		const before = x.base();
 		const { suppressions: path, escapes } = x.set;
+		if (!Array.isArray(escapes) || !escapes.length) throw new NotJudged("escapes names no rule");
 		const total = (files) => {
 			const data = x.json(path, files);
 			if (!isMap(data) || !Object.values(data).every(isMap)) throw new NotJudged(`${path} is not a suppressions file`);
 			return Object.values(data)
 				.flatMap((rules) => escapes.filter((rule) => own(rules, rule)).map((rule) => rules[rule]?.count))
 				.reduce((sum, count) => {
-					if (typeof count !== "number") throw new NotJudged(`${path} is not a suppressions file`);
+					if (!Number.isInteger(count) || count < 0) throw new NotJudged(`${path} is not a suppressions file`);
 					return sum + count;
 				}, 0);
 		};
 		const now = total(x.files);
+		const why = x.compare("suppressions");
+		if (why) throw new NotJudged(why);
 		// A first suppressions file is the adoption of the baseline, not growth.
 		if (!own(before, path)) return;
 		const was = total(before);
@@ -157,6 +200,7 @@ export const ENTRIES = {
 	"oversize-count": (x) => {
 		const before = x.base();
 		const { max } = x.set;
+		if (!Number.isInteger(max) || max < 1) throw new NotJudged("max is not a number of lines");
 		const excluded = x.set.excluded.map(glob);
 		const code = (files) => Object.keys(files).filter((path) => CODE.test(path) && !excluded.some((e) => e.test(path))).sort();
 		const over = (files, paths) => paths.filter((path) => lines(files[path]) > max);

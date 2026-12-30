@@ -1,6 +1,6 @@
 // The rulebook's checks over a program's stored command tree and the files beside it.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, unlike } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -44,10 +44,13 @@ function lineOf(text, needle) {
 	return at < 0 ? 1 : text.slice(0, at).split("\n").length;
 }
 
+const STATES = ["built", "planned"];
+
 // The commands that are built and shown, each with its words after the program's name.
-function commands(files, path) {
+function commands(files, path, skip) {
 	const tree = json(files, path);
 	if (!Array.isArray(tree.commands)) throw new NotJudged(`${path} holds no commands`);
+	for (const c of tree.commands) if (!STATES.includes(c.state)) skip(`${c.path} in ${path} has no state of ${STATES.join(" or ")}`);
 	const cmds = tree.commands.filter((c) => c.state === "built" && !c.hidden).map((c) => ({ ...c, words: c.path.split(" ").slice(1) }));
 	// Nothing read must not pass as nothing wrong.
 	if (!cmds.length) throw new NotJudged(`${path} holds no built command`);
@@ -57,14 +60,19 @@ function commands(files, path) {
 const isGroup = (cmds, c) => cmds.some((d) => d.path.startsWith(`${c.path} `));
 
 // A run of one entry: its settings, the tree, and a way to report.
-function context(input, options, places, found, entry) {
+function context(input, options, places, found, entry, skipped, had, notes) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
 			if (all[key] === undefined) throw new NotJudged(`the place ${String(key)} is not filled`);
+			// A list or a word of another type, and a list with nothing in it, would judge nothing.
+			const like = DEFAULTS[key];
+			if (Array.isArray(like) && !(Array.isArray(all[key]) && all[key].length)) throw new NotJudged(`the option ${String(key)} is not a list with something in it`);
+			if (typeof like === "string" && typeof all[key] !== "string") throw new NotJudged(`the option ${String(key)} is not a word`);
 			return all[key];
 		},
 	});
+	const skip = (reason) => skipped.add(reason);
 	const at = (path, needle, message) => {
 		const line = needle && own(input.files, path) ? lineOf(input.files[path], needle) : 1;
 		found.push({ entry, path, line, message });
@@ -73,8 +81,15 @@ function context(input, options, places, found, entry) {
 		set,
 		files: input.files,
 		before: input.before,
+		// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
+		compare: (key, path = set[key]) => {
+			const { why, note } = unlike(input.files, input.before, had, key, set[key], path);
+			if (note && !notes.some((n) => n.entry === entry && n.message === note)) notes.push({ entry, message: note });
+			return why;
+		},
 		at,
-		tree: () => commands(input.files, set.tree),
+		skip,
+		tree: () => commands(input.files, set.tree, skip),
 		inTree: (command, message) => at(set.tree, JSON.stringify(command.path), message),
 	};
 }
@@ -83,6 +98,11 @@ function flagsByName(cmds) {
 	const by = new Map();
 	for (const c of cmds) for (const f of c.flags ?? []) by.set(f.name, [...(by.get(f.name) ?? []), { command: c, type: f.type }]);
 	return by;
+}
+
+// A flag with no type cannot be compared or weighed.
+function untyped(x, name, uses) {
+	for (const u of uses) if (typeof u.type !== "string" || !u.type) x.skip(`flag ${name} of ${u.command.path} has no type`);
 }
 
 function goldenOf(set, command, kind) {
@@ -119,6 +139,8 @@ function families(cmds) {
 function breaks(x) {
 	if (x.before === undefined) throw new NotJudged("there is no merge base");
 	const now = json(x.files, x.set.tree);
+	const why = x.compare("tree");
+	if (why) throw new NotJudged(why);
 	// A tree that is new has taken nothing away.
 	if (!own(x.before, x.set.tree)) return { out: [], raised: false };
 	const old = json(x.before, x.set.tree);
@@ -127,7 +149,7 @@ function breaks(x) {
 	const fields = new Set(now.json_fields ?? []);
 	for (const f of old.json_fields ?? []) if (!fields.has(f)) out.push({ what: `the --json field ${f} was removed`, field: true });
 	for (const was of old.commands.filter((c) => c.state === "built" && !c.hidden)) {
-		const is = now.commands.find((c) => c.path === was.path && c.state === "built");
+		const is = now.commands.find((c) => c.path === was.path && c.state === "built" && !c.hidden);
 		if (!is) {
 			out.push({ what: `${was.path} was removed`, deprecated: was.deprecated });
 			continue;
@@ -142,6 +164,7 @@ function breaks(x) {
 			if (!g || g.code !== e.code) out.push({ what: `${was.path} changed the exit code of ${e.word}` });
 		}
 	}
+	if (out.length && !(Number.isFinite(now.schema) && Number.isFinite(old.schema))) throw new NotJudged(`${x.set.tree}: schema is not a number`);
 	return { out, raised: now.schema > old.schema };
 }
 
@@ -162,6 +185,7 @@ function glob(pattern) {
 export const ENTRIES = {
 	"cli-commands-11-1": (x) => {
 		for (const [name, uses] of flagsByName(x.tree())) {
+			untyped(x, name, uses);
 			const other = uses.find((u) => u.type !== uses[0].type);
 			if (other) x.inTree(other.command, `flag ${name}: ${other.type} in ${other.command.path}, ${uses[0].type} in ${uses[0].command.path}; one flag has one meaning`);
 		}
@@ -169,6 +193,7 @@ export const ENTRIES = {
 	"cli-commands-11-2": (x) => {
 		for (const [name, uses] of flagsByName(x.tree())) {
 			if (!x.set.quantities.includes(name)) continue;
+			untyped(x, name, uses);
 			for (const u of uses) if (/^(u?int|float)\d*$/.test(u.type)) x.inTree(u.command, `flag ${name} of ${u.command.path} is a bare ${u.type}; a duration or size carries its unit`);
 		}
 	},
@@ -181,7 +206,7 @@ export const ENTRIES = {
 		}
 	},
 	"cli-commands-17": (x) => {
-		for (const c of x.tree()) {
+		for (const c of row(x, ["json_kind"])) {
 			if (c.json_kind !== "plan") continue;
 			for (const f of c.flags ?? []) if (x.set.planFlags.includes(f.name)) x.inTree(c, `${c.path} writes and takes --${f.name}; the plan is what a run without --apply prints`);
 		}
@@ -267,14 +292,26 @@ export const ENTRIES = {
 		}
 	},
 	"cli-output-3-1": (x) => needGolden(x, "help", () => true),
-	"cli-output-3-2": (x) => needGolden(x, "json", (c) => c.json_kind),
+	"cli-output-3-2": (x) => {
+		row(x, ["json_kind"]);
+		needGolden(x, "json", (c) => c.json_kind);
+	},
 	"cli-output-4-1": (x) => {
 		if (readers(x) !== "owned") return;
 		const { out, raised } = breaks(x);
 		if (!raised) for (const b of out) x.at(x.set.tree, "", `${b.what} and the contract number did not rise`);
 	},
 	"cli-output-4-2": (x) => {
-		if (readers(x) !== "independent") return;
+		// A change that stops calling its readers independent is still judged by what the base called them.
+		const who = readers(x);
+		if (x.before === undefined) throw new NotJudged("there is no merge base");
+		if (who !== "independent") {
+			const why = x.compare("readers");
+			if (x.before[x.set.readers]?.trim() !== "independent") {
+				if (why) throw new NotJudged(why);
+				return;
+			}
+		}
 		// The tree has no mark that says a --json field was deprecated.
 		for (const b of breaks(x).out) if (!b.field && !b.deprecated) x.at(x.set.tree, "", `${b.what} and the base had not deprecated it`);
 	},
@@ -294,7 +331,7 @@ export const ENTRIES = {
 		}
 	},
 	"cli-environment-13": (x) => {
-		const call = new RegExp(`\\b${x.set.conformance}\\(`);
+		const call = new RegExp(`\\b${x.set.conformance.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\(`);
 		for (const program of new Set(x.tree().map((c) => c.path.split(" ")[0]))) {
 			const folder = x.set.programFolder.replaceAll("{program}", program);
 			const sources = Object.keys(x.files).filter((p) => p.startsWith(folder) && p.endsWith(".go")).sort();
@@ -306,6 +343,8 @@ export const ENTRIES = {
 	"cli-look-8": (x) => {
 		// `components` is the pattern of the component folders: a theme or a helper beside them is none.
 		const like = [x.set.components].flat().map(glob);
+		const all = Object.keys(x.files).flatMap((p) => p.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/")));
+		for (const [i, r] of like.entries()) if (!all.some((f) => r.test(f))) x.skip(`the place components: ${[x.set.components].flat()[i]} matches no folder`);
 		const folders = new Set(
 			Object.keys(x.files).flatMap((p) => {
 				const parts = p.split("/").slice(0, -1);
@@ -374,19 +413,22 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
 		}
 		const found = [];
+		const skipped = new Set();
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped, basePlaces, notes));
 			findings.push(...found);
+			for (const reason of skipped) notJudged.push({ entry, reason });
 		} catch (e) {
 			// One entry's broken file does not take the others' findings with it.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

@@ -26,7 +26,7 @@ export function required(files, path) {
 export function declared(x, manifests) {
 	return new Set(
 		manifests
-			.filter((path) => !dirname(path).split("/").some((part) => x.set.skipped.includes(part)))
+			.filter((path) => !dirname(path).split("/").some((part) => list(x.set.skipped).includes(part)))
 			.flatMap((path) => {
 				if (path.endsWith("go.mod")) return x.files[path].split("\n").flatMap((line) => /^\s*module\s+"?([^\s"]+)/.exec(line)?.slice(1) ?? []);
 				const { name } = json(x.files, path);
@@ -38,9 +38,11 @@ export function declared(x, manifests) {
 export function newWays(x) {
 	const old = x.before;
 	if (old === undefined) throw new NotJudged("there is no merge base");
+	x.moved("manifests", "port-files");
 	const manifests = matcher(x.set.manifests);
 	const had = new Set(Object.keys(old).filter(manifests).flatMap((m) => required(old, m)));
 	const current = Object.keys(x.files).filter(manifests);
+	if (!current.length) x.skip("the tree holds no manifest");
 	const ownNames = declared(x, current);
 	const fresh = current.flatMap((m) => required(x.files, m).filter((name) => !had.has(name) && !ownNames.has(name)).map((name) => [name, m]));
 	// Without a report the libraries are not judged, and the ports below still are.

@@ -15,7 +15,7 @@ export const places = {
 	"module-entries": ["src/modules/*/index.ts"],
 	"module-pages": ["src/modules/*/pages/**"],
 	"domain-modules": ["src/domains/*"],
-	manifests: ["**/go.mod", "**/package.json", "go.mod", "package.json"],
+	manifests: ["package.json"],
 	"library-adapters": { mailer: ["src/adapter/**"] },
 	"port-files": ["src/port/**"],
 	"target-architecture": "docs/architecture.md",

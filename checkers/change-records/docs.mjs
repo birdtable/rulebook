@@ -1,5 +1,5 @@
 // docs.samples.3: a change to what records the behaviour a user sees touches a document, or records why none.
-import { fresh } from "./read.mjs";
+import { fresh, NotJudged } from "./read.mjs";
 import { filled, matching, placed } from "./shared.mjs";
 
 export function touched(x) {
@@ -12,6 +12,8 @@ export function touched(x) {
 	// Neither a behaviour record nor the record of no document is a document, whatever pattern takes it.
 	const documents = [...matching(x.files, x.set.documents), ...matching(old, x.set.documents)];
 	if (documents.some((file) => file !== path && !behaviour.includes(file) && differs(file))) return;
+	const why = x.compare("no-docs");
+	if (why) throw new NotJudged(why);
 	const records = (files) => (Object.hasOwn(files, path) ? x.rows(path, "none", files) : []);
 	const added = fresh(records(x.files), records(old), (r) => [r.path, r.why]).filter((r) => filled(r.why));
 	for (const file of surface) {

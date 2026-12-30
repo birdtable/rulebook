@@ -42,6 +42,10 @@ order. `gragas validate` names what is not in canonical form, and `gragas valida
 | A part's guide | `<layer>/<part>/guide.md` |
 | The book's version and governance, its owners, parts and guides | `rulebook.json` |
 
+Two owners in `rulebook.json` are for checker code. `birdtable` is the project, which publishes the
+checks here. `agent-reviewer` is an AI agent of this project, not a person: it is the second reviewer of
+a check it did not build.
+
 `gragas rule new` writes the rule and its id in `ids.lock`, and nothing else: add its tags,
 reasoning and sources by hand.
 

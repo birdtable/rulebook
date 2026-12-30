@@ -1,6 +1,6 @@
 // The rulebook's checks over which files a web project holds, and over its message files.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, renamed } from "./input.mjs";
 
 const DEFAULTS = {
 	pages: ["**/pages/*.tsx"],
@@ -27,9 +27,10 @@ function matching(files, patterns) {
 
 function componentFolders(x) {
 	if (!x.before) throw new NotJudged("there is no merge base");
+	const why = x.moved("component-folders");
+	if (why) x.skip(why);
 	const roots = [x.set["component-folders"] ?? []].flat().map((p) => p.replace(/\/+$/, ""));
 	if (roots.length === 0) throw new NotJudged("the place component-folders names no folder");
-	let asked = 0;
 	for (const root of roots) {
 		const folders = new Map();
 		for (const path of Object.keys(x.files).filter((p) => p.startsWith(`${root}/`))) {
@@ -37,7 +38,8 @@ function componentFolders(x) {
 			if (rest.length === 0) continue;
 			folders.set(name, [...(folders.get(name) ?? []), rest.join("/")]);
 		}
-		asked += folders.size;
+		// A root renamed or misspelt must not hide behind another that has folders.
+		if (folders.size === 0) x.skip(`the place component-folders: ${root} holds no component folder`);
 		const old = Object.keys(x.before);
 		for (const [name, held] of folders) {
 			if (old.some((p) => p.startsWith(`${root}/${name}/`))) continue;
@@ -51,12 +53,17 @@ function componentFolders(x) {
 			if (lacks.length) x.at(`${root}/${name}`, 1, `the new component folder lacks its ${lacks.join(", ")}`);
 		}
 	}
-	if (asked === 0) throw new NotJudged("there is no component folder");
+}
+
+// A pattern that takes no file is named, so that another of the list does not hide it.
+function hollow(x, key) {
+	for (const pattern of [x.set[key]].flat().filter((p) => matching(x.files, [p]).length === 0)) x.skip(`the ${key} pattern ${pattern} matches nothing`);
 }
 
 function storyFiles(x) {
 	const pages = matching(x.files, x.set.pages).filter((p) => !/\.(stories|test)\.[jt]sx$/.test(p));
 	if (pages.length === 0) throw new NotJudged("there is no page file");
+	hollow(x, "pages");
 	for (const page of pages) {
 		const stem = page.replace(/\.[jt]sx$/, "");
 		if (![".stories.tsx", ".stories.jsx"].some((end) => own(x.files, stem + end))) x.at(page, 1, "the page has no story file beside it");
@@ -121,6 +128,7 @@ function locales(x) {
 	const paths = matching(x.files, x.set.messages);
 	const base = paths.filter((p) => p.endsWith(`/${x.set.base}.json`) || p === `${x.set.base}.json`);
 	if (base.length === 0) throw new NotJudged(`no message file of the base language ${x.set.base}`);
+	hollow(x, "messages");
 	const read = (path) => {
 		try {
 			return JSON.parse(x.files[path]);
@@ -129,8 +137,15 @@ function locales(x) {
 		}
 	};
 	const folder = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+	const held = new Set(base.map(folder));
+	for (const path of paths.filter((p) => !held.has(folder(p)))) x.skip(`${path} has no message file of the base language ${x.set.base} beside it`);
+	const messages = (from) => {
+		const found = read(from);
+		if (found === null || typeof found !== "object" || Array.isArray(found) || Object.keys(found).length === 0) throw new NotJudged(`${from} holds no message`);
+		return found;
+	};
 	const out = base.flatMap((from) =>
-		paths.filter((p) => p !== from && folder(p) === folder(from)).map((path) => ({ path, base: read(from), other: read(path) })),
+		paths.filter((p) => p !== from && folder(p) === folder(from)).map((path) => ({ path, base: messages(from), other: read(path) })),
 	);
 	if (out.length === 0) throw new NotJudged("there is no locale beside the base language");
 	return out;
@@ -143,14 +158,21 @@ function lineOf(text, needle) {
 
 const same = (a, b) => a.size === b.size && [...a].every((v) => b.has(v));
 
+const nested = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// The keys of the base language, at any depth, that the other lacks.
+const missing = (base, other, above = "") =>
+	Object.entries(base).flatMap(([key, value]) => {
+		if (nested(value)) return missing(value, nested(other) && own(other, key) ? other[key] : {}, `${above}${key}.`);
+		return own(other, key) ? [] : [`${above}${key}`];
+	});
+
 export const ENTRIES = {
 	"web-parts-20": componentFolders,
 	"web-testing-8-file": storyFiles,
 	"web-content-10-keys": (x) => {
 		for (const { path, base, other } of locales(x)) {
-			for (const key of Object.keys(base)) {
-				if (!own(other, key)) x.at(path, 1, `${key} of the base language is missing`);
-			}
+			for (const key of missing(base, other)) x.at(path, 1, `${key} of the base language is missing`);
 		}
 	},
 	"web-content-10-placeholders": (x) => {
@@ -172,7 +194,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -185,6 +207,8 @@ export function check(input) {
 				set: { ...DEFAULTS, ...options, ...places },
 				files: input.files,
 				before: input.before,
+				moved: (key) => renamed(basePlaces, key, { ...options, ...places }[key]),
+				skip: (reason) => notJudged.push({ entry, reason }),
 				at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }),
 			});
 		} catch (e) {

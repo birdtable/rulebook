@@ -18,3 +18,5 @@ One module, `check.mjs`, holding the checks of the stylesheets: reduced motion, 
 Token reads are `var()` only: a theme class is not followed, so the unread entry does not judge a project whose sheet declares a theme.
 
 The places `ui-parameters`, `tokens-css` and `tokens-go` are the project's to name. The options each entry reads, with their defaults, are `DEFAULTS` at the top of `check.mjs`. `test/pairs/<entry>/` holds the good and the bad project of each entry.
+
+Any scoping mechanism but `prefix`, a misspelled one included, is not judged by `web-tokens-13`.

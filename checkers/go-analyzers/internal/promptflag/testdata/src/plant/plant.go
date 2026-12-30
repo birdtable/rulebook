@@ -22,4 +22,8 @@ func ask(flag string) {
 	term.ReadPassword(0)              // want `ask through the prompt`
 	ui.Pick("Which?")                 // want `name the flag or argument`
 	ui.Select[int]("How many?", "")   // want `name the flag or argument`
+	ui.Confirm(both())                // want `name the flag or argument`
 }
+
+// both gives a question and a flag as the values of one call, so that no flag is written.
+func both() (string, string) { return "Name?", "name" }

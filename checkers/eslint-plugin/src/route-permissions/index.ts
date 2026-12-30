@@ -3,7 +3,7 @@
 // is not compared.
 import type { Rule } from "eslint";
 import type { Node, ObjectExpression } from "estree";
-import { propertyOf, textOf } from "../shared/syntax.ts";
+import { propertyOf, textOf, unwrap } from "../shared/syntax.ts";
 
 const rule = "web.permissions.9";
 
@@ -20,18 +20,20 @@ export const routePermissions: Rule.RuleModule = {
   },
   create(context) {
     const written = (node: Node | undefined) =>
-      node === undefined ? "" : (textOf(node) ?? context.sourceCode.getText(node));
-    const items = (list: Node | undefined, routes: ObjectExpression) => {
+      node === undefined ? "" : (textOf(node) ?? context.sourceCode.getText(unwrap(node)));
+    const items = (wrapped: Node | undefined, routes: ObjectExpression) => {
+      const list = unwrap(wrapped);
       if (list?.type !== "ArrayExpression") {
         return;
       }
-      for (const item of list.elements) {
+      for (const element of list.elements) {
+        const item = unwrap(element);
         if (item?.type !== "ObjectExpression") {
           continue;
         }
         items(propertyOf(item, "children")?.value as Node | undefined, routes);
         const to = textOf(propertyOf(item, "to")?.value as Node | undefined);
-        const page = to === undefined ? undefined : propertyOf(routes, to)?.value;
+        const page = unwrap(to === undefined ? undefined : propertyOf(routes, to)?.value);
         if (to === undefined || page?.type !== "ObjectExpression") {
           continue;
         }
@@ -44,7 +46,7 @@ export const routePermissions: Rule.RuleModule = {
     };
     return {
       ObjectExpression(node) {
-        const routes = propertyOf(node, "routes")?.value;
+        const routes = unwrap(propertyOf(node, "routes")?.value);
         if (routes?.type === "ObjectExpression") {
           items(propertyOf(node, "nav")?.value as Node | undefined, routes);
         }

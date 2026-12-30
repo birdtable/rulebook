@@ -16,7 +16,7 @@ export const registeredEvents: Rule.RuleModule = {
       {
         type: "object",
         properties: {
-          calls: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+          calls: { type: "array", minItems: 1, items: { type: "string", minLength: 1 }, uniqueItems: true },
           events: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
           argument: { type: "integer", minimum: 0 },
         },
@@ -24,6 +24,7 @@ export const registeredEvents: Rule.RuleModule = {
       },
     ],
     messages: {
+      unread: "nothing stands where the event name is read (argument {{argument}}): set the option argument to its place (" + rule + ")",
       unknown: "{{name}} is written with no schema: register one, or write a registered event (" + rule + ")",
     },
   },
@@ -37,7 +38,13 @@ export const registeredEvents: Rule.RuleModule = {
         if (callee === undefined || !calls.has(callee)) {
           return;
         }
-        const value = node.arguments[options.argument ?? 1];
+        const argument = options.argument ?? 1;
+        const value = node.arguments[argument];
+        // A spread before that place may fill it.
+        if (value === undefined && !node.arguments.some((one) => one.type === "SpreadElement")) {
+          context.report({ node, messageId: "unread", data: { argument: String(argument) } });
+          return;
+        }
         const name = textOf(value as Node | undefined);
         // A name built at run time is another rule's matter.
         if (value !== undefined && name !== undefined && !known.some((one) => one === name)) {

@@ -178,3 +178,18 @@ test("a service a timer or a per-connection socket starts needs no socket of its
 test("an empty capability bounding set is a sandbox", () => {
 	assert.equal(count("sandbox", "a.service", unit("CapabilityBoundingSet=")), 0);
 });
+
+test("a place of the wrong type costs its own entry, and is named", () => {
+	for (const [entry, place] of [["templated", "unit-templates"], ["trust-line", "daemon-notes"], ["socket", "resident-decision"]]) {
+		const got = check({ entries: [{ entry, places: { files: "deploy", [place]: [5] } }, { entry: "sandbox", places: { files: "deploy" } }], files: { "deploy/appd.service": unit("") } });
+		assert.deepEqual(got.notJudged.map((n) => [n.entry, n.reason.includes(place)]), [[entry, true]]);
+		assert.equal(got.findings.length, 1);
+	}
+});
+
+test("a property list whose top value is no dict is not judged", () => {
+	for (const entry of ["identity", "socket"]) {
+		const got = run(entry, { "deploy/a.plist": '<plist version="1.0"><array><string>x</string></array></plist>' });
+		assert.match(got.notJudged[0]?.reason ?? "", /deploy\/a\.plist/);
+	}
+});

@@ -5,8 +5,8 @@ import { one, places } from "./run.mjs";
 const paths = (out) => out.findings.map((f) => f.path);
 
 test("a Go core package that runs a process is found, and its test is not", () => {
-	const files = { "src/core/a.go": "package core\n", "src/core/a_test.go": "package core\n" };
-	const out = one("arch-ports-1", files, { imports: { "src/core/a.go": ["net/url", "os/exec"], "src/core/a_test.go": ["os"] } });
+	const files = { "src/core/a.go": "package core\n", "src/core/a_test.go": "package core\n", "src/adapter/a.go": "package adapter\n" };
+	const out = one("arch-ports-1", files, { imports: { "src/core/a.go": ["net/url", "os/exec"], "src/core/a_test.go": ["os"], "src/adapter/a.go": [] } });
 	assert.deepEqual(paths(out), ["src/core"]);
 	assert.deepEqual(out.notJudged, []);
 });
@@ -47,7 +47,8 @@ test("a package the project itself declares needs no adapter", () => {
 		"shared/go.mod": "module example.com/shared\n",
 		"src/core/a.ts": "",
 	};
-	const got = { imports: { "src/core/a.ts": ["@acme/shared"] } };
+	const placed = { ...places, manifests: ["**/go.mod", "**/package.json", "go.mod", "package.json"] };
+	const got = { imports: { "src/core/a.ts": ["@acme/shared"] }, placed };
 	assert.deepEqual(paths(one("arch-ports-6", files, got)), []);
 	assert.deepEqual(paths(one("arch-ports-15", files, { ...got, before: { "package.json": "{}" } })), []);
 });
@@ -65,4 +66,27 @@ test("a Go package that holds an entry file is entered as a whole", () => {
 	const rest = Object.fromEntries(Object.keys(files).map((p) => [p, []]));
 	const out = one("arch-layers-5", files, { placed, imports: { ...rest, "mod/b/use.go": ["mod/a/api/api.go", "mod/a/api/types.go"] } });
 	assert.deepEqual(paths(out), []);
+});
+
+const unjudgedOver = (entry, files, imports, placed, reason) => {
+	const out = one(entry, files, { imports, placed });
+	assert.deepEqual(out.findings, []);
+	assert.match(out.notJudged.map((n) => n.reason).join("; "), reason);
+};
+
+test("an impure option that is no list is not judged", () => {
+	unjudgedOver("arch-ports-1", { "src/core/a.ts": "" }, { "src/core/a.ts": ["fs"] }, { ...places, impure: "fs" }, /impure/);
+});
+
+test("a library table that is a list is not judged", () => {
+	unjudgedOver("arch-ports-1", { "src/core/a.ts": "" }, { "src/core/a.ts": ["pg"] }, { ...places, "library-adapters": ["pg"] }, /library-adapters/);
+});
+
+test("an empty list of storage clients is not judged", () => {
+	const placed = { ...places, layers: { entry: ["src/routes/**"] }, "storage-clients": [] };
+	unjudgedOver("store-seams-1", { "src/routes/a.ts": "" }, { "src/routes/a.ts": ["pg"] }, placed, /storage-clients/);
+});
+
+test("one adapter a library, with no source file, is not judged", () => {
+	unjudgedOver("arch-ports-6", { "package.json": "{}" }, {}, places, /no source file/);
 });

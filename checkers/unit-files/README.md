@@ -20,3 +20,6 @@ A form the reader does not know is not judged.
 
 Not read: drop-ins, a value a template fills, launchd's own limits, and that a test proves the readiness signal
 follows the listen. A binary plist and a `.service` file with no section are not judged.
+
+`identity` passes, though they run as root: a launchd daemon with no `UserName`, and a system service with no `User=`
+that anything but `multi-user.target` wants.

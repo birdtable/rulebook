@@ -64,3 +64,21 @@ test("web-parts-20: a folder with files that have no text is judged by their nam
 	const got = check({ entries: [{ entry: "web-parts-20", places: PLACES }], files: { "parts/Save/Save.tsx": null }, before: {} });
 	assert.deepEqual([got.findings.length, got.notJudged], [1, []]);
 });
+
+test("web-parts-20: a named folder that holds no component is named", () => {
+	const got = check({ entries: [{ entry: "web-parts-20", places: { "component-folders": ["parts/", "gone/"] } }], files: { "parts/a/a.tsx": "" }, before: { "parts/a/a.tsx": "" } });
+	assert.match(got.notJudged[0]?.reason ?? "", /gone/);
+});
+
+test("web-content-10: a folder of locales without the base language is named", () => {
+	const files = { "a/en.json": '{"k":"v"}', "a/de.json": '{"k":"v"}', "b/fr.json": "{}" };
+	const got = check({ entries: [{ entry: "web-content-10-keys", options: { messages: ["*/*.json"] } }], files });
+	assert.match(got.notJudged[0]?.reason ?? "", /b\/fr\.json/);
+});
+
+test("web-content-10: a base language with no message is not judged", () => {
+	for (const held of ["{}", "[]", "5"]) {
+		const got = check({ entries: [{ entry: "web-content-10-keys" }], files: { "locales/en.json": held, "locales/de.json": "{}" } });
+		assert.match(got.notJudged[0]?.reason ?? "", /locales\/en\.json/);
+	}
+});

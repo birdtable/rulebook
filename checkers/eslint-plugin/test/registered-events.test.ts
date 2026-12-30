@@ -10,6 +10,7 @@ tester.run("registered-events", registeredEvents, {
     { code: `outbox.write(tx, name, row); inbox.write(tx, "x", row);`, options },
   ],
   invalid: [
+    { code: `outbox.write(tx, "order.done", row);`, options: [{ events: ["order.done"], argument: 5 }], errors: [{ messageId: "unread", data: { argument: "5" } }] },
     { code: `outbox.write(tx, "order.settled", row);`, options, errors: unknown },
     { code: `outbox.write(tx, "order.settled", row);`, errors: unknown },
   ],

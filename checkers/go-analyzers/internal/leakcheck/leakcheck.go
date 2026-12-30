@@ -103,13 +103,13 @@ func folder(fset *token.FileSet, f *ast.File) string {
 // qualifier is the name the file imports the check's package under. A file the
 // build leaves out does not count.
 func checked(pass *analysis.Pass, dir string, checks []string) (bool, error) {
-	names, err := filepath.Glob(filepath.Join(dir, "*_test.go"))
-	if err != nil {
-		return false, err
-	}
-	for _, name := range names {
-		base := filepath.Base(name)
-		if strings.HasPrefix(base, "_") || strings.HasPrefix(base, ".") ||
+	// Listed, not globbed: a [ in the folder's name is no pattern. A folder that
+	// cannot be listed holds no test file.
+	entries, _ := os.ReadDir(dir)
+	for _, entry := range entries {
+		base := entry.Name()
+		name := filepath.Join(dir, base)
+		if !strings.HasSuffix(base, "_test.go") || strings.HasPrefix(base, "_") || strings.HasPrefix(base, ".") ||
 			slices.ContainsFunc(pass.IgnoredFiles, func(s string) bool { return filepath.Base(s) == base }) {
 			continue
 		}

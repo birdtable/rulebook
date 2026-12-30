@@ -164,10 +164,8 @@ Beside it, at the repository's root, `presets/` holds what a person writes for a
 scripts a project takes by hand, in no release,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
 every tool the repository's own CI steps run, pinned. `checkers/` holds the book's own
-checkers. Every folder waits for a row in `rulebook/checkers.jsonl`, so this release holds none of them, and a
-rule bound to one stays planned unless another of its checks is proven.
-For `supply.licences.1` to `.3` in a pnpm project, and for `tests.measures.13` over a `json-summary` coverage
-report, a project takes the checker's folder by hand: `checkers/licence-exceptions/`, `checkers/coverage-floor/`.
+checkers. A release holds a checker that has a row in `rulebook/checkers.jsonl`, and a project that runs one
+names its publisher, `birdtable`, in `.gragas/pin.json`.
 The shared checks its CI calls from birdtable/ci (links and the secret scan) pin their own tools there.
 
 A tool's config made from the rules is not kept here: gragas writes it into a release and a project.
@@ -183,6 +181,11 @@ service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, 
 
 Some rules are bound only to a tool that none of the plugins above serves, so gragas does not check them:
 `gragas coverage` is the way to see which.
+
+## The Go analyzers
+
+The rulebook's own Go rules are vet analyzers that a project takes as a module with `go get -tool`: see
+[`checkers/go-analyzers`](checkers/go-analyzers/README.md#take-it-in-a-project).
 
 ## Ask about a rule
 

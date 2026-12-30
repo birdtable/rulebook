@@ -13,4 +13,9 @@ is enforced by it. `check(input)` is as in [gate-records](../gate-records/README
 
 `read.mjs` and `options.one` are as in gate-records.
 
-A dependency swapped for another does not raise the count.
+A file the merge base lacks, a renamed one included, is not judged: so is the change that adds one.
+
+Not found: a dependency swapped for another does not raise the count, since the entry holds the number, not the names.
+
+A limit is compared by its name, so one whose `path` moves to a smaller file passes. Of two rows with one name the
+last counts.

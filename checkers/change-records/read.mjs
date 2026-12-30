@@ -1,7 +1,7 @@
 // What the checks over a project's own files share: how an entry is run, and how its files are read.
 // Nothing here reads a disk or starts a program.
 
-import { NotJudged, openInput } from "./input.mjs";
+import { NotJudged, openInput, unlike } from "./input.mjs";
 
 export { NotJudged };
 
@@ -35,7 +35,7 @@ export function isDate(value) {
 }
 
 // A run of one entry: its places and options, the files, and a way to report.
-function context(input, options, places, defaults, entry, found, skipped) {
+function context(input, options, places, defaults, entry, found, skipped, had, notes) {
 	// A place or an option the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...defaults, ...options, ...places }, {
 		get(all, key) {
@@ -75,12 +75,21 @@ function context(input, options, places, defaults, entry, found, skipped) {
 		set,
 		files: input.files,
 		base,
+		// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
+		compare: (key, path = set[key]) => {
+			const { why, note } = unlike(input.files, base(), had, key, set[key], path);
+			if (note && !notes.some((n) => n.entry === entry && n.message === note)) notes.push({ entry, message: note });
+			return why;
+		},
 		text,
 		json,
 		rows,
 		today,
 		// The digests of a file now and at the base, to tell equal files with no text.
 		digest: (path) => input.digest(path),
+		// The paths that are submodules, which have no digest.
+		submodules: input.submodules,
+		baseSubmodules: () => input.base?.submodules ?? [],
 		baseDigest: (path) => {
 			base();
 			return input.base.digest(path);
@@ -105,7 +114,8 @@ export function run(entries, input, defaults = {}) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries) {
 		if (!own(entries, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
@@ -113,7 +123,7 @@ export function run(entries, input, defaults = {}) {
 		const found = [];
 		const skipped = [];
 		try {
-			entries[entry](context(input, options, places, defaults, entry, found, skipped));
+			entries[entry](context(input, options, places, defaults, entry, found, skipped, basePlaces, notes));
 			findings.push(...found);
 			notJudged.push(...skipped);
 		} catch (error) {
@@ -122,5 +132,5 @@ export function run(entries, input, defaults = {}) {
 			notJudged.push({ entry, reason: `${shape}${error.message}` });
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }
