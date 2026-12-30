@@ -68,6 +68,39 @@ test("a change to owned readers is still judged for the readers the base had", (
 	assert.deepEqual([found("independent"), found("owned")], [1, 0]);
 });
 
+test("a deprecation mark opens a window for independent readers only", () => {
+	const api = { info: { "x-contract-number": 1 }, paths: { "/a": { get: { deprecated: true } } } };
+	const event = { type: "object", properties: { old: { deprecated: true } } };
+	const found = (mode, entry, path, was, now) => {
+		const side = (doc) => ({ "api/readers.txt": mode, [path]: JSON.stringify(doc) });
+		return judge(entry, side(now), { files: side(was) }).findings.length;
+	};
+	const gone = { info: { "x-contract-number": 1 }, paths: {} };
+	assert.deepEqual([found("independent", "contract-break", "api/a.json", api, gone), found("owned", "contract-break", "api/a.json", api, gone)], [0, 1]);
+	assert.deepEqual([found("independent", "event-break", "events/a.json", event, { type: "object" }), found("owned", "event-break", "events/a.json", event, { type: "object" })], [0, 1]);
+});
+
+test("owned readers let a whole event family go, and a family that moves is still compared", () => {
+	const family = { title: "a.done", type: "object", properties: { n: { type: "integer" } } };
+	const found = (mode, now) => {
+		const side = (files) => ({ "api/readers.txt": mode, "events/b.json": "{}", ...files });
+		return judge("event-break", side(now), { files: side({ "events/a.json": JSON.stringify(family) }) }).findings.map((f) => f.message);
+	};
+	const moved = (more) => ({ "events/a2.json": JSON.stringify({ ...family, ...more }) });
+	assert.deepEqual(found("owned", {}), []);
+	assert.deepEqual(found("independent", {}), ["events/a.json was removed"]);
+	assert.deepEqual(found("owned", moved({ properties: {} })), ["events/a.json: n was removed"]);
+	assert.deepEqual(found("owned", moved({ properties: {}, "x-contract-number": 1 })), []);
+	assert.deepEqual(found("independent", moved({})), []);
+});
+
+test("the default answer of an operation is read, a default value is not", () => {
+	const doc = { paths: { "/a": { get: { responses: { default: { content: { "application/json": { schema: { properties: { cardTitle: {} } } } } } } } } } };
+	assert.equal(judge("place-words", { "api/a.json": JSON.stringify(doc) }).findings.length, 1);
+	const value = { components: { schemas: { a: { properties: { b: { default: { properties: { cardTitle: {} } } } } } } } };
+	assert.deepEqual(judge("place-words", { "api/a.json": JSON.stringify(value) }).findings, []);
+});
+
 test("an envelope taken by reference counts, one left optional does not", () => {
 	const fields = { schema_version: {}, eventId: {}, actor: {} };
 	const base = JSON.stringify({ type: "object", properties: fields, required: Object.keys(fields) });

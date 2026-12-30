@@ -82,18 +82,19 @@ function shape(files, { file, doc, node }, seen = new Set()) {
 }
 
 // Every field a document names, with its schema: the keys of each `properties` and each parameter.
-function fields(node, out = []) {
+function fields(node, out = [], under) {
 	if (Array.isArray(node)) for (const child of node) fields(child, out);
 	if (!isObject(node)) return out;
 	if (typeof node.name === "string" && typeof node.in === "string") out.push([node.name, node.schema]);
 	for (const [key, child] of Object.entries(node)) {
-		if (["example", "examples", "default", "enum", "const"].includes(key)) continue;
+		// Under `responses`, `default` is an answer and not a default value.
+		if (["example", "examples", "enum", "const"].includes(key) || (key === "default" && under !== "responses")) continue;
 		if (key === "properties" && isObject(child)) {
 			for (const [name, schema] of Object.entries(child)) {
 				out.push([name, schema]);
 				fields(schema, out);
 			}
-		} else fields(child, out);
+		} else fields(child, out, key);
 	}
 	return out;
 }
@@ -189,7 +190,7 @@ function compare(sides, old, now, label, say, seen = new Set()) {
 		const next = b.properties.get(name);
 		const at = label ? `${label}.${name}` : name;
 		if (next) compare(sides, child, next, at, say, seen);
-		else if (!shape(sides.before, child).deprecated) say(`${at} was removed`);
+		else if (!(sides.window && shape(sides.before, child).deprecated)) say(`${at} was removed`);
 	}
 	if (a.items && b.items) compare(sides, a.items, b.items, `${label}[]`, say, seen);
 	seen.delete(a.key);
@@ -211,18 +212,18 @@ function schemas(files, file, doc, operation) {
 	return out;
 }
 
-function breaks(sides, path, old, now, say) {
-	const root = (doc, node) => ({ file: path, doc, node });
+function breaks(sides, path, at, old, now, say) {
+	const root = (doc, node) => ({ file: doc === old ? path : at, doc, node });
 	if (old.paths === undefined && old.components === undefined) return compare(sides, root(old, old), root(now, now), "", say);
 	for (const [route, item] of Object.entries(old.paths ?? {})) {
 		for (const method of METHODS.filter((m) => own(item, m))) {
 			const name = `${method.toUpperCase()} ${route}`;
 			const next = now.paths?.[route]?.[method];
 			if (!next) {
-				if (item[method].deprecated !== true) say(`${name} was removed`);
+				if (!(sides.window && item[method].deprecated === true)) say(`${name} was removed`);
 				continue;
 			}
-			const after = schemas(sides.files, path, now, next);
+			const after = schemas(sides.files, at, now, next);
 			for (const [where, schema] of schemas(sides.before, path, old, item[method])) {
 				if (after.has(where)) compare(sides, root(old, schema), root(now, after.get(where)), `${name} ${where}`, say);
 				else say(`${name} ${where} was removed`);
@@ -238,7 +239,8 @@ function breaks(sides, path, old, now, say) {
 const number = (doc) => doc?.info?.["x-contract-number"] ?? doc?.["x-contract-number"] ?? 0;
 
 // Breaks against the merge base. With owned readers the contract number must rise: of the whole contract for the
-// API, of the schema's own file for an event. With independent readers only what was deprecated may go.
+// API, of the schema's own file for an event, and a whole event family may go: no old version is kept. With
+// independent readers only what was deprecated may go. An event family is the same one where its title is.
 function compatibility(x, name, ownNumber) {
 	const before = x.base(name, "contract-readers");
 	const old = x.under(name, before).map((path) => ({ path, doc: parse(before, path) }));
@@ -253,14 +255,15 @@ function compatibility(x, name, ownNumber) {
 	const highest = (all) => Math.max(0, ...all.map(number));
 	const raised = highest([...docs.values()]) > highest(old.map((o) => o.doc));
 	for (const { path, doc } of old) {
-		const next = docs.get(path);
+		const titled = ownNumber && typeof doc?.title === "string" ? [...docs].find(([, d]) => d?.title === doc.title) : undefined;
+		const [at, next] = docs.has(path) ? [path, docs.get(path)] : (titled ?? []);
 		if (owned && (ownNumber ? next !== undefined && number(next) > number(doc) : raised)) continue;
 		if (next === undefined) {
-			if (doc?.deprecated !== true) x.at(path, 1, `${path} was removed`);
+			if (owned ? !ownNumber : doc?.deprecated !== true) x.at(path, 1, `${path} was removed`);
 			continue;
 		}
 		const said = new Set();
-		breaks({ files: x.files, before }, path, doc, next, (message) => said.add(message));
+		breaks({ files: x.files, before, window: !owned }, path, at, doc, next, (message) => said.add(message));
 		for (const message of said) x.at(path, 1, `${path}: ${message}`);
 	}
 }

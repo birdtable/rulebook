@@ -16,7 +16,9 @@ from other programs. YAML is not read: a contract kept as YAML is not judged.
 | `route-callers` | daemon.access.1 | an operation with neither `security` nor `x-callers` naming somebody |
 
 With `owned` readers a break passes when `x-contract-number` rises: of the contract for the API, of the schema's
-own file for an event. With `independent` readers only what was marked `deprecated` at the merge base may go.
+own file for an event. A `deprecated` mark excuses nothing there. With `owned` readers a whole event family, one
+file, may go: no old version is kept. A file that moves is the same family where its `title` is the same.
+With `independent` readers only what was marked `deprecated` at the merge base may go.
 
 `bindings/<rule id>/misses` in each `binding.json` says what a check does not see.
 

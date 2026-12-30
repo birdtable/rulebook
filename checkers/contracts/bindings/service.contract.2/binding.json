@@ -19,6 +19,6 @@
       "/places/contract-readers": "contract-readers"
     },
     "unbound": "Needs the places answer-schemas, contract-readers, which the rulebook-checks plugin does not write yet.",
-    "misses": "Removed operations, fields and files and changed types against the merge base. A new required request field, a changed meaning, the deprecation window and whether every known reader changed are not checked."
+    "misses": "Removed operations, fields and files and changed types against the merge base. A new required request field, a changed meaning, the deprecation window whether every known reader changed, fields under oneOf or anyOf and parameters set on a path item are not checked."
   }
 ]

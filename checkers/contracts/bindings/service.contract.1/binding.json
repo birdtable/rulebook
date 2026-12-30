@@ -19,6 +19,6 @@
       "/places/contract-readers": "contract-readers"
     },
     "unbound": "Needs the places answer-schemas, contract-readers, which the rulebook-checks plugin does not write yet.",
-    "misses": "Only the committed contract against the one at the merge base. That it is what the code generates is not checked."
+    "misses": "Only the committed contract against the one at the merge base. That it is what the code generates is not checked, nor fields under oneOf or anyOf and parameters set on a path item."
   }
 ]
