@@ -1,4 +1,5 @@
-import { type ReactElement, useState } from "react";
+import { useState } from "react";
+import type { ReactElement } from "react";
 
 export function Counter({ step }: { readonly step: number }): ReactElement {
   const [count, setCount] = useState(0);

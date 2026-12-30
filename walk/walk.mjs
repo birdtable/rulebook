@@ -55,12 +55,16 @@ const samples = {
 
 // a function that drops an error, with the comment that lets it
 const dropped = (pkg, name, comment) => `package ${pkg}\n\nimport "os"\n\nfunc ${name}() {\n\tos.Remove("count.tmp") ${comment}\n}\n`;
+// a function of package main that drops an error: used, and no init, which the linter refuses
+const used = (name, comment) => `${dropped("main", name, comment)}\nvar _ = ${name}\n`;
 // for the setup runs alone; the workflow of trial/walk-from-nothing walked these
 samples.web = {
   make: [["pnpm", "init"], ["pnpm", "add", "react", "react-dom"], ["pnpm", "add", "-D", "typescript", "@types/react"]],
   source: [["src", "src"], ["tsconfig.json", "tsconfig.json"]],
   tags: "part:code,part:ts,part:web,part:react,kind:web-app",
   rule: "react.lint.1",
+  // ast-grep holds rules for views, routes and layers only once the project names them
+  places: { views: ["src/**"], routes: ["src/routes/**"], layers: { core: ["src/core/**"], domain: ["src/domain/**"] } },
 };
 // a Go project that follows the general parts, with the tiers they ask for, and no workflow of its own
 samples.goparts = {
@@ -70,6 +74,9 @@ samples.goparts = {
   beside: [["goparts-Taskfile.yml", "Taskfile.yml"], ["goparts-hooks", "hooks"], ["goparts-main_test.go", "main_test.go"]],
   noWorkflow: true,
   hooks: "hooks",
+  // where its scripts are; and a CI job that runs the landing tier, which a person writes
+  folders: ["hooks"],
+  landing: true,
   tags: "part:go,part:code,part:gates,part:supply,part:tests,kind:cli",
   rule: "go.errors.1",
 };
@@ -78,13 +85,17 @@ samples.sub = {
   ...samples.cli,
   folder: "cli",
   at: "app",
-  old: [["app/old.go", dropped("main", "init", "//nolint:errcheck")], ["beside/old.go", dropped("beside", "Clean", "//nolint:errcheck")]],
+  // ast-grep is served in no folder of a repository, by neither build
+  tools: "golangci-lint",
+  old: [["app/old.go", used("drop", "//nolint:errcheck // old code")], ["beside/old.go", dropped("beside", "Clean", "//nolint:errcheck // old code")]],
 };
 // set up by main's build with a comment that names no linter; a second one is added after the upgrade
 samples.nolint = {
   ...samples.cli,
   folder: "cli",
-  old: [["old.go", dropped("main", "init", "//nolint")]],
+  old: [["old.go", used("drop", "//nolint")]],
+  // gragas records the bare comment; the project's own linter refuses it all the same
+  refused: /old\.go:\d+:\d+: .*\(nolintlint\)/,
   later: { file: "old.go", after: 'os.Remove("count.tmp") //nolint', line: '\tos.Remove("count.old") //nolint' },
 };
 
@@ -219,6 +230,13 @@ console.log(`added by hand: ${settings} names git as ${git}`);
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
 const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", wanted, "--tags", sample.tags];
+if (sample.tools) init.push("--tools", sample.tools);
+if (sample.places) {
+  const places = join(work, "places.json");
+  writeObject(places, { places: sample.places });
+  init.push("--places", places);
+  console.log(`CHANGED ${which} | the places are named to init: ${JSON.stringify(sample.places)}`);
+}
 const sums = ["--gragas-checksums", join(process.env.WALK_ARCHIVES, "checksums.txt")];
 init.push(...sums);
 // The rulebook's README: the run without --apply shows the plan, and where the release's plugins are not
@@ -381,12 +399,14 @@ for (const line of wiring) {
   if (place.how === "command") {
     if (text.startsWith("run the program ")) red(`a program can't follow the ${named}`, text);
     else {
-      const got = must(text);
-      // pnpm stops at a build script nobody has decided on: a person decides, here against it, and tries ast-grep
-      if (!got.ok && got.out.includes("ERR_PNPM_IGNORED_BUILDS")) {
-        run(["pnpm", "approve-builds", "!@ast-grep/cli"]);
-        if (text.includes("@ast-grep/cli")) run(["node_modules/.bin/ast-grep", "--version"]);
-      }
+      const got = run(text);
+      // pnpm stops at a build script nobody has decided on. Where gragas says so beside the line, a person
+      // runs the refusal it prints; every other failure of a line is red
+      const told = plan.out.replace(/\s+/g, " ").includes("pnpm adds it and ends with ERR_PNPM_IGNORED_BUILDS: run pnpm approve-builds '!<package>'");
+      if (!got.ok && told && got.out.includes("ERR_PNPM_IGNORED_BUILDS") && text.includes("@ast-grep/cli")) {
+        must(["pnpm", "approve-builds", "!@ast-grep/cli"]);
+        must(["node_modules/.bin/ast-grep", "--version"]);
+      } else if (!got.ok) red(`failed: ${text}`, got.out);
     }
     continue;
   }
@@ -473,6 +493,8 @@ if (sample.at) {
   const approved = existsSync(join(work, "digest")) ? readFileSync(join(work, "digest"), "utf8") : "";
   const steps = [...new Set([...ciLines, "gragas check --ci"])].map((text) =>
     `      - run: ${JSON.stringify(text.replace("sha256:<the digest the plan printed>", approved))}\n        working-directory: ${sample.at}\n`);
+  console.log(`CI lines written in ${which}: ${ciLines.length}`);
+  if (!ciLines.length) red("init names no CI line for the folder", plan.out);
   writeFileSync(join(root, ".github", "workflows", "pinned.yml"), [
     "on: [push, pull_request]",
     "permissions:",
@@ -508,10 +530,28 @@ if (sample.folders) {
   writeFileSync(at, `${JSON.stringify(doc)}\n`);
   console.log(`CHANGED ${which} | check_folders written into .gragas/checks.json: ${sample.folders.join(", ")}`);
 }
+if (sample.landing) {
+  writeFileSync(join(root, ".github", "workflows", "landing.yml"), `${readFileSync(join(import.meta.dirname, "sample-ci.yml"), "utf8")}      - run: task landing\n`);
+  console.log(`CHANGED ${which} | a person writes .github/workflows/landing.yml, whose job runs task landing`);
+}
+// init prints no hook line for a tool with nothing to judge yet. Once the CI file is saved, check names
+// the line, and a person adds what it names
+if (sample.noWorkflow) {
+  const asks = run(["gragas", "check"]).out.matchAll(/^wiring-missing .* Fix: add to a line of (hooks\/pre-commit): (.+)$/gm);
+  for (const [, file, line] of asks) {
+    put(file, "line", line);
+    console.log(`CHANGED ${which} | check asks for a line init did not print: ${line}`);
+  }
+}
 // a setup run judges its checks beside main's build
 if (!setup) must(["gragas", "check"]);
 const wired = commit("wired");
-if (!wired.ok) red("the commit of the wired project is refused", wired.out);
+// a sample that holds what the linter refuses: expected only where each problem it names is that one
+const expected = (out) => {
+  const problems = out.split("\n").filter((l) => /^(##\[error\])?\S+\.go:\d+:\d+: /.test(l));
+  return Boolean(sample.refused) && problems.length > 0 && problems.every((l) => sample.refused.test(l));
+};
+if (!wired.ok && !expected(wired.out)) red("the commit of the wired project is refused", wired.out);
 // stands in for the ref a clone has: without a merge base no comment is counted
 const atMergeBase = () => must(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], root);
 if (setup) atMergeBase();
@@ -524,7 +564,7 @@ const finish = () => {
 if (setup) {
   // from here on the walked build is the one a person has
   if (sample.old) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
-  besideMain({ which, sample, root, dir, run, commit, atMergeBase, red, approve, step, dryRun });
+  besideMain({ which, sample, root, dir, run, commit, atMergeBase, red, approve, step, dryRun, expected });
   finish();
 }
 

@@ -5,7 +5,28 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export function besideMain({ which, sample, root, dir, run, commit, atMergeBase, red, approve, step, dryRun }) {
+// why a check does not end 0: each finding that ends it, by kind and subject, and each reason it is not ready
+export function reasons(out) {
+  const held = new Set();
+  let findings = false;
+  for (const line of out.split("\n")) {
+    if (line.startsWith("Findings that end the check")) findings = true;
+    else if (!line.trim()) findings = false;
+    else if (findings && !line.startsWith("kind ")) held.add(line.split(/\s{2,}/).slice(0, 2).join(" "));
+    const unready = /^\s*not ready\s{2}(.+?)(?:; \d+ findings?\b.*)?$/.exec(line);
+    if (unready) for (const why of unready[1].split("; ")) held.add(why);
+  }
+  return held;
+}
+
+// both builds end alike: the same status, and no reason of the walked one that main's lacks
+export function alike(was, is) {
+  const main = reasons(was.out);
+  const walked = [...reasons(is.out)];
+  return was.status === is.status && walked.length > 0 && walked.every((why) => main.has(why));
+}
+
+export function besideMain({ which, sample, root, dir, run, commit, atMergeBase, red, approve, step, dryRun, expected }) {
   const main = process.env.WALK_MAIN;
   const rows = [];
   // found: a finding is what this row is for, so its end is not held against main's
@@ -14,15 +35,17 @@ export function besideMain({ which, sample, root, dir, run, commit, atMergeBase,
     const is = run(["gragas", "check"], dir);
     // main's build does not know every line of the walked record, and then its end says nothing
     const unread = was.out.replace(/\s+/g, " ").includes("no weaker line is taken as recorded");
+    const both = is.status !== 0 && was.status !== 0;
+    const same = both && alike(was, is) ? `both end ${is.status} for reasons main's has too, holds nothing` : "";
     let verdict = "both end 0";
-    if (unread) verdict = `main's build can't read the record${is.status === 0 ? "" : ", RED"}`;
+    if (unread) verdict = `main's build can't read the record${is.status === 0 ? "" : `, ${same || "RED"}`}`;
     else if (was.status === 0 && is.status !== 0) verdict = "RED";
-    else if (was.status !== 0 && is.status !== 0) verdict = "red with both, holds nothing";
+    else if (both) verdict = same || "RED";
     else if (was.status !== 0) verdict = "main's build ends not 0 here, the walked one 0";
     if (found) verdict = "a finding is asked of the walked build";
     rows.push(`ROW ${which} | ${when} | main ${was.status} | walked ${is.status} | ${verdict}`);
     console.log(rows.at(-1));
-    if (verdict.endsWith("RED")) red(`${when}: check ends ${is.status}; ${unread ? "main's build can't read the record" : "main's build ends 0"}`, is.out);
+    if (verdict.endsWith("RED")) red(`${when}: check ends ${is.status}, main's build ${was.status}${unread ? ", which can't read the record" : ""}`, is.out);
     return is;
   };
   let last;
@@ -49,7 +72,7 @@ export function besideMain({ which, sample, root, dir, run, commit, atMergeBase,
     record();
     approve(dir);
     const made = commit("upgraded");
-    if (!made.ok) red("the commit after upgrade is refused", made.out);
+    if (!made.ok && !expected(made.out)) red("the commit after upgrade is refused", made.out);
     atMergeBase();
     last = row("after upgrade");
   }
