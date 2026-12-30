@@ -8,6 +8,8 @@ One module, `check.mjs`, holding the checks of the token file and the brand reco
 |---|---|
 | `web-accessibility-15` | borders, state graphics and rings reach 3 to 1 |
 | `web-tokens-8` | text and status roles reach 4.5 to 1, or 3 to 1 where large |
+| `web-tokens-9` | every text and status role names the roles it may sit on |
+| `web-tokens-18` | every role has a value in every mode |
 | `web-content-8-colours` | a logo's colours are recorded source colours |
 | `web-content-8-hashes` | a logo matches its recorded hash; only an SVG's can be computed |
 
