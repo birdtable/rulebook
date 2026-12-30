@@ -8,6 +8,8 @@ const key = { messageId: "key" };
 
 tester.run("cache-policy", cachePolicy, {
   valid: [
+    // An empty key names no namespace.
+    { code: `useQuery({ queryKey: [] });`, filename, options },
     { code: `const q = { staleTime: 30_000, gcTime: Infinity };`, filename: "src/cache/policy.ts", options },
     { code: `const k = { queryKey: ["basket"] };`, filename: "src/cache/keys.ts", options },
     { code: `useQuery({ queryKey: [keys.basket, id], staleTime: policy.short });`, filename, options },
