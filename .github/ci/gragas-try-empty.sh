@@ -238,7 +238,7 @@ folders_open() {
 folders_named() {
 	local code red took key
 	can_try folders-named || return 0
-	echo '{"format":1,"checks":[],"check_folders":["scripts"]}' >"$work/gates/.gragas/checks.json"
+	echo '{"check_folders":["scripts"],"checks":[],"format":1}' >"$work/gates/.gragas/checks.json"
 	mkdir -p "$work/gates/scripts"
 	echo 'go build ./...' >"$work/gates/scripts/build.sh"
 	committed "$work/gates" folders-named
