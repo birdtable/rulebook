@@ -17,6 +17,7 @@
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
 {"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
+{"example":"verbs.json","line":"The file of the verbs a command may use.","one":true,"place_id":"command-verbs","shape":"paths"}
 {"example":["parts"],"line":"The folders that hold one folder for each component.","place_id":"component-folders","shape":"paths"}
 {"example":"src/shell/compose.ts","line":"The one file that composes the modules.","one":true,"place_id":"composition-file","shape":"paths"}
 {"example":["src/config.ts"],"exempts":true,"line":"The module that parses the environment.","place_id":"config-module","shape":"paths"}
@@ -53,6 +54,7 @@
 {"example":"generated.json","line":"The file that names the generated files.","one":true,"place_id":"generated-list","shape":"paths"}
 {"example":"generators.json","line":"The commands that generate files, with the files of each.","one":true,"place_id":"generators","shape":"paths"}
 {"example":["1.25","1.26"],"line":"The Go versions the project supports.","place_id":"go-versions","shape":"words"}
+{"example":"cmd/{command}/testdata/{kind}.golden","line":"Where the golden output of a command is kept.","one":true,"place_id":"golden-files","shape":"paths"}
 {"example":["internal/health/**"],"line":"The Go files that hold the daemon's health document.","place_id":"health-document","shape":"paths"}
 {"example":["docs/how-to/**"],"line":"The how-to guides.","place_id":"howto","shape":"paths"}
 {"example":["decisions.md"],"line":"The files whose headings give out ids.","place_id":"id-files","shape":"paths"}
@@ -63,6 +65,7 @@
 {"example":"intake.json","line":"The record of each new module's facts.","one":true,"place_id":"intake-record","shape":"paths"}
 {"example":"jargon.json","line":"The list of the words of the project's own that a reader does not know.","one":true,"place_id":"jargon-list","shape":"paths"}
 {"example":["e2e/**/*.ts"],"line":"The files of the journeys.","place_id":"journey-tests","shape":"paths"}
+{"example":"journeys.json","line":"The file that lists the journeys.","one":true,"place_id":"journeys-file","shape":"paths"}
 {"example":"lists/kept.txt","line":"The file of kept schemas, one a line.","one":true,"place_id":"kept-schemas","shape":"paths"}
 {"example":"stack.json","line":"The table of the packages each kind of project may require.","one":true,"place_id":"kind-stack","shape":"paths"}
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
@@ -85,6 +88,7 @@
 {"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
+{"example":"readers.txt","line":"The list of the commands whose output a program reads.","one":true,"place_id":"output-readers","shape":"paths"}
 {"example":"events/examples.json","line":"The example file with a sample of each outward event.","one":true,"place_id":"outward-event-examples","shape":"paths"}
 {"example":"events/types.json","line":"The closed list of a daemon's outward events, each with its version.","one":true,"place_id":"outward-events","shape":"paths"}
 {"example":"owners.json","line":"The table of path patterns and their owners.","one":true,"place_id":"owners-table","shape":"paths"}
