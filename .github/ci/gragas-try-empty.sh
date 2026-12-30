@@ -319,7 +319,7 @@ ignoring() {
 
 page_as_is() {
 	set_up "$work/page" ts eslint
-	add_plugins "$work/page" ast-grep golangci-lint markdownlint-cli2 tsc
+	add_plugins "$work/page" ast-grep golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	committed "$work/page" plugins
 	git -C "$work/page" branch -f base
 	: >"$work/page-ready"
@@ -375,7 +375,7 @@ page_pattern() {
 # A project of its own, so it is approved anew. The config is the page's, word for word.
 page_react() {
 	set_up "$work/react" react eslint
-	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
+	add_plugins "$work/react" ast-grep golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	name_places "$work/react"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \

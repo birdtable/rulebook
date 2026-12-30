@@ -157,6 +157,12 @@ Release 7.0.0 locks these plugins from
 | actionlint | 6.1.0 |
 | agnix | 5.0.2 |
 | zizmor | 5.1.0 |
+| commitlint | 4.0.0 |
+| knip | 4.0.0 |
+| prettier | 4.0.0 |
+| syncpack | 4.0.1 |
+| dependency-cruiser | 5.0.0 |
+| jscpd | 4.0.0 |
 
 ## What it holds
 
