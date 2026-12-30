@@ -25,12 +25,13 @@ import (
 // flag's name reads one way.
 var word = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]*$`)
 
-// vetsOwn is each flag of `go vet` itself. An analyzer of such a name would be
+// vetsOwn is each flag `go vet` takes itself, also those `go help` leaves out. An analyzer of such a name would be
 // read as that flag: `-n=true` is a dry run, green with nothing checked, and
 // `-vettool` replaces what runs.
 var vetsOwn = strings.Fields(`C V a asan asmflags buildmode buildvcs c compiler cover covermode coverpkg
 	diff fix flags gccgoflags gcflags installsuffix json ldflags linkshared mod modcacherw modfile msan n
-	overlay p pgo pkgdir race tags toolexec trimpath v vettool work x`)
+	overlay p pgo pkgdir race tags toolexec trimpath v vettool work x
+	all source debug-actiongraph debug-runtime-trace debug-trace`)
 
 // parsePlaced is what text asks of `go vet`: -<analyzer>=true for each one that
 // is on, so no other runs, then the flags, each part in one order. A key it does
@@ -68,6 +69,9 @@ func parsePlaced(text string) ([]string, error) {
 				var value string
 				if err := str(dec, &value); err != nil {
 					return err
+				}
+				if value == "" {
+					return fmt.Errorf("the flag %s is empty: leave it out", name)
 				}
 				flags[name] = value
 				return nil

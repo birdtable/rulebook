@@ -40,6 +40,12 @@ func TestParsePlacedRefusesWhatThePluginRefuses(t *testing.T) {
 		`{"on": ["aa"], "flags": {"aa.b": 1}}`:             "a string is wanted",
 		`{"on": ["aa"], "flags": {"aa.b": "1"`:             "unexpected end of JSON",
 		`{"on": ["aa"], "flags": {}} }`:                    "more than one value",
+		`{"on": ["all"], "flags": {}}`:                     "is a flag of go vet",
+		`{"on": ["source"], "flags": {}}`:                  "is a flag of go vet",
+		`{"on": ["debug-actiongraph"], "flags": {}}`:       "is a flag of go vet",
+		`{"on": ["debug-runtime-trace"], "flags": {}}`:     "is a flag of go vet",
+		`{"on": ["debug-trace"], "flags": {}}`:             "is a flag of go vet",
+		`{"on": ["aa"], "flags": {"aa.b": ""}}`:            "is empty",
 		`{"build": "-x", "on": ["aa"], "flags": {}}`:       "not an import path",
 	} {
 		if _, err := parsePlaced(text); err == nil || !strings.Contains(err.Error(), says) {

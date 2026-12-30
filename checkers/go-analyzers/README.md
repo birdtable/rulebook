@@ -158,7 +158,7 @@ and a file over 64 KiB is not read.
 
 `on` names the analyzers that run, and no other does: at least one, each once. `flags` holds each `<analyzer>.<flag>`
 of an analyzer in `on` with its value, and may be empty. The file may hold `build`, which the program does not use. A
-key, an analyzer or a flag it does not know, a name that is a flag of `go vet` itself, a key or a name twice, or anything
+key, an analyzer or a flag it does not know, a name that is a flag of `go vet` itself, an empty flag value, a key or a name twice, or anything
 after the value is an error, and so is no file: nothing is vetted without it. The run does not pass while an analyzer in
 `on` that needs a flag has none, nor with no package to vet or one that does not load. It starts no package driver.
 `go vet -vettool="$PWD/go-analyzers" ./...` runs it too, with the flags you give.
