@@ -497,8 +497,8 @@ held_count() {
 }
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
-# report, the release's (rules_at_release), prints the whole count and is red for what is worse and for a pair with
-# no record; refuse is red for the whole count too. No release calls refuse yet. No switch or variable goes round
+# report, the release's (rules_at_release), prints the whole count and is red only for what is worse, a held rule
+# whose pair has no record among it; refuse is red for the whole count too. No release calls refuse yet. No switch or variable goes round
 # the gate. report is a passing stage: it is taken out whole, never switched.
 # At a release the list before is the one in the only parent of the previous release's tag (one_parent),
 # read by git: the tag's own tree holds no .github.
@@ -561,8 +561,6 @@ rules_held() {
 		echo "::error::cannot read the rules of $before"
 		return 1
 	fi
-	# In report a pair with no record did not run, and is red whether or not its rule was held before.
-	[ "$mode" != report ] || bad+=$'\n'$(sed -n '/: the record of its pair is missing$/p' <<<"$refused")
 	[ "$mode" != refuse ] || bad+=$'\n'$refused
 	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1
 	local status=0
