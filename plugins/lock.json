@@ -20,6 +20,12 @@
       "version": "5.0.1"
     },
     {
+      "digest": "sha256:36f0a1291fc8ce02abb35945a03e3a57c7c9d8e31b2496ba16320b5974b45aed",
+      "name": "claude-code",
+      "source": "local",
+      "version": "1.0.0"
+    },
+    {
       "digest": "sha256:a616e4c7afc592f45ed434019a0c800beeca4420e215d56d27f932fb2d63bd8b",
       "name": "commitlint",
       "source": "local",
@@ -66,6 +72,12 @@
       "name": "prettier",
       "source": "local",
       "version": "4.0.0"
+    },
+    {
+      "digest": "sha256:9bcee42e73b16e1d4580da1e126eb56669c63d3c649d586893c1191798d74c87",
+      "name": "rulebook-checks",
+      "source": "local",
+      "version": "1.0.0"
     },
     {
       "digest": "sha256:dc245c7640b3374a1fd5ac366133b84003d21a42893000f4abcd95c40696e7c5",

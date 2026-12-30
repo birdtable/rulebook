@@ -163,6 +163,8 @@ Release 7.0.0 locks these plugins from
 | syncpack | 4.0.1 |
 | dependency-cruiser | 5.0.0 |
 | jscpd | 4.0.0 |
+| claude-code | 1.0.0 |
+| rulebook-checks | 1.0.0 |
 
 ## What it holds
 

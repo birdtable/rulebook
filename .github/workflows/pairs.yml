@@ -1,10 +1,8 @@
-# The golangci-lint and tsc proof, over the example pairs: gragas prove once for each tool, which runs all of
-# a tool's cases in one pass, and tsc itself over each tsc pair. gragas prove shows 14 of the 17 tsc examples;
-# allowUnusedLabels and allowUnreachableCode are shown by tsc alone; forceConsistentCasingInFileNames is shown by
-# tsc alone, on a disk prove-tsc.sh makes to fold case. golangci-lint takes longer than an extra check may, so it
-# is the call's validate command; tsc is an extra check. By dispatch alone, once at a release head:
-# release.sh makes no release of a commit whose newest run of this file is not green.
-# prove-golangci-lint.sh, prove-tsc.sh and pairs-tools.sh say what they do.
+# Every example pair of every tool a binding names, in one run: gragas prove for golangci-lint and ast-grep, the
+# tools themselves for the rest. The job record then names the tools, one artifact each, and release.sh refuses a
+# must rule whose tool's pairs did not run at the release's commit. By dispatch alone, on main, once at a release
+# head. prove-golangci-lint.sh, prove-ast-grep.sh, prove-tsc.sh, prove-lint.sh, prove-gragas.sh, prove-record.sh, prove-other.sh
+# and pairs-tools.sh say what they do.
 name: pairs
 on:
   workflow_dispatch:
@@ -29,7 +27,33 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}]'
+  # gragas check over the pairs of its own checks. It approves plugins.
+  gragas-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/prove-gragas.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  # The pairs of recorded runs, which gragas prove judges.
+  record-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 20m .github/ci/prove-record.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  # The pairs of the tools no plugin runs.
+  other-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/prove-other.sh
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   # The folder examples prove does not run: pairs-tools.sh runs them through golangci-lint itself.
   folders:
     uses: birdtable/ci/.github/workflows/content.yml@main
@@ -38,3 +62,54 @@ jobs:
       validate-minutes: 15
       links: false
       secrets-range: false
+  # ast-grep and ESLint run in ci.yml on a pull request, and here again, so that one run holds every tool.
+  ast-grep:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-minutes: 60
+      links: false
+      secrets-range: false
+  ast-grep-whole:
+    needs: [ast-grep]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/prove-ast-grep.sh whole 4 ${{ needs.ast-grep.result }}
+      links: false
+      secrets-range: false
+  eslint:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/pairs-tools.sh eslint
+      validate-minutes: 15
+      links: false
+      secrets-range: false
+  # One artifact a tool, pairs-ran-<tool>, only where every job above ended success. release.sh reads them.
+  record:
+    needs: [pairs, ast-grep-whole, eslint, gragas-pairs, record-pairs, other-pairs, folders]
+    if: >-
+      needs.pairs.result == 'success' &&
+      needs.ast-grep-whole.result == 'success' &&
+      needs.eslint.result == 'success' &&
+      needs.gragas-pairs.result == 'success' &&
+      needs.record-pairs.result == 'success' &&
+      needs.other-pairs.result == 'success' &&
+      needs.folders.result == 'success'
+    strategy:
+      matrix:
+        tool: [actionlint, agnix, ast-grep, changie, commitlint, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, squawk, stylelint, syncpack, tsc, zizmor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "$GITHUB_SHA" >commit.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pairs-ran-${{ matrix.tool }}
+          path: commit.txt
+          if-no-files-found: error
+          overwrite: true

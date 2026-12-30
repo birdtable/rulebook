@@ -1,0 +1,12 @@
+{
+  "name": "other-tools",
+  "private": true,
+  "description": "The npm tools .github/ci/prove-other.sh runs example pairs with.",
+  "dependencies": {
+    "@commitlint/cli": "21.3.0",
+    "jscpd": "5.4.4",
+    "knip": "6.57.0",
+    "stylelint": "18.2.0",
+    "syncpack": "15.6.0"
+  }
+}
