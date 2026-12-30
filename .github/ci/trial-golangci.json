@@ -1,0 +1,627 @@
+{
+  "version": "2",
+  "run": {
+    "tests": true
+  },
+  "linters": {
+    "default": "none",
+    "enable": [
+      "depguard",
+      "forbidigo",
+      "sloglint"
+    ],
+    "settings": {
+      "depguard": {
+        "rules": {
+          "library-yaml": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "gopkg.in/yaml.v3",
+                "desc": "go.libraries.1: read and write YAML with go.yaml.in/yaml/v3"
+              },
+              {
+                "pkg": "gopkg.in/yaml.v2",
+                "desc": "go.libraries.1: read and write YAML with go.yaml.in/yaml/v3"
+              },
+              {
+                "pkg": "github.com/go-yaml/yaml",
+                "desc": "go.libraries.1: read and write YAML with go.yaml.in/yaml/v3"
+              },
+              {
+                "pkg": "github.com/goccy/go-yaml",
+                "desc": "go.libraries.1: read and write YAML with go.yaml.in/yaml/v3"
+              }
+            ]
+          },
+          "library-lipgloss": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/pterm/pterm",
+                "desc": "go.libraries.10: style and lay out with charm.land/lipgloss/v2"
+              },
+              {
+                "pkg": "github.com/rivo/tview",
+                "desc": "go.libraries.10: style and lay out with charm.land/lipgloss/v2"
+              },
+              {
+                "pkg": "github.com/jedib0t/go-pretty",
+                "desc": "go.libraries.10: style and lay out with charm.land/lipgloss/v2"
+              },
+              {
+                "pkg": "github.com/olekukonko/tablewriter",
+                "desc": "go.libraries.10: style and lay out with charm.land/lipgloss/v2"
+              },
+              {
+                "pkg": "github.com/cli/go-gh/v2/pkg/term",
+                "desc": "go.libraries.10: style and lay out with charm.land/lipgloss/v2"
+              }
+            ]
+          },
+          "library-x-ansi": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/acarl005/stripansi",
+                "desc": "go.libraries.11: strip, wrap and measure with github.com/charmbracelet/x/ansi"
+              },
+              {
+                "pkg": "github.com/muesli/reflow",
+                "desc": "go.libraries.11: strip, wrap and measure with github.com/charmbracelet/x/ansi"
+              },
+              {
+                "pkg": "github.com/muesli/cancelreader",
+                "desc": "go.libraries.11: strip, wrap and measure with github.com/charmbracelet/x/ansi"
+              }
+            ]
+          },
+          "library-huh": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/AlecAivazis/survey",
+                "desc": "go.libraries.12: ask with charm.land/huh/v2 and its Charm libraries"
+              },
+              {
+                "pkg": "github.com/manifoldco/promptui",
+                "desc": "go.libraries.12: ask with charm.land/huh/v2 and its Charm libraries"
+              },
+              {
+                "pkg": "github.com/walles/moor",
+                "desc": "go.libraries.12: ask with charm.land/huh/v2 and its Charm libraries"
+              },
+              {
+                "pkg": "github.com/jackdoe/go-pager",
+                "desc": "go.libraries.12: ask with charm.land/huh/v2 and its Charm libraries"
+              }
+            ]
+          },
+          "library-charm-log": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/lmittmann/tint",
+                "desc": "go.libraries.13: the styled log/slog handler is charm.land/log/v2"
+              }
+            ]
+          },
+          "library-shellescape": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/kballard/go-shellquote",
+                "desc": "go.libraries.14: quote for a shell with al.essio.dev/pkg/shellescape"
+              }
+            ]
+          },
+          "library-go-pty": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/charmbracelet/x/conpty",
+                "desc": "go.libraries.18: open a pseudoterminal with github.com/aymanbagabas/go-pty"
+              },
+              {
+                "pkg": "github.com/creack/pty",
+                "desc": "go.libraries.18: open a pseudoterminal with github.com/aymanbagabas/go-pty"
+              },
+              {
+                "pkg": "github.com/charmbracelet/x/xpty",
+                "desc": "go.libraries.18: open a pseudoterminal with github.com/aymanbagabas/go-pty"
+              },
+              {
+                "pkg": "github.com/UserExistsError/conpty",
+                "desc": "go.libraries.18: open a pseudoterminal with github.com/aymanbagabas/go-pty"
+              }
+            ]
+          },
+          "library-toml": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/pelletier/go-toml$",
+                "desc": "go.libraries.2: read and write TOML with github.com/BurntSushi/toml"
+              }
+            ]
+          },
+          "library-os-root": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/cyphar/filepath-securejoin",
+                "desc": "go.libraries.21: work inside a folder with os.Root"
+              },
+              {
+                "pkg": "github.com/google/safeopen",
+                "desc": "go.libraries.21: work inside a folder with os.Root"
+              },
+              {
+                "pkg": "github.com/containerd/continuity",
+                "desc": "go.libraries.21: work inside a folder with os.Root"
+              }
+            ]
+          },
+          "library-go-files-lock": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/alexflint/go-filemutex",
+                "desc": "go.libraries.25: hold a path with the lock package of github.com/birdtable/go-files"
+              },
+              {
+                "pkg": "github.com/juju/fslock",
+                "desc": "go.libraries.25: hold a path with the lock package of github.com/birdtable/go-files"
+              },
+              {
+                "pkg": "github.com/nightlyone/lockfile",
+                "desc": "go.libraries.25: hold a path with the lock package of github.com/birdtable/go-files"
+              }
+            ]
+          },
+          "library-go-files-trust": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/moby/sys/user",
+                "desc": "go.libraries.27: judge ownership with github.com/birdtable/go-files"
+              },
+              {
+                "pkg": "github.com/hectane/go-acl",
+                "desc": "go.libraries.27: judge ownership with github.com/birdtable/go-files"
+              }
+            ]
+          },
+          "library-go-files-paths": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/adrg/xdg",
+                "desc": "go.libraries.28: find the folders with github.com/birdtable/go-files"
+              },
+              {
+                "pkg": "github.com/kirsle/configdir",
+                "desc": "go.libraries.28: find the folders with github.com/birdtable/go-files"
+              }
+            ]
+          },
+          "library-go-proc-run": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/go-cmd/cmd",
+                "desc": "go.libraries.29: run a child process with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "k8s.io/utils/exec",
+                "desc": "go.libraries.29: run a child process with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/kolesnikovae/go-winjob",
+                "desc": "go.libraries.29: run a child process with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/tg123/jobobject",
+                "desc": "go.libraries.29: run a child process with github.com/birdtable/go-proc"
+              }
+            ]
+          },
+          "library-jsonschema": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/kaptinlin/jsonschema",
+                "desc": "go.libraries.3: check a schema with github.com/santhosh-tekuri/jsonschema/v6"
+              },
+              {
+                "pkg": "github.com/google/jsonschema-go",
+                "desc": "go.libraries.3: check a schema with github.com/santhosh-tekuri/jsonschema/v6"
+              },
+              {
+                "pkg": "cuelang.org/go",
+                "desc": "go.libraries.3: check a schema with github.com/santhosh-tekuri/jsonschema/v6"
+              }
+            ]
+          },
+          "library-go-proc-facts": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/mackerelio/go-osstat",
+                "desc": "go.libraries.30: read machine and process facts with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/prometheus/procfs",
+                "desc": "go.libraries.30: read machine and process facts with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/elastic/go-sysinfo",
+                "desc": "go.libraries.30: read machine and process facts with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "go.uber.org/automaxprocs",
+                "desc": "go.libraries.30: read machine and process facts with github.com/birdtable/go-proc"
+              }
+            ]
+          },
+          "library-go-proc-service": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/kardianos/service",
+                "desc": "go.libraries.31: manage a service with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "howett.net/plist",
+                "desc": "go.libraries.31: manage a service with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/takama/daemon",
+                "desc": "go.libraries.31: manage a service with github.com/birdtable/go-proc"
+              }
+            ]
+          },
+          "library-go-proc-sandbox": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/elastic/go-seccomp-bpf",
+                "desc": "go.libraries.32: close the network or hold files with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/seccomp/libseccomp-golang",
+                "desc": "go.libraries.32: close the network or hold files with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/criyle/go-sandbox",
+                "desc": "go.libraries.32: close the network or hold files with github.com/birdtable/go-proc"
+              },
+              {
+                "pkg": "github.com/tailscale/wf",
+                "desc": "go.libraries.32: close the network or hold files with github.com/birdtable/go-proc"
+              }
+            ]
+          },
+          "library-go-socket-bind": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/cloudflare/tableflip",
+                "desc": "go.libraries.34: bind and take sockets with github.com/birdtable/go-socket"
+              },
+              {
+                "pkg": "github.com/ory/graceful",
+                "desc": "go.libraries.34: bind and take sockets with github.com/birdtable/go-socket"
+              },
+              {
+                "pkg": "github.com/pseidemann/finish",
+                "desc": "go.libraries.34: bind and take sockets with github.com/birdtable/go-socket"
+              },
+              {
+                "pkg": "github.com/libp2p/go-socket-activation",
+                "desc": "go.libraries.34: bind and take sockets with github.com/birdtable/go-socket"
+              }
+            ]
+          },
+          "library-go-socket-peer": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/tailscale/peercred",
+                "desc": "go.libraries.35: read a peer with github.com/birdtable/go-socket"
+              },
+              {
+                "pkg": "github.com/natefinch/npipe",
+                "desc": "go.libraries.35: read a peer with github.com/birdtable/go-socket"
+              }
+            ]
+          },
+          "library-go-epub": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/raitucarp/epub",
+                "desc": "go.libraries.37: write EPUB with github.com/go-shiori/go-epub"
+              }
+            ]
+          },
+          "library-x-mod": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/carlmjohnson/versioninfo",
+                "desc": "go.libraries.4: versions and go.mod are read with golang.org/x/mod"
+              },
+              {
+                "pkg": "github.com/caarlos0/go-version",
+                "desc": "go.libraries.4: versions and go.mod are read with golang.org/x/mod"
+              }
+            ]
+          },
+          "library-cobra": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/alecthomas/kong",
+                "desc": "go.libraries.5: build commands with github.com/spf13/cobra"
+              },
+              {
+                "pkg": "github.com/hashicorp/cli",
+                "desc": "go.libraries.5: build commands with github.com/spf13/cobra"
+              }
+            ]
+          },
+          "library-synctest": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/benbjohnson/clock",
+                "desc": "go.libraries.51: test time with testing/synctest"
+              },
+              {
+                "pkg": "github.com/jonboulle/clockwork",
+                "desc": "go.libraries.51: test time with testing/synctest"
+              },
+              {
+                "pkg": "github.com/coder/quartz",
+                "desc": "go.libraries.51: test time with testing/synctest"
+              }
+            ]
+          },
+          "library-oapi-codegen": {
+            "files": [
+              "$all"
+            ],
+            "deny": [
+              {
+                "pkg": "github.com/oapi-codegen/oapi-codegen",
+                "desc": "go.libraries.8: run oapi-codegen as a pinned tool, do not import it"
+              }
+            ]
+          }
+        }
+      },
+      "forbidigo": {
+        "analyze-types": true,
+        "exclude-godoc-examples": false,
+        "forbid": [
+          {
+            "pattern": "^httputil\\.(ReverseProxy|NewSingleHostReverseProxy)$",
+            "pkg": "^net/http/httputil$",
+            "msg": "daemon.access.7: no pass-through proxy: name each request, with its address and request fixed in code"
+          },
+          {
+            "pattern": "^panic$",
+            "msg": "go.errors.3: panic is for programmer errors; outside main and tests mark it //nolint:forbidigo with its reason"
+          },
+          {
+            "pattern": "^os\\.Exit$",
+            "msg": "go.errors.4: only main exits"
+          },
+          {
+            "pattern": "^log\\.(Fatal|Fatalf|Fatalln)$",
+            "msg": "go.errors.4: only main exits"
+          },
+          {
+            "pattern": "^context\\.(Background|TODO)$",
+            "msg": "go.concurrency.1: take the context from the caller"
+          },
+          {
+            "pattern": "^os\\.(Getenv|LookupEnv|Environ)$",
+            "msg": "cli.config.3: read the environment in the config package"
+          },
+          {
+            "pattern": "^os\\.(UserConfigDir|UserCacheDir|UserHomeDir)$",
+            "msg": "cli.config.5: folders come from the paths helper"
+          },
+          {
+            "pattern": "^fmt\\.(Print|Printf|Println)$",
+            "msg": "cli.errors.3: write through the injected writer or the terminal module"
+          },
+          {
+            "pattern": "^os\\.(Stdout|Stderr)$",
+            "msg": "cli.errors.3: write through the injected writer or the terminal module"
+          },
+          {
+            "pattern": "^json\\.(NewEncoder|Marshal|MarshalIndent)$",
+            "pkg": "^encoding/json$",
+            "msg": "cli.output.2: JSON output is written by the root command only"
+          },
+          {
+            "pattern": "^exec\\.(Command|CommandContext)$",
+            "pkg": "^os/exec$",
+            "msg": "cli.process.1: a program starts through the runner, not exec.Command or exec.CommandContext"
+          },
+          {
+            "pattern": "^exec\\.Cmd$",
+            "pkg": "^os/exec$",
+            "msg": "cli.process.1: a program starts through the runner, not exec.Command or exec.CommandContext"
+          },
+          {
+            "pattern": "^os\\.StartProcess$",
+            "msg": "cli.process.1: start programs through the runner"
+          },
+          {
+            "pattern": "^syscall\\.(ForkExec|Exec|StartProcess)$",
+            "msg": "cli.process.1: start programs through the runner"
+          },
+          {
+            "pattern": "^syscall\\.\\w+$",
+            "pkg": "^syscall$",
+            "msg": "arch.ports.24, go.concurrency.4: no syscall name: syscall.SIGTERM only as a value of signal.Notify, signal.NotifyContext or signal.Ignore; anything else through go-proc and go-files"
+          },
+          {
+            "pattern": "^runtime\\.(GOOS|GOARCH)$",
+            "msg": "arch.ports.1, arch.ports.24: platform checks belong to the platform libraries"
+          },
+          {
+            "pattern": "^testing\\.(T|B|F|TB)\\.(Skip|Skipf|SkipNow)$",
+            "msg": "tests.admission.5: a skip needs an allow-list entry and a reason"
+          },
+          {
+            "pattern": "^os\\.(Getuid|Geteuid|Getgid|Getegid|Getgroups|Chown|Lchown|Root\\.Chown|Root\\.Lchown)$",
+            "msg": "arch.ports.24: the meaning of an account's id and of a file's owner differs by system; ask the platform library that covers the need (go-files' trust, go-proc's peer)"
+          }
+        ]
+      },
+      "sloglint": {
+        "no-global": "all",
+        "static-msg": true,
+        "kv-only": true
+      }
+    },
+    "exclusions": {
+      "presets": [
+
+      ],
+      "generated": "disable",
+      "rules": [
+        {
+          "path": "_test\\.go$",
+          "linters": [
+            "dupl",
+            "errcheck",
+            "exhaustive",
+            "gocognit"
+          ]
+        },
+        {
+          "path": "_test\\.go$",
+          "linters": [
+            "gosec"
+          ],
+          "text": "G(101|104|115|122|301|302|304|306|703):"
+        },
+        {
+          "path": "(^|/)cmd/|^main\\.go$|_test\\.go$",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "go\\.errors\\.[34]:"
+        },
+        {
+          "path": "(^|/)main\\.go$|_test\\.go$",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "go\\.concurrency\\.1:"
+        },
+        {
+          "path": "(^|/)cmd/[^/]+/main\\.go$|^main\\.go$|(^|/)internal/config/[^/]+\\.go$|_test\\.go$",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "cli\\.config\\.3:"
+        },
+        {
+          "path": "_test\\.go$",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "cli\\.process\\.1: a program starts through the runner"
+        },
+        {
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "arch\\.ports\\.24, go\\.concurrency\\.4: no syscall name",
+          "source": "^\\s*(return\\s+|\\w+(,\\s*\\w+)*\\s*:?=\\s*)?signal\\.(Notify|NotifyContext|Ignore)\\(((os\\.\\w+|context\\.\\w+\\(\\)|\\w+(\\(\\))?),\\s*)*syscall\\.SIGTERM(,\\s*(os\\.\\w+|\\w+))*\\)\\s*(//.*)?$"
+        },
+        {
+          "path": "(^|/)cmd/[^/]+/main\\.go$|^main\\.go$",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "cli\\.errors\\.3:"
+        },
+        {
+          "path-except": "(^|/)cmd/|(^|/)internal/cli/",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "cli\\.output\\.2:"
+        },
+        {
+          "path-except": "_test\\.go$",
+          "linters": [
+            "forbidigo"
+          ],
+          "text": "tests\\.admission\\.5:"
+        },
+        {
+          "linters": [
+            "staticcheck"
+          ],
+          "text": "ST1005: error strings should not end with punctuation",
+          "source": "(\\s\\.\\.|/\\.\\.\\.)\"[,)]"
+        }
+      ]
+    }
+  }
+}
