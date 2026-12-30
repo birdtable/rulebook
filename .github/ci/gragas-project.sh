@@ -137,7 +137,7 @@ gg() {
 # Fails, printing what it read, where there is no such line, more than one, or anything else on the line.
 named_base() {
 	local line
-	line=$(grep -F 'export GRAGAS_BASE_REF' "$1" | sed -E 's/^[[:space:]]+//') || line=""
+	line=$(grep -F 'export GRAGAS_BASE_REF' "$1" | sed -E 's/^[[:space:]]+(env[[:space:]]+)?//') || line=""
 	[ -n "$line" ] || { echo "init printed no line that sets GRAGAS_BASE_REF" >&2; return 1; }
 	if [[ ! $line =~ ^export\ GRAGAS_BASE_REF=([A-Za-z0-9][A-Za-z0-9._/-]*)$ ]]; then
 		printf 'not the one line ruled: %s\n' "$line" >&2
