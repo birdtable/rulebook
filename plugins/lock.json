@@ -68,12 +68,6 @@
       "version": "4.0.1"
     },
     {
-      "digest": "sha256:23d70e8b8151214e2a475952dad011b20e24ceb8203b438e4d145b422632af5c",
-      "name": "prettier",
-      "source": "local",
-      "version": "4.0.0"
-    },
-    {
       "digest": "sha256:9bcee42e73b16e1d4580da1e126eb56669c63d3c649d586893c1191798d74c87",
       "name": "rulebook-checks",
       "source": "local",
