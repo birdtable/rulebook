@@ -73,10 +73,7 @@ casing_pair() {
   return 1
 }
 
-# elsewhere <tool>: for tsc, the casing pairs above. The golangci-lint plugin takes no pair of folders, so an example that is a folder, with its
-# go.mod and stand-ins, is run by pairs-tools.sh through golangci-lint itself, in the pairs-tools job that
-# verdict needs. Its binding loses its pair number in the job's checkout. Only a pair pairs-tools.sh names in a
-# go_pair line does: any other folder stays with prove and turns it red.
+# elsewhere <tool>: for tsc, the casing pairs above. Its binding leaves the job's checkout, and tsc-pairs.sh runs it.
 elsewhere() {
   local rule pair file
   if [ "$1" = tsc ]; then
@@ -91,20 +88,7 @@ elsewhere() {
         echo "run by tsc-pairs.sh, not by prove: $rule pair $pair"
       done
     done
-    return 0
   fi
-  [ "$1" = golangci-lint ] || return 0
-  while read -r _ rule pair _; do
-    [ -d "rulebook/pairs/$rule/$pair/bad" ] || continue
-    for file in rulebook/*/*/rules/*.jsonl; do
-      jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
-        .bindings |= map(if .tool == "golangci-lint" and .pair == $n then del(.pair) else . end) else . end' \
-        "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
-      cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
-      cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
-      echo "run by pairs-tools.sh, not by prove: $rule pair $pair"
-    done
-  done < <(grep -E '^go_pair ' .github/ci/pairs-tools.sh)
 }
 
 # only_records: every gragas binding but a record- one loses its pair number in the job's checkout, so that
