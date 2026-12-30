@@ -43,6 +43,10 @@ test("names that are public by design, and files that are no environment file, a
 	assert.deepEqual(at({ "env.ts": "VITE_API_SECRET=1\n", "docs/environment.md": "VITE_API_SECRET=1\n" }), []);
 });
 
+test("a file with no text beside an environment file costs no finding", () => {
+	assert.deepEqual(at({ "logo.png": null, ".env": "VITE_API_SECRET=1\n" }), [".env:1"]);
+});
+
 test("no file at all is no pass", () => {
 	assert.equal(judge({}).notJudged.length, 1);
 });

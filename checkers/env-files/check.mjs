@@ -11,10 +11,11 @@ const ASSIGNED = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*[=:]/;
 // A value is not read: the name alone says a secret is kept where everyone can read it.
 function publicEnvNames({ files, at }) {
 	if (!Object.keys(files).length) throw new NotJudged("there is no file to judge");
-	for (const [path, text] of Object.entries(files)) {
+	// Only an environment file is read: any other may have no text, and asking for it loses the whole entry.
+	for (const path of Object.keys(files)) {
 		const name = path.split("/").pop();
 		if (!ENV_FILE.test(path)) continue;
-		text.split("\n").forEach((line, i) => {
+		files[path].split("\n").forEach((line, i) => {
 			const key = ASSIGNED.exec(line)?.[1];
 			if (!key || !SECRET.test(key) || !(PUBLIC_NAME.test(key) || PUBLIC_FILE.test(name))) return;
 			at(path, i + 1, `${key} is named like a secret and ${PUBLIC_NAME.test(key) ? "its prefix puts it in the bundle" : "its file is public"}`);
