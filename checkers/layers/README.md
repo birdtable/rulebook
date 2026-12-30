@@ -23,6 +23,8 @@ none of the three: whoever judges holds `commit` to the commit it judges, and ot
 
 Layers are read only from a cruise the caller marks `projectRules`, one that ran with the project's own boundary
 rules. With none the report has no `layers`, arch.layers.2 is not judged, and `files` stands for the other checks.
+With some marked and some not, `unread` names the unmarked folders, and a layer not held that has a file in one is
+not judged.
 A cruise without `tsPreCompilationDeps`, or with an option that leaves imports out, gives no report.
 
 - A TypeScript or JavaScript layer is held only where rules of severity error, each with a `from.path` and a
@@ -75,7 +77,5 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
 - arch.layers.14: patterns of two rows that overlap are left to arch.layers.3, which names the files they share.
 - arch.layers.2: that a lint rule forbids anything that matters for the layer is not read, only that it forbids
   something from each of its files. A repository test that holds a layer is not seen.
-- arch.layers.2: with several cruises and only some marked `projectRules`, a layer in an unmarked folder reads as
-  held by no rule, though nothing was read for it. That must read "not judged" before the rule is bound.
 - In Go, a finding over an import names the package's folder, since any file of it may hold the import.
 - The report is taken as true: a tool that lists a file and drops an import of it is not caught.

@@ -1,0 +1,23 @@
+{
+ "id": "arch.ports.13",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "layers/arch-ports-13",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/shell/router.ts",
+   "misses": "That the shell holds no module logic is judged by its imports alone; in Go, that main wires every package by hand in one place is not seen."
+  }
+ ],
+ "holds": "NOT TO BE LAID IN YET: rulebook-checks reads no made file (runner.mjs NOT_YET holds `made`), so this entry is 'not judged' in every project until the runner hands it the boundary report."
+}

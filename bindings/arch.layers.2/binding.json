@@ -1,0 +1,23 @@
+{
+ "id": "arch.layers.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "layers/arch-layers-2",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/adapter/b.ts",
+   "misses": "TypeScript and JavaScript only: no Go layer is held. That what a lint rule forbids matters for the layer is not read, and a repository test that holds a layer is not seen."
+  }
+ ],
+ "holds": "NOT TO BE LAID IN YET: rulebook-checks reads no made file (runner.mjs NOT_YET holds `made`), so this entry is 'not judged' in every project until the runner hands it the boundary report."
+}

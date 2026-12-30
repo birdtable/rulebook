@@ -1,0 +1,23 @@
+{
+ "id": "arch.ports.15",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "layers/arch-ports-15",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/core/a.ts",
+   "misses": "That the port an adapter is on exists, a port added to an old file, a devDependency or an indirect go.mod requirement, and that the section was in the document before the code, are not seen."
+  }
+ ],
+ "holds": "Half: the ports part is judged in a project; the libraries part is 'not judged' where a library is new, until rulebook-checks hands the entry the boundary report (runner.mjs NOT_YET holds `made`)."
+}
