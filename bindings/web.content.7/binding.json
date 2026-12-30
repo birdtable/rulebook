@@ -1,0 +1,38 @@
+{
+ "id": "web.content.7",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/web-content-7",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/page.ts",
+   "misses": "A listed brand literal as a whole word outside the brand file. Imported logos, the generated manifest and page entry, and the docs are not checked."
+  }
+ ],
+ "places": {
+  "brandNames": {
+   "shape": "a file, one literal a line",
+   "example": "test/brand-names.txt"
+  },
+  "brandedSources": {
+   "shape": "paths",
+   "example": [
+    "src/**"
+   ]
+  },
+  "brandConfig": {
+   "shape": "a file",
+   "example": "src/brand.ts"
+  }
+ }
+}

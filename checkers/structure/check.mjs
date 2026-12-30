@@ -123,14 +123,14 @@ function loosened(x, forbids = true) {
 }
 
 // wordList finds a word of the file at the place `listed` in the files the place `where` takes.
-function wordList(listed, where, message) {
+function wordList(listed, where, message, home) {
 	return (x) => {
 		x.moved(listed, where);
 		const names = some(lines(read(x.files, x.set[listed])), x.set[listed]);
 		const word = new RegExp(`(?<![A-Za-z0-9])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![A-Za-z0-9])`, "i");
 		const patterns = list(x.set[where]);
 		const like = patterns.map(glob);
-		const paths = scanned(x.tree).filter((p) => p !== x.set[listed] && !isTest(p) && !skipped(x, p));
+		const paths = scanned(x.tree).filter((p) => p !== x.set[listed] && p !== (home && x.set[home]) && !isTest(p) && !skipped(x, p));
 		unmatched(x, patterns, paths, `${where} place`);
 		for (const path of some(paths.filter((p) => like.some((r) => r.test(p))), `the ${where} place`)) {
 			read(x.files, path).split("\n").forEach((line, i) => {
@@ -299,6 +299,7 @@ export const ENTRIES = {
 	"arch-ports-2": wordList("foreignNames", "shipped", "shipped source names no managed program and no provider's word"),
 	"arch-ports-17": wordList("platformWords", "fakes", "the fake of the ports holds no word of one platform"),
 	"arch-shared-2": wordList("productWords", "sharedSources", "a shared module holds no product word"),
+	"web-content-7": wordList("brandNames", "brandedSources", "a brand literal is written once, in the brand config", "brandConfig"),
 	"arch-shared-10": (x) => {
 		x.moved("sharedParts", "listing");
 		const listing = read(x.files, x.set.listing).split("\n");
