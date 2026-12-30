@@ -9,6 +9,7 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 
 | Entry | A finding where |
 |---|---|
+| `supply-release-2` | a named release workflow pushes a tag before the API compare |
 | `secrets-scanned` | the commit hook runs no `gitleaks` over the staged changes, the pre-push hook runs none over the history, or either call lacks `--redact` |
 | `softened-gate` | a gate file, a `package.json` script or a Makefile switches off a failure of its own: `continue-on-error` or `ignore_error` set true, a recipe line that starts with `-` and does more than clear up, or a flag such as `--exit-zero`, `--issues-exit-code=0`, `--passWithNoTests` or `--if-present` |
 | `shell-linted` | a shell script is linted by no shellcheck step |
@@ -71,3 +72,14 @@ root's `package.json` or a shell script. It does not see which scripts a step ta
 `*.config.mjs` file, or whether a test step tests the scripts at all. `runner-flags-once` holds a part of `tests.runners.3`: it does not see the leak check,
 whether the one place is the shared preset, a runner's own config file, a flag held in a Makefile or shell variable, or
 one in a shell script a gate file calls.
+
+`supply-release-2` takes two places: `release-workflows`, the path patterns of the release workflows, and `api-compare`,
+the command or commands that compare the API (`["oasdiff breaking"]`). A tag push is `git push` with `--tags`,
+`--follow-tags`, `--mirror`, `tag`, a `refs/tags/` ref or a version-like ref (`v2`, `2.0`), `gh release create` without
+`--draft`, or `gh release edit --draft=false`. In a workflow that a release or a pushed tag starts, `gh` makes no tag
+push: the tag is out already. The compare holds
+it from earlier in the same job or from a job it needs. In `notJudged`: a push whose ref is a variable, a compare that
+can fail and stop nothing, a shared workflow before the push, a needs list over several lines, a `make` target, task,
+script or action named for the compare's program where no compare is read, a named file that is not tracked, and no tag push at all.
+It does not see a tag made by an action or an API call, a tag pushed by hand, a tag push inside a script the workflow calls, a step's own `if:`, or whether the step
+compares against the last release.
