@@ -87,6 +87,14 @@ set_to_go() {
 	exempt_tiers "$1"
 }
 
+# untouched <folder>: fails, naming them, where a file is new, changed or ignored.
+untouched() {
+	local left
+	left=$(git -C "$1" status --porcelain --ignored) || return 1
+	echo "$left"
+	[ -z "$left" ]
+}
+
 # B first: nothing is said yes to yet.
 b=$work/b
 start "$b"
@@ -96,7 +104,7 @@ want 6 'Checks by publishers this project has not said yes to' "B: the plan of a
 	gg "$b" init "${new[@]}"
 want 5 "--publisher $PUBLISHER" "B: unanswered, with --apply and nobody to answer: refused" \
 	gg "$b" init "${new[@]}" --apply
-want 0 - "B: nothing was written" test -z "$(git -C "$b" status --porcelain --ignored)"
+want 0 - "B: nothing was written" untouched "$b"
 
 # A: the yes is the flag, on this runner alone, and then the plugins' approval.
 a=$work/a
@@ -188,7 +196,9 @@ want 0 - "C: init printed the run line" test -n "$line"
 want 0 true "C: init wrote the check's config" jq -e --arg e "$entry" --arg r "$rule" '.checks[$e].rules == [$r]' "$c/$config"
 set_to_go "$c"
 installed "$c"
-[ -z "$line" ] || printf '      - run: %s\n' "$line" >>"$c/.github/workflows/ci.yml"
+# gragas takes the line directly after check --ci alone, as its job's last step: a job of its own.
+[ -z "$line" ] || printf '  checks:\n    runs-on: ubuntu-latest\n    steps:\n      - run: %s\n      - run: %s\n' \
+	"$(check_line)" "$line" >>"$c/.github/workflows/ci.yml"
 committed "$c" set-up
 git -C "$c" branch -f base
 read -r -a printed <<<"$line"
