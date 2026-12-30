@@ -1,4 +1,4 @@
 [
 {"example":["app/**/page.tsx"],"line":"The files that each draw one surface a person sees.","place_id":"surfaces","shape":"paths"},
-{"example":["signed.json"],"line":"The record of the surfaces signed.","one":true,"place_id":"surface-signatures","shape":"paths"}
+{"example":"signed.json","line":"The record of the surfaces signed.","one":true,"place_id":"surface-signatures","shape":"paths"}
 ]
