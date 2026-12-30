@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"hidden-stays-hidden","version":"1.0.0","args":["hidden.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":844,"sha256":"6cb74e2ace728807d5925b425100c544afe8fe03681221d978a3bf8690e44620"}]}]}

@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"orphans","version":"1.0.0","args":["orphans.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":946,"sha256":"d7f634ef971420070c7ab79fe3ac2c60bcc8b650256ab184bd4cea0e5485148a"}]}]}

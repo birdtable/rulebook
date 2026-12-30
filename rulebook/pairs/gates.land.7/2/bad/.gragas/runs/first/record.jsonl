@@ -1,0 +1,2 @@
+{"form":1,"items":1,"kind":"test","id":"r","commit":"dddddddddddddddddddddddddddddddddddddddd","began":"b","ended":"e","result":"pass","where":{"host":"local"}}
+{"item":"skip","unit":"pkg/b","inputs":[],"tree":"dddddddddddddddddddddddddddddddddddddddd","why":"unchanged"}

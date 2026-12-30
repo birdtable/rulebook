@@ -1,0 +1,1 @@
+{"checks":[{"command":"fixtures fixtures.json","rule":"tests.doubles.6","wired":{"file":".github/workflows/ci.yml","name":"fixtures"}}],"format":1}

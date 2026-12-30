@@ -1,0 +1,8 @@
+{"form":1,"items":7,"kind":"test","id":"identity-at-the-edge","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:28Z","ended":"2026-12-30T15:28:29Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"listener-request","method":"GET","route":"/jobs","listener":"own","identities":0,"status":401}
+{"item":"listener-request","method":"GET","route":"/jobs","listener":"own","identities":1,"status":200}
+{"item":"listener-request","method":"GET","route":"/jobs","listener":"own","identities":2,"status":400}
+{"item":"listener-request","method":"GET","route":"/jobs","listener":"other","identities":1,"status":403}
+{"item":"identity","keys":["person","roles"]}
+{"item":"outbound","headers":["Accept"]}
+{"item":"identity-source","identity_headers":["X-Person"]}

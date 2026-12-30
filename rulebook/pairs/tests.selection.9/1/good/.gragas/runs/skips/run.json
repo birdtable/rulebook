@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"skips","version":"1.0.0","args":["skips.jsonl"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":378,"sha256":"2eb4ccba29c5c42a71184d0b0b342e2f1ff9e63c0908247151778d07dec14b7b"}]}]}

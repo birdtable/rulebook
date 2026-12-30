@@ -1,0 +1,2 @@
+{"form":1,"items":1,"kind":"test","id":"release-verdict","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:29Z","ended":"2026-12-30T15:28:29Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"release","tag":"v1.2.0","full":true,"tree":"f473837f2f60efca5bec21e16db5d20c79673c1b"}
