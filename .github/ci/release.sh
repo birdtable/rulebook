@@ -14,8 +14,9 @@
 # the two files.txt show which files differ.
 #
 # With push, the release is built twice, everything the two made has to be equal, and t2 and the texts' sum
-# have to be the ones in WANT_T2 and WANT_TEXTS. Only then do the tag and the changed record files go
-# into this checkout, for the workflow to push. No token reaches this script.
+# have to be the ones in WANT_T2 and WANT_TEXTS. Only then do the tag, the changed record files and the two
+# pages that name the release (release-pages.sh) go into this checkout, for the workflow to push. No token
+# reaches this script.
 #
 # How it gets there:
 # - The source is the newest commit that HEAD shares with main; on top of it HEAD may differ under .github only.
@@ -233,7 +234,9 @@ git -C "$work/b1/clone" log -1 --format='%an <%ae>%n%cn <%ce>%n%B' "v$version^{c
 cp "$work/b1/clone/rulebook/rulebook.json" "$RELEASE_DIR/package.json" "$texts/"
 cp "$work/history1" "$texts/history.jsonl"
 pr_title .github/workflows/release.yml "$texts/pr-title.txt" || fail "release.yml needs exactly one pr-title line"
-textsum=$(cd "$texts" && sha256sum commit.txt history.jsonl package.json pr-title.txt rulebook.json tag.txt | sha256sum)
+# README.md and the ESLint page as the records' pull request holds them: they name this release.
+bash .github/ci/release-pages.sh write "$work/b1/clone" "$texts"
+textsum=$(cd "$texts" && sha256sum README.md commit.txt docs/tools/eslint.md history.jsonl package.json pr-title.txt rulebook.json tag.txt | sha256sum)
 textsum=${textsum%% *}
 tagtree=$(git -C "$work/b1/clone" rev-parse "refs/tags/v$version^{tree}")
 printf 'source %s\nversion %s\nt2 %s\ntexts %s\ntree %s\ngragas %s\n' "$sha" "$version" "${t2#t2:}" "$textsum" "$tagtree" "$gsha" >"$work/out/release.txt"
@@ -271,3 +274,5 @@ for tag in "${tags[@]}"; do
 	git fetch -q "$work/b1/clone" "$tag:$tag"
 done
 cp "$work/b1/clone/rulebook/rulebook.json" "$work/b1/clone/rulebook/history.jsonl" rulebook/
+cp "$texts/README.md" README.md
+cp "$texts/docs/tools/eslint.md" docs/tools/eslint.md

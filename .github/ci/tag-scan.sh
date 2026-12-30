@@ -27,6 +27,8 @@ for t in "${tags[@]}"; do
 done
 list=$(printf '%s\n' "${tags[@]}" | jq -R . | jq -s -c .)
 cp "$built/rulebook/rulebook.json" "$built/rulebook/history.jsonl" "$work/records/rulebook/"
+# The two pages the push run's records hold besides.
+bash "$src/.github/ci/release-pages.sh" write "$built" "$work/records"
 
 cd "$work/repo"
 DEFAULT_BRANCH=main TAGS="$list" RECORDS_DIR="$work/records" SECRETS_CONFIG='' TOOLS="$work/tools" \

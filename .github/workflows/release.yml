@@ -41,5 +41,7 @@ jobs:
       records: |
         rulebook/rulebook.json
         rulebook/history.jsonl
+        README.md
+        docs/tools/eslint.md
       pr-title: Add the records of a release
       records-tag: v[0-9]*
