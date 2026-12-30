@@ -2,6 +2,8 @@
 // check(input) reads nothing but input: it starts no program and reads no disk.
 // Gate files are read line by line, not as YAML; what that cannot settle is notJudged.
 import { NotJudged, openInput, scanned } from "./input.mjs";
+import { ownScriptsGated } from "./own-scripts-gated.mjs";
+import { runnerFlagsOnce } from "./runner-flags.mjs";
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const basename = (path) => path.slice(path.lastIndexOf("/") + 1);
@@ -749,7 +751,7 @@ function followed(x, words) {
 		if (!path || !names.length) return;
 		const targets = names.map((name) => ({ name, target: (tool === "make" ? makeTarget : taskTarget)(x.files[path], name) }));
 		if (targets.some(({ target }) => !target.there || target.unsure)) return;
-		return targets.map(({ name, target }) => ({ from: path, key: `${tool} ${name}`, commands: [...target.needs.map((need) => ({ words: [tool, need] })), ...target.commands] }));
+		return targets.map(({ name, target }) => ({ from: path, key: `${tool} ${name}`, forgiven: target.forgiven, commands: [...target.needs.map((need) => ({ words: [tool, need] })), ...target.commands] }));
 	}
 	const script = scriptRun(words);
 	if (script !== undefined && own(x.files, "package.json")) {
@@ -977,6 +979,8 @@ function secretsScanned(x) {
 	if (missing.length && opaque) throw new NotJudged("a hook runs a program, a script, a target or a shared file this check does not follow");
 	for (const { path, message } of missing) x.at(path, 1, message);
 }
+// What the entries in files of their own read gate files with.
+const read = () => ({ NotJudged, SHARED, basename, commands, followed, gateFile, hookScripts, launched, passed, printed, program, programAt, shellFirstLine, shellcheckCall, started, testRun, uncommented, unfollowed });
 
 export const ENTRIES = {
 	"secrets-scanned": secretsScanned,
@@ -988,6 +992,8 @@ export const ENTRIES = {
 	"go-race-release": raceRelease,
 	"golden-written": goldenWritten,
 	"cached-test-run": cachedTestRun,
+	"own-scripts-gated": (x) => ownScriptsGated(x, read()),
+	"runner-flags-once": (x) => runnerFlagsOnce(x, read()),
 };
 
 /** input: {entries: [{entry, places?}], files: {path: text}}. */

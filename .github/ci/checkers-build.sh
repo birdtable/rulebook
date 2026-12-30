@@ -90,6 +90,7 @@ while IFS= read -r name; do
 		gate-records | baselines | web-budget) files+=(read.mjs) ;;
 		sql-files | unit-files) files+=(places.mjs) ;;
 		structure) files+=(go-mod.mjs) ;;
+		gate-steps) files+=(own-scripts-gated.mjs runner-flags.mjs) ;;
 		esac
 		for file in "${files[@]}"; do
 			git ls-files --error-unmatch "checkers/$name/$file" >/dev/null || fail "checkers/$name/$file is not committed"
