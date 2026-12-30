@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  module-suite:
+    runs-on: ubuntu-latest
+    steps:
+      - run: module-suite modules.json

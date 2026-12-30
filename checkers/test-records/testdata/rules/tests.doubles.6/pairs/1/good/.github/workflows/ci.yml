@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - run: fixtures fixtures.json

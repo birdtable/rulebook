@@ -6,6 +6,8 @@ The writers of recorded runs gragas judges. Each runs in a project's CI, writes 
 | Writer | Rule | Run as |
 |---|---|---|
 | `cmd/parity` | gates.shared.9 | `parity <table> <plants folder> <old check> <new check>` |
+| `cmd/module-suite` | go.style.6, tests.isolation.13 | `module-suite <config.json>` |
+| `cmd/fixtures` | tests.doubles.6 | `fixtures <config.json>` |
 | `cmd/tier-times` | tests.measures.1 | `tier-times <config.json>` |
 | `cmd/edit-lint` | ts.lint-config.4 | `edit-lint <config.json>` |
 | `cmd/ladder` | tests.admission.1 | `ladder <config.json>` |
