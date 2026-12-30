@@ -1,0 +1,100 @@
+# A trial, read by a person and never merged: the CI file `gragas init` prints, run five ways on a Go project and on
+# one with neither go.mod nor package.json. It holds no token that could write and uploads nothing: the gragas it
+# walks, its archive and its checksums are made on this runner and stay there. It approves the rulebook's plugins,
+# on this runner alone. It may end red: the red rows are what it is for.
+name: trial-walk-printed
+on:
+  push:
+    branches: [trial/walk-printed]
+permissions:
+  contents: read
+env:
+  # the head walked, set before a push
+  WALK_HEAD: 2c40d2be77581e1605a01aa072f49a1f88f64933
+  # the release the walked build is stamped as
+  WALK_VERSION: 0.13.0
+defaults:
+  run:
+    shell: bash
+jobs:
+  printed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [cli, plain]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the release below is built against main and the tags
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      # before gragas is checked out below: a release is built from a clean tree only
+      - name: this branch's rulebook, as a release the walk's projects install
+        run: |
+          TAG_INTO=$RUNNER_TEMP/rulebook.git bash .github/ci/release.sh folder "$RUNNER_TEMP/rulebook"
+          echo "WALK_FROM=$RUNNER_TEMP/rulebook.git" >> "$GITHUB_ENV"
+          echo "WALK_RELEASE=$(jq -r .version "$RUNNER_TEMP/rulebook/rulebook.json")" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: birdtable/gragas
+          ref: ${{ env.WALK_HEAD }}
+          path: head
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: the tools a developer has
+        run: |
+          t=$RUNNER_TEMP/tools
+          mkdir -p "$t"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/g.tar.gz" https://github.com/golangci/golangci-lint/releases/download/v2.15.0/golangci-lint-2.15.0-linux-amd64.tar.gz
+          echo "9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea  $RUNNER_TEMP/g.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/g.tar.gz" -C "$t" --strip-components=1 golangci-lint-2.15.0-linux-amd64/golangci-lint
+          # the plain project's hooks call task
+          GOBIN=$t go install github.com/go-task/task/v3/cmd/task@v3.54.0
+          GOBIN=$t go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/z.tar.gz" https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          echo "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b  $RUNNER_TEMP/z.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/z.tar.gz" -C "$t"
+          npm install --global --prefix "$t/npm" --no-audit --no-fund agnix@0.62.0
+          echo "$t/npm/bin" >> "$GITHUB_PATH"
+          echo "$t" >> "$GITHUB_PATH"
+      - name: the runner's own tests
+        run: node --test walk/ci.test.mjs
+      # The head built as the coming release would be, its archive, and a checksums.txt of the four archives. Only
+      # the linux_amd64 sum is of a file: the other three are made up, since no run here reads them.
+      - name: gragas stamped as the coming release, its archive and checksums
+        working-directory: head
+        run: |
+          export GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1
+          v=$WALK_VERSION
+          a=$RUNNER_TEMP/archives
+          d=gragas_${v}_linux_amd64
+          go build -trimpath -buildvcs=false -ldflags "-X main.version=v$v -X main.commit=${WALK_HEAD:0:7}" -o "$a/$d/gragas" ./cmd/gragas
+          tar -C "$a" -czf "$a/$d.tar.gz" "$d"
+          (cd "$a" && sha256sum "$d.tar.gz" > checksums.txt)
+          for s in darwin_arm64 linux_arm64 windows_amd64; do
+            made=$(printf '%s' "$s" | sha256sum)
+            echo "${made%% *}  gragas_${v}_$s.tar.gz" >> "$a/checksums.txt"
+          done
+          cat "$a/checksums.txt"
+          "$a/$d/gragas" version
+          echo "GRAGAS_BUILT=$a/$d/gragas" >> "$GITHUB_ENV"
+          echo "WALK_ARCHIVES=$a" >> "$GITHUB_ENV"
+      # node in a folder only this account writes: gragas leaves out the runner's own
+      - name: node in a folder only this account writes
+        run: |
+          install -d -m 755 "$RUNNER_TEMP/walk-node"
+          install -m 755 "$(command -v node)" "$RUNNER_TEMP/walk-node/node"
+          echo "$RUNNER_TEMP/walk-node" >> "$GITHUB_PATH"
+      - name: the printed file, five runs
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: node walk/walk.mjs "$PROJECT" "$WALK_VERSION" "$WALK_FROM" gragas-rules "$RUNNER_TEMP/$PROJECT"

@@ -40,9 +40,12 @@ export function stepsOf(text) {
       step = { env: {}, run: [], from: [line], at: lines.indexOf(line, (step?.at ?? at) + 1) };
       steps.push(step);
       block = "";
-      const [, key, value] = /^ {6}- (name|uses): (.*)$/.exec(line) ?? [];
+      const [, key, value] = /^ {6}- (name|uses|run): (.*)$/.exec(line) ?? [];
       if (!key) throw new Error(`a step begins: ${line}`);
-      step[key] = plain(value);
+      // init appends a linter's step with no name
+      if (key !== "run") step[key] = plain(value);
+      else if (value === "|") block = "run";
+      else step.run.push(plain(value));
       continue;
     }
     step.from.push(line);
@@ -59,6 +62,7 @@ export function stepsOf(text) {
     else if (line.startsWith("        working-directory: ")) step.folder = plain(line.slice(27));
     else throw new Error(`a line the walk doesn't read: ${line}`);
   }
+  for (const s of steps) if (!s.name && !s.uses) s.name = `run: ${s.run[0]}`;
   return steps;
 }
 
@@ -136,7 +140,7 @@ export function runSteps(steps, checkout, runner) {
     console.log(out.trimEnd());
     console.log(`(exit ${got.status})`);
     failed ||= got.status !== 0;
-    seen.push({ name: step.name, ok: got.status === 0, out });
+    seen.push({ name: step.name, ok: got.status === 0, status: got.status, out });
   }
   return seen;
 }
