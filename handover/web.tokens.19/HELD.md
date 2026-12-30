@@ -1,4 +1,2 @@
-It needs these places.jsonl rows:
-
-{"example":["tokens.css"],"line":"The stylesheet generated from the tokens.","place_id":"tokens-css","shape":"paths"}
-{"example":["tokens.go"],"line":"The Go file generated from the tokens.","place_id":"tokens-go","shape":"paths"}
+The places.jsonl row of tokens-css is in web.tokens.19/place.json.
+The places.jsonl row of tokens-go is in web.tokens.19/place.json.

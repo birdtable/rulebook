@@ -1,2 +1,0 @@
-{"example":["getSession"],"line":"The functions that read and must not see an ended item.","place_id":"live-reads","shape":"words"}
-{"example":"expiresAt","line":"The one attribute that says when an item ends.","one":true,"place_id":"ttl-attribute","shape":"words"}

@@ -1,3 +1,1 @@
-It needs these places.jsonl rows:
-
-{"example":["@acme/ui-"],"line":"The names of each family of packages that moves as one.","place_id":"package-families","shape":"words"}
+The places.jsonl row of package-families is in supply.age.5/place.json.

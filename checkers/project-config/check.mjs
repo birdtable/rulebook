@@ -443,7 +443,8 @@ function sharedLicences(x) {
 	const required = requiredShared(x);
 	const listed = new Map(
 		[x.set["module-visibility"] ?? []].flat().map((word) => {
-			const cut = word.lastIndexOf("=");
+			// A place takes no =, so : does the same.
+			const cut = Math.max(word.lastIndexOf("="), word.lastIndexOf(":"));
 			const visibility = word.slice(cut + 1);
 			if (cut < 1 || !["public", "private"].includes(visibility)) throw new NotJudged(`the word ${word} is not name=public or name=private`);
 			return [word.slice(0, cut), visibility];
@@ -790,12 +791,12 @@ function instructionCites(x) {
 const SECONDS = { seconds: 1, minutes: 60, hours: 3600, days: 86400 };
 
 function stated(x, word) {
-	const cut = word.indexOf("#/");
-	const path = word.slice(0, cut);
-	if (cut < 1) throw new NotJudged(`the word ${word} is not file.json#/pointer, as in infra/budget.json#/limit`);
+	// A place takes no #, so file.json:/pointer says the same.
+	const [, path = "", pointer = ""] = /^(.+?)[#:]\/(.*)$/.exec(word) ?? [];
+	if (path === "") throw new NotJudged(`the word ${word} is not file.json#/pointer, as in infra/budget.json#/limit`);
 	if (!own(x.files, path) || x.files[path] === null) throw new NotJudged(`${path} is not there with text`);
 	let value = jsonc(x.files[path], path);
-	for (const key of word.slice(cut + 2).split("/")) value = value !== null && typeof value === "object" && own(value, key) ? value[key] : undefined;
+	for (const key of pointer.split("/")) value = value !== null && typeof value === "object" && own(value, key) ? value[key] : undefined;
 	const timed = /^(\d+) (seconds|minutes|hours|days)$/.exec(typeof value === "string" ? value : "");
 	if (timed) return { path, value: Number(timed[1]) * SECONDS[timed[2]], timed: true };
 	if (typeof value !== "number" || !(value >= 0)) throw new NotJudged(`${word} states no number: write a number, or one with its unit as "14 days"`);
@@ -813,7 +814,8 @@ function connectionBudget(x) {
 	const limit = stated(x, words(x, "connection-limit")[0]);
 	let sum = 0;
 	for (const word of words(x, "connection-users")) {
-		const factors = word.split("*");
+		// A place takes no *, so @ before the second file does the same.
+		const factors = word.split(/\*|@(?=[^@]+[#:]\/)/);
 		if (factors.length !== 2) throw new NotJudged(`the word ${word} is not concurrency*pool`);
 		sum += stated(x, factors[0]).value * stated(x, factors[1]).value;
 	}

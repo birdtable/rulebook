@@ -1,3 +1,1 @@
-It needs these places.jsonl rows:
-
-{"example":["parts"],"line":"The folders that hold one folder for each component.","place_id":"component-folders","shape":"paths"}
+The places.jsonl row of component-folders is in web.parts.20/place.json.

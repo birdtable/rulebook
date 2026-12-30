@@ -1,0 +1,2 @@
+{"example":"template.lock","line":"The record of the files a template wrote, with their hashes.","place_id":"lock","shape":"paths","one":true}
+{"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}

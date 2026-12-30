@@ -1,3 +1,1 @@
-It needs these places.jsonl rows:
-
-{"example":["brand.json"],"line":"The brand record.","place_id":"brand","shape":"paths"}
+The places.jsonl row of brand is in web.content.8/place.json.

@@ -143,6 +143,17 @@ test("agents-instructions-1: no stated limit, or a file with no text, is not jud
 	}
 });
 
+test("the words a place takes, without # * and =, say the same", () => {
+	const limit = { "infra/budget.json": '{"limit":100,"api":{"concurrency":20,"pool":10}}' };
+	const places = { "connection-limit": "infra/budget.json:/limit", "connection-users": ["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"] };
+	const got = check({ entries: [{ entry: "postgres-client-3-budget", places }], files: limit });
+	assert.deepEqual([got.findings.length, got.notJudged], [1, []]);
+	const shared = { "package.json": '{"dependencies":{"@acme/shared":"0.4.0"}}' };
+	const listed = { "shared-packages": ["@acme/shared"], "module-visibility": ["@acme/shared:private"] };
+	const made = { "shared-modules": { path: "node_modules/", files: [{ path: "node_modules/@acme/shared/LICENSE", text: "x" }] } };
+	assert.deepEqual(check({ entries: [{ entry: "supply-licences-5", places: listed, made }], files: shared }), { findings: [], notJudged: [] });
+});
+
 test("places that are not filled, or a number nobody states, leave the entry not judged", () => {
 	for (const entry of ["postgres-client-3-budget", "service-consumers-2"]) {
 		for (const places of [{}, PLACES]) {

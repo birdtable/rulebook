@@ -1,0 +1,2 @@
+{"example":"access-patterns.json","line":"The list of access patterns, each with its function.","place_id":"access-patterns","shape":"paths","one":true}
+{"example":"src/keys","line":"The folder of the functions that build keys.","place_id":"key-layer","shape":"paths","one":true}

@@ -1,3 +1,1 @@
-It needs these places.jsonl rows:
-
-{"example":["ui.json"],"line":"The file that holds the parameters of the interface.","place_id":"ui-parameters","shape":"paths"}
+The places.jsonl row of ui-parameters is in web.tokens.13/place.json.

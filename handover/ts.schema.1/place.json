@@ -1,0 +1,2 @@
+{"example":"package.json","line":"The manifest of the package.","place_id":"package-file","shape":"paths","one":true}
+{"example":"gen/schema.json","line":"The generated shape of the data.","place_id":"shape","shape":"paths","one":true}

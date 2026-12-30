@@ -1,3 +1,1 @@
-It needs these places.jsonl rows:
-
-{"example":["push","land"],"line":"The tasks that are the tiers of the gate.","place_id":"gate-tiers","shape":"words"}
+The places.jsonl row of gate-tiers is in gates.command.15/place.json.
