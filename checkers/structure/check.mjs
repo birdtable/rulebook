@@ -164,6 +164,11 @@ export const ENTRIES = {
 		const named = Object.keys(x.files).some((p) => p.startsWith(records) && x.files[p] !== old[p] && /^status:\s*ruled\b/im.test(x.files[p]));
 		if (!named) for (const [what, at] of fresh) x.at(at, "", `${what} is new and no ruled record is named`);
 	},
+	"go-layout-1": (x) => {
+		for (const p of some(kept(x, x.files).filter((p) => p.endsWith(".go")), "the tree")) {
+			if (p.startsWith("pkg/")) x.at(p, "", "there is no pkg/ folder: programs live under cmd/, everything else under internal/");
+		}
+	},
 	"arch-layers-12": (x) => {
 		const owners = Object.entries(json(x.files, x.set.owners)).map(([pattern, owner]) => [glob(pattern), owner]);
 		const held = new Map();

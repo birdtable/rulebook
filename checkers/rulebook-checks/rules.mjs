@@ -350,6 +350,7 @@ export const STRICT = ["baselines/*", "gate-records/*", "gate-steps/*", "lint-re
 	"structure/arch-structure-6",
 	"structure/arch-structure-9",
 	"structure/go-concurrency-6",
+	"structure/go-layout-1",
 	"structure/service-contract-18",
 	"structure/sst-constructs-2",
 	"structure/supply-intake-2",
