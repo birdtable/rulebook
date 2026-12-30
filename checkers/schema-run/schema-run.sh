@@ -6,6 +6,9 @@
 #
 #   schema-run <migrations folder> <queries folder> <planted folder>
 #
+# On GitHub Actions, SCHEMA_RUN_JOB is the job's check run number, `${{ job.check_run_id }}`: the record names the
+# job by it, never by its shown name.
+#
 # Migrations are <folder>/*.sql in the order of their names. Run from the repository's root.
 set -eu
 export LC_ALL=C
@@ -15,6 +18,9 @@ queries="names checks mandatory-columns primary-keys references audit-columns on
 for word in "$@"; do
   case $word in *[!A-Za-z0-9._/-]* | '') echo "schema-run: a folder is letters, digits and . _ / -" >&2; exit 2 ;; esac
 done
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  case ${SCHEMA_RUN_JOB:-} in '' | *[!0-9]*) echo "schema-run: SCHEMA_RUN_JOB is the job's check run number" >&2; exit 2 ;; esac
+fi
 
 commit=${SCHEMA_RUN_COMMIT:-$(git rev-parse HEAD)}
 tree=$(git rev-parse 'HEAD^{tree}' 2>/dev/null) || tree=
@@ -69,7 +75,7 @@ if [ "${GITHUB_ACTIONS:-}" = true ]; then
   # GITHUB_WORKFLOW_REF is <owner>/<repository>/<file>@<ref>: the record takes the file alone.
   workflow=${GITHUB_WORKFLOW_REF#*/*/}
   where=$(printf '{"host":"hosted","workflow":"%s","run":%s,"attempt":%s,"job":"%s"}' \
-    "${workflow%@*}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB")
+    "${workflow%@*}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$SCHEMA_RUN_JOB")
 fi
 count=$(wc -l <"$items" | tr -d ' ')
 ended=$(date -u +%Y-%m-%dT%H:%M:%SZ)

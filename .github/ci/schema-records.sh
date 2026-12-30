@@ -25,7 +25,7 @@ failed=0
 for side in good bad; do
   docker cp "$pair/$side/." "$name:/$side"
   docker exec -w "/$side" -e PGHOST=127.0.0.1 -e PGUSER=postgres -e SCHEMA_RUN_COMMIT="$GITHUB_SHA" \
-    -e GITHUB_ACTIONS -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e GITHUB_JOB -e GITHUB_WORKFLOW_REF "$name" sh -c '
+    -e GITHUB_ACTIONS -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e SCHEMA_RUN_JOB -e GITHUB_WORKFLOW_REF "$name" sh -c '
       mkdir -p db/planted && cp /writer/planted/*.sql db/planted/
       printf "#!/bin/sh\nexec sh /writer/schema-run.sh \"\$@\"\n" >/usr/local/bin/schema-run
       chmod +x /usr/local/bin/schema-run
