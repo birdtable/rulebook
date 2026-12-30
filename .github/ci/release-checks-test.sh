@@ -260,7 +260,8 @@ expect 1 "a tag that states two" tag_fingerprint "$rules" twice
 # plants, so without this a renamed file would show only in a real release.
 named_in_tree() {
 	local names path missing=0
-	names=$(grep -ohE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*' "$@") || return 1
+	# The repository's own name, as an API address holds it, is no path of the book.
+	names=$(sed 's#birdtable/rulebook##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
 	for path in $(LC_ALL=C sort -u <<<"$names"); do
 		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
 	done
@@ -269,6 +270,8 @@ named_in_tree() {
 expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/ci/tag-scan.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
+echo 'curl https://api.github.com/repos/birdtable/rulebook/actions/runs; cp rulebook/rulebook.json out/' >"$work/names"
+expect 0 "the repository's own name is no book path" named_in_tree "$work/names"
 
 d=sha256:$(printf 'a%.0s' {1..64})
 plan="[{\"name\":\"one\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"grants\":[{\"id\":\"one\"}]}]"
