@@ -26,7 +26,7 @@ async function ran(t, { bindings = [fields], pairs = { 1: { ...good, ...bad } },
 		writeFileSync(join(folder, path), text);
 	};
 	put("binding.json", JSON.stringify(bindings));
-	put("places.jsonl", places.map((place) => `${JSON.stringify(place)}\n`).join(""));
+	put("place.json", JSON.stringify(places));
 	for (const [n, files] of Object.entries(pairs)) for (const [path, text] of Object.entries(files)) put(`pairs/${n}/${path}`, text);
 	for (const [from, n] of copied) cpSync(from, join(folder, "pairs", String(n)), { recursive: true });
 	return run({ folder });
@@ -59,7 +59,7 @@ test("a binding with no pair, and a pair with a side missing, are red", async (t
 test("an entry that is not judged is red, and so is a place nobody can fill", async (t) => {
 	const { options, fills, ...unfilled } = fields;
 	await red(t, { bindings: [unfilled] }, /the good side is not judged/);
-	await red(t, { places: [] }, /names the place planted-allow, which places\.jsonl has not/);
+	await red(t, { places: [] }, /names the place planted-allow, which no place\.json and not places\.jsonl has/);
 	await red(t, { bindings: [{ ...fields, options: {} }] }, /names no option that is null/);
 	await red(t, { bindings: [{ ...fields, entry: "no-such-check/x" }] }, /Cannot find module/);
 });

@@ -1,2 +1,0 @@
-{"example":"gate/shared-ceilings.json","line":"The ceiling of each shared folder.","one":true,"place_id":"shared-ceilings-file","shape":"paths"}
-{"example":"gate/changes.json","line":"The records of changes to the gate.","one":true,"place_id":"gate-changes-file","shape":"paths"}

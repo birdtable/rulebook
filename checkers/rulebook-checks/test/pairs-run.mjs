@@ -3,7 +3,7 @@
 // its pair.
 //   node checkers/rulebook-checks/test/pairs-run.mjs              every binding of the rulebook
 //   node checkers/rulebook-checks/test/pairs-run.mjs <folder>     one rule's folder, named by the rule's id:
-//                                                                 binding.json, pairs/<n>/, new rows in places.jsonl
+//                                                                 binding.json, pairs/<n>/, a new place in place.json
 // One line a pair: "ran <rule> <pair> <entry>", or "red <rule> <pair> <entry>: <why>". It ends with 1 where a line
 // is red, or where no binding was read.
 import { createHash } from "node:crypto";
@@ -59,7 +59,7 @@ function filled({ options = {}, fills = {} }, places) {
 		const not = named.startsWith("!");
 		const [id, group] = named.slice(not ? 1 : 0).split(".");
 		const place = places.get(id);
-		if (!place) throw new Error(`fills ${at} names the place ${id}, which places.jsonl has not`);
+		if (!place) throw new Error(`fills ${at} names the place ${id}, which no place.json and not places.jsonl has`);
 		if (not && !place.exempts) throw new Error(`fills ${at} excludes the place ${id}, which exempts nothing`);
 		const example = group === undefined ? place.example : place.example?.[group];
 		const values = [example ?? []].flat().map((value) => (not ? `!${value}` : value));
@@ -150,10 +150,20 @@ async function fault(root, { binding, pairs }, places) {
 	return "";
 }
 
+// The place.json of every rule folder, and of the folder asked for: a place that two rules read is one row, in one of them.
+function placeFiles(root, folder) {
+	const checkers = join(root, "checkers");
+	const folders = readdirSync(checkers).flatMap((checker) => {
+		const at = join(checkers, checker, "bindings");
+		return existsSync(at) ? readdirSync(at).sort().map((rule) => join(at, rule)) : [];
+	});
+	return [...new Set([...folders, ...(folder ? [folder] : [])])].map((at) => join(at, "place.json")).filter((file) => existsSync(file));
+}
+
 export async function run({ folder, root = repository } = {}) {
 	const places = new Map();
-	for (const file of [join(root, "rulebook", "places.jsonl"), ...(folder ? [join(folder, "places.jsonl")] : [])]) {
-		for (const place of jsonl(file)) {
+	for (const file of [join(root, "rulebook", "places.jsonl"), ...placeFiles(root, folder)]) {
+		for (const place of file.endsWith(".jsonl") ? jsonl(file) : [JSON.parse(readFileSync(file, "utf8"))].flat()) {
 			// A folder's row stays when the rulebook has taken it, as long as the two say the same.
 			if (places.has(place.place_id) && !isDeepStrictEqual(places.get(place.place_id), place)) throw new Error(`${file}: the place ${place.place_id} is there twice, in two forms`);
 			places.set(place.place_id, place);

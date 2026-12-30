@@ -1,2 +1,0 @@
-{"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
-{"example":"verbs.json","line":"The file of the verbs a command may use.","one":true,"place_id":"command-verbs","shape":"paths"}

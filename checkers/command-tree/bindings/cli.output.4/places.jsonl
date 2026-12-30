@@ -1,2 +1,0 @@
-{"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
-{"example":"readers.txt","line":"The list of the commands whose output a program reads.","one":true,"place_id":"output-readers","shape":"paths"}

@@ -176,9 +176,13 @@ not track. The last line then says so. A CI line that holds it is not the line g
 `gragas prove` runs no pair of this tool, so `test/pairs-run.mjs` does. For each binding it asks the check for the
 binding's entry, with its options, over each side of its pair. A side with `before/` and `after/` is judged on
 `after/` with `before/` as the merge base. A place the binding's `fills` names takes its `example` from
-`places.jsonl`, a made file is the file of the side at the path the options name, and every check is given
+`rulebook/places.jsonl` or a rule folder's `place.json`, a made file is the file of the side at the path the options
+name, and every check is given
 2026-06-01 as the day. A good side has no finding and nothing not judged; each bad side has a finding at
 `pair_path`. It prints one line a pair, `ran` or `red` with why, and ends with 1 where a line is red.
 
-With a rule's folder as its argument it runs that folder's `binding.json` over its `pairs/`, and takes new places
-from the folder's `places.jsonl`.
+With a rule's folder as its argument it runs that folder's `binding.json` over its `pairs/`. A new place is one row in
+the `place.json` of the one folder that writes it, until the rulebook takes it.
+
+`test/places.test.mjs` runs the same over the rulebook and every rule folder, and is red, by name, for a binding whose
+check says it needs a place that nothing fills. A place a check only uses where it is filled is not seen.

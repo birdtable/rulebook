@@ -1,0 +1,7 @@
+{
+  "example": "readers.txt",
+  "line": "The list of the commands whose output a program reads.",
+  "one": true,
+  "place_id": "output-readers",
+  "shape": "paths"
+}
