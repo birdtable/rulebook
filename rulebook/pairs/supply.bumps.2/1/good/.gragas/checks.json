@@ -1,0 +1,1 @@
+{"checks":[{"command":"report modules","rule":"supply.bumps.2","recorded":{"shared":"shared-modules.txt"},"wired":{"file":".github/workflows/ci.yml","name":"modules"}}],"format":1}

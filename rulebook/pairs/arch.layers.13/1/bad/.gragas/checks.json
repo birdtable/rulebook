@@ -1,0 +1,1 @@
+{"checks":[{"command":"report subset-builds","rule":"arch.layers.13","recorded":{"forbidden":"forbidden-packages.txt"},"wired":{"file":".github/workflows/ci.yml","name":"subset"}}],"format":1}

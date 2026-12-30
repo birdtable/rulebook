@@ -1,0 +1,35 @@
+{
+ "id": "arch.ports.19",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "go",
+   "target": "source",
+   "entry": "reportfield",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "decide/decide.go",
+   "options": {
+    "flags": {
+     "deciding": null,
+     "reports": null,
+     "decides": null
+    }
+   },
+   "fills": {
+    "/flags/deciding": "deciding-packages",
+    "/flags/reports": "peer-reports",
+    "/flags/decides": "decidable-fields"
+   },
+   "misses": "Only a field read in the condition of an if or a for, a switch tag, a case or a map key is seen: a value first copied to a variable, one compared in a return, one read through a struct that embeds the report, and a method called on it are not. That each decidable field names the one decision it drives, and a read in another language, are not checked. Test files are not read."
+  }
+ ],
+ "holds": "NOT TO BE LAID IN YET: the go module is not built."
+}

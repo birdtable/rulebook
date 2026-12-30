@@ -119,3 +119,10 @@ test("a removed contract file and a removed operation are breaks, and a new file
 	assert.deepEqual(found({ "api/a.json": two }, { "api/a.json": one }), ["api/a.json: GET /a was removed"]);
 	assert.deepEqual(found({ "api/a.json": one, "api/b.json": "{}" }, { "api/a.json": one }), []);
 });
+
+test("a changelog is read with CRLF ends, a fenced block and a pre-release before it", () => {
+	const old = "## [2.0.0-rc.1]\n\n- A try.\n\n## [1.4.0]\n\n- A mend.\n";
+	const found = (now) => judge("supply-bumps-4", { "CHANGELOG.md": now }, { files: { "CHANGELOG.md": old } }).findings.length;
+	const listed = `## [2.0.0]\n\n\`\`\`sh\n# build\n\`\`\`\n\n### What consumers change\n\n- Pass one object.\n\n${old}`;
+	assert.deepEqual([found(listed), found(listed.replaceAll("\n", "\r\n")), found(`## [2.0.0]\n\n- Changed.\n\n${old}`)], [0, 0, 1]);
+});
