@@ -1,5 +1,6 @@
-# Releases the rulebook. Run release-dry.yml on the same commit of main first, and pass the t2 and texts values
-# from its release.txt. The jobs are described in birdtable/ci docs/tag-push.md.
+# Releases the rulebook. Dispatch pairs.yml on the commit of main first, then release-dry.yml on the same commit,
+# and pass the t2 and texts values from its release.txt. Both refuse a must rule that nothing holds (release.sh).
+# The jobs are described in birdtable/ci docs/tag-push.md.
 name: release
 on:
   workflow_dispatch:

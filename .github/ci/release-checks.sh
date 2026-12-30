@@ -310,10 +310,54 @@ def line_fault($b; $id; $is; $today):
 	else null end;
 '
 
-# pairs_green <sha>: of an answer to "the runs of pairs.yml" on stdin, newest first, the newest run at <sha>
-# ended success. No run, and a run that has not ended, are red.
-pairs_green() {
-	jq -e --arg s "$1" '[.workflow_runs[] | select(.head_sha == $s)] | first | .conclusion == "success"' >/dev/null
+# pairs_record <sha>: of an answer to "the runs of pairs.yml" on stdin, newest first, the id of the newest run of
+# the commit that was dispatched on main of this repository. Red unless that run ended success. A run of another
+# commit, branch, event or repository is no record.
+pairs_record() {
+	jq -er --arg s "$1" '[.workflow_runs[] | select(.head_sha == $s and .event == "workflow_dispatch"
+		and .head_branch == "main" and .head_repository.full_name == "birdtable/rulebook")] | first
+		| select(.conclusion == "success") | .id'
+}
+
+# The tools pairs.yml uploads a record for.
+pairs_tools="actionlint agnix ast-grep changie commitlint eslint golangci-lint goreleaser gragas jscpd knip lychee squawk stylelint syncpack tsc zizmor"
+
+# pairs_names: of an answer to "the artifacts of a run" on stdin, the tools whose pairs ran, on one line. An
+# artifact pairs-ran-<name> of a name that is no tool of the list is red.
+pairs_names() {
+	local names name
+	names=$(jq -r '.artifacts[] | select(.expired == false) | .name | select(startswith("pairs-ran-")) | ltrimstr("pairs-ran-") | @json') || return 1
+	while IFS= read -r name; do
+		[ -n "$name" ] || continue
+		name=${name#\"} name=${name%\"}
+		if [[ " $pairs_tools " != *" $name "* ]] || [[ $name == *" "* ]]; then
+			echo "::error::the pairs record names '$name', which is no tool of the list" >&2
+			return 1
+		fi
+		echo "$name"
+	done <<<"$names" | sort -u | paste -sd ' ' -
+	return "${PIPESTATUS[0]}"
+}
+
+# rules_at_release <repository> <source sha> <tools whose pairs ran> <new folder> <today>: red for a rule that is
+# worse than at the previous release, and the whole count printed by name. The rules and the list are the source
+# commit's. The list and rules before are those of the only parent of the previous release's tag, whose own tree
+# holds no .github. That release's pairs are read as run.
+rules_at_release() {
+	local src=$1 sha=$2 ran=$3 at=$4 today=$5 tag parent tree list=.github/ci/unheld-rules.jsonl
+	tag=$(previous_tag "$src") || return 1
+	parent=$(git -C "$src" rev-parse "$tag^{commit}^") || return 1
+	tree=$(git -C "$src" rev-parse "$sha^{tree}") || return 1
+	mkdir -p "$at/before" "$at/now" || return 1
+	git -C "$src" archive "$parent" rulebook "$list" | tar -x -C "$at/before" || return 1
+	git -C "$src" archive "$sha" rulebook "$list" | tar -x -C "$at/now" || return 1
+	: >"$at/proven"
+	standing_of "$tree" "$at/now/rulebook/pairs" "$at/proven" "$at/now/rulebook" "$ran" >"$at/now.json" || return 1
+	held_count "$at/now.json" "the release" || return 1
+	standing_of before "$at/before/rulebook/pairs" "$at/proven" "$at/before/rulebook" "$pairs_tools" >"$at/before.json" || return 1
+	held_count "$at/before.json" "the previous release" || return 1
+	rules_held report "$today" "$tree" "$at/now/rulebook" "$at/now.json" "$at/now/$list" \
+		"$at/before/rulebook" "$at/before.json" "$at/before/$list"
 }
 
 # unheld <book_of's file> <standing> <list> <today> <tree> <mode>: every active must rule that no check holds and
@@ -407,7 +451,7 @@ reaches_less() {
 	| select(reach != ($r | reach)) | "\($r.id): was \($r | reach | tojson), is \(reach | tojson)"'
 }
 
-# standing_of <tree> <pairs folder> <proven ids> <rulebook folder>: the standing file rules_held reads, one row for
+# standing_of <tree> <pairs folder> <proven ids> <rulebook folder> [<tools whose pairs ran>]: the standing file rules_held reads, one row for
 # each active must rule, from its line alone. It is gragas's derivation (internal/core/link/derive.go at the pin),
 # with "has a pair" in place of "its pair passed", which only a proof grid can say:
 # - a binding that is off counts for nothing;
@@ -418,18 +462,19 @@ reaches_less() {
 # gragas check, which the ci job runs, and verdict needs that job.
 # <proven ids> holds, one a line, the rules whose ast-grep pairs all passed. A rule with no pair folder has no pair.
 # One enforced by ast-grep did not run unless it is in that file. Pairs of any other tool are not judged here, under
-# the tools' names.
+# the tools' names, unless the tool is one of <tools whose pairs ran>, ast-grep among them.
 standing_of() {
-	local tree=$1 pairs=$2 proven=$3 book=$4 with
+	local tree=$1 pairs=$2 proven=$3 book=$4 named=${5:-} with
 	with=$(cd "$pairs" && find . -mindepth 2 -maxdepth 2 -type d | cut -d/ -f2 | sort -u | jq -R . | jq -s .) || return 1
-	cat "$book"/*/*/rules/*.jsonl | jq -s --arg tree "$tree" --argjson with "$with" --rawfile proven "$proven" '
+	cat "$book"/*/*/rules/*.jsonl | jq -s --arg tree "$tree" --argjson with "$with" --rawfile proven "$proven" --arg named "$named" '
 		($proven | split("\n")) as $ran
+		| ($named | split(" ")) as $told
 		| {tree: $tree, knows_warns: true, rules: [.[] | select(.status == "active" and .strength == "must") | . as $r
 			| [$r.bindings[]? | select(.severity != "off")] as $on
 			| [$on[] | select(.rung < 6 and (.pair // 0) > 0)] as $checks
 			| [$checks[] | select((.severity // "") | . == "" or . == "error") | .tool] as $strong
 			| any($on[]; .rung == 6 and (.pair as $p | any($r.pairs[]?; .number == $p))) as $reviewed
-			| ($strong | unique) as $tools
+			| (($strong | unique) - $told) as $tools
 			| ($tools - ["ast-grep"]) as $others
 			| {id: $r.id, question: any($on[]; .tool == "review")}
 			+ if ($strong | length) > 0 then {standing: "enforced"}
@@ -452,8 +497,9 @@ held_count() {
 }
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
-# report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
-# No release calls report or refuse yet. report is a passing stage: it is taken out whole, never switched.
+# report, the release's (rules_at_release), prints the whole count and is red for what is worse and for a pair with
+# no record; refuse is red for the whole count too. No release calls refuse yet. No switch or variable goes round
+# the gate. report is a passing stage: it is taken out whole, never switched.
 # At a release the list before is the one in the only parent of the previous release's tag (one_parent),
 # read by git: the tag's own tree holds no .github.
 rules_held() {
@@ -500,7 +546,7 @@ rules_held() {
 		fi
 		bad=$(worse "$tmp/before" "$tmp/now" "$list_before" "$list") || return 1
 		reaches_less "$tmp/before" "$tmp/now" || return 1
-		if [ "$mode" = compare ]; then
+		if [ "$mode" != refuse ]; then
 			# Only the rules unheld now and not before. The tree of "before" is its own.
 			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")" compare) || return 1
 			bad+=$'\n'$(awk -F: 'NR == FNR { old[$1] = 1; next } !($1 in old)' <(echo "$was") <(echo "$refused"))
@@ -515,7 +561,7 @@ rules_held() {
 		echo "::error::cannot read the rules of $before"
 		return 1
 	fi
-	# report, which no release calls yet, takes every pair to have run: a missing record is red, the count is not.
+	# In report a pair with no record did not run, and is red whether or not its rule was held before.
 	[ "$mode" != report ] || bad+=$'\n'$(sed -n '/: the record of its pair is missing$/p' <<<"$refused")
 	[ "$mode" != refuse ] || bad+=$'\n'$refused
 	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1
@@ -525,7 +571,7 @@ rules_held() {
 		status=1
 	fi
 	# The number is report's last line, so that a passing step does not read as every rule being held.
-	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules"
+	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules. The release does not refuse them yet, only what got worse since the previous release."
 	return "$status"
 }
 
