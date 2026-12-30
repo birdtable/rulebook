@@ -47,7 +47,8 @@ texts, or such lists by group. The check is given it as it stands.
 
 What a tool of the CI wrote, such as a report, is a made file. An entry names it in `made`, by name one path
 inside the project, which ends in `/` for a folder: `"made": {"report": "out/report.json"}`. A step before this
-one writes it. `made_by` says to people what writes it, and no check is given it.
+one writes it. `made_by` says to people what writes it, and no check is given it. An entry may name any untracked
+file in the project's folder, and what the check says of it is printed, so no earlier step may leave a secret there.
 
 The check is given each by its name as `{"path", "sha256", "bytes", "text"}`, and a folder as
 `{"path", "files": [...]}` with every file below it. `bytes` is the size. `text` is `null` where the file is no
