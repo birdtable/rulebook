@@ -89,6 +89,15 @@ jobs:
       validate-minutes: 15
       links: false
       secrets-range: false
+  # The Go checkers and their case tests, on this trial branch alone: ci.yml runs them on a pull request.
+  checkers-go:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: .github/ci/checkers-go.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   # One artifact a tool, pairs-ran-<tool>, only where every job above ended success. release.sh reads them.
   record:
     needs: [pairs, ast-grep-whole, eslint, gragas-pairs, record-pairs, other-pairs, folders]
