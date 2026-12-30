@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-unvouched-refused",
+  "value": "unvouched-refused",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/unvouched-refused/record.jsonl",
+  "misses": "Which routes outside the catalogue are tried, and that the vouched request is vouched for, are the config's word."
+}

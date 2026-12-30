@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  edit-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: edit-lint edit-lint.json

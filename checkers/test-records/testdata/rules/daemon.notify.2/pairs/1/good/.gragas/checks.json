@@ -1,0 +1,1 @@
+{"checks":[{"command":"notify-on-change setting.json passes.jsonl","rule":"daemon.notify.2","wired":{"file":".github/workflows/ci.yml","name":"notify"}}],"format":1}

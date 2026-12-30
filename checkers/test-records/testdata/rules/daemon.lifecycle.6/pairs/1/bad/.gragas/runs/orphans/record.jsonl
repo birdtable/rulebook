@@ -1,0 +1,8 @@
+{"form":1,"items":7,"kind":"test","id":"orphans","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:32Z","ended":"2026-12-30T15:28:32Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"state-kinds","kinds":["lock","unit","id","socket","temp"]}
+{"item":"orphan","kind":"lock","id":"run/lock.orphan","owned":false,"before":true,"after":false}
+{"item":"orphan","kind":"unit","id":"run/unit.orphan","owned":false,"before":true,"after":false}
+{"item":"orphan","kind":"id","id":"run/id.orphan","owned":false,"before":true,"after":false}
+{"item":"orphan","kind":"socket","id":"run/socket.orphan","owned":false,"before":true,"after":true}
+{"item":"orphan","kind":"temp","id":"run/temp.orphan","owned":false,"before":true,"after":false}
+{"item":"orphan","kind":"lock","id":"run/lock.owned","owned":true,"before":true,"after":true}

@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-tier-times",
+  "value": "tier-times",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/tier-times/record.jsonl",
+  "misses": "Which tiers there are and which tags are releases is the project's config. The load and CPU time are written as the run read them; on Windows the writer records neither, and the rule is reported."
+}
