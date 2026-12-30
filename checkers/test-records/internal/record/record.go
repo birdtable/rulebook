@@ -1,0 +1,157 @@
+// Package record writes a recorded run for gragas to judge: .gragas/runs/<name>/record.jsonl and its run.json,
+// below the current folder.
+package record
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json/v2"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const version = "1.0.0"
+
+var digits = regexp.MustCompile(`^[0-9]+$`)
+
+// first is line 1 of a record, and the run's word on itself.
+type first struct {
+	Form   int    `json:"form"`
+	Items  int    `json:"items"`
+	Kind   string `json:"kind"`
+	ID     string `json:"id"`
+	Commit string `json:"commit"`
+	Began  string `json:"began"`
+	Ended  string `json:"ended"`
+	Result string `json:"result"`
+	Where  where  `json:"where"`
+}
+
+type where struct {
+	Host     string `json:"host"`
+	Workflow string `json:"workflow,omitzero"`
+	Run      int    `json:"run,omitzero"`
+	Attempt  int    `json:"attempt,omitzero"`
+	Job      string `json:"job,omitzero"`
+}
+
+type run struct {
+	Format   int       `json:"format"`
+	Tree     string    `json:"tree,omitzero"`
+	OS       string    `json:"os"`
+	Commands []command `json:"commands"`
+}
+
+type command struct {
+	Tool    string            `json:"tool"`
+	Version string            `json:"version"`
+	Args    []string          `json:"args"`
+	Exit    int               `json:"exit"`
+	Env     map[string]string `json:"env"`
+	Outputs []output          `json:"outputs"`
+}
+
+type output struct {
+	Name   string `json:"name"`
+	Size   int    `json:"size"`
+	SHA256 string `json:"sha256"`
+}
+
+// Write runs collect, which answers the record's items, and writes the run of the program tool under name.
+//
+// On GitHub Actions the job passes RECORD_JOB: ${{ job.check_run_id }}, since a record names a job by that number and
+// never by its shown name. RECORD_COMMIT names the commit where the folder is no repository.
+func Write(ctx context.Context, name, tool string, args []string, collect func() ([]any, error)) error {
+	at, err := place()
+	if err != nil {
+		return err
+	}
+	commit := os.Getenv("RECORD_COMMIT")
+	if commit == "" {
+		if commit, err = git(ctx, "HEAD"); err != nil {
+			return err
+		}
+	}
+	// The tree is said where there is one.
+	tree, _ := git(ctx, "HEAD^{tree}")
+	began := now()
+	items, err := collect()
+	if err != nil {
+		return err
+	}
+	var text bytes.Buffer
+	lines := append([]any{first{Form: 1, Items: len(items), Kind: "test", ID: name, Commit: commit,
+		Began: began, Ended: now(), Result: "pass", Where: at}}, items...)
+	for _, line := range lines {
+		encoded, err := json.Marshal(line, json.Deterministic(true))
+		if err != nil {
+			return err
+		}
+		text.Write(encoded)
+		text.WriteByte('\n')
+	}
+	sum := sha256.Sum256(text.Bytes())
+	whole, err := json.Marshal(run{Format: 2, Tree: tree, OS: runtime.GOOS, Commands: []command{{
+		Tool: tool, Version: version, Args: args, Env: map[string]string{},
+		Outputs: []output{{Name: "record.jsonl", Size: text.Len(), SHA256: hex.EncodeToString(sum[:])}},
+	}}}, json.Deterministic(true))
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(".gragas", "runs", name)
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	return errors.Join(
+		os.WriteFile(filepath.Join(dir, "record.jsonl"), text.Bytes(), 0o644),
+		os.WriteFile(filepath.Join(dir, "run.json"), append(whole, '\n'), 0o644),
+	)
+}
+
+func now() string { return time.Now().UTC().Format("2006-01-02T15:04:05Z") }
+
+func place() (where, error) {
+	if os.Getenv("GITHUB_ACTIONS") != "true" {
+		return where{Host: "local"}, nil
+	}
+	job := os.Getenv("RECORD_JOB")
+	if !digits.MatchString(job) {
+		return where{}, errors.New("RECORD_JOB is the job's check run number")
+	}
+	number, err := strconv.Atoi(os.Getenv("GITHUB_RUN_ID"))
+	if err != nil {
+		return where{}, fmt.Errorf("GITHUB_RUN_ID: %w", err)
+	}
+	attempt, err := strconv.Atoi(os.Getenv("GITHUB_RUN_ATTEMPT"))
+	if err != nil {
+		return where{}, fmt.Errorf("GITHUB_RUN_ATTEMPT: %w", err)
+	}
+	// GITHUB_WORKFLOW_REF is <owner>/<repository>/<file>@<ref>: the record takes the file alone.
+	parts := strings.SplitN(os.Getenv("GITHUB_WORKFLOW_REF"), "/", 3)
+	if len(parts) != 3 {
+		return where{}, errors.New("GITHUB_WORKFLOW_REF names no workflow file")
+	}
+	file, _, _ := strings.Cut(parts[2], "@")
+	return where{Host: "hosted", Workflow: file, Run: number, Attempt: attempt, Job: job}, nil
+}
+
+func git(ctx context.Context, what string) (string, error) {
+	id, err := exec.CommandContext(ctx, "git", "rev-parse", "--verify", what).Output()
+	if err != nil {
+		return "", fmt.Errorf("git rev-parse %s: %w", what, err)
+	}
+	return strings.TrimSpace(string(id)), nil
+}

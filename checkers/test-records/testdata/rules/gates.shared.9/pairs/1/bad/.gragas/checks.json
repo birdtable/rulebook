@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "gates.shared.9",
+      "command": "parity parity.tsv plants checks/old.sh checks/new.sh",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "parity"
+      }
+    }
+  ]
+}
