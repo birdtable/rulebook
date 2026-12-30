@@ -27,16 +27,19 @@ export function alone(x) {
 	const old = x.base();
 	x.moved("manifests");
 	const manifests = placed(x, old, x.set.manifests, "manifests");
-	const sets = (files) => {
+	const sets = (path, files) => {
 		const all = new Map();
-		for (const path of manifests.filter((p) => own(files, p))) {
-			for (const [name, version] of versions(x, path, files)) all.set(name, (all.get(name) ?? new Set()).add(version));
-		}
+		for (const [name, version] of versions(x, path, files)) all.set(name, (all.get(name) ?? new Set()).add(version));
 		return all;
 	};
-	const [now, was] = [sets(x.files), sets(old)];
 	const same = (a, b) => a.size === b.size && [...a].every((v) => b.has(v));
-	const bumped = [...now.keys()].filter((name) => was.has(name) && !same(now.get(name), was.get(name))).sort();
+	// Each manifest against itself: one that comes or goes bumps nothing.
+	const moved = new Set();
+	for (const path of manifests.filter((p) => own(x.files, p) && own(old, p))) {
+		const [now, was] = [sets(path, x.files), sets(path, old)];
+		for (const name of now.keys()) if (was.has(name) && !same(now.get(name), was.get(name))) moved.add(name);
+	}
+	const bumped = [...moved].sort();
 	if (!bumped.length) return;
 	const changed = manifests.filter((p) => own(x.files, p) && (!own(old, p) || x.digest(p) !== x.baseDigest(p)));
 	const families = [x.set.families].flat();

@@ -163,3 +163,15 @@ test("supply-bumps-1: what counts as a bump, and what may stand beside one", () 
 	assert.deepEqual(found(pair, both), ["package.json"]);
 	assert.deepEqual(found(pair, both, { families: ["@f/"] }), []);
 });
+
+test("supply-bumps-1: a manifest that comes or goes is no bump", () => {
+	const places = { manifests: ["**/package.json"] };
+	const npm = (v) => JSON.stringify({ dependencies: { r: v } });
+	const found = (before, files) => check(asRunner({ entries: [{ entry: "supply-bumps-1", places }], files, before })).findings.map((f) => f.path);
+	const one = { "a/package.json": npm("18"), "a/x.ts": "1" };
+	const both = { ...one, "old/package.json": npm("17"), "old/x.ts": "1" };
+	assert.deepEqual(found(both, one), []);
+	assert.deepEqual(found(one, both), []);
+	// A manifest that stays is still compared beside one that comes.
+	assert.deepEqual(found(one, { ...both, "a/package.json": npm("19"), "a/x.ts": "2" }), ["a/x.ts", "old/x.ts"]);
+});
