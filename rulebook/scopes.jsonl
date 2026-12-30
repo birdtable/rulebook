@@ -4,7 +4,6 @@
 {"description":"[] [] [\"no-readers\"]","scope_id":"s-4"}
 {"description":"[] [] [\"service\" \"web-app\"]","scope_id":"s-5"}
 {"description":"[] [] [\"service\"]","scope_id":"s-6"}
-{"description":"[] [] [\"capability-role\"]","scope_id":"s-7"}
 {"description":"[] [] [\"web-app\" \"cli\" \"daemon\" \"service\"]","scope_id":"s-8"}
 {"description":"[] [] [\"service\" \"cli\" \"daemon\" \"web-app\"]","scope_id":"s-9"}
 {"description":"[] [] [\"web-app\"]","scope_id":"s-10"}
@@ -41,14 +40,12 @@
 {"description":"[] [] [\"field-traffic\"]","scope_id":"s-43"}
 {"description":"[] [] [\"no-identity\"]","scope_id":"s-44"}
 {"description":"[] [] [\"story-without-text-surface\"]","scope_id":"s-45"}
-{"description":"[] [] [\"library\" \"no-embedded-store\"]","scope_id":"s-46"}
 {"description":"[] [] [\"library\" \"no-store\"]","scope_id":"s-47"}
 {"description":"[] [] [\"library\" \"not-state-file-owner\"]","scope_id":"s-48"}
 {"description":"[] [] [\"no-user-data\"]","scope_id":"s-49"}
 {"description":"[] [] [\"no-secrets\"]","scope_id":"s-50"}
 {"description":"[] [] [\"no-log-or-lock-file\"]","scope_id":"s-51"}
 {"description":"[] [] [\"no-persistent-files\"]","scope_id":"s-52"}
-{"description":"[] [] [\"no-embedded-store\"]","scope_id":"s-53"}
 {"description":"[] [] [\"no-store-engine\"]","scope_id":"s-54"}
 {"description":"[] [] [\"library\" \"not-lock-owner\"]","scope_id":"s-55"}
 {"description":"[] [] [\"no-store\"]","scope_id":"s-56"}
