@@ -1,0 +1,1 @@
+{"tool":"rulebook-checks","target":"config","entry":"change-records/web-delivery-5","severity":"error","rung":1,"run_point":"push","pair":1,"pair_path":"app/shop/page.tsx","misses":"Only new surfaces are judged, not the sample of the others, and not who signed. A change that names a surface pattern no more is not judged."}
