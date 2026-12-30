@@ -20,6 +20,35 @@ const open = (entry, files) => {
 const script = "#!/usr/bin/env bash\necho ok\n";
 const hook = (command) => `pre-push:\n  jobs:\n    - name: lint\n      run: ${command}\n`;
 
+const hooks = (commit, push) => ({
+	"lefthook.yml": `pre-commit:\n  jobs:\n    - run: ${commit}\npre-push:\n  jobs:\n    - run: ${push}\n`,
+});
+const STAGED = "gitleaks git --staged --redact";
+const HISTORY = "gitleaks git --redact";
+
+test("a secret scanner runs over the staged changes and over the history", () => {
+	green("secrets-scanned", hooks(STAGED, HISTORY));
+	green("secrets-scanned", hooks("gitleaks protect --staged --redact", "gitleaks detect --redact=100"));
+	green("secrets-scanned", hooks("go tool gitleaks git --staged --redact", "go run github.com/zricethezav/gitleaks/v8@v8.21.0 git --redact"));
+	green("secrets-scanned", { ...hooks(STAGED, "task secrets"), "Taskfile.yml": "version: '3'\ntasks:\n  secrets:\n    cmds:\n      - gitleaks git --redact\n" });
+	green("secrets-scanned", { ".githooks/pre-commit": `#!/bin/sh\n${STAGED}\n`, ".githooks/pre-push": `#!/bin/sh\n${HISTORY}\n` });
+	for (const push of ["echo ok", "gitleaks git --staged --redact", "gitleaks detect --no-git --redact", "gitleaks git --redact --log-opts=-1", "gitleaks dir --redact", `${HISTORY} || true`, "echo gitleaks git --redact"]) {
+		red("secrets-scanned", hooks(STAGED, push), "lefthook.yml");
+	}
+	red("secrets-scanned", hooks("echo ok", HISTORY), "lefthook.yml");
+	red("secrets-scanned", hooks("gitleaks git --staged", HISTORY), "lefthook.yml");
+	red("secrets-scanned", hooks(STAGED, "gitleaks git --redact=0"), "lefthook.yml");
+	// A workflow is not the hook that stops a push.
+	red("secrets-scanned", { ...hooks(STAGED, "echo ok"), ".github/workflows/ci.yml": `jobs:\n  s:\n    steps:\n      - run: ${HISTORY}\n` }, "lefthook.yml");
+	assert.equal(run("secrets-scanned", hooks("echo ok", "echo ok")).findings.length, 2);
+});
+
+test("a hook the check cannot follow is neither red nor green", () => {
+	open("secrets-scanned", hooks(STAGED, "./scripts/gate"));
+	open("secrets-scanned", { "a.go": "package a\n" });
+	open("secrets-scanned", { "lefthook.yml": "remotes:\n  - git_url: https://example.com/hooks\n" });
+});
+
 test("shell scripts are linted", () => {
 	const tree = (command, more = {}) => ({ "scripts/a.sh": script, "lefthook.yml": hook(command), ...more });
 	green("shell-linted", tree("shellcheck -x scripts/*.sh"));

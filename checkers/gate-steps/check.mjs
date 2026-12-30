@@ -876,7 +876,96 @@ function cachedTestRun(x) {
 	});
 }
 
+// The hooks of one stage: a hook file by its name, and in a lefthook file the block of that name.
+function hookOf(stage, path, text) {
+	if (basename(path) === stage) return text;
+	if (!/^\.?lefthook/i.test(basename(path))) return "";
+	let inside = false;
+	return text
+		.split("\n")
+		.map((line) => {
+			const key = /^([^\s#][^:]*):/.exec(line);
+			if (key) inside = key[1] === stage;
+			return inside ? line : "";
+		})
+		.join("\n");
+}
+
+const GITLEAKS = /(^|\/)gitleaks(\/v\d+)?(@\S+)?$/;
+// scannerArgs answers what a command hands gitleaks, or nothing where it starts something else.
+function scannerArgs(words) {
+	const at = programAt(words);
+	if (program(words) === "gitleaks") return words.slice(at + 1);
+	if (program(words) === "go" && /^(run|tool)$/.test(words[at + 1]) && GITLEAKS.test(words[at + 2] ?? "")) return words.slice(at + 3);
+}
+
+// scans answers each gitleaks call the hooks of a stage reach, and whether they run something that is not read.
+function scans(x, stage) {
+	const calls = [];
+	const seen = new Set();
+	let opaque = false;
+	let hook;
+	const walk = (list, at) => {
+		for (const command of list) {
+			const { words, line, swallowed } = command;
+			if (printed(words) || swallowed) continue;
+			const where = at ?? { path: hook, line };
+			const args = scannerArgs(words);
+			if (args) {
+				calls.push({ ...where, args });
+				continue;
+			}
+			const next = followed(x, words);
+			if (!next) opaque ||= unfollowed(x.files, words) || /^(make|task|just)$/.test(program(words));
+			for (const handed of next ?? []) {
+				if (seen.has(handed.key)) continue;
+				seen.add(handed.key);
+				walk(handed.commands, where);
+			}
+		}
+	};
+	let first;
+	for (const path of x.scanned.filter((p) => gateFile(p) && !/^Taskfile|^\.github\//i.test(p)).sort()) {
+		const text = hookOf(stage, path, x.files[path]);
+		if (/^\s*(remotes|extends):/m.test(x.files[path]) || hookScripts(path, text)) opaque = true;
+		if (!text.trim()) continue;
+		first ??= path;
+		hook = path;
+		walk(commands(path, text));
+	}
+	return { calls, opaque, first };
+}
+
+const STAGES = {
+	"pre-commit": { wanted: "the staged changes", holds: (sub, args) => (sub === "git" || sub === "protect") && args.includes("--staged") },
+	"pre-push": {
+		wanted: "the whole history",
+		holds: (sub, args) => (sub === "git" || sub === "detect") && !args.some((w) => /^--(staged|pre-commit|no-git|log-opts)(=|$)/.test(w)),
+	},
+};
+
+// secretsScanned holds that the commit hook scans what is staged and the push hook the whole history, both redacted.
+function secretsScanned(x) {
+	const hookFiles = x.scanned.filter((p) => gateFile(p) && !/^Taskfile|^\.github\//i.test(p)).sort();
+	if (!hookFiles.length) throw new NotJudged("there is no hook to read");
+	const missing = [];
+	let opaque = false;
+	for (const [stage, { wanted, holds }] of Object.entries(STAGES)) {
+		const reached = scans(x, stage);
+		const fitting = reached.calls.filter(({ args }) => holds(args.find((w) => !w.startsWith("-")), args));
+		for (const { path, line, args } of fitting) {
+			if (!args.some((w) => /^--redact(=100)?$/.test(w))) x.at(path, line, "supply.secrets.1: gitleaks without --redact reports the secret's value");
+		}
+		if (fitting.length) continue;
+		opaque ||= reached.opaque;
+		missing.push({ path: reached.first ?? hookFiles[0], message: `supply.secrets.1: no ${stage} hook runs gitleaks over ${wanted}` });
+	}
+	if (missing.length && opaque) throw new NotJudged("a hook runs a program, a script, a target or a shared file this check does not follow");
+	for (const { path, message } of missing) x.at(path, 1, message);
+}
+
 export const ENTRIES = {
+	"secrets-scanned": secretsScanned,
 	"softened-gate": softenedGate,
 	"shell-linted": shellLinted,
 	"line-ends": lineEnds,
