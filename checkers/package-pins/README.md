@@ -14,3 +14,14 @@ local-path link, a pnpm floor that is not one minimum of the pin's major, two ve
 workspace, a sibling not linked with `workspace:`, a package manager not pinned, an install script allowed
 with no owner and reason, and a second Node major. Exit 0 with none, 1 with findings, 2 when a file cannot be
 read.
+
+## What it does not see
+
+- The workspace's packages: the manifests judged are those named on the command line, and `packages` of
+  `pnpm-workspace.yaml` is not read.
+- The settings are the caller's listing, which counts the machine's own settings with the project's.
+- `configDependencies`, `patchedDependencies`, `onlyBuiltDependencies` and the other build lists beside
+  `allowBuilds`, and the settings that name a Node version (`useNodeVersion`, `nodeVersion`) are not judged.
+- A deploy runtime is a `nodejs<n>.x` anywhere outside a comment, not the value the deploy tool reads.
+
+It has no binding in any rule, so it stays out of the release and no rule is enforced by it.
