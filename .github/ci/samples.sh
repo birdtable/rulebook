@@ -55,6 +55,12 @@ steps_go() {
 	while read -r _ rule pair _; do
 		step "lint-$rule-$pair" 0 - "golangci-lint pair, bad red and good clean"
 	done <<<"$go_pairs"
+	step dg-noarch 0 - "depguard without part arch: the earlier bans less arch's, none new"
+	step dg-arch 0 - "depguard with part arch: the earlier bans, none gone, none new"
+	step ban-no-arch 0 - "syscall in a project without part arch"
+	step ban-arch 1 arch.ports.24 "syscall in a project with part arch"
+	step half-style 1 cli.look.1 "a styling library, with cli.look.1 and without arch.shared.7"
+	step half-terminal 0 - "a terminal library, with cli.look.1 and without arch.shared.7"
 }
 steps_ts() {
 	step ts-good 0 - "TypeScript server, good state"
@@ -131,10 +137,10 @@ go_pair() {
 			cp "rulebook/pairs/$rule/$pair/$side.go" "$dir/$path"
 		fi
 		# After the side, so that no side brings a config of its own.
-		cp "$work/go-cli/.gragas/presets/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+		cp "$work/${pair_sample:-go-cli}/.gragas/presets/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
 		git init -q "$dir"
 		code=0
-		in_project "$dir" "$work/home-go-cli" golangci-lint run --config .golangci.yml --enable-only "$linter" \
+		in_project "$dir" "$work/home-${pair_sample:-go-cli}" golangci-lint run --config .golangci.yml --enable-only "$linter" \
 			--output.json.path "$dir/out.json" ./... >"$dir/out.txt" 2>&1 || code=$?
 		if [ "$side" = bad ]; then
 			[ "$code" = 1 ] && jq -e --arg linter "$linter" --arg want "$expected" \
@@ -145,6 +151,44 @@ go_pair() {
 		fi
 	done
 	got "lint-$rule-$pair" "$end" - "$note"
+}
+
+# depguard_bans <step> <sample> <sed script over the earlier bans>: the bans of the rules whose lists left
+# presets/golangci-lint/settings.yml, as the sample's built file has them, against depguard-bans.txt, the lists as
+# that file held them. The script takes out the bans the sample's parts no longer bring.
+depguard_bans() {
+	local end=0 rules
+	rules=$(cut -f3 .github/ci/depguard-bans.txt | cut -d: -f1 | cut -d, -f1 | LC_ALL=C sort -u | paste -sd'|' -)
+	sed -e "$3" .github/ci/depguard-bans.txt | LC_ALL=C sort -u >"$work/$1.want"
+	yq -o=json '.linters.settings.depguard.rules' "$work/$2/.gragas/presets/golangci-lint/.golangci.yml" |
+		jq -r --arg rules "^(${rules//./\\.})[:,]" '.[] | (.files | join(" ")) as $files | .deny[] | select(.desc | test($rules)) | [$files, .pkg, .desc] | @tsv' |
+		LC_ALL=C sort -u >"$work/$1.got" || end=1
+	echo "--- $1: gone (-) and new (+) against the earlier bans of this sample"
+	diff -u "$work/$1.want" "$work/$1.got" || end=1
+	got "$1" "$end" -
+}
+
+# ban <step> <sample> <word> <import>: golangci-lint's depguard alone, on one file of the sample that imports it.
+ban() {
+	linted "$1" "$work/$2" "$work/home-$2" internal/ledger/banned.go \
+		$'package ledger\n\nimport _ "'"$4"'"' "$3" \
+		golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml --enable-only depguard
+}
+
+# stubbed <sample> <module>...: each module as an empty one inside the sample, so that an import of it loads
+# with nothing fetched.
+stubbed() {
+	local folder=$work/$1 module name go
+	shift
+	# The sample's own go line: go refuses a requirement newer than the main module.
+	go=$(sed -n 's/^go //p' "$folder/go.mod")
+	for module in "$@"; do
+		name=${module##*/}
+		mkdir -p "$folder/stubs/$name"
+		printf 'module %s\n\ngo %s\n' "$module" "$go" >"$folder/stubs/$name/go.mod"
+		echo "package $name" >"$folder/stubs/$name/$name.go"
+		printf '\nrequire %s v0.0.0\n\nreplace %s => ./stubs/%s\n' "$module" "$module" "$name" >>"$folder/go.mod"
+	done
 }
 
 # eslint_pairs <sample> <parts> <step>: pairs-tools' ESLint run, with the config built for the sample beside the
@@ -182,7 +226,21 @@ try_go() (
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
 	paired go-cli eslint
-	eval "$(grep -v '^go_pair go\.libraries\.' <<<"$go_pairs")"
+	eval "$(grep -v -E '^go_pair (go\.libraries|arch)\.' <<<"$go_pairs")"
+	# The same sample with part arch: its bans, and the pairs of its rules, are built for it alone.
+	sample go-arch go code,tests,go,cli,gates,supply,arch cli go-cli
+	pair_sample="go-arch"
+	eval "$(grep '^go_pair arch\.' <<<"$go_pairs")"
+	pair_sample="go-cli"
+	depguard_bans dg-noarch go-cli '/\tarch\./d'
+	depguard_bans dg-arch go-arch ''
+	ban ban-no-arch go-cli arch.ports.24 syscall
+	ban ban-arch go-arch arch.ports.24 syscall
+	stubbed go-cli github.com/fatih/color golang.org/x/term
+	ban half-style go-cli cli.look.1 github.com/fatih/color
+	ban half-terminal go-cli arch.shared.7 golang.org/x/term
+	git -C "$work/go-cli" reset -q --hard base
+	rm -rf "$work/go-cli/stubs"
 	# Last, since it changes the sample's pin and so its built config.
 	every_library go-cli
 	eval "$(grep '^go_pair go\.libraries\.' <<<"$go_pairs")"
