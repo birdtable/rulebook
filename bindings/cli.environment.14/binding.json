@@ -1,0 +1,31 @@
+{
+ "id": "cli.environment.14",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "go",
+   "target": "source",
+   "entry": "promptflag",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "remove/remove.go",
+   "misses": "Anything in a package that declares a prompt, input a library hands on, a terminal opened as a file, a form of another library and a prompt taken as a function value are not seen. That the named flag is registered on the command that asks, and that a test walks every form, are not judged. A read of os.Stdin for data, not an answer, is red too and needs the marker.",
+   "options": {
+    "flags": {
+     "prompts": null
+    }
+   },
+   "fills": {
+    "/flags/prompts": "prompt-functions"
+   }
+  }
+ ],
+ "holds": "NOT TO BE LAID IN YET: the go module is not built."
+}

@@ -209,7 +209,7 @@
 {"description":"A repository that holds Markdown, pages or nothing, with no program to build: its checks are the commit members and a members file that says so.","dimension_id":"kind","name":"Docs-only repository","position":9,"tag_id":"kind.docs"}
 {"description":"A program with no visitor, no grant and no sign-in: every view is public data, so the rules that assume a signed-in person do not bind it.","dimension_id":"mark","name":"No identity","position":1,"tag_id":"no-identity"}
 {"description":"A page that reads one published document and writes nothing to a server: it has no live connection, no reconnect and no write, so the rules about a live server do not bind it.","dimension_id":"mark","name":"Static data","position":2,"tag_id":"static-data"}
-{"description":"A program that finds a port's optional capability by type assertion and does not inject it, so the rule that declares each port before its first adapter does not bind it.","dimension_id":"mark","name":"capability-role","position":3,"tag_id":"capability-role"}
+{"description":"A program that finds a port's optional capability by type assertion and does not inject it. No rule reads this mark.","dimension_id":"mark","name":"capability-role","position":3,"tag_id":"capability-role"}
 {"description":"A program whose data no other program or language reads, so it keeps no consumer contract for it.","dimension_id":"mark","name":"no-readers","position":4,"tag_id":"no-readers"}
 {"description":"A program whose test runs pick pages to run, so the rule on page-scoped test receipts binds it.","dimension_id":"mark","name":"test-selection","position":5,"tag_id":"test-selection"}
 {"description":"A program with Go code.","dimension_id":"language","name":"go","position":1,"tag_id":"language.go"}
@@ -228,16 +228,16 @@
 {"description":"A program whose data can all be fetched or built again, so the rules on backups and restore drills do not bind it.","dimension_id":"mark","name":"rebuildable-stores","position":16,"tag_id":"rebuildable-stores"}
 {"description":"A service whose doors do not identify a visitor, so the rule that the server refuses what a page hides does not bind it.","dimension_id":"mark","name":"anonymous-visitors","position":17,"tag_id":"anonymous-visitors"}
 {"description":"A service that owns no job runs, so the rule on the job-run record does not bind it.","dimension_id":"mark","name":"no-jobs","position":18,"tag_id":"no-jobs"}
-{"description":"A program of canvas screens, which do not mirror, so the rule on direction-neutral properties does not bind it.","dimension_id":"mark","name":"canvas","position":19,"tag_id":"canvas"}
+{"description":"A program every screen of which is a canvas, which does not mirror, so the rule on direction-neutral properties does not bind it.","dimension_id":"mark","name":"canvas","position":19,"tag_id":"canvas"}
 {"description":"A site with field traffic, so the rule that judges Core Web Vitals on field data binds it.","dimension_id":"mark","name":"field-traffic","position":20,"tag_id":"field-traffic"}
-{"description":"A program with stories that show no brand or text, so the rule that renders them under a canary brand and pseudo-locale does not bind it.","dimension_id":"mark","name":"story-without-text-surface","position":21,"tag_id":"story-without-text-surface"}
+{"description":"A program no story of which shows brand or text, so the rule on rendering under a canary brand and pseudo-locale does not bind it.","dimension_id":"mark","name":"story-without-text-surface","position":21,"tag_id":"story-without-text-surface"}
 {"description":"A program with React code.","dimension_id":"framework","name":"react","position":1,"tag_id":"framework.react"}
 {"description":"A program with Liquid templates.","dimension_id":"language","name":"liquid","position":4,"tag_id":"language.liquid"}
-{"description":"A program that opens no embedded store, so the rules on its schema, stored forms and opening do not bind it.","dimension_id":"mark","name":"no-embedded-store","position":22,"tag_id":"no-embedded-store"}
+{"description":"A program that opens no embedded store. No rule reads this mark.","dimension_id":"mark","name":"no-embedded-store","position":22,"tag_id":"no-embedded-store"}
 {"description":"A program with no format that needs a local disk, so the rule that refuses a network file system does not bind it.","dimension_id":"mark","name":"no-log-or-lock-file","position":23,"tag_id":"no-log-or-lock-file"}
 {"description":"A program with no versioned file to upgrade, so the rule on schema versions does not bind it.","dimension_id":"mark","name":"no-persistent-files","position":24,"tag_id":"no-persistent-files"}
 {"description":"A program that writes no secret, so the rule on a secret file's mode does not bind it.","dimension_id":"mark","name":"no-secrets","position":25,"tag_id":"no-secrets"}
-{"description":"A program that persists nothing, so the rules on who writes each store and on version preconditions do not bind it.","dimension_id":"mark","name":"no-store","position":26,"tag_id":"no-store"}
+{"description":"A program that persists nothing, so the rules on who writes each store, on version preconditions and on a store's schema, stored forms and opening do not bind it.","dimension_id":"mark","name":"no-store","position":26,"tag_id":"no-store"}
 {"description":"A program that names no store engine, so the rule on engine contract suites does not bind it.","dimension_id":"mark","name":"no-store-engine","position":27,"tag_id":"no-store-engine"}
 {"description":"A program that moves no user data, so the rule on flushing a copy before removing its source does not bind it.","dimension_id":"mark","name":"no-user-data","position":28,"tag_id":"no-user-data"}
 {"description":"A program that does not carry the lock implementation, so the rule on locks does not bind it.","dimension_id":"mark","name":"not-lock-owner","position":29,"tag_id":"not-lock-owner"}
@@ -278,3 +278,4 @@
 {"description":"A program that has chosen testing/synctest.","dimension_id":"library","name":"synctest","position":18,"tag_id":"library.synctest"}
 {"description":"A program whose dependencies name @tanstack/react-form, or that has chosen it.","dimension_id":"library","name":"tanstack-form","position":19,"tag_id":"library.tanstack-form"}
 {"description":"A library that wraps one thing and is itself the adapter for it, so the rule on ports and adapters does not bind it.","dimension_id":"mark","name":"own-adapter","position":33,"tag_id":"own-adapter"}
+{"description":"The package that owns the shared terminal look, so the rule that bans the terminal packages outside it does not bind it.","dimension_id":"mark","name":"shared-look-owner","position":34,"tag_id":"shared-look-owner"}
