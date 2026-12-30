@@ -48,6 +48,8 @@ Every `check(input)` reads its input through `input.mjs`, a file each checker's 
  base?: {files, sha256?, links?, submodules?}}
 ```
 
+- `made` holds, by the name the entry gave it, a file the CI wrote, `{path, sha256, bytes, text or null}`, or a
+  folder, `{path, files}`. None of them is tracked, and none is among `files`.
 - `files` holds every tracked file, `null` where it is there without text. A check that reads such a path leaves
   its entry not judged. A scan of every file passes over a binary file by its name, a link to a tracked file
   of the same ending and a submodule, whose content is not the project's.
