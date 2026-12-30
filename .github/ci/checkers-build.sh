@@ -79,10 +79,11 @@ while IFS= read -r name; do
 		case $name in
 		rulebook-checks) files=(README.md run.mjs runner.mjs rules.mjs one.mjs) ;;
 		licence-exceptions) files+=(cli.mjs sonarjs-exceptions.json classes.json) ;;
-		change-records) files+=(bans.mjs budgets.mjs docs.mjs ids.mjs intake.mjs read.mjs refactor.mjs shared.mjs surfaces.mjs) ;;
-		layers) files+=(composition.mjs domains.mjs enforced.mjs exactly-one.mjs family.mjs imported.mjs modules.mjs new-ways.mjs report.mjs) ;;
+		change-records) files+=(bans.mjs budgets.mjs docs.mjs go-mod.mjs ids.mjs intake.mjs read.mjs refactor.mjs shared.mjs surfaces.mjs) ;;
+		layers) files+=(composition.mjs domains.mjs enforced.mjs exactly-one.mjs family.mjs go-mod.mjs imported.mjs modules.mjs new-ways.mjs report.mjs) ;;
 		gate-records | baselines | web-budget) files+=(read.mjs) ;;
 		sql-files | unit-files) files+=(places.mjs) ;;
+		structure) files+=(go-mod.mjs) ;;
 		esac
 		for file in "${files[@]}"; do
 			git ls-files --error-unmatch "checkers/$name/$file" >/dev/null || fail "checkers/$name/$file is not committed"
