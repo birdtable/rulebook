@@ -125,7 +125,7 @@ function loosened(x, forbids = true) {
 // wordList finds a word of the file at the place `listed` in the files the place `where` takes.
 function wordList(listed, where, message, home) {
 	return (x) => {
-		x.moved(listed, where);
+		x.moved(listed, where, ...(home ? [home] : []));
 		const names = some(lines(read(x.files, x.set[listed])), x.set[listed]);
 		const word = new RegExp(`(?<![A-Za-z0-9])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![A-Za-z0-9])`, "i");
 		const patterns = list(x.set[where]);

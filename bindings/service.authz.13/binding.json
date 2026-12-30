@@ -15,11 +15,11 @@
     "any": [
      {
       "kind": "interpreted_string_literal",
-      "regex": "(?i)insert\\s+into\\s+[\\w.]+\\s*\\([^)]*\\b(token|api_key|secret|password)\\b[^)]*\\)"
+      "regex": "(?i)insert\\s+into\\s+[\\w.]+\\s*\\([^)]*\\b((plain|plaintext|raw|clear|cleartext)_(token|secret|password|api_key)|(token|secret|password|api_key)_(plain|plaintext|raw|clear|cleartext))\\b[^)]*\\)"
      },
      {
       "kind": "raw_string_literal",
-      "regex": "(?i)insert\\s+into\\s+[\\w.]+\\s*\\([^)]*\\b(token|api_key|secret|password)\\b[^)]*\\)"
+      "regex": "(?i)insert\\s+into\\s+[\\w.]+\\s*\\([^)]*\\b((plain|plaintext|raw|clear|cleartext)_(token|secret|password|api_key)|(token|secret|password|api_key)_(plain|plaintext|raw|clear|cleartext))\\b[^)]*\\)"
      }
     ]
    },
@@ -28,7 +28,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/store/tokens.go",
-   "misses": "An insert in a Go string into a column named token, api_key, secret or password. Updates, other names, TypeScript, what the value holds, showing a token once and where the key comes from are not checked.",
+   "misses": "An insert in a Go string into a column whose name says the value is plain, such as plain_token or password_raw. A column named token, password or secret may hold a hash or an encrypted value and passes; updates, TypeScript, showing a token once and where the key comes from are not checked.",
    "options": {
     "files": [
      "**/*.go"

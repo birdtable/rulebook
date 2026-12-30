@@ -15,11 +15,11 @@
     "any": [
      {
       "kind": "interpreted_string_literal",
-      "regex": "\\.local\\b|\\bXDG_|/var/lib\\b|^.Library/?"
+      "regex": "(^|[\"`/~])\\.local([\"`/]|$)|\\bXDG_|/var/lib\\b|^.Library/?"
      },
      {
       "kind": "raw_string_literal",
-      "regex": "\\.local\\b|\\bXDG_|/var/lib\\b|^.Library/?"
+      "regex": "(^|[\"`/~])\\.local([\"`/]|$)|\\bXDG_|/var/lib\\b|^.Library/?"
      }
     ]
    },

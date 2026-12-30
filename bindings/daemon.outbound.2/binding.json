@@ -13,11 +13,11 @@
    "entry": "daemon-outbound-2-channel-secret",
    "value": {
     "kind": "selector_expression",
-    "regex": "\\.(Token|Webhook|WebhookURL)$",
+    "regex": "\\.(Webhook|WebhookURL|BotToken|AuthToken|APIToken|AccessToken)$",
     "inside": {
      "stopBy": "end",
      "kind": "call_expression",
-     "regex": "^(slog|log|fmt|logger)\\.\\w+\\("
+     "regex": "^((slog|log|logger)\\.\\w+|fmt\\.Print(f|ln)?)\\("
     }
    },
    "severity": "error",
@@ -25,7 +25,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/notify/send.go",
-   "misses": "A field named Token, Webhook or WebhookURL given to a log or format call, also where the call builds a header. Other names, a value kept in a variable, the failure text and the daily budget are not checked.",
+   "misses": "A field named Webhook, WebhookURL, BotToken, AuthToken, APIToken or AccessToken given to a log or print call. A field named Token alone, other names, a value kept in a variable, a formatted or returned error, the failure text and the daily budget are not checked.",
    "options": {
     "files": [
      "**/*.go"
