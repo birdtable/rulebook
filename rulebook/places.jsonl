@@ -44,6 +44,7 @@
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
 {"example":"lists.json","line":"The record of each list: its file, its folder and whether it is generated.","one":true,"place_id":"list-records","shape":"paths"}
 {"example":["src/api/**"],"line":"The files of the paths in live use.","place_id":"live-paths","shape":"paths"}
+{"example":["getSession"],"line":"The functions that must not read an ended item.","place_id":"live-reads","shape":"words"}
 {"example":["internal/cli/ui/**"],"exempts":true,"line":"The package of the terminal look and its generated file.","place_id":"look-module","shape":"paths"}
 {"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}
 {"example":["package.json"],"line":"The dependency manifests.","place_id":"manifests","shape":"paths"}
@@ -71,6 +72,8 @@
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
 {"example":"test/readers.txt","line":"The file of the readers' names, one a line.","one":true,"place_id":"reader-names","shape":"paths"}
+{"example":"Header","line":"The one shared header type.","one":true,"place_id":"record-header","shape":"words"}
+{"example":["Run"],"line":"The record types that hold the shared header.","place_id":"record-types","shape":"words"}
 {"example":["units/*.timer"],"line":"The files that declare the recurring runs.","place_id":"recurring-runs","shape":"paths"}
 {"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
 {"example":["docs/decisions/resident.md"],"line":"The decisions that keep a daemon resident.","place_id":"resident-decisions","shape":"paths"}
@@ -99,6 +102,7 @@
 {"example":["tokens.css"],"line":"The stylesheet generated from the tokens.","place_id":"tokens-css","shape":"paths"}
 {"example":["tokens.go"],"line":"The Go file generated from the tokens.","place_id":"tokens-go","shape":"paths"}
 {"example":"template.json","line":"The template of required folders and the names a folder may hold.","one":true,"place_id":"tree-template","shape":"paths"}
+{"example":"expiresAt","line":"The attribute that says when an item ends.","one":true,"place_id":"ttl-attribute","shape":"words"}
 {"example":["packages/types/**"],"line":"The files of the types-only packages.","place_id":"types-only","shape":"paths"}
 {"example":["ui.json"],"line":"The file that holds the parameters of the interface.","place_id":"ui-parameters","shape":"paths"}
 {"example":["deploy"],"line":"The folders of the templates of service manager files.","place_id":"unit-template-folders","shape":"paths"}
