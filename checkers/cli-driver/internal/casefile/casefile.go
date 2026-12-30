@@ -18,7 +18,9 @@ import (
 // The bounds a recorded run sets on what a case names, and the longest deadline of one step. A run takes 64 arguments,
 // and --apply is one of them.
 const (
-	maxArgs    = 63
+	maxArgs = 63
+	// maxRunArgs is the most args a command of a recorded run may hold.
+	maxRunArgs = 64
 	maxText    = 1 << 10
 	maxVersion = 64
 	maxSeconds = 3600
@@ -141,6 +143,18 @@ func (c Case) check() error {
 	return c.checkSteps()
 }
 
+// addedWords is the most words a sequence adds to args in one command, where that is more than the --apply maxArgs
+// leaves room for.
+func addedWords(steps string) int {
+	switch steps {
+	case ConfirmByName:
+		return 3 // --apply --confirm <name>
+	case ExplainOnly, AsksForYes:
+		return 2
+	}
+	return 0
+}
+
 // checkSteps refuses a sequence that is not on the list, a name it does not take, and files under which its steps
 // could not show what they are for.
 func (c Case) checkSteps() error {
@@ -148,6 +162,8 @@ func (c Case) checkSteps() error {
 	switch {
 	case c.Steps != "" && !slices.Contains(Sequences(), c.Steps):
 		return fmt.Errorf("steps is %q, not one of %s", c.Steps, strings.Join(Sequences(), ", "))
+	case len(c.Args)+addedWords(c.Steps) > maxRunArgs:
+		return fmt.Errorf("%s adds %d words to args, which makes more than %d", c.Steps, addedWords(c.Steps), maxRunArgs)
 	case !named && c.Name != "":
 		return errors.New("name is taken by no step of this sequence")
 	case !named:

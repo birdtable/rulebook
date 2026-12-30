@@ -135,3 +135,30 @@ func TestReadHoldsASequenceToItsNameAndFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestReadHoldsTheArgsOfASequenceToARunsLimit(t *testing.T) {
+	for name, tt := range map[string]struct {
+		keys string
+		args int
+		want string
+	}{
+		"confirm-by-name at the limit":   {`"steps":"confirm-by-name","name":"note"`, 61, ""},
+		"confirm-by-name past the limit": {`"steps":"confirm-by-name","name":"note"`, 62, "more than 64"},
+		"explain-only at the limit":      {`"steps":"explain-only"`, 62, ""},
+		"explain-only past the limit":    {`"steps":"explain-only"`, 63, "more than 64"},
+		"asks-for-yes past the limit":    {`"steps":"asks-for-yes"`, 63, "more than 64"},
+		"done-twice with every arg":      {`"steps":"done-twice"`, 63, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			data := strings.Replace(good, `"seconds":30`, `"seconds":30,`+tt.keys, 1)
+			data = strings.Replace(data, `["keep"]`, `["keep"`+strings.Repeat(`,"k"`, tt.args-1)+`]`, 1)
+			_, err := casefile.Read([]byte(data))
+			switch {
+			case tt.want == "" && err != nil:
+				t.Errorf("Read = %v, want the case", err)
+			case tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)):
+				t.Errorf("Read = %v, want a refusal that says %q", err, tt.want)
+			}
+		})
+	}
+}

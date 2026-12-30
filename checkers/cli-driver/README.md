@@ -82,7 +82,7 @@ JSON with a closed list of keys, all of them needed but `args`, `env`, `files`, 
 |---|---|
 | `format` | `1` |
 | `tool`, `version` | the program's name and version, as the record gives them |
-| `args` | the command, at most 63 texts, with none of `--apply`, `--yes`, `--confirm` and `--explain` |
+| `args` | the command, at most 63 texts, with none of `--apply`, `--yes`, `--confirm` and `--explain`; at most 61 for `confirm-by-name` and 62 for `explain-only` and `asks-for-yes` |
 | `env` | any of `NO_COLOR` `"1"`, `CI` `"1"`, `CLICOLOR_FORCE` `"1"`, `TERM` `"dumb"` or `"xterm"`, `COLUMNS` `"1"` to `"65535"` |
 | `seconds` | the deadline of each step, 1 to 3600 |
 | `files` | at most 32 files to start with, each a `path`, a `content` and a `mode` |
