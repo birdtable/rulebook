@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Makes the recorded runs of the test-records writers' example pairs: each side's own row is run on a copy of it, and
+# the record is written below $RUNNER_TEMP/records, which the job uploads. A side that has a history.sh, or a golden
+# that is read from HEAD, gets a repository of its own. On a hosted runner alone.
+set -euo pipefail
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo "test-records: runs on a hosted runner alone" >&2; exit 2; }
+root=$PWD
+bin=$RUNNER_TEMP/test-records-bin
+mkdir -p "$bin"
+(cd checkers/test-records && go build -o "$bin/" ./cmd/...)
+export PATH="$bin:$PATH" RECORD_COMMIT=$GITHUB_SHA
+
+failed=0
+for side in checkers/test-records/testdata/rules/*/pairs/1/{good,bad}; do
+  to=${side#checkers/test-records/testdata/rules/}
+  work=$(mktemp -d "$RUNNER_TEMP/side.XXXXXX")
+  cp -R "$root/$side/." "$work"
+  if ! (
+    cd "$work"
+    if [ -f history.sh ]; then
+      sh history.sh
+    else
+      git init -q
+      git add .
+      git -c user.name=example -c user.email=example@example.invalid commit -q -m 'the side'
+    fi
+    read -r -a command < <(jq -r '.checks[0].command' .gragas/checks.json)
+    "${command[@]}"
+  ); then
+    echo "::error::$to: its writer made no record"
+    failed=1
+    continue
+  fi
+  mkdir -p "$RUNNER_TEMP/records/$to/.gragas"
+  cp -R "$work/.gragas/runs" "$RUNNER_TEMP/records/$to/.gragas/runs"
+  echo "== $to"
+  cat "$work"/.gragas/runs/*/record.jsonl
+done
+exit "$failed"
