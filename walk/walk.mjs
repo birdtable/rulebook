@@ -1,12 +1,15 @@
 // The walk of the CI file init prints: from an empty folder to a wired project,
-// then five runs of the printed file (five.mjs). HOSTED ONLY: it approves
-// plugins. Linux only.
-//   node walk.mjs <cli|plain> <gragas version> <release source> <rulebook> <empty folder>
-// GRAGAS_BUILT is the gragas to walk, WALK_ARCHIVES the folder that holds its
-// archive and checksums.txt, WALK_RELEASE the rulebook's release.
+// then five runs of the printed file (five.mjs), or with SETUP=true a check by
+// the walked gragas beside a build of main (beside.mjs). HOSTED ONLY: it
+// approves plugins. Linux only.
+//   node walk.mjs <cli|plain|web|goparts|sub|nolint> <gragas version> <release source> <rulebook> <empty folder>
+// GRAGAS_BUILT is the gragas to walk, WALK_MAIN the build of main, WALK_ARCHIVES
+// the folder that holds the walked archive and checksums.txt, WALK_RELEASE the
+// rulebook's release.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
+import { besideMain } from "./beside.mjs";
 import { workflowFile } from "./ci.mjs";
 import { fiveRuns, fromFolder, listsChecked, personEdits } from "./five.mjs";
 
@@ -50,10 +53,47 @@ const samples = {
   },
 };
 
+// a function that drops an error, with the comment that lets it
+const dropped = (pkg, name, comment) => `package ${pkg}\n\nimport "os"\n\nfunc ${name}() {\n\tos.Remove("count.tmp") ${comment}\n}\n`;
+// for the setup runs alone; the workflow of trial/walk-from-nothing walked these
+samples.web = {
+  make: [["pnpm", "init"], ["pnpm", "add", "react", "react-dom"], ["pnpm", "add", "-D", "typescript", "@types/react"]],
+  source: [["src", "src"], ["tsconfig.json", "tsconfig.json"]],
+  tags: "part:code,part:ts,part:web,part:react,kind:web-app",
+  rule: "react.lint.1",
+};
+// a Go project that follows the general parts, with the tiers they ask for, and no workflow of its own
+samples.goparts = {
+  folder: "cli",
+  make: [["go", "mod", "init", "example.com/count"]],
+  source: [["main.go", "main.go"]],
+  beside: [["goparts-Taskfile.yml", "Taskfile.yml"], ["goparts-hooks", "hooks"], ["goparts-main_test.go", "main_test.go"]],
+  noWorkflow: true,
+  hooks: "hooks",
+  tags: "part:go,part:code,part:gates,part:supply,part:tests,kind:cli",
+  rule: "go.errors.1",
+};
+// pinned in app/, set up by main's build: an old comment in that folder and one beside it
+samples.sub = {
+  ...samples.cli,
+  folder: "cli",
+  at: "app",
+  old: [["app/old.go", dropped("main", "init", "//nolint:errcheck")], ["beside/old.go", dropped("beside", "Clean", "//nolint:errcheck")]],
+};
+// set up by main's build with a comment that names no linter; a second one is added after the upgrade
+samples.nolint = {
+  ...samples.cli,
+  folder: "cli",
+  old: [["old.go", dropped("main", "init", "//nolint")]],
+  later: { file: "old.go", after: 'os.Remove("count.tmp") //nolint', line: '\tos.Remove("count.old") //nolint' },
+};
+
+const setup = process.env.SETUP === "true";
 const [which, version, from, rulebook, target] = process.argv.slice(2);
 const sample = samples[which];
-if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !target) {
-  console.error("usage: walk.mjs <cli|plain> <version> <release source> <rulebook> <folder>");
+const asked = setup ? Boolean(process.env.WALK_MAIN) : ["cli", "plain"].includes(which);
+if (!sample || !asked || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !target) {
+  console.error("usage: walk.mjs <cli|plain|web|goparts|sub|nolint> <version> <release source> <rulebook> <folder>");
   process.exit(2);
 }
 
@@ -61,12 +101,15 @@ if (!sample || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !
 // A workflow that builds the branch's own release names its version.
 const wanted = process.env.WALK_RELEASE || "7.0.0";
 console.log(`walk of ${rulebook} ${wanted} with gragas ${version}`);
-const dir = resolve(target);
-const work = `${dir}-work`;
-const report = `${dir}-findings.md`;
-mkdirSync(dir, { recursive: true });
+// root is the git repository, dir the folder the pin is in: the same one but for one sample
+const root = resolve(target);
+const dir = join(root, sample.at ?? "");
+const work = `${root}-work`;
+const report = `${root}-findings.md`;
+mkdirSync(root, { recursive: true });
 mkdirSync(work, { recursive: true });
-if (readdirSync(dir).length > 0) throw new Error(`${dir} is not empty`);
+if (readdirSync(root).length > 0) throw new Error(`${root} is not empty`);
+mkdirSync(dir, { recursive: true });
 writeFileSync(report, "# Red steps, and what a person saw\n\n");
 
 const bin = join(process.env.HOME, ".local", "bin");
@@ -121,14 +164,21 @@ const end = () => {
 };
 
 step("step 1: make the project");
-must(["git", "init", "--quiet", "-b", "main"]);
+must(["git", "init", "--quiet", "-b", "main"], root);
 for (const command of sample.make) must(command);
-const here = join(import.meta.dirname, "samples", which);
+const here = join(import.meta.dirname, "samples", sample.folder ?? which);
 for (const [src, dst] of sample.source) cpSync(join(here, src), join(dir, dst), { recursive: true });
 // a project on GitHub has a workflow of its own, and init names a CI only by one
-mkdirSync(join(dir, ".github", "workflows"), { recursive: true });
-cpSync(join(import.meta.dirname, "sample-ci.yml"), join(dir, ".github", "workflows", "ci.yml"));
-writeFileSync(join(dir, ".gitignore"), "node_modules/\n");
+if (!sample.noWorkflow) {
+  mkdirSync(join(root, ".github", "workflows"), { recursive: true });
+  cpSync(join(import.meta.dirname, "sample-ci.yml"), join(root, ".github", "workflows", "ci.yml"));
+}
+for (const [src, dst] of sample.beside ?? []) cpSync(join(import.meta.dirname, src), join(dir, dst), { recursive: true });
+for (const [file, text] of sample.old ?? []) {
+  mkdirSync(dirname(join(root, file)), { recursive: true });
+  writeFileSync(join(root, file), text);
+}
+writeFileSync(join(root, ".gitignore"), "node_modules/\n");
 if (!commit("the project").ok) red("the first commit failed");
 
 // These are the lines of the README's Install section for Linux, word for word.
@@ -147,7 +197,8 @@ for (const line of [
   if (!must(line, work).ok) end();
 }
 // a trial of an unreleased gragas: the build stands where the README installs the release
-if (process.env.GRAGAS_BUILT) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
+// a project with old comments is set up by main's build, which keeps no record of them
+if (process.env.GRAGAS_BUILT) must(`install -D "$${sample.old ? "WALK_MAIN" : "GRAGAS_BUILT"}" "$HOME/.local/bin/gragas"`, work);
 const built = must("gragas version", work);
 if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word === `v${version}` || (process.env.GRAGAS_BUILT && (word === process.env.WALK_HEAD || word.endsWith(process.env.WALK_HEAD.slice(0, 12)))))) {
   red(`another gragas than ${version}`, built.out);
@@ -403,16 +454,20 @@ if (sample.hooks) must(["git", "config", "core.hooksPath", sample.hooks]);
 
 step("step 6c: the CI file, as a person commits it");
 const printed = whole.find((f) => f.file.endsWith(workflowFile));
-if (!printed?.text) {
+// a pin in a subfolder may name the file from the repository's root
+const printedAt = printed && [dir, root].map((folder) => join(folder, printed.file)).find(existsSync);
+let edited;
+if (!printed?.text || !printedAt) {
   red("init prints no whole CI file", printed?.unknown ?? "");
-  end();
+  if (!setup) end();
+} else {
+  console.log(`--- as init printed it\n${printed.text}`);
+  const digest = existsSync(join(work, "digest")) ? readFileSync(join(work, "digest"), "utf8") : null;
+  edited = personEdits(readFileSync(printedAt, "utf8"), digest);
+  writeFileSync(printedAt, edited.text);
+  for (const what of edited.changed) console.log(`CHANGED ${which} | ${what}`);
+  for (const what of edited.notPlayed) console.log(`NOT PLAYED ${which} | ${what}`);
 }
-console.log(`--- as init printed it\n${printed.text}`);
-const digest = existsSync(join(work, "digest")) ? readFileSync(join(work, "digest"), "utf8") : null;
-const edited = personEdits(readFileSync(join(dir, printed.file), "utf8"), digest);
-writeFileSync(join(dir, printed.file), edited.text);
-for (const what of edited.changed) console.log(`CHANGED ${which} | ${what}`);
-for (const what of edited.notPlayed) console.log(`NOT PLAYED ${which} | ${what}`);
 if (sample.folders) {
   const at = join(dir, ".gragas", "checks.json");
   const had = existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) : { checks: [], format: 1 };
@@ -420,8 +475,21 @@ if (sample.folders) {
   writeFileSync(at, `${JSON.stringify(doc)}\n`);
   console.log(`CHANGED ${which} | check_folders written into .gragas/checks.json: ${sample.folders.join(", ")}`);
 }
-must(["gragas", "check"]);
-if (!commit("wired").ok) red("the commit of the wired project is refused");
+// a setup run judges its checks beside main's build
+if (!setup) must(["gragas", "check"]);
+const wired = commit("wired");
+if (!wired.ok) red("the commit of the wired project is refused", wired.out);
+
+const finish = () => {
+  console.log(`\nRed steps: ${reds.length}.\n${reds.join("\n")}\nfindings: ${report}`);
+  process.exit(reds.length ? 1 : 0);
+};
+if (setup) {
+  // from here on the walked build is the one a person has
+  if (sample.old) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
+  besideMain({ which, sample, root, dir, run, commit, red, approve, step, dryRun });
+  finish();
+}
 
 step("step 7: five runs of the printed file");
 const played = fromFolder(edited.text, process.env.WALK_ARCHIVES);
@@ -431,5 +499,4 @@ try {
 } catch (e) {
   red(`the walk can't run the file: ${e.message}`, e.stack);
 }
-console.log(`\nRed steps: ${reds.length}.\n${reds.join("\n")}\nfindings: ${report}`);
-process.exit(reds.length ? 1 : 0);
+finish();

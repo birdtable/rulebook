@@ -1,5 +1,6 @@
 # A trial, read by a person and never merged: the CI file `gragas init` prints, run five ways on a Go project and on
-# one with neither go.mod nor package.json. It holds no token that could write and uploads nothing: the gragas it
+# one with neither go.mod nor package.json; and five more projects whose check a build of main answers beside the
+# walked one, two of them set up by main's build and then upgraded. It holds no token that could write and uploads nothing: the gragas it
 # walks, its archive and its checksums are made on this runner and stay there. It approves the rulebook's plugins,
 # on this runner alone. It may end red: the red rows are what it is for.
 name: trial-walk-printed
@@ -10,7 +11,9 @@ permissions:
   contents: read
 env:
   # the head walked, set before a push
-  WALK_HEAD: 2c40d2be77581e1605a01aa072f49a1f88f64933
+  WALK_HEAD: d1cb91c4148b615998ca0b1d3a58d095c57f865c
+  # the build of main the setup runs answer beside it
+  WALK_MAIN_HEAD: 3cd2bca3fef7451e095f7b165f19cb618128fcfa
   # the release the walked build is stamped as
   WALK_VERSION: 0.13.0
 defaults:
@@ -23,7 +26,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [cli, plain]
+        include:
+          - { project: cli }
+          - { project: plain }
+          - { project: web, setup: true }
+          - { project: cli, setup: true }
+          - { project: goparts, setup: true }
+          - { project: sub, setup: true }
+          - { project: nolint, setup: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,6 +74,7 @@ jobs:
           echo "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b  $RUNNER_TEMP/z.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/z.tar.gz" -C "$t"
           npm install --global --prefix "$t/npm" --no-audit --no-fund agnix@0.62.0
+          npm install --global --ignore-scripts --prefix "$t/npm" --no-audit --no-fund pnpm@12.15.0
           echo "$t/npm/bin" >> "$GITHUB_PATH"
           echo "$t" >> "$GITHUB_PATH"
       - name: the runner's own tests
@@ -88,13 +99,30 @@ jobs:
           "$a/$d/gragas" version
           echo "GRAGAS_BUILT=$a/$d/gragas" >> "$GITHUB_ENV"
           echo "WALK_ARCHIVES=$a" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ matrix.setup }}
+        with:
+          repository: birdtable/gragas
+          ref: ${{ env.WALK_MAIN_HEAD }}
+          path: main-head
+          persist-credentials: false
+      - name: a build of main, stamped the same
+        if: ${{ matrix.setup }}
+        working-directory: main-head
+        run: |
+          export GOWORK=off GOFLAGS=-mod=readonly CGO_ENABLED=1
+          out=$RUNNER_TEMP/main/gragas
+          go build -trimpath -buildvcs=false -ldflags "-X main.version=v$WALK_VERSION -X main.commit=${WALK_MAIN_HEAD:0:7}" -o "$out" ./cmd/gragas
+          "$out" version
+          echo "WALK_MAIN=$out" >> "$GITHUB_ENV"
       # node in a folder only this account writes: gragas leaves out the runner's own
       - name: node in a folder only this account writes
         run: |
           install -d -m 755 "$RUNNER_TEMP/walk-node"
           install -m 755 "$(command -v node)" "$RUNNER_TEMP/walk-node/node"
           echo "$RUNNER_TEMP/walk-node" >> "$GITHUB_PATH"
-      - name: the printed file, five runs
+      - name: the printed file, five runs, or the project's checks beside main's
         env:
           PROJECT: ${{ matrix.project }}
+          SETUP: ${{ matrix.setup }}
         run: node walk/walk.mjs "$PROJECT" "$WALK_VERSION" "$WALK_FROM" gragas-rules "$RUNNER_TEMP/$PROJECT"
