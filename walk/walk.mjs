@@ -157,9 +157,12 @@ if (!built.out.split(/[^0-9.a-z-]+/i).some((word) => word === version || word ==
 // The README says gragas does not look for git on PATH: a person names it in the settings file.
 const git = run("command -v git").stdout.trim();
 if (!git) red("no git on this runner to name");
-const settings = join(process.env.XDG_CONFIG_HOME || join(process.env.HOME, ".config"), "gragas", "settings.yaml");
+const settings = join(process.env.XDG_CONFIG_HOME || join(process.env.HOME, ".config"), "gragas", "settings.json");
 mkdirSync(dirname(settings), { recursive: true });
-writeFileSync(settings, `version: 1\nprograms:\n  git: ${git}\n`);
+// both of gragas's own files are one JSON object
+const writeObject = (file, object) => writeFileSync(file, `${JSON.stringify(object, null, 2)}\n`);
+const chosen = { version: 1, programs: { git } };
+writeObject(settings, chosen);
 console.log(`added by hand: ${settings} names git as ${git}`);
 
 step("step 3: follow the rulebook");
@@ -191,8 +194,8 @@ if (!dryRun(plan) || !taken) {
   end();
 }
 // A tool that runs only behind the network block says which line turns it on; a person adds it.
-if (plan.out.includes("write sandbox: netblock in ")) {
-  appendFileSync(settings, "sandbox: netblock\n");
+if (plan.out.includes('write "sandbox": "netblock" in ')) {
+  writeObject(settings, { ...chosen, sandbox: "netblock" });
   console.log(`added by hand: sandbox: netblock in ${settings}`);
 }
 // a plan's line that leaves the sums out writes no gragas row in the lock: a person adds them
@@ -370,8 +373,8 @@ for (const line of wiring) {
   outside.push([`${line.tool}@${found[1]}`, join(own, "node_modules", ".bin", program)]);
 }
 if (outside.length) {
-  const toolsFile = join(dirname(settings), "tools.yaml");
-  writeFileSync(toolsFile, `version: 1\ntools:\n${outside.map(([key, path]) => `  ${key}: ${path}\n`).join("")}`);
+  const toolsFile = join(dirname(settings), "tools.json");
+  writeObject(toolsFile, { version: 1, tools: Object.fromEntries(outside) });
   console.log(`added by hand: ${toolsFile}\n${readFileSync(toolsFile, "utf8")}`);
 }
 // A person reads the text plan too: it names config lines that --json leaves out.
