@@ -313,5 +313,6 @@ two_files_sum() {
 }
 expect 0 "a release's two files sum as gragas sums them" two_files_sum
 
-# rules_held is tried by a file of its own.
+# rules_held is tried by a file of its own, and so are the files a project is set up with.
 bash .github/ci/rule-gate-test.sh
+bash .github/ci/gragas-project-test.sh
