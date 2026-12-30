@@ -148,7 +148,8 @@ want 1 'a publisher .gragas/pin.json does not name, so it was not run' "B: the r
 want 1 '0 findings, 1 not judged' "B: and it says that nothing was judged" runner "$a"
 # C: a check a rule binds. No rule of this release binds one, so in this job's own checkout the rulebook-checks
 # plugin is added and one rule is bound to the check, and a release is built from that; init then writes the config
-# itself, and the line it prints is the line that is run.
+# itself, and the line it prints is the line that is run. The rule's own scope is services, and the trial project is
+# a command line one, so the bound rule drops its scope here: without that no check is in force in the project.
 PLUGIN=a7b16e9ceae77e3073f830f0f4ba2ade1e6c40ef
 rule=arch.measures.7
 entry='name-lists/write-list'
@@ -167,7 +168,7 @@ cp "$work/tools.yaml" tools.yaml
 binding='{tool: "rulebook-checks", target: "config", entry: $entry, severity: "error", rung: 1, run_point: "commit", pair: 1,
 	pair_path: "services/shop/shop.go", misses: "This trial binds it, to run one check."}'
 jq -c --arg rule "$rule" --arg entry "$entry" \
-	"if .id == \$rule then .status = \"active\" | .pairs = [{number: 1, target: \"config\"}] | .bindings = [$binding] else . end" \
+	"if .id == \$rule then .status = \"active\" | .pairs = [{number: 1, target: \"config\"}] | .bindings = [$binding] | del(.scopes) else . end" \
 	rulebook/base/arch/rules/measures.jsonl >"$work/rules.jsonl"
 cp "$work/rules.jsonl" rulebook/base/arch/rules/measures.jsonl
 for half in good bad; do
