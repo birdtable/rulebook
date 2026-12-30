@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-believes-nobody",
+  "value": "believes-nobody",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/believes-nobody/record.jsonl",
+  "misses": "Which settings decide whom the daemon believes, and what each command counted, are the project's word; a default the code detects is seen only as a missing setting that opens or believes."
+}

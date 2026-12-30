@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "daemon.lifecycle.1",
+      "command": "revert revert.json",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "revert"
+      }
+    }
+  ]
+}

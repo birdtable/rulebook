@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-revert",
+  "value": "revert",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/revert/record.jsonl",
+  "misses": "One failing candidate is tried. That it is built to fail, and that the replacer is the one the program ships, is the project's word."
+}

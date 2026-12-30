@@ -20,6 +20,14 @@ The writers of recorded runs gragas judges. Each runs in a project's CI, writes 
 | `cmd/oracle` | tests.selection.10 | `oracle <judged.json> <selector file> [<selector file>...]` |
 | `cmd/release-full` | tests.selection.12 | `release-full <releases.jsonl>` |
 | `cmd/release-verdict` | tests.selection.13 | `release-verdict <release.json> <verdict.json> [<plan file>]` |
+| `cmd/journal-prefix` | daemon.logging.2 | `journal-prefix <program> [<argument>...]` |
+| `cmd/revert` | daemon.lifecycle.1 | `revert <config.json>` |
+| `cmd/orphans` | daemon.lifecycle.6 | `orphans <config.json>` |
+| `cmd/believes-nobody` | daemon.access.9 | `believes-nobody <config.json>` |
+| `cmd/provider-number` | daemon.lifecycle.7 | `provider-number <config.json>` |
+| `cmd/notify-on-change` | daemon.notify.2 | `notify-on-change <setting.json> <passes.jsonl>` |
+| `cmd/keyed-replay` | daemon.resilience.4 | `keyed-replay <config.json>` |
+| `cmd/unserved-route` | daemon.access.10 | `unserved-route <config.json>` |
 
 Each command's comment says what its arguments are. On GitHub Actions the job passes
 `RECORD_JOB: ${{ job.check_run_id }}`: a writer that lacks it makes no record. A writer that cannot make a record

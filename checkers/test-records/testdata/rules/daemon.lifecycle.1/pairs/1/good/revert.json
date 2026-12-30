@@ -1,0 +1,10 @@
+{
+  "previous": "bin/old",
+  "tried": "bin/broken",
+  "running": "bin/app",
+  "replace": [
+    "sh",
+    "replace.sh"
+  ],
+  "window_ms": 2000
+}

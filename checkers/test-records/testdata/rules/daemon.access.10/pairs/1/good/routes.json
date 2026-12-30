@@ -1,0 +1,29 @@
+{
+  "serve": [
+    "python3",
+    "-I",
+    "daemon.py"
+  ],
+  "base": "http://127.0.0.1:18437",
+  "index": "/routes",
+  "callers": {
+    "owner": {
+      "X-Caller": "owner"
+    },
+    "other": {}
+  },
+  "unserved": [
+    "/gpu"
+  ],
+  "other_methods": [
+    {
+      "route": "/jobs",
+      "method": "PUT"
+    }
+  ],
+  "gets": [
+    "/jobs"
+  ],
+  "state": "var",
+  "cache": "cache"
+}

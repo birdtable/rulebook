@@ -3,6 +3,7 @@ package pairtest
 
 import (
 	"context"
+	"encoding/json/v2"
 	"os"
 	"os/exec"
 	"runtime"
@@ -52,4 +53,19 @@ func Holds(t *testing.T, record string, want ...string) {
 			t.Errorf("the record lacks %s:\n%s", w, record)
 		}
 	}
+}
+
+// Items is the record's items: each line but the first.
+func Items(t *testing.T, record string) []map[string]any {
+	t.Helper()
+	_, rest, _ := strings.Cut(strings.TrimSpace(record), "\n")
+	var out []map[string]any
+	for line := range strings.Lines(rest) {
+		var item map[string]any
+		if err := json.Unmarshal([]byte(line), &item); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, item)
+	}
+	return out
 }
