@@ -13,7 +13,10 @@
         "all": "all.json",
         "prod": "prod.json"
       },
-      "made_by": "pnpm licenses list --json > all.json and pnpm licenses list --json --prod > prod.json"
+      "made_by": "pnpm licenses list --json > all.json and pnpm licenses list --json --prod > prod.json",
+      "about": [
+        "**/package.json"
+      ]
     },
     "misses": "Only what pnpm lists, and a lock of version 9. Whether the list is complete, and Go modules, are not checked."
   }

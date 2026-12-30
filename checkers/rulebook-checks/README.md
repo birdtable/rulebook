@@ -43,6 +43,14 @@ there, and no check is given one:
 An entry may hold `places` too: by name, where the project keeps what the check reads. A place is a text, a list of
 texts, or such lists by group. The check is given it as it stands.
 
+## What an entry is about
+
+An entry may hold `about`: globs of the tracked files that give it something to judge, such as `["**/package.json"]`.
+Where no tracked file matches one, the entry is not asked: a line names it and its rules as not judged, the last
+counts add how many were not here, and the exit code stays. It is never a pass. Where one matches, all is as without
+`about`. The runner reads it from the files git tracks, and no check is given it. An entry whose subject no path shows
+holds none.
+
 ## Made files
 
 What a tool of the CI wrote, such as a report, is a made file. An entry names it in `made`, by name one path
