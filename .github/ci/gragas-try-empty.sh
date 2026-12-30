@@ -44,10 +44,10 @@ step go-bad 1 go.errors.1 "Go, a new ignore comment (golangci-lint)"
 step go-tool 1 "(errcheck)" "Go, bad line, golangci-lint's own run"
 step go-config 1 tool-config "Go, a second .golangci.yml turns a must rule off"
 step go-project 1 go.errors.1 "Go, project.yml turns a must rule off"
-step folders-open 4 check_folders "Go with the parts gates and supply, no check_folders named (gates.shared.8)"
+step folders-open 4 "not judged: gates.shared.8" "Go with the parts gates and supply, no check_folders named: the row names the must rule"
 step folders-named any asked "that project with check_folders named: no row says that no script was asked for a caller"
 step file-no-list any listed "that project with a tracked file past 8 MiB and no list of names: the file is only listed"
-step file-list 4 "larger than 8 MiB" "that project and file with a list of names (supply.secrets.4)"
+step file-list 4 "not judged: supply.secrets.4" "that project and file with a list of names: the row names the must rule"
 step grep-bad 1 ts.gates.1 "TypeScript, a new ignore comment (ast-grep)"
 step grep-tool 1 ts-gates-1-process-exit "TypeScript, bad line, ast-grep's own run"
 step page 0 - "ESLint page, every plugin of its parts"
@@ -231,7 +231,7 @@ folders_open() {
 	set_up "$work/gates" gates all
 	: >"$work/gates-ready"
 	judged "$work/gates"
-	got folders-open "$code" "$(ended_by "gragas uncalled-scripts" check-folders check_folders)" "$red"
+	got folders-open "$code" "$(ended_by "gragas uncalled-scripts" check-folders "not judged: gates.shared.8")" "$red"
 }
 
 # The project may have findings of its other rules, so the end code is printed and the row alone is judged.
@@ -266,7 +266,7 @@ file_list() {
 	[ -f "$work/gates/notes.txt" ] || { echo "the file past 8 MiB was not written"; return 1; }
 	(umask 077 && echo quillfeather >"$names_file")
 	judged "$work/gates"
-	got file-list "$code" "$(ended_by "gragas names" file "larger than 8 MiB")" "$red"
+	got file-list "$code" "$(ended_by "gragas names" file "not judged: supply.secrets.4")" "$red"
 }
 
 try_unjudged() (
