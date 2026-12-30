@@ -1,3 +1,4 @@
+import { setupServer } from "msw/node";
 import { handlers } from "./generated/handlers";
 
-handlers.listen();
+setupServer(...handlers).listen();

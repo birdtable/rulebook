@@ -178,7 +178,8 @@
    "misses": "A test file outside the named helpers that opens a store with one of the listed constructors. Another client or constructor, a store opened through the program's own code, and that the helper gives each spec its own empty store are not checked. A class of your own named Client or Pool is reported too.",
    "options": {
     "files": [
-     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}",
+     "**/{test,tests}/**/*.{js,jsx,mjs,cjs}"
     ],
     "language": "javascript",
     "message": "tests.isolation.2: get the store from the helper that asserts isolation (rulebook base/tests, isolation)",

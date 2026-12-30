@@ -35,7 +35,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/store/list_test.go",
-   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, a require() of such a library, another library, the size of a double, its recorded bytes and a call assertion on a query are not checked. A double of an unmanaged service made with the AWS client mock is reported too.",
    "options": {
     "files": [
      "**/*_test.go"
@@ -60,7 +60,7 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "src/list.test.ts",
-   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, a require() of such a library, another library, the size of a double, its recorded bytes and a call assertion on a query are not checked. A double of an unmanaged service made with the AWS client mock is reported too.",
    "options": {
     "files": [
      "**/*.{test,spec}.{ts,mts,cts}",
@@ -86,7 +86,7 @@
    "run_point": "commit",
    "pair": 3,
    "pair_path": "src/list.test.tsx",
-   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, a require() of such a library, another library, the size of a double, its recorded bytes and a call assertion on a query are not checked. A double of an unmanaged service made with the AWS client mock is reported too.",
    "options": {
     "files": [
      "**/*.{test,spec}.tsx",
@@ -112,10 +112,11 @@
    "run_point": "commit",
    "pair": 4,
    "pair_path": "src/list.test.js",
-   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, a require() of such a library, another library, the size of a double, its recorded bytes and a call assertion on a query are not checked. A double of an unmanaged service made with the AWS client mock is reported too.",
    "options": {
     "files": [
-     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}",
+     "**/{test,tests}/**/*.{js,jsx,mjs,cjs}"
     ],
     "language": "javascript",
     "message": "tests.doubles.3: a database or queue our own services own is run for real, not doubled (rulebook base/tests, doubles)"

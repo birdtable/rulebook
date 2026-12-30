@@ -25,14 +25,63 @@
       "kind": "import_statement",
       "has": {
        "field": "source",
-       "regex": "^[\"'](msw(/.*)?|nock|fetch-mock|jest-fetch-mock|vitest-fetch-mock)[\"']$"
+       "regex": "^[\"'](nock|fetch-mock|jest-fetch-mock|vitest-fetch-mock)[\"']$"
       }
      },
      {
-      "pattern": "vi.stubGlobal('fetch', $B)"
+      "kind": "import_statement",
+      "all": [
+       {
+        "has": {
+         "field": "source",
+         "regex": "^[\"']msw(/.*)?[\"']$"
+        }
+       },
+       {
+        "has": {
+         "kind": "import_specifier",
+         "stopBy": "end",
+         "has": {
+          "field": "name",
+          "regex": "^(http|rest|graphql|HttpResponse)$"
+         }
+        }
+       }
+      ]
      },
      {
-      "pattern": "vi.spyOn(globalThis, 'fetch')"
+      "kind": "call_expression",
+      "all": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "^vi\\.stubGlobal$"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "^\\(\\s*[\"']fetch[\"']"
+        }
+       }
+      ]
+     },
+     {
+      "kind": "call_expression",
+      "all": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "^(vi|jest)\\.spyOn$"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "^\\(\\s*(globalThis|global|window)\\s*,\\s*[\"']fetch[\"']"
+        }
+       }
+      ]
      },
      {
       "pattern": "global.fetch = $B"
@@ -47,7 +96,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "src/api.test.ts",
-   "misses": "In TypeScript and JavaScript test files, the import of msw, nock or a fetch mock, and a replacement of fetch. A stub written in another way or in a file that is no test file, a Go test server, which program is run and against which account, and the recorded bytes where no fake account exists are not checked.",
+   "misses": "In TypeScript and JavaScript test files, the import of nock or a fetch mock, the import from msw of what writes a handler (http, rest, graphql, HttpResponse), and a replacement of fetch by vi.stubGlobal, spyOn or assignment. A require, A stub written in another way or in a file that is no test file, a Go test server, which program is run and against which account, and the recorded bytes where no fake account exists are not checked.",
    "options": {
     "files": [
      "**/*.{test,spec}.{ts,mts,cts}",
@@ -70,14 +119,63 @@
       "kind": "import_statement",
       "has": {
        "field": "source",
-       "regex": "^[\"'](msw(/.*)?|nock|fetch-mock|jest-fetch-mock|vitest-fetch-mock)[\"']$"
+       "regex": "^[\"'](nock|fetch-mock|jest-fetch-mock|vitest-fetch-mock)[\"']$"
       }
      },
      {
-      "pattern": "vi.stubGlobal('fetch', $B)"
+      "kind": "import_statement",
+      "all": [
+       {
+        "has": {
+         "field": "source",
+         "regex": "^[\"']msw(/.*)?[\"']$"
+        }
+       },
+       {
+        "has": {
+         "kind": "import_specifier",
+         "stopBy": "end",
+         "has": {
+          "field": "name",
+          "regex": "^(http|rest|graphql|HttpResponse)$"
+         }
+        }
+       }
+      ]
      },
      {
-      "pattern": "vi.spyOn(globalThis, 'fetch')"
+      "kind": "call_expression",
+      "all": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "^vi\\.stubGlobal$"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "^\\(\\s*[\"']fetch[\"']"
+        }
+       }
+      ]
+     },
+     {
+      "kind": "call_expression",
+      "all": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "^(vi|jest)\\.spyOn$"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "^\\(\\s*(globalThis|global|window)\\s*,\\s*[\"']fetch[\"']"
+        }
+       }
+      ]
      },
      {
       "pattern": "global.fetch = $B"
@@ -92,7 +190,7 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "src/api.test.tsx",
-   "misses": "In TypeScript and JavaScript test files, the import of msw, nock or a fetch mock, and a replacement of fetch. A stub written in another way or in a file that is no test file, a Go test server, which program is run and against which account, and the recorded bytes where no fake account exists are not checked.",
+   "misses": "In TypeScript and JavaScript test files, the import of nock or a fetch mock, the import from msw of what writes a handler (http, rest, graphql, HttpResponse), and a replacement of fetch by vi.stubGlobal, spyOn or assignment. A require, A stub written in another way or in a file that is no test file, a Go test server, which program is run and against which account, and the recorded bytes where no fake account exists are not checked.",
    "options": {
     "files": [
      "**/*.{test,spec}.tsx",
@@ -115,14 +213,63 @@
       "kind": "import_statement",
       "has": {
        "field": "source",
-       "regex": "^[\"'](msw(/.*)?|nock|fetch-mock|jest-fetch-mock|vitest-fetch-mock)[\"']$"
+       "regex": "^[\"'](nock|fetch-mock|jest-fetch-mock|vitest-fetch-mock)[\"']$"
       }
      },
      {
-      "pattern": "vi.stubGlobal('fetch', $B)"
+      "kind": "import_statement",
+      "all": [
+       {
+        "has": {
+         "field": "source",
+         "regex": "^[\"']msw(/.*)?[\"']$"
+        }
+       },
+       {
+        "has": {
+         "kind": "import_specifier",
+         "stopBy": "end",
+         "has": {
+          "field": "name",
+          "regex": "^(http|rest|graphql|HttpResponse)$"
+         }
+        }
+       }
+      ]
      },
      {
-      "pattern": "vi.spyOn(globalThis, 'fetch')"
+      "kind": "call_expression",
+      "all": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "^vi\\.stubGlobal$"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "^\\(\\s*[\"']fetch[\"']"
+        }
+       }
+      ]
+     },
+     {
+      "kind": "call_expression",
+      "all": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "^(vi|jest)\\.spyOn$"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "^\\(\\s*(globalThis|global|window)\\s*,\\s*[\"']fetch[\"']"
+        }
+       }
+      ]
      },
      {
       "pattern": "global.fetch = $B"
@@ -137,10 +284,11 @@
    "run_point": "commit",
    "pair": 3,
    "pair_path": "src/api.test.js",
-   "misses": "In TypeScript and JavaScript test files, the import of msw, nock or a fetch mock, and a replacement of fetch. A stub written in another way or in a file that is no test file, a Go test server, which program is run and against which account, and the recorded bytes where no fake account exists are not checked.",
+   "misses": "In TypeScript and JavaScript test files, the import of nock or a fetch mock, the import from msw of what writes a handler (http, rest, graphql, HttpResponse), and a replacement of fetch by vi.stubGlobal, spyOn or assignment. A require, A stub written in another way or in a file that is no test file, a Go test server, which program is run and against which account, and the recorded bytes where no fake account exists are not checked.",
    "options": {
     "files": [
-     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}",
+     "**/{test,tests}/**/*.{js,jsx,mjs,cjs}"
     ],
     "language": "javascript",
     "message": "tests.doubles.5: run the real program against a fake account, or use fakes generated from the contract; no hand-written network stub (rulebook base/tests, doubles)",

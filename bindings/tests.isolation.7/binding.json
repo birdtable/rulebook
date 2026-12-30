@@ -103,7 +103,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/age/age_test.go",
-   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked.",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
    "options": {
     "files": [
      "**/*_test.go"
@@ -160,7 +160,7 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "src/age.test.ts",
-   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked.",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
    "options": {
     "files": [
      "**/*.{test,spec}.{ts,mts,cts}",
@@ -218,7 +218,7 @@
    "run_point": "commit",
    "pair": 3,
    "pair_path": "src/age.test.tsx",
-   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked.",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
    "options": {
     "files": [
      "**/*.{test,spec}.tsx",
@@ -276,10 +276,11 @@
    "run_point": "commit",
    "pair": 4,
    "pair_path": "src/age.test.js",
-   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked.",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
    "options": {
     "files": [
-     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}",
+     "**/{test,tests}/**/*.{js,jsx,mjs,cjs}"
     ],
     "language": "javascript",
     "message": "tests.isolation.7: a test reads the machine only in a named place (rulebook base/tests, isolation)",

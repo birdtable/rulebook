@@ -11,3 +11,7 @@ func (f *fakeStore) Name(id string) (string, error) {
 	}
 	return name, nil
 }
+
+func (f *fakeStore) Has(id string) (string, bool) { return f.rows[id], true }
+
+func (f *fakeStore) Seeded() (string, error) { return f.rows["a"], nil }

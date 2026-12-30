@@ -193,7 +193,8 @@
    "misses": "Only an equality whose two sides are written as the same call with one argument (none, in TypeScript and JavaScript). A call kept in a variable first, a copy of the function's expression, output pasted in as a literal and another assertion helper are not seen. A test that the call gives the same twice is reported too.",
    "options": {
     "files": [
-     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}",
+     "**/{test,tests}/**/*.{js,jsx,mjs,cjs}"
     ],
     "language": "javascript",
     "message": "tests.admission.4: the expected value is a literal, a recorded sample or a generator, never the code under test (rulebook base/tests, admission)"
