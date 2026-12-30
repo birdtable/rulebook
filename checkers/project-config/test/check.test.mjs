@@ -11,7 +11,9 @@ const check = (input) => checkInput(asRunner(input));
 
 const pairs = fileURLToPath(new URL("pairs", import.meta.url));
 const OPTIONS = {};
-const PLACES = { "shared-packages": ["@acme/shared"], "package-families": ["@acme/ui-*"], "module-visibility": ["@acme/shared=private"], "gate-tiers": ["push", "land"], "instruction-limit": "200 bytes",
+const PLACES = {
+	gate: ["gate/**"],
+	"gate-exports": ["src/internal/**"], "shared-packages": ["@acme/shared"], "package-families": ["@acme/ui-*"], "module-visibility": ["@acme/shared=private"], "gate-tiers": ["push", "land"], "instruction-limit": "200 bytes",
 	"connection-limit": "infra/budget.json#/limit", "connection-users": ["infra/budget.json#/api/concurrency*infra/budget.json#/api/pool"], "session-tests": ["db/*.test.sql"],
 	"key-lifetime": "infra/queue.json#/keyLifetime", "return-times": ["infra/queue.json#/deadLetterRetention"], "go-versions": ["1.25", "1.26"],
 	"design-system": ["packages/design/package.json"] };
@@ -34,6 +36,11 @@ function run(entry, dir) {
 	const files = existsSync(join(dir, "after")) ? read(join(dir, "after")) : read(dir);
 	// For the licence entry, what a pair holds under node_modules/ is what CI made, not a tracked file.
 	const made = {};
+	if (entry === "ts-type-safety-8-types") {
+		const installed = Object.keys(files).filter((path) => path.startsWith("node_modules/"));
+		made.installed = { path: "node_modules/", files: installed.map((path) => ({ path, text: files[path] })) };
+		for (const path of installed) delete files[path];
+	}
 	if (entry === "supply-licences-5") {
 		const installed = Object.keys(files).filter((path) => path.startsWith("node_modules/"));
 		made["shared-modules"] = { path: "node_modules/", files: installed.map((path) => ({ path, text: files[path] })) };

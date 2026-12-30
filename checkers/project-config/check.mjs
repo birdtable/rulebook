@@ -931,7 +931,53 @@ function onePrimitiveLibrary(x) {
 	}
 }
 
+// gates.own-rules.6: a gate reaches the code it judges by a declared entry or the built binary, never by import.
+const IMPORTS = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(["'])([^"'\n]+)\1/g;
+
+function gateApart(x) {
+	const gate = [x.set.gate ?? []].flat();
+	if (gate.length === 0) throw new NotJudged("the place gate names no file");
+	const paths = matching(x.files, gate, x.set.skip).filter((p) => /\.[cm]?[jt]sx?$/.test(p));
+	if (paths.length === 0) throw new NotJudged("the place gate holds no script");
+	const inside = [...gate, ...[x.set["gate-exports"] ?? []].flat()].map(glob);
+	const allowed = (path) => ["", ".ts", ".tsx", ".js", ".mjs", "/index.ts", "/index.js"].some((end) => inside.some((r) => r.test(path + end)));
+	const judged = matching(x.files, ["**/package.json"], x.set.skip)
+		.filter((p) => !inside.some((r) => r.test(p)))
+		.map((p) => jsonc(x.files[p], p).name)
+		.filter((name) => typeof name === "string");
+	for (const path of paths) {
+		for (const hit of x.files[path].matchAll(IMPORTS)) {
+			const to = hit[2];
+			const reached = to.startsWith(".") ? !allowed(posix.join(posix.dirname(path), to)) : judged.some((name) => to === name || (to.startsWith(`${name}/`) && !to.startsWith(`${name}/internal`)));
+			if (reached) x.at(path, x.files[path].slice(0, hit.index).split("\n").length, `gates.own-rules.6: the gate imports ${to} from the code it judges`);
+		}
+	}
+}
+
+// ts.type-safety.8: a dependency a change adds has its own types, or a types package is in the lock.
+function addedTypes(x) {
+	if (!x.before || !own(x.before, x.set.manifest)) throw new NotJudged("there is no merge base manifest, so no dependency is told as added");
+	const had = declared(jsonc(x.before[x.set.manifest], x.set.manifest), INSTALLED);
+	const added = [...declared(manifest(x), INSTALLED)].filter((name) => !had.has(name) && !name.startsWith("@types/"));
+	if (added.length === 0) return;
+	const folder = x.made.installed;
+	if (!folder) throw new NotJudged("the installed manifests were not made");
+	const made = new Map(folder.files.map((f) => [f.path, f.text]));
+	const locked = x.files[LOCK] ?? "";
+	for (const name of added) {
+		const at = `node_modules/${name}/package.json`;
+		if (!made.has(at)) throw new NotJudged(`${name} is added and its manifest was not made`);
+		const held = jsonc(made.get(at), at);
+		const commandOnly = held.bin !== undefined && !["main", "module", "exports"].some((k) => held[k] !== undefined);
+		const types = held.types ?? held.typings ?? (/"types"\s*:|\.d\.[cm]?ts"/.test(JSON.stringify(held.exports ?? {})) || made.has(`node_modules/${name}/index.d.ts`) || undefined);
+		const matched = locked.includes(`@types/${name.replace(/^@([^/]+)\//, "$1__")}@`);
+		if (!commandOnly && !types && !matched) x.at(x.set.manifest, lineOf(x.files[x.set.manifest], `"${name}"`), `ts.type-safety.8: ${name} ships no types and the lock holds no types package for it`);
+	}
+}
+
 export const ENTRIES = {
+	"gates-own-rules-6-imports": gateApart,
+	"ts-type-safety-8-types": addedTypes,
 	"react-components-2-library": onePrimitiveLibrary,
 	"ts-lint-config-3-cache": cachedTypedLint,
 	"ts-packages-1-exports": packageExports,
