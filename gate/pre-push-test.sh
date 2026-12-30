@@ -17,8 +17,11 @@ export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 echo zzdummyword >"$base/names.txt"
 GRAGAS_NAMES_FILE="$base/names.txt"
 export GRAGAS_NAMES_FILE
-unset HATCH_HOOK_REFS HATCH_ALLOW_HOOKS HATCH_ALLOW_LEAK_RULES
+unset HATCH_HOOK_REFS HATCH_ALLOW_HOOKS HATCH_ALLOW_LEAK_RULES PREPUSH_HOOKS_SHA
 n=nobody-planted
+# An account that the hook's hatch passes and gate/home-paths.sh refuses.
+u=us
+u="${u}er"
 h=/home
 zero=0000000000000000000000000000000000000000
 bad=0
@@ -68,21 +71,26 @@ commit add
 try path 'public-text refused'
 
 start ends-at-name
-echo "HOME=$h/$n" >"$repo/f.txt"
+echo "HOME=$h/$u" >"$repo/f.txt"
 commit add
 try ends-at-name 'home-paths: f.txt:1'
 
-start removed
+start ends-at-a-made-up-name
 echo "HOME=$h/$n" >"$repo/f.txt"
+commit add
+try ends-at-a-made-up-name 'public-text refused'
+
+start removed
+echo "HOME=$h/$u" >"$repo/f.txt"
 commit add
 echo clean >"$repo/f.txt"
 commit remove
 try removed 'home-paths: f.txt:1'
 
 start uncommitted-list
-echo "HOME=$h/$n" >"$repo/f.txt"
+echo "HOME=$h/$u" >"$repo/f.txt"
 commit add
-echo "$n" >>"$repo/gate/home-paths.allow"
+echo "$u" >>"$repo/gate/home-paths.allow"
 try uncommitted-list 'home-paths: f.txt:1'
 
 start tag
@@ -100,6 +108,46 @@ start key
 printf 'token = "%s%s"\n' ghp_ 9fQ2rT7vXb4LmN8pKs3WdH6yJc1ZaE5uGtR0 >"$repo/f.txt"
 commit add
 try key 'secrets refused'
+
+# A pushed commit carries origin/main's hooks/, or it is refused; one commit goes through by the switch and its full
+# sha together.
+start changed-hook
+echo '# planted' >>"$repo/hooks/pre-push"
+commit hook
+try changed-hook 'does not carry'
+start added-hook
+echo 'exit 0' >"$repo/hooks/post-checkout"
+commit hook
+try added-hook 'does not carry'
+g switch -q changed-hook
+HATCH_ALLOW_HOOKS=1
+export HATCH_ALLOW_HOOKS
+try switch-without-a-sha 'PREPUSH_HOOKS_SHA is not that commit'
+g switch -q changed-hook
+PREPUSH_HOOKS_SHA="$(g rev-parse main)"
+export PREPUSH_HOOKS_SHA
+try switch-with-another-sha 'does not carry'
+g switch -q changed-hook
+unset HATCH_ALLOW_HOOKS
+PREPUSH_HOOKS_SHA="$(g rev-parse HEAD)"
+try sha-without-the-switch 'does not carry'
+g switch -q changed-hook
+HATCH_ALLOW_HOOKS=1
+export HATCH_ALLOW_HOOKS
+try switch-with-the-sha green
+grep -q -F 'HATCH_ALLOW_HOOKS=1 lets' "$base/out" || { echo "pre-push-test: switch-with-the-sha: no line says it" >&2; bad=1; }
+unset HATCH_ALLOW_HOOKS PREPUSH_HOOKS_SHA
+# main moves its hook: a commit from before it is refused, and a tag of one still on main passes.
+old="$(g rev-parse main)"
+start moved-main
+echo '# moved' >>"$repo/hooks/pre-push"
+commit moved
+g update-ref refs/remotes/origin/main HEAD
+g checkout -q -f "$old"
+try older-than-mains-hook 'does not carry' refs/heads/x
+g checkout -q -f "$old"
+try tag-of-an-older-main-commit green refs/tags/plant-old
+g update-ref refs/remotes/origin/main "$old"
 
 # A built release: a commit beside the branch, its tree only the built files, under a v* tag.
 # entry <path> <content> [<mode>]: one file of the tree being made, in an index of its own.
@@ -142,6 +190,25 @@ state >"$base/after"
 cmp -s "$base/before" "$base/after" || { echo "pre-push-test: release-green changed the repository" >&2; bad=1; }
 rel release-moved 'origin already holds the tag' v1.0.0 "$(g rev-parse main)"
 
+# One push with a commit let through and a built release: the switch reaches the run over that commit and no
+# other. The release's tree gives the switch nothing to allow, so a go on the path says what each run is handed.
+mkdir "$base/bin"
+cat >"$base/bin/go" <<'END'
+#!/bin/sh
+echo "go: in $(basename "$PWD"): switch=${HATCH_ALLOW_HOOKS:-unset} sha=${PREPUSH_HOOKS_SHA:-unset}"
+END
+chmod +x "$base/bin/go"
+g switch -q changed-hook
+(cd "$repo" && {
+	echo "refs/heads/changed-hook $(g rev-parse HEAD) refs/heads/changed-hook $zero"
+	echo "refs/tags/v1.0.0 $(g rev-parse refs/tags/v1.0.0) refs/tags/v1.0.0 $zero"
+} | PATH="$base/bin:$PATH" HATCH_ALLOW_HOOKS=1 PREPUSH_HOOKS_SHA="$(g rev-parse HEAD)" sh hooks/pre-push origin none) >"$base/out" 2>&1 ||
+	{ echo "pre-push-test: switch-and-a-release: want green" >&2; bad=1; }
+for want in 'go: in repo: switch=1 ' 'go: in tree: switch=unset sha=unset'; do
+	grep -q -F "$want" "$base/out" || { echo "pre-push-test: switch-and-a-release: want the line: $want" >&2; bad=1; }
+done
+g switch -q main
+
 # The tree, the file modes and the messages of a tag gragas made. Its parent is this repository's main, as
 # the hook asks for one on origin/main.
 if [ "$#" -eq 2 ]; then
@@ -173,10 +240,10 @@ entry presets/a.json "cd $h/$n/src"
 tag v1.0.1 "$(built release main)"
 rel release-path 'public-text refused' v1.0.1
 reset_tree
-entry presets/a.json "HOME=$h/$n"
+entry presets/a.json "HOME=$h/$u"
 tag v1.0.2 "$(built release main)"
 rel release-ends-at-name 'home-paths: built/presets/a.json:1' v1.0.2
-echo "$n" >>"$repo/gate/home-paths.allow"
+echo "$u" >>"$repo/gate/home-paths.allow"
 rel release-uncommitted-list 'home-paths: built/presets/a.json:1' v1.0.2
 g checkout -q -f main
 reset_tree
@@ -289,6 +356,9 @@ carried rules-one-byte-more 'holds gitleaks.toml' 100644 "$longer" .gitleaks.tom
 carried rules-one-folder-down 'holds gitleaks.toml' 100644 "$rules" presets/.gitleaks.toml
 carried rules-executable 'not a plain 100644 file' 100755 "$rules" .gitleaks.toml
 carried rules-as-a-link 'not a plain 100644 file' 120000 "$rules" .gitleaks.toml
+
+# A variable set before a function keeps its value in the sh of macOS, so the index of the trees above is let go.
+unset GIT_INDEX_FILE
 
 # Refs of one push are judged one by one, a deletion of a v* tag is refused, and what a check needs
 # and cannot have is a refusal.
