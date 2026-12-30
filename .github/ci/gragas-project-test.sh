@@ -32,10 +32,23 @@ project/gate/exemptions.json" "$(files)"
 same "the settings in JSON" '{"sandbox":"netblock","version":1}' "$(jq -cS . "$work/json/$config/settings.json")"
 same "the tools in JSON" "$(printf '%s\n' 1 "actionlint@1.7.12 $work/bin/actionlint" "zizmor@1.32.0 $work/bin/zizmor" \
 	"ast-grep@0.51.0 $work/bin/ast-grep" "eslint@10.16.0 $work/bin/npm/bin/eslint" "golangci-lint@2.0.0 $work/bin/golangci-lint" \
-	"markdownlint-cli2@0.24.0 $work/bin/npm/bin/markdownlint-cli2" "tsc@6.0.3 $work/bin/npm/bin/tsc")" \
+	"markdownlint-cli2@0.24.0 $work/bin/npm/bin/markdownlint-cli2" "tsc@6.0.3 $work/bin/npm/bin/tsc" \
+	"jscpd@5.4.4 $work/bin/npm/bin/jscpd" "knip@6.56.0 $work/bin/npm/bin/knip" "syncpack@15.5.0 $work/bin/npm/bin/syncpack")" \
 	"$(jq -r '.version, (.tools | to_entries[] | "\(.key) \(.value)")' "$work/json/$config/tools.json")"
 same "the exception in JSON" '{"exemptions":[{"id":"gates-command-1","rule":"gates.command.1","path":".","reason":"a new project with no tiers yet; retired when go.mod gets its Taskfile","exit":"go.mod","owner":"try","expires":"2027-06-30"}]}' \
 	"$(jq -c . "$work/json/project/gate/exemptions.json")"
+
+# A row of a tool of TypeScript alone, where check says it is of other parts, is let through in a Go project and
+# nowhere else; a row of it for any other reason counts in every project.
+mkdir -p "$work/go" "$work/ts"
+: >"$work/go/go.mod"
+for tool in jscpd knip syncpack; do
+	row='{"not_checked":[{"tool":"'$tool'","left":{"other_parts":true},"msg":"planted"}]}'
+	same "$tool of other parts in a Go project" '' "$(unchecked <(echo "$row") eslint "$work/go")"
+	same "$tool of other parts in a TypeScript project" planted "$(unchecked <(echo "$row") golangci-lint "$work/ts")"
+	same "$tool of other parts with no project named" planted "$(unchecked <(echo "$row") "")"
+	same "$tool not checked in a Go project" planted "$(unchecked <(echo "${row/true/false}") eslint "$work/go")"
+done
 
 # name_tool, from prove.sh: the program is added to the settings that stand, which keep what they held.
 . .github/ci/prove.sh
