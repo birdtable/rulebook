@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"fixtures","version":"1.0.0","args":["fixtures.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":914,"sha256":"fb63e73a53ed313196b7d205b7c0811db1b45e9f073a77c0c293b1aa0ffe7f35"}]}]}
