@@ -14,8 +14,12 @@ guard prove-gragas.sh
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 pinned_node "$work"
 samples_setup
-sample go-cli go code,tests,go,cli,gates,supply cli
-sample ts-server ts code,tests,ts,service,gates,supply service
+# Every place a sample's parts wait for is named: until then check ends not ready and judges nothing.
+every_place=1
+go_parts=code,tests,go,cli,gates,supply,arch
+ts_parts=code,tests,ts,service,gates,supply
+sample go-cli go "$go_parts" cli
+sample ts-server ts "$ts_parts" service
 # The names check reads a list: here it holds the one made-up word its pair uses.
 echo zorblax >"$work/names.txt"
 for name in go-cli ts-server; do
@@ -24,11 +28,12 @@ for name in go-cli ts-server; do
 done
 run_point=land
 
-jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
-	| select(.tool == "gragas" and .pair != null and .severity != "off" and .severity != "warn") | "\($rule) \(.pair) \(.pair_path)"' \
+jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | (input_filename | split("/")[2]) as $part | .bindings[]?
+	| select(.tool == "gragas" and .pair != null and .severity != "off" and .severity != "warn") | "\($rule) \($part) \(.pair) \(.pair_path)"' \
 	rulebook/*/*/rules/*.jsonl >"$work/pairs"
 failed=0 ran=0
-while read -r rule pair path; do
+# On a descriptor of its own, so that no tool reads the rest of the list as its input.
+while read -r rule part pair path <&3; do
 	ran=$((ran + 1))
 	src=rulebook/pairs/$rule/$pair
 	sample_of=ts-server
@@ -36,6 +41,15 @@ while read -r rule pair path; do
 	other=eslint
 	[ "$sample_of" = go-cli ] || other=golangci-lint
 	folder=$work/$sample_of
+	parts=$ts_parts
+	[ "$sample_of" != go-cli ] || parts=$go_parts
+	case ,$parts, in
+	*,"$part",*) ;;
+	*)
+		echo "NOT PROVEN: $rule pair $pair: $sample_of does not follow the part $part, so no rule of it applies"; failed=1
+		continue
+		;;
+	esac
 	for side in bad good; do
 		if [ -d "$src/$side" ]; then
 			cp -R "$src/$side/." "$folder"
@@ -64,7 +78,8 @@ while read -r rule pair path; do
 		git -C "$folder" reset -q --hard base
 		git -C "$folder" clean -qfd
 	done
-done <"$work/pairs"
+done 3<"$work/pairs"
 echo "gragas pairs run: $ran"
-[ "$ran" -gt 0 ] || { echo "::error::no gragas pair was read"; exit 1; }
+listed=$(grep -c . "$work/pairs") || true
+[ "$ran" -gt 0 ] && [ "$ran" = "$listed" ] || { echo "::error::$ran of $listed gragas pairs were read"; exit 1; }
 exit "$failed"

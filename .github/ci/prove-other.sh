@@ -123,8 +123,14 @@ goreleaser_side() {
 	esac
 }
 
+list=$(jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
+	| select(.pair != null and .severity != "off" and .severity != "warn")
+	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
+	| "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl)
+
 failed=0 ran=0
-while read -r rule tool pair entry path value; do
+# On a descriptor of its own, so that no tool reads the rest of the list as its input.
+while read -r rule tool pair entry path value <&3; do
 	ran=$((ran + 1))
 	pair_folder=$root/rulebook/pairs/$rule/$pair
 	head="$rule pair $pair $tool $entry:"
@@ -142,10 +148,7 @@ while read -r rule tool pair entry path value; do
 			failed=1
 		fi
 	done
-done < <(jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
-	| select(.pair != null and .severity != "off" and .severity != "warn")
-	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
-	| "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl)
+done 3<<<"$list"
 
 # Every bound tool is run by some job: a new one with no runner is red here.
 for tool in $tools; do
@@ -156,5 +159,6 @@ for tool in $tools; do
 	esac
 done
 echo "pairs run: $ran"
-[ "$ran" -gt 0 ] || { echo "::error::no pair was read"; exit 1; }
+listed=$(grep -c . <<<"$list") || true
+[ "$ran" -gt 0 ] && [ "$ran" = "$listed" ] || { echo "::error::$ran of $listed pairs were read"; exit 1; }
 exit "$failed"
