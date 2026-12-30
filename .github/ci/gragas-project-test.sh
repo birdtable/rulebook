@@ -2,6 +2,8 @@
 # Tries the files gragas-project.sh writes for a person and for a project: in JSON, and in JSON alone. It needs bash and jq, no gragas, no git and no network, and writes only below
 # its own temporary folder. release-checks-test.sh starts it. Run from the repository's root.
 set -euo pipefail
+# the try starts this test by way of the release, with the switch of its base ref rows set: the cases start without it
+unset BASE_REF_ROWS
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/gragas-project.XXXXXX")
 root=$PWD
