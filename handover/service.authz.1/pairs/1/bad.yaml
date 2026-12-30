@@ -1,0 +1,5 @@
+openapi: 3.1.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
