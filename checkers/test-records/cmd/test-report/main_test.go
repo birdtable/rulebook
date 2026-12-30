@@ -9,6 +9,13 @@ import (
 	"testing"
 )
 
+// isolated is the environment of a child process: a home and temp folder of its own, and the PATH alone.
+func isolated(t *testing.T) []string {
+	t.Helper()
+	home := t.TempDir()
+	return []string{"HOME=" + home, "TMPDIR=" + home, "PATH=" + os.Getenv("PATH")}
+}
+
 // taken is what the writer records on a copy of a side of the rule's pair.
 func taken(t *testing.T, side string) string {
 	t.Helper()
@@ -22,7 +29,9 @@ func taken(t *testing.T, side string) string {
 	t.Chdir(dir)
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv("RECORD_COMMIT", strings.Repeat("a", 40))
-	if out, err := exec.Command("sh", "history.sh").CombinedOutput(); err != nil {
+	history := exec.Command("sh", "history.sh")
+	history.Env = isolated(t)
+	if out, err := history.CombinedOutput(); err != nil {
 		t.Fatalf("history.sh: %v: %s", err, out)
 	}
 	if err := write(context.Background(), []string{"test-report.json"}); err != nil {

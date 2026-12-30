@@ -101,7 +101,7 @@ side() {
 # goreleaser_side <entry>: a release of a module of its own, tagged, published nowhere. archives: found when an
 # archive lacks LICENSE or NOTICE. changelog.disable: found when the release writes no change list.
 goreleaser_side() {
-	printf 'module example.test/pair\n\ngo %s\n' "$(pin go)" >go.mod
+	printf 'module example.test/pair\n\ngo %s\n' "$go_version" >go.mod
 	printf 'package main\n\nfunc main() {}\n' >main.go
 	echo licence >LICENSE
 	echo notice >NOTICE
