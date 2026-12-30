@@ -474,3 +474,15 @@ test("a compare that may run behind another command or a named action is not jud
 	assert.deepEqual(tally(workflow(used("oasdiff/oasdiff-action/breaking@v0"))), [0, 1]);
 	assert.deepEqual(tally(workflow(used("actions/checkout@v4"))), [1, 0]);
 });
+
+const startedBy = (on, ...runs) => check({ entries: [{ entry: "supply-release-2", places }], files: { ".github/workflows/release.yml": `${on}jobs:\n${steps(...runs)}` } });
+
+test("in a workflow a tag starts, git's tag push is late too", () => {
+	const got = startedBy("on:\n  push:\n    tags: ['v*']\n", compare, "git push -f origin v2");
+	assert.deepEqual(tally(got), [0, 1]);
+	assert.match(got.notJudged[0].reason, /the tag starts this workflow/);
+});
+
+test("a workflow started by a created ref is started by a tag", () => {
+	for (const on of ["on: create\n", "on: [create]\n", "on:\n  create:\n"]) assert.deepEqual(tally(startedBy(on, compare, "gh release create v2.0.0")), [0, 1], on);
+});

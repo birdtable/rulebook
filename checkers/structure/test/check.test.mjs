@@ -275,3 +275,18 @@ test("a wildcard over a page folder, no Go file and no place are not judged", ()
 		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
 	}
 });
+
+test("a wildcard in a folder does not cover a page folder it matches no file of", () => {
+	const got = embed("*.html", { "web/index.html": "" }, ["web/dsit"]);
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	assert.match(got.notJudged[0].reason, /web\/dsit/);
+	for (const pattern of ["*", "dist/*.html"]) assert.deepEqual(embed(pattern, { "web/dist/index.html": "" }), { findings: [], notJudged: [] }, pattern);
+});
+
+test("a wildcard at the root does not cover every page folder", () => {
+	const got = check({
+		entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }],
+		files: { "embed.go": "//go:embed *.txt\n", "a.txt": "", "web/dist/index.html": "" },
+	});
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});

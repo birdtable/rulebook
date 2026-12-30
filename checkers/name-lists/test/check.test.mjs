@@ -433,3 +433,10 @@ test("a YAML contract is not judged, and the reason names the JSON form", () => 
 	assert.equal(got.findings.length, 0);
 	assert.match(got.notJudged[0].reason, /YAML is not read, name the JSON form/);
 });
+
+test("a broken JSON file is not said to be YAML", () => {
+	const got = scan("contract-number", { places: { contract: "openapi.json" } }, { "openapi.json": "{" });
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	assert.match(got.notJudged[0].reason, /openapi\.json is not JSON/);
+	assert.doesNotMatch(got.notJudged[0].reason, /YAML/);
+});
