@@ -228,7 +228,7 @@ function zoom(x) {
 }
 
 // react.components.2: the roles of the widgets a primitive library draws.
-const WIDGET = /(?<![-\w])role\s*=\s*\{?\s*(["'`])(combobox|menu|menuitem|listbox|option|tablist|tab|dialog|tooltip)\1/g;
+const WIDGET = /(?<![-\w])(?<!\b(?:const|let|var)\s+)role\s*=\s*\{?\s*(["'`])(combobox|menu|menuitem|listbox|option|tablist|tab|dialog|tooltip)\1/g;
 
 function handWidgets(x) {
 	const paths = matching(x.files, ["**/*.tsx", "**/*.jsx"]).filter((p) => !/\.(test|spec|stories)\.[jt]sx$/.test(p));

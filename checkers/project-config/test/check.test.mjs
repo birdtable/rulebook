@@ -290,6 +290,7 @@ test("a url in a line hides no flag, and one reason beside two flags is named", 
 test("ts-lint-config-3-cache: typed linting is read past globs, and only where it is on", () => {
 	const got = (config, line = "eslint --cache .") => run1("ts-lint-config-3-cache", { "eslint.config.mjs": config, Makefile: `lint:\n\t${line}\n` }).findings.length;
 	assert.equal(got('export default [{ files: ["**/*.ts"], languageOptions: { parserOptions: { projectService: true } } }, { files: ["**/*.js"] }];'), 1);
+	assert.equal(got('export default [{ languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }, project: "./tsconfig.json" } } }];'), 1);
 	for (const off of ["parserOptions: { project: false }", "projectService: false", 'settings: { typescript: { project: "tsconfig.json" } }', "...tseslint.configs.disableTypeChecked", "// projectService: true"]) assert.equal(got(`export default [{\n${off}\n}];`), 0, off);
 	const typed = "export default [...tseslint.configs.strictTypeChecked];";
 	assert.equal(got(typed, "eslint --cache=false ."), 0);
@@ -306,3 +307,8 @@ test("ts-packages-1-exports: a site is no library, and a null target closes a su
 function run1(entry, files) {
 	return check({ entries: [{ entry }], files });
 }
+
+test("a finding names the line it is on, after continued lines too", () => {
+	const got = check({ entries: [{ entry: "agents-instructions-1-cited" }], files: { "AGENTS.md": "1. one\n", "run.sh": "a \\\n\tb\n# AGENTS.md rule 9\n" } });
+	assert.deepEqual(got.findings.map((f) => f.line), [3]);
+});
