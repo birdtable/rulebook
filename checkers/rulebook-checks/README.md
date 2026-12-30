@@ -183,6 +183,3 @@ name, and every check is given
 
 With a rule's folder as its argument it runs that folder's `binding.json` over its `pairs/`. A new place is one row in
 the `place.json` of the one folder that writes it, until the rulebook takes it.
-
-`test/places.test.mjs` runs the same over the rulebook and every rule folder, and is red, by name, for a binding whose
-check says it needs a place that nothing fills. A place a check only uses where it is filled is not seen.
