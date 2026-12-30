@@ -279,3 +279,23 @@ test("a url in a line hides no flag, and one reason beside two flags is named", 
 	const two = run('{"compilerOptions": {"strict": false, "noImplicitAny": false}} // off: a reason');
 	assert.ok(two.notJudged.some((n) => n.reason.includes("several flags")), JSON.stringify(two));
 });
+
+test("ts-lint-config-3-cache: typed linting is read past globs, and only where it is on", () => {
+	const got = (config, line = "eslint --cache .") => run1("ts-lint-config-3-cache", { "eslint.config.mjs": config, Makefile: `lint:\n\t${line}\n` }).findings.length;
+	assert.equal(got('export default [{ files: ["**/*.ts"], languageOptions: { parserOptions: { projectService: true } } }, { files: ["**/*.js"] }];'), 1);
+	for (const off of ["parserOptions: { project: false }", "projectService: false", 'settings: { typescript: { project: "tsconfig.json" } }', "...tseslint.configs.disableTypeChecked", "// projectService: true"]) assert.equal(got(`export default [{\n${off}\n}];`), 0, off);
+	const typed = "export default [...tseslint.configs.strictTypeChecked];";
+	assert.equal(got(typed, "eslint --cache=false ."), 0);
+	assert.equal(got(typed, "eslint . \\\n\t\t--cache"), 1);
+});
+
+test("ts-packages-1-exports: a site is no library, and a null target closes a subpath", () => {
+	const got = (held) => run1("ts-packages-1-exports", { "package.json": JSON.stringify({ name: "kit", version: "1.0.0", ...held }) }).findings.length;
+	assert.equal(got({}), 0);
+	assert.equal(got({ main: "index.js" }), 1);
+	assert.equal(got({ exports: { "./a": "./a.js", "./internal/*": null } }), 0);
+});
+
+function run1(entry, files) {
+	return check({ entries: [{ entry }], files });
+}

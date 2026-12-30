@@ -421,7 +421,9 @@ function requiredShared(x) {
 	for (const path of matching(x.files, ["**/go.mod"], x.set.skip)) {
 		if (x.files[path] === null) throw new NotJudged(`${path} has no text`);
 		let other = false;
-		x.files[path].split("\n").forEach((line, i) => {
+		// A line that ends in a backslash goes on in the next.
+		x.files[path].replace(/\\\r?\n/g, " \u0000").split("\n").forEach((line, i, all) => {
+			const at = i + 1 + all.slice(0, i).join("").split("\u0000").length - 1;
 			// The lines of an exclude, replace or retract block name no requirement.
 			if (/^(exclude|replace|retract)\s*\($/.test(line.trim())) other = true;
 			if (other) {
@@ -717,7 +719,9 @@ function noFullList(x) {
 		if (!tasks.some((t) => tiers.includes(t.name))) throw new NotJudged(`${path} declares no task of the tiers`);
 		const names = tasks.map((t) => t.name).filter((name) => !tiers.includes(name));
 		if (names.length < 3) return;
-		x.files[path].split("\n").forEach((line, i) => {
+		// A line that ends in a backslash goes on in the next.
+		x.files[path].replace(/\\\r?\n/g, " \u0000").split("\n").forEach((line, i, all) => {
+			const at = i + 1 + all.slice(0, i).join("").split("\u0000").length - 1;
 			const words = new Set(line.split(/[\s,[\]"'{}]+/));
 			if (names.every((name) => words.has(name))) x.at(path, i + 1, "gates.command.15: one line names every task");
 		});
@@ -775,7 +779,9 @@ function instructionCites(x) {
 	let cited = 0;
 	for (const path of x.scanned().sort()) {
 		if (path.endsWith(".md") || /(^|\/)(node_modules|testdata|dist)\//.test(path)) continue;
-		x.files[path].split("\n").forEach((line, i) => {
+		// A line that ends in a backslash goes on in the next.
+		x.files[path].replace(/\\\r?\n/g, " \u0000").split("\n").forEach((line, i, all) => {
+			const at = i + 1 + all.slice(0, i).join("").split("\u0000").length - 1;
 			for (const [, number] of line.matchAll(/\bAGENTS(?:\.md)?,? (?:rule|invariant) (\d+)\b/g)) {
 				cited += 1;
 				if (!numbers.has(number)) x.at(path, i + 1, `agents.instructions.1: AGENTS.md holds no rule ${number}`);
@@ -877,19 +883,24 @@ const lineAtIndex = (text, index) => text.slice(0, index).split("\n").length;
 
 // Where a command that runs the linter is written down.
 const COMMANDS = ["**/Taskfile*.yml", "**/Taskfile*.yaml", "**/Makefile", "**/*.sh", "**/package.json", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**"];
-// What turns typed linting on in a flat config.
-const TYPED = /\bprojectService\b|\bproject\s*:\s*(?!false\b)|[Tt]ype[-]?[Cc]hecked/;
+// What turns typed linting on in a flat config. A preset named disableTypeChecked turns it off.
+const TYPED = /\bprojectService\b(?!\s*:\s*false\b)|\bparserOptions\s*:\s*\{[^{}]*?\bproject\b(?!\s*:\s*(?:false|null|undefined)\b)|(?:recommended|strict|stylistic)(?:TypeChecked|-type-checked)/;
+
+// A script without its comments. A string is passed over first, so a glob's "/*" opens none.
+const uncommented = (text) => text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g, (hit, string) => string ?? hit.replace(/[^\n]/g, " "));
 
 function cachedTypedLint(x) {
 	const configs = matching(x.files, ["**/eslint.config.*"], x.set.skip);
 	if (configs.length === 0) throw new NotJudged("there is no eslint.config file");
-	const typed = configs.some((path) => TYPED.test(x.files[path].replace(/\/\*[\s\S]*?\*\/|(?<![:\\])\/\/.*$/gm, "")));
+	const typed = configs.some((path) => TYPED.test(uncommented(x.files[path])));
 	if (!typed) return;
 	for (const path of matching(x.files, COMMANDS, x.set.skip)) {
 		if (x.files[path] === null) continue;
-		x.files[path].split("\n").forEach((line, i) => {
+		// A line that ends in a backslash goes on in the next.
+		x.files[path].replace(/\\\r?\n/g, " \u0000").split("\n").forEach((line, i, all) => {
+			const at = i + 1 + all.slice(0, i).join("").split("\u0000").length - 1;
 			if (/^\s*(#|\/\/)/.test(line)) return;
-			if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w])/.test(line)) x.at(path, i + 1, "ts.lint-config.3: typed lint runs with --cache");
+			if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w]|=false)/.test(line.replaceAll("\u0000", ""))) x.at(path, at, "ts.lint-config.3: typed lint runs with --cache");
 		});
 	}
 }
@@ -897,9 +908,12 @@ function cachedTypedLint(x) {
 function packageExports(x) {
 	for (const { path, held } of manifests(x)) {
 		if (held.private === true || typeof held.name !== "string" || held.version === undefined) continue;
-		if (held.exports === undefined) x.at(path, lineOf(x.files[path], '"name"'), `ts.packages.1: ${held.name} is published with no exports map`);
-		else if (typeof held.exports === "object" && held.exports !== null) {
-			for (const key of Object.keys(held.exports).filter((k) => k.includes("*"))) x.at(path, lineOf(x.files[path], `"${key}"`), `ts.packages.1: the exports map has the wildcard subpath ${key}`);
+		if (held.exports === undefined) {
+			// A site has a name and a version too: only a manifest that says what it hands out is a library.
+			if (["files", "publishConfig", "main", "module", "types"].some((k) => held[k] !== undefined)) x.at(path, lineOf(x.files[path], '"name"'), `ts.packages.1: ${held.name} is published with no exports map`);
+		} else if (typeof held.exports === "object" && held.exports !== null) {
+			// A null target closes its subpaths.
+			for (const [key, to] of Object.entries(held.exports)) if (key.includes("*") && to !== null) x.at(path, lineOf(x.files[path], `"${key}"`), `ts.packages.1: the exports map has the wildcard subpath ${key}`);
 		}
 	}
 }

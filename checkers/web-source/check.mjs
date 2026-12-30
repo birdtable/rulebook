@@ -170,6 +170,9 @@ const missing = (base, other, above = "") =>
 // A text with what `patterns` take turned to blanks, every line end kept, so that a line number still holds.
 const blanked = (text, patterns) => patterns.reduce((t, p) => t.replace(p, (hit) => hit.replace(/[^\n]/g, " ")), text);
 
+// A script without its comments. A string is passed over first, so a glob's "/*" opens none.
+const uncommented = (text) => text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g, (hit, string) => string ?? hit.replace(/[^\n]/g, " "));
+
 // The frontmatter and the comments of an .astro file are no markup.
 const MARKUP = [/^---\r?\n[\s\S]*?\n---/, /<!--[\s\S]*?-->/g, /\{\s*\/\*[\s\S]*?\*\/\s*\}/g];
 // A tag's name and attributes up to the one named: a quoted value and a braced one may hold a ">".
@@ -197,7 +200,7 @@ function staticSite(x) {
 		const root = path.slice(0, path.lastIndexOf("/") + 1);
 		const actions = Object.keys(x.files).filter((p) => p.startsWith(`${root}src/actions/`) || new RegExp(`^${root}src/actions\\.[cm]?[jt]s$`).test(p));
 		for (const action of actions.sort()) x.at(action, 1, "actions need on-demand rendering and an adapter");
-		const text = blanked(x.files[path], [/\/\*[\s\S]*?\*\//g, /(?<![:\\])\/\/.*$/gm]);
+		const text = uncommented(x.files[path]);
 		for (const hit of text.matchAll(/\badapter\s*:|\boutput\s*:\s*["'`](?:server|hybrid)["'`]/g)) {
 			x.at(path, text.slice(0, hit.index).split("\n").length, "a static project sets no adapter and no server output");
 		}
@@ -231,7 +234,7 @@ function handWidgets(x) {
 	const paths = matching(x.files, ["**/*.tsx", "**/*.jsx"]).filter((p) => !/\.(test|spec|stories)\.[jt]sx$/.test(p));
 	if (paths.length === 0) throw new NotJudged("there is no .tsx or .jsx file");
 	for (const path of paths) {
-		const text = blanked(x.files[path], [/\/\*[\s\S]*?\*\//g, /(?<![:\\])\/\/.*$/gm]);
+		const text = uncommented(x.files[path]);
 		for (const hit of text.matchAll(WIDGET)) x.at(path, text.slice(0, hit.index).split("\n").length, `a ${hit[2]} is written by hand: take it from the shared parts`);
 	}
 }
