@@ -16,8 +16,14 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "src/core/a.ts",
-   "misses": "That the port an adapter is on exists, a port added to an old file, a devDependency or an indirect go.mod requirement, and that the section was in the document before the code, are not seen."
+   "misses": "That the port an adapter is on exists, a port added to an old file, a devDependency or an indirect go.mod requirement, and that the section was in the document before the code, are not seen.",
+   "options": {
+    "made": {
+     "boundaries": ".gragas/made/boundaries.json"
+    },
+    "made_by": "the layer report, from dependency-cruiser's JSON and go list -json over the tracked tree"
+   }
   }
  ],
- "holds": "Half: the ports part is judged in a project; the libraries part is 'not judged' where a library is new, until rulebook-checks hands the entry the boundary report (runner.mjs NOT_YET holds `made`)."
+ "holds": "NOT TO BE LAID IN YET: needs a runner that reads made files and the plugin that writes `made`. The port list's places are not filled yet."
 }
