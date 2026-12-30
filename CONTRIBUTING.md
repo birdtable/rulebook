@@ -84,7 +84,6 @@ By contributing, you agree that your contribution is licensed under the
 
 ## Releasing
 
-Run the `release-dry` workflow on main. It tries the commit in empty projects with the pinned gragas and, only when
-that is green, builds the release in two jobs; check that both `release.txt` files are equal and look through the
-artifacts. Then run the `release` workflow with the `t2` and `texts` values. It opens a
+Run the `release-dry` workflow on main. It builds the release in two jobs; check that both `release.txt` files are
+equal and look through the artifacts. Then run the `release` workflow with the `t2` and `texts` values. It opens a
 pull request with the records; checks do not start on it by themselves, so add the `ci:full` label.

@@ -194,11 +194,6 @@ same "no line, no run" 'base ref, go: init printed no one line to run
 status 1' "$(rows_of go 4 'gragas check' 2>/dev/null)"
 same "the try runs the rows" 1 "$(grep -c '^for block in .* base_ref_rows try_page; do$' .github/ci/gragas-try-empty.sh)"
 
-# release.txt is written only after the try of the commit in empty projects is green: both builds of the dry run wait for it.
-dry=.github/workflows/release-dry.yml
-same "the dry run tries the commit" 1 "$(grep -c -F '{"run":".github/ci/release-try.sh", "timeout":45}' "$dry")"
-same "both builds wait for the try" 1 "$(sed -n '/^  release-dry:$/,$p' "$dry" | grep -c -x '    needs: \[try\]')"
-
 # The places are named in the pin of a gragas that takes tags, and in no other.
 gg() { printf '%s\n' "${*:2}" >>"$work/gg.log"; }
 mkdir -p "$work/places/.gragas"
