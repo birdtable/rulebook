@@ -1,0 +1,8 @@
+{
+  "live": true,
+  "reads": [
+    "id",
+    "total"
+  ],
+  "golden": "api/golden/order.json"
+}
