@@ -1,0 +1,9 @@
+[
+  {
+    "example": "banned.json",
+    "line": "The list of banned libraries: name, family and re-entry trigger of each.",
+    "place_id": "banned-libraries",
+    "shape": "path",
+    "one": true
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "change-records/supply-intake-3",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "package.json",
+    "options": {
+      "places": {
+        "manifests": null,
+        "intake-record": null
+      }
+    },
+    "fills": {
+      "/places/manifests": "manifests",
+      "/places/intake-record": "intake-record"
+    },
+    "unbound": "Needs the places manifests and intake-record, which the rulebook-checks plugin does not write yet.",
+    "misses": "Reads the fields a record states, not whether they are true. A licence written as an expression is not one of the list, a module only the lock file names is not seen, and without a merge base nothing is judged."
+  }
+]
