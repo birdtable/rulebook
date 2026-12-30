@@ -17,6 +17,8 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 | `go-race-release` | the project starts goroutines and the release gate runs no `go test -race` |
 | `golden-written` | a test a gate runs writes its golden files: `-update`, `-u`, `--update-snapshots` and the like, or `UPDATE_GOLDEN` set before it |
 | `cached-test-run` | a test run at a push may be answered from a cache (`go test` without `-count=1`, `turbo` without `--force`, `nx` without `--skip-nx-cache` or `--skipNxCache`), or takes only the tests of what changed |
+| `own-scripts-gated` | the project has shell or `.mjs`/`.cjs` scripts, and no step of its push hook lints them or none tests them |
+| `runner-flags-once` | a race or shuffle flag of the test runner is written in more than one gate file |
 
 What an entry cannot read is in `notJudged` with the reason, and is never a pass: a shellcheck step fed by a pipe,
 `xargs`, a substitution or a variable; a gate that calls a shared workflow, a Makefile or a script for its module sums;
@@ -62,3 +64,8 @@ tool's own config file. It cannot tell a workflow that gates from one that does 
 step that may fail, and a report step beside a gating one, are findings. A recipe line that only removes, makes a folder
 or stops a process or a container may start with `-`; `--if-present` over many packages and
 `--no-error-on-unmatched-pattern` on the files a hook hands over are passed.
+
+`own-scripts-gated` holds `gates.plants.12`: it follows the push hook into the root's Makefile or Taskfile, a script of the
+root's `package.json` or a shell script. It does not see which scripts a step takes, `.js` and `.ts` scripts, or whether a
+test step tests the scripts at all. `runner-flags-once` holds a part of `tests.runners.3`: it does not see the leak check,
+whether the one place is the shared preset, a runner's own config file, or a flag held in a Makefile or shell variable.

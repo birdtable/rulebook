@@ -1,0 +1,13 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-steps/own-scripts-gated",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "push",
+    "pair": 1,
+    "pair_path": "hooks/pre-push",
+    "misses": "Shell scripts and .mjs and .cjs files only. That a lint step and a test step stand in the push hook is read, not which scripts they take, nor that the test tests them. A hook set by a tool other than the folders hooks, .husky and .githooks or a lefthook file is not read."
+  }
+]

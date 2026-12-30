@@ -1,0 +1,13 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-steps/runner-flags-once",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "push",
+    "pair": 1,
+    "pair_path": "hooks/pre-push",
+    "misses": "A part of the rule: the race and shuffle flags in gate files. The leak check is not seen, nor whether the one place is the shared preset, a flag in a runner's own config file, or a flag held in a Makefile or shell variable."
+  }
+]

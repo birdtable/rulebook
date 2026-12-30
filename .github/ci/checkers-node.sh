@@ -60,6 +60,8 @@ node --test checkers/structure/test/check.test.mjs
 node --test checkers/sql-files/test/check.test.mjs
 node --test checkers/unit-files/test/check.test.mjs
 node --test checkers/gate-steps/test/check.test.mjs
+node --test checkers/gate-steps/test/own-scripts-gated.test.mjs
+node --test checkers/gate-steps/test/runner-flags.test.mjs
 # The gitleaks preset is tested by gitleaks itself: the release archive content.yml scans with, refused
 # unless its sha256 is the pin.
 gitleaks_version=8.30.1

@@ -1,0 +1,65 @@
+// gates.plants.12: a project's own scripts are linted and tested by its push hook.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { check } from "../check.mjs";
+
+const run = (files) => check({ entries: [{ entry: "own-scripts-gated" }], files });
+const green = (files) => assert.deepEqual(run(files), { findings: [], notJudged: [] }, JSON.stringify(files));
+const said = { "lints the shell": "lints-shell", "lints the JavaScript": "lints-js", "tests the scripts": "tests", "no push hook": "push" };
+const kind = (message) => Object.entries(said).find(([words]) => message.includes(words))?.[1] ?? message;
+const red = (files, words) => {
+	const done = run(files);
+	assert.deepEqual(done.notJudged, [], JSON.stringify(files));
+	assert.deepEqual(done.findings.map((f) => kind(f.message)), words, JSON.stringify(done));
+};
+const open = (files) => {
+	const done = run(files);
+	assert.deepEqual(done.findings, [], JSON.stringify(files));
+	assert.equal(done.notJudged.length, 1, JSON.stringify(done));
+};
+
+const sh = "#!/bin/sh\necho ok\n";
+const tree = (hook, more = {}) => ({ "tools/leak.sh": sh, "tools/count.mjs": "1\n", "hooks/pre-push": `#!/bin/sh\nset -eu\n${hook}\n`, ...more });
+const all = "shellcheck tools/leak.sh\nnode --check tools/count.mjs\nnode --test tools/";
+
+test("a push hook that lints and tests the scripts passes", () => {
+	green(tree(all));
+	green(tree("shellcheck tools/*.sh && npx eslint tools\nnpx vitest run"));
+	green({ "a.go": "package a\n" });
+	green({ "test/a.sh": sh, "pairs/b.mjs": "1", "vendor/c.sh": sh });
+});
+
+test("a step that is missing is found", () => {
+	red(tree("sh tools/leak.sh"), ["lints-shell", "lints-js", "tests"]);
+	red(tree("node --check tools/count.mjs\nnode --test"), ["lints-shell"]);
+	red(tree("shellcheck tools/leak.sh\nnode --test"), ["lints-js"]);
+	red(tree("shellcheck tools/leak.sh\nnode --check tools/count.mjs"), ["tests"]);
+	// A Go test runs no JavaScript.
+	red(tree("shellcheck tools/leak.sh\nnode --check tools/count.mjs\ngo test ./a"), ["tests"]);
+	green({ "tools/leak.sh": sh, "hooks/pre-push": "#!/bin/sh\nshellcheck tools/leak.sh\ngo test ./a\n" });
+	green({ "tools/leak.sh": sh, "tools/leak-test.sh": sh, "hooks/pre-push": "#!/bin/sh\nshellcheck tools/leak.sh\nsh tools/leak-test.sh\n" });
+});
+
+test("no push hook at all is found, and a workflow or a commit hook is none", () => {
+	red({ "a.sh": sh }, ["push"]);
+	red({ "a.sh": sh, "hooks/pre-commit": "#!/bin/sh\nshellcheck a.sh\nnode --test\n" }, ["push"]);
+	red({ "a.sh": sh, ".github/workflows/c.yml": "jobs:\n  c:\n    steps:\n      - run: shellcheck a.sh && node --test\n" }, ["push"]);
+});
+
+test("a hook that hands on to make, task or a package script is followed", () => {
+	green(tree("exec make check", { Makefile: `check: lint\n\t@node --test\nlint:\n\tshellcheck tools/leak.sh\n\tnode --check tools/count.mjs\n` }));
+	green(tree("task push", { "Taskfile.yml": "tasks:\n  push:\n    cmds:\n      - shellcheck tools/leak.sh\n      - node --check tools/count.mjs\n      - node --test\n" }));
+	green(tree("npm run gate", { "package.json": '{"scripts":{"gate":"shellcheck tools/leak.sh && eslint . && node --test"}}' }));
+	green({ "a.sh": sh, "lefthook.yml": "pre-push:\n  jobs:\n    - run: shellcheck a.sh\n    - run: node --test\n" });
+	red(tree("make check", { Makefile: "check:\n\techo ok\n" }), ["lints-shell", "lints-js", "tests"]);
+});
+
+test("what can't be followed is not judged, and never a pass", () => {
+	open(tree("make check"));
+	open(tree("make check", { Makefile: "other:\n\techo\n" }));
+	open(tree("node tools/count.mjs"));
+	open(tree("./bin/gate"));
+	open(tree("$CHECK"));
+	open(tree(`${all.replace("node --test tools/", "node --test tools/ || true")}`));
+	open({ "a.sh": sh, ".pre-commit-config.yaml": "repos: []\n" });
+});

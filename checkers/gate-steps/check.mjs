@@ -2,6 +2,8 @@
 // check(input) reads nothing but input: it starts no program and reads no disk.
 // Gate files are read line by line, not as YAML; what that cannot settle is notJudged.
 import { NotJudged, openInput, scanned } from "./input.mjs";
+import { ownScriptsGated } from "./own-scripts-gated.mjs";
+import { runnerFlagsOnce } from "./runner-flags.mjs";
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const basename = (path) => path.slice(path.lastIndexOf("/") + 1);
@@ -876,6 +878,9 @@ function cachedTestRun(x) {
 	});
 }
 
+// What the entries in files of their own read gate files with.
+const read = () => ({ NotJudged, SHARED, basename, commands, followed, gateFile, hookScripts, launched, passed, printed, program, programAt, shellFirstLine, started, testRun, uncommented, unfollowed });
+
 export const ENTRIES = {
 	"softened-gate": softenedGate,
 	"shell-linted": shellLinted,
@@ -885,6 +890,8 @@ export const ENTRIES = {
 	"go-race-release": raceRelease,
 	"golden-written": goldenWritten,
 	"cached-test-run": cachedTestRun,
+	"own-scripts-gated": (x) => ownScriptsGated(x, read()),
+	"runner-flags-once": (x) => runnerFlagsOnce(x, read()),
 };
 
 /** input: {entries: [{entry, places?}], files: {path: text}}. */
