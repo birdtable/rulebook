@@ -106,6 +106,56 @@ gragas=gragas
 same "no list of names" 'env GRAGAS_BASE_REF=base gragas check' "$(gg "$work/json/project" check)"
 same "a list of names" 'env GRAGAS_BASE_REF=base GRAGAS_NAMES_FILE=/a list gragas check' "$(names_file='/a list'; gg "$work/json/project" check)"
 
+# The line of the base ref is taken from the screen only in the one form ruled, once.
+printf '%s\n' 'Say which branch this one merges into:' '  export GRAGAS_BASE_REF=origin/main' 'Change it if that is another.' >"$work/screen"
+same "the ref of the printed line" origin/main "$(named_base "$work/screen")"
+# refused <case> <line>...: a screen of those lines gives no ref.
+refused() {
+	local name=$1
+	shift
+	printf '%s\n' "$@" >"$work/screen"
+	same "$name" refused "$(named_base "$work/screen" 2>/dev/null || echo refused)"
+}
+refused "no line printed" 'gragas check --ci'
+refused "two lines" 'export GRAGAS_BASE_REF=main' 'export GRAGAS_BASE_REF=main'
+refused "something behind the ref" 'export GRAGAS_BASE_REF=main; true'
+# shellcheck disable=SC2016 # the line is planted as it stands.
+refused "a ref that is no plain name" 'export GRAGAS_BASE_REF=$(true)'
+same "a variable set beforehand is cleared" cleared \
+	"$(export GRAGAS_BASE_REF=runner; set_up() { echo "${GRAGAS_BASE_REF-cleared}"; exit 0; }; base_ref_row go)"
+# shellcheck disable=SC2030 # for that one call.
+same "no base ref where a row asks for none" 'env gragas check' "$(gg_base=; gg "$work/json/project" check)"
+same "the rows with the switch off" 'base ref, go, no CI file: not run
+base ref, ts, no CI file: not run' "$(base_ref_rows)"
+# The two rows on stand-ins: <code of the check without the line> <the line init prints>.
+rows_of() (
+	left=$1 printed=$2
+	set_up() {
+		mkdir -p "$1/.github/workflows"
+		: >"$1/.github/workflows/ci.yml"
+		echo "$printed" >"$work/init.screen"
+	}
+	committed() { :; }
+	git() { :; }
+	judged() {
+		red="" code=0
+		# shellcheck disable=SC2031 # the row's own, which calls this.
+		[ -n "$gg_base" ] || code=$left
+		echo '{"not_checked":[{"msg":".gragas/presets/a: export GRAGAS_BASE_REF=main"}]}' >"$work/check.json"
+	}
+	status=0
+	base_ref_row go || status=$?
+	echo "status $status"
+)
+same "both rows as wanted" "base ref, go, the printed line run: ended 0
+base ref, go, the line left out: ended 4, the config's row names the step: yes
+status 0" "$(rows_of 4 'export GRAGAS_BASE_REF=main')"
+same "a check that ends 0 without the line" "base ref, go, the printed line run: ended 0
+base ref, go, the line left out: ended 0, the config's row names the step: yes
+status 1" "$(rows_of 0 'export GRAGAS_BASE_REF=main')"
+same "no line, no run" 'base ref, go: init printed no one line to run
+status 1' "$(rows_of 4 'gragas check' 2>/dev/null)"
+
 # The places are named in the pin of a gragas that takes tags, and in no other.
 gg() { printf '%s\n' "${*:2}" >>"$work/gg.log"; }
 mkdir -p "$work/places/.gragas"
