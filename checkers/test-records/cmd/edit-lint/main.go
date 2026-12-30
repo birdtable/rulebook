@@ -4,8 +4,9 @@
 //	edit-lint <config.json>
 //
 // The config is {"files": [{"file": "src/a.ts", "engine": "eslint", "warm": true, "typed": false,
-// "command": ["eslint_d", "src/a.ts"]}]}. The engine is eslint, oxlint or biome. Whether the engine was warm and
-// whether the lint reads types is the project's word; the time is measured. A lint that finds something (exit 1) is
+// "command": ["eslint_d", "src/a.ts"]}]}. Whether the engine was warm and whether the lint reads types is the
+// project's word; the time is measured. Whether the engine is slow to start is never the project's word: oxlint and
+// biome are not, and eslint and any engine not named here are, so they have to run warm. A lint that finds something (exit 1) is
 // timed like any other, and any other exit but 0 ends the writer.
 package main
 
@@ -31,13 +32,17 @@ type lint struct {
 }
 
 type timed struct {
-	Item   string `json:"item"`
-	File   string `json:"file"`
-	Engine string `json:"engine"`
-	Warm   bool   `json:"warm"`
-	Typed  bool   `json:"typed"`
-	Millis int64  `json:"millis"`
+	Item      string `json:"item"`
+	File      string `json:"file"`
+	Engine    string `json:"engine"`
+	SlowStart bool   `json:"slow-start"`
+	Warm      bool   `json:"warm"`
+	Typed     bool   `json:"typed"`
+	Millis    int64  `json:"millis"`
 }
+
+// startsFast are the engines that may run cold.
+var startsFast = []string{"oxlint", "biome"}
 
 func main() {
 	if err := write(context.Background(), os.Args[1:]); err != nil {
@@ -63,8 +68,8 @@ func write(ctx context.Context, args []string) error {
 	return record.Write(ctx, "edit-lint", "edit-lint", args, func() ([]any, error) {
 		var items []any
 		for _, l := range c.Files {
-			if !slices.Contains([]string{"eslint", "oxlint", "biome"}, l.Engine) {
-				return nil, fmt.Errorf("%s: the engine %q is not eslint, oxlint or biome", l.File, l.Engine)
+			if l.Engine == "" {
+				return nil, fmt.Errorf("%s: no engine", l.File)
 			}
 			if _, err := os.Stat(l.File); err != nil {
 				return nil, err
@@ -78,8 +83,8 @@ func write(ctx context.Context, args []string) error {
 			if code > 1 {
 				return nil, fmt.Errorf("the lint of %s ended with %d: it did not lint", l.File, code)
 			}
-			items = append(items, timed{Item: "edit-lint", File: l.File, Engine: l.Engine, Warm: l.Warm, Typed: l.Typed,
-				Millis: millis})
+			items = append(items, timed{Item: "edit-lint", File: l.File, Engine: l.Engine,
+				SlowStart: !slices.Contains(startsFast, l.Engine), Warm: l.Warm, Typed: l.Typed, Millis: millis})
 		}
 		return items, nil
 	})
