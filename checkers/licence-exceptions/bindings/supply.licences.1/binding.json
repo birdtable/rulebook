@@ -12,9 +12,9 @@
       "made": {
         "all": "all.json",
         "prod": "prod.json"
-      }
+      },
+      "made_by": "pnpm licenses list --json > all.json and pnpm licenses list --json --prod > prod.json"
     },
-    "unbound": "Needs the made files all and prod, which the rulebook-checks plugin does not write yet.",
     "misses": "Only what pnpm lists: Go modules are not read. A vendored or forked weak-copyleft copy, a stricter list for what ships and a skip by scope are not checked."
   }
 ]

@@ -12,9 +12,9 @@
       "made": {
         "all": "all.json",
         "prod": "prod.json"
-      }
+      },
+      "made_by": "pnpm licenses list --json > all.json and pnpm licenses list --json --prod > prod.json"
     },
-    "unbound": "Needs the made files all and prod, which the rulebook-checks plugin does not write yet.",
     "misses": "Only what pnpm lists, and a lock of version 9. Whether the list is complete, and Go modules, are not checked."
   }
 ]
