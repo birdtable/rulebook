@@ -875,7 +875,38 @@ function languageVersions(x) {
 
 const lineAtIndex = (text, index) => text.slice(0, index).split("\n").length;
 
+// Where a command that runs the linter is written down.
+const COMMANDS = ["**/Taskfile*.yml", "**/Taskfile*.yaml", "**/Makefile", "**/*.sh", "**/package.json", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**"];
+// What turns typed linting on in a flat config.
+const TYPED = /\bprojectService\b|\bproject\s*:\s*(?!false\b)|[Tt]ype[-]?[Cc]hecked/;
+
+function cachedTypedLint(x) {
+	const configs = matching(x.files, ["**/eslint.config.*"], x.set.skip);
+	if (configs.length === 0) throw new NotJudged("there is no eslint.config file");
+	const typed = configs.some((path) => TYPED.test(x.files[path].replace(/\/\*[\s\S]*?\*\/|(?<![:\\])\/\/.*$/gm, "")));
+	if (!typed) return;
+	for (const path of matching(x.files, COMMANDS, x.set.skip)) {
+		if (x.files[path] === null) continue;
+		x.files[path].split("\n").forEach((line, i) => {
+			if (/^\s*(#|\/\/)/.test(line)) return;
+			if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w])/.test(line)) x.at(path, i + 1, "ts.lint-config.3: typed lint runs with --cache");
+		});
+	}
+}
+
+function packageExports(x) {
+	for (const { path, held } of manifests(x)) {
+		if (held.private === true || typeof held.name !== "string" || held.version === undefined) continue;
+		if (held.exports === undefined) x.at(path, lineOf(x.files[path], '"name"'), `ts.packages.1: ${held.name} is published with no exports map`);
+		else if (typeof held.exports === "object" && held.exports !== null) {
+			for (const key of Object.keys(held.exports).filter((k) => k.includes("*"))) x.at(path, lineOf(x.files[path], `"${key}"`), `ts.packages.1: the exports map has the wildcard subpath ${key}`);
+		}
+	}
+}
+
 export const ENTRIES = {
+	"ts-lint-config-3-cache": cachedTypedLint,
+	"ts-packages-1-exports": packageExports,
 	"postgres-client-3-budget": connectionBudget,
 	"postgres-client-3-timeouts": sessionTimeouts,
 	"service-consumers-2": keyLifetime,

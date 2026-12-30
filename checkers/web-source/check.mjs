@@ -204,7 +204,28 @@ function staticSite(x) {
 	}
 }
 
+// A viewport tag that stops a reader from zooming, as axe's meta-viewport reads it.
+function zoom(x) {
+	const paths = matching(x.files, ["**/*.html", "**/*.astro"]);
+	if (paths.length === 0) throw new NotJudged("there is no .html or .astro file");
+	for (const path of paths) {
+		const text = blanked(x.files[path], MARKUP);
+		for (const tag of text.matchAll(/<meta\b(?:"[^"]*"|'[^']*'|[^'"<>])*>/gi)) {
+			if (!/\bname\s*=\s*["']viewport["']/i.test(tag[0])) continue;
+			const content = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag[0]);
+			if (!content) continue;
+			const set = new Map((content[1] ?? content[2]).split(/[,;]/).map((part) => part.split("=").map((s) => s.trim().toLowerCase())));
+			const scalable = set.get("user-scalable");
+			const most = Number(set.get("maximum-scale"));
+			if (scalable === "no" || scalable === "0" || (set.has("maximum-scale") && most >= 0 && most < 2)) {
+				x.at(path, text.slice(0, tag.index).split("\n").length, "the viewport tag stops the reader from zooming");
+			}
+		}
+	}
+}
+
 export const ENTRIES = {
+	"web-accessibility-6-zoom": zoom,
 	"astro-build-1-static": staticSite,
 	"astro-lint-1-inline": (x) => attributeFound(x, astroFiles(x), "is:inline", "an inline script or style stands only in a file the entry exempts"),
 	"web-parts-20": componentFolders,
