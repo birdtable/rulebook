@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "service.consumers.1",
-      "command": "twice-delivered delivery.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "delivery"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"twice-delivered delivery.json","rule":"service.consumers.1","wired":{"file":".github/workflows/ci.yml","name":"delivery"}}],"format":1}

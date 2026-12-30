@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "gates.plants.11",
-      "command": "setting-observed settings.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "settings"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"setting-observed settings.json","rule":"gates.plants.11","wired":{"file":".github/workflows/ci.yml","name":"settings"}}],"format":1}

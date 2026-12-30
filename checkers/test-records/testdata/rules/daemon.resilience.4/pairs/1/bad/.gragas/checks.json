@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "daemon.resilience.4",
-      "command": "keyed-replay replay.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "replay"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"keyed-replay replay.json","rule":"daemon.resilience.4","wired":{"file":".github/workflows/ci.yml","name":"replay"}}],"format":1}

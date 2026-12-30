@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "tests.selection.10",
-      "command": "oracle judged.json select.sh",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "oracle"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"oracle judged.json select.sh","rule":"tests.selection.10","wired":{"file":".github/workflows/ci.yml","name":"oracle"}}],"format":1}
