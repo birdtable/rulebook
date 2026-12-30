@@ -1,0 +1,62 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/agents-tickets-8-no-row",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "price/price.go",
+    "options": {
+      "places": {
+        "tickets": null
+      }
+    },
+    "fills": {
+      "/places/tickets": "tickets"
+    },
+    "unbound": "Needs the place tickets, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only ids of a kind the register already holds a row of are looked for. A fault that was never written down is not seen, nor is the test the rule asks for."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/agents-tickets-8-no-link",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "docs/register.md",
+    "options": {
+      "places": {
+        "tickets": null
+      }
+    },
+    "fills": {
+      "/places/tickets": "tickets"
+    },
+    "unbound": "Needs the place tickets, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the form of the link is read, a web address or a number after #, not that the issue is there."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/agents-tickets-8-twice",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 3,
+    "pair_path": "docs/register.md",
+    "options": {
+      "places": {
+        "tickets": null
+      }
+    },
+    "fills": {
+      "/places/tickets": "tickets"
+    },
+    "unbound": "Needs the place tickets, which the rulebook-checks plugin does not write yet.",
+    "misses": "Two rows of one id are seen; an id given again after its row was removed is not."
+  }
+]

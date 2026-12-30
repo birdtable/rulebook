@@ -1,0 +1,62 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-3-date-only",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/price.md",
+    "options": {
+      "places": {
+        "docs-folder": null
+      }
+    },
+    "fills": {
+      "/places/docs-folder": "docs-folder"
+    },
+    "unbound": "Needs the place docs-folder, which the rulebook-checks plugin does not write yet.",
+    "misses": "A date moved with a change of one word passes."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-3-back-link",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "docs/old.md",
+    "options": {
+      "places": {
+        "docs-folder": null
+      }
+    },
+    "fills": {
+      "/places/docs-folder": "docs-folder"
+    },
+    "unbound": "Needs the place docs-folder, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only a quoted line that starts with Superseded is a note; a section replaced with no note is not seen."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-3-no-date",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 3,
+    "pair_path": "docs/price.md",
+    "options": {
+      "places": {
+        "docs-folder": null
+      }
+    },
+    "fills": {
+      "/places/docs-folder": "docs-folder"
+    },
+    "unbound": "Needs the place docs-folder, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only a doc with a header is asked; whether its words are those of that day is not seen."
+  }
+]
