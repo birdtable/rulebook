@@ -295,16 +295,23 @@ function routeCallers(x) {
 }
 
 // A heading of a released version, as git-cliff and Keep a Changelog write it.
-const RELEASE = /^##[ \t]+\[?v?(\d+)\.\d+\.\d+/;
+const RELEASE = /^##[ \t]+\[?v?((\d+)\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/;
 
 // The released versions of a changelog: each with its number, its major, the line of its heading and the lines below.
 function releases(text) {
 	const out = [];
 	let open;
-	text.split("\n").forEach((l, i) => {
-		if (/^#{1,2}[ \t]/.test(l)) {
+	let fence = "";
+	text.split(/\r?\n/).forEach((l, i) => {
+		// A line of a fenced block is text, never a heading.
+		const mark = /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1];
+		if (fence || mark) {
+			const inside = fence && !mark?.startsWith(fence);
+			fence = !fence ? mark : inside ? fence : "";
+			open?.body.push(inside && l.trim() ? "code" : "");
+		} else if (/^#{1,2}[ \t]/.test(l)) {
 			const at = RELEASE.exec(l);
-			open = at ? { version: at[0].replace(/^##[ \t]+\[?v?/, ""), major: Number(at[1]), line: i + 1, body: [] } : undefined;
+			open = at ? { version: at[1], major: Number(at[2]), line: i + 1, body: [] } : undefined;
 			if (open) out.push(open);
 		} else open?.body.push(l);
 	});
@@ -330,9 +337,11 @@ function bumpNotes(x) {
 	if (typeof heading !== "string" || !heading.trim()) throw new NotJudged("the option heading is not a heading");
 	if (!own(x.files, path)) throw new NotJudged(`${path} is not there`);
 	const old = own(before, path) ? releases(before[path]) : [];
-	if (!old.length) throw new NotJudged(`${path} has no released version at the merge base`);
+	// A pre-release is not the release of its major.
+	const full = old.filter((r) => !r.version.includes("-"));
+	if (!full.length) throw new NotJudged(`${path} has no released version at the merge base`);
 	const had = new Set(old.map((r) => r.version));
-	const highest = Math.max(...old.map((r) => r.major));
+	const highest = Math.max(...full.map((r) => r.major));
 	for (const { version, major, line, body } of releases(x.files[path])) {
 		if (had.has(version) || major <= highest || says(body, heading)) continue;
 		x.at(path, line, `${version} raises the major and lists nothing under "${heading}"`);
