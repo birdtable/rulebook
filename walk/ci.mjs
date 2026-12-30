@@ -44,7 +44,8 @@ export function stepsOf(text) {
       if (!key) throw new Error(`a step begins: ${line}`);
       // init appends a linter's step with no name
       if (key !== "run") step[key] = plain(value);
-      else if (value === "|") block = "run";
+      // the head of a block may end in a comment, which is no part of the commands
+      else if (/^\|(\s+#.*)?$/.test(value)) block = "run";
       else step.run.push(plain(value));
       continue;
     }

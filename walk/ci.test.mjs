@@ -49,6 +49,11 @@ test("an appended step is read, named by its first line", () => {
   assert.deepEqual(names(stepsOf(filled)).slice(-2), ["run: <the install of the project's packages>", "run: golangci-lint run ./..."]);
 });
 
+test("a comment at the head of a block is no command of the step", () => {
+  const got = stepsOf(`${printed}      # why\n      - run: | # zizmor: ignore[adhoc-packages]\n          npm install --prefix "$RUNNER_TEMP/a" a@1.0.0\n`);
+  assert.deepEqual(got.at(-1).run.filter(Boolean), ['npm install --prefix "$RUNNER_TEMP/a" a@1.0.0']);
+});
+
 test("a person writes the digest in and leaves a step with a named place out", () => {
   const got = personEdits(filled, "sha256:abc");
   assert.ok(got.text.includes("--digest sha256:abc --apply"));
