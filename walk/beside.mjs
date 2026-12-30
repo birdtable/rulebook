@@ -1,18 +1,18 @@
 // After a project is set up: check by the walked gragas and by a build of main,
 // on the same folder. Red is what ends 0 with main's build and not with the
-// walked one; what is red with both is said and holds nothing. A project main's
-// build set up is also upgraded by the walked one.
+// walked one. What is red with both holds nothing where both end alike, and is
+// red otherwise. A project main's build set up is also upgraded by the walked one.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// why a check does not end 0: each finding that ends it, by kind and subject, and each reason it is not ready
+// why a check does not end 0: each finding that ends it, its whole row, and each reason it is not ready
 export function reasons(out) {
   const held = new Set();
   let findings = false;
   for (const line of out.split("\n")) {
     if (line.startsWith("Findings that end the check")) findings = true;
     else if (!line.trim()) findings = false;
-    else if (findings && !line.startsWith("kind ")) held.add(line.split(/\s{2,}/).slice(0, 2).join(" "));
+    else if (findings && !line.startsWith("kind ")) held.add(line.trim().replace(/\s+/g, " "));
     const unready = /^\s*not ready\s{2}(.+?)(?:; \d+ findings?\b.*)?$/.exec(line);
     if (unready) for (const why of unready[1].split("; ")) held.add(why);
   }
