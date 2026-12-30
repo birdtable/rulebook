@@ -59,13 +59,9 @@ fetch_tools() {
 	export PATH="$work/bin:$work/bin/npm/bin:$PATH" GOBIN="$work/bin"
 }
 
-# reads_yaml: whether the gragas under test reads a person's and a project's files as YAML. Its own source keeps its
-# exceptions in the form it reads, so that file tells. One form is written, never both.
-reads_yaml() { [ -f "${source:?the checkout of the gragas under test}/gate/exemptions.yaml" ]; }
-
-# reads_tags, checks_ci, records_weaker: what the gragas under test takes and keeps. Its own source tells, as for
-# the form of its files: init takes --tags in place of --parts and --kinds, check takes --ci and init prints a
-# whole workflow, and weaker lines of a tool's config are held against a record.
+# reads_tags, checks_ci, records_weaker: what the gragas under test takes and keeps. Its own source tells: init
+# takes --tags in place of --parts and --kinds, check takes --ci and init prints a whole workflow, and weaker lines
+# of a tool's config are held against a record.
 reads_tags() { grep -q -F 'StringSliceVar(&f.tags, "tags"' "${source:?the checkout of the gragas under test}/internal/cli/root/init.go"; }
 checks_ci() { grep -q -F 'const ciFlag = "ci"' "${source:?the checkout of the gragas under test}/internal/cli/cmd/check/project.go"; }
 records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkout of the gragas under test}/internal/core/api"; }
@@ -109,7 +105,7 @@ screen_workflow() {
 # eslint and tsc are read behind, and each tool's program outside the project, since none is started below it.
 machine() {
 	local dir=$1/.config/gragas tools
-	[ ! -f "$dir/settings.json" ] && [ ! -f "$dir/settings.yaml" ] || return 0
+	[ ! -f "$dir/settings.json" ] || return 0
 	mkdir -p "$dir"
 	tools=$(jq -n --arg bin "$work/bin" --arg npm "$work/bin/npm/bin" --arg lint "${lint_version:?}" '{version: 1, tools: {
 		"actionlint@1.7.12": "\($bin)/actionlint",
@@ -119,13 +115,8 @@ machine() {
 		"golangci-lint@\($lint)": "\($bin)/golangci-lint",
 		"markdownlint-cli2@0.24.0": "\($npm)/markdownlint-cli2",
 		"tsc@6.0.3": "\($npm)/tsc"}}') || return 1
-	if reads_yaml; then
-		printf 'version: 1\nsandbox: netblock\n' >"$dir/settings.yaml"
-		jq -r '"version: \(.version)", "tools:", (.tools | to_entries[] | "  \(.key): \(.value)")' <<<"$tools" >"$dir/tools.yaml"
-	else
-		printf '%s\n' "$tools" >"$dir/tools.json"
-		printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
-	fi
+	printf '%s\n' "$tools" >"$dir/tools.json"
+	printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
 }
 
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
@@ -272,11 +263,7 @@ exempt_tiers() {
 	row=$(jq -n '{id: "gates-command-1", rule: "gates.command.1", path: ".",
 		reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile",
 		exit: "go.mod", owner: "try", expires: "2027-06-30"}') || return 1
-	if reads_yaml; then
-		jq -r '"exemptions:", "  - id: \(.id)", (del(.id) | to_entries[] | "    \(.key): \(.value | @json)")' <<<"$row" >"$1/gate/exemptions.yaml"
-	else
-		jq '{exemptions: [.]}' <<<"$row" >"$1/gate/exemptions.json"
-	fi
+	jq '{exemptions: [.]}' <<<"$row" >"$1/gate/exemptions.json"
 }
 
 # eslint_package <folder>: the ESLint page's own npm command.

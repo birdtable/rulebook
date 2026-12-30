@@ -89,7 +89,8 @@ samples_setup
 paired() {
 	local entry rule side code red key folder=$work/$1 run_point=land
 	echo zorblax >"$work/names.txt"
-	printf 'names-file: %s\n' "$work/names.txt" >>"$work/home-$1/.config/gragas/settings.yaml"
+	jq --arg f "$work/names.txt" '."names-file" = $f' "$work/home-$1/.config/gragas/settings.json" >"$work/settings.json"
+	cp "$work/settings.json" "$work/home-$1/.config/gragas/settings.json"
 	for entry in $pairs; do
 		[ "${entry%:*}" = "$1" ] || continue
 		rule=${entry#*:}

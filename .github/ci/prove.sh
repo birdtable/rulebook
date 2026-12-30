@@ -1,9 +1,11 @@
 # shellcheck shell=bash
 # name_tool <tool> <version> <path>: the program prove runs for <tool>. Its find is a pinned one, which takes
 # no program from below the project, so <path> is outside the checkout and the settings file prepare.sh wrote
-# names it for this root. Once in a job: the settings file holds one tool-paths key.
+# names it for this root.
 name_tool() {
-  printf "tool-paths:\n  '%s':\n    %s@%s: '%s'\n" "$PWD" "$1" "$2" "$3" >>"$HOME/.config/gragas/settings.yaml"
+  local file=$HOME/.config/gragas/settings.json named
+  named=$(jq --arg root "$PWD" --arg ref "$1@$2" --arg path "$3" '."tool-paths"[$root][$ref] = $path' "$file") || return 1
+  printf '%s\n' "$named" >"$file"
 }
 
 # prove_tool <tool>: gragas prove over every rule that has a binding of <tool> with a pair, read from the
