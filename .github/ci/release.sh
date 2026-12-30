@@ -62,6 +62,11 @@ if [ "$mode" = push ]; then
 	[ "${GITHUB_REF:-}" = refs/heads/main ] || fail "releases are made from main, not from ${GITHUB_REF:-an unnamed ref}"
 	[[ ${WANT_T2:-} =~ ^[0-9a-f]{64}$ ]] || fail "give WANT_T2 as 64 lowercase hex digits"
 	[[ ${WANT_TEXTS:-} =~ ^[0-9a-f]{64}$ ]] || fail "give WANT_TEXTS as 64 lowercase hex digits"
+	# Every golangci-lint and tsc example, run at this commit. The repository is public, so no token is read.
+	sha=$(git rev-parse HEAD)
+	runs=$(curl -fsS "https://api.github.com/repos/birdtable/rulebook/actions/workflows/pairs.yml/runs?head_sha=$sha&per_page=1") ||
+		fail "cannot read the runs of pairs.yml at $sha"
+	pairs_green "$sha" <<<"$runs" || fail "pairs.yml has no green run at $sha: dispatch it there and release once it is green"
 fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse

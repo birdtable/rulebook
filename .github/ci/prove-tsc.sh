@@ -2,7 +2,7 @@
 # gragas prove for every rule with a tsc binding and a pair, then each pair through tsc itself (tsc-pairs.sh).
 # Both run and print, and the job is red if either is. typescript comes from the lock file in pairs-tools/ with no
 # install script run. The pairs run on an ext4 disk that folds case, mounted here with sudo, which alone tells
-# forceConsistentCasingInFileNames apart (prove.sh, casing_pairs). Run from the repository's root by pairs.yml, on the node tools.yaml pins. Nothing from the
+# forceConsistentCasingInFileNames apart (prove.sh, casing_pairs). Run from the repository's root by ci.yml and pairs.yml, on the node tools.yaml pins. Nothing from the
 # event reaches this script.
 set -eo pipefail
 . .github/ci/pins.sh

@@ -309,6 +309,12 @@ def line_fault($b; $id; $is; $today):
 	else null end;
 '
 
+# pairs_green <sha>: of an answer to "the runs of pairs.yml" on stdin, newest first, the newest run at <sha>
+# ended success. No run, and a run that has not ended, are red.
+pairs_green() {
+	jq -e --arg s "$1" '[.workflow_runs[] | select(.head_sha == $s)] | first | .conclusion == "success"' >/dev/null
+}
+
 # unheld <book_of's file> <standing> <list> <today> <tree>: every active must rule that no check holds and
 # that no good line of the list excuses, as "id: why", one a line, then nothing else.
 # <standing> is {"tree", "knows_warns", "rules": [{"id", "standing", "marks", "pairs", "question"}]}.

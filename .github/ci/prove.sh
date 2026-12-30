@@ -10,7 +10,7 @@ name_tool() {
 # rulebook itself, its whole report and the grid it wrote in the log, then one judgement from the grid's
 # cells. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
 # decides nothing here: it returns 0 only when there is a rule to prove, each has a cell of <tool> and all
-# of those cells pass. The grid is written into the job's checkout and never committed.
+# of those cells pass. A binding with no pair has no example, so its cell judges nothing. The grid is written into the job's checkout and never committed.
 #
 # For ast-grep it names one rule, not all of them. A named rule with a case placed at a path widens the run to
 # every placed case of each tool that rule has a pair of, so one rule whose pairs are all ast-grep's runs every
@@ -174,7 +174,7 @@ prove_tool() {
   for rule in "$@"; do
     jq -r --arg p "$rule#" --arg t "$tool" '.cells[] | select(.tool == $t and (.binding | startswith($p)))
       | "\(.binding) \(.tool_version) \(.result) \(.reason // "")"' "$grid"
-    if ! jq -e --arg p "$rule#" --arg t "$tool" '[.cells[] | select(.tool == $t and (.binding | startswith($p)))]
+    if ! jq -e --arg p "$rule#" --arg t "$tool" '[.cells[] | select(.tool == $t and (.binding | startswith($p)) and .reason != "no pair")]
       | length > 0 and all(.result == "pass")' "$grid" >/dev/null; then
       echo "NOT PROVEN: $rule under $tool"; failed=1
     fi
