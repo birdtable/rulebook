@@ -1,0 +1,26 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-commands-17",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/command-tree.json",
+    "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only a command whose JSON kind is plan and that takes a dry-run flag; that both plans are one text, and write routes, are not checked."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-commands-17",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "docs/command-tree.json",
+    "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
+    "misses": "The same entry over its second case."
+  }
+]

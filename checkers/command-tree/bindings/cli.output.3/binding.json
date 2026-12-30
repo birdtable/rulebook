@@ -1,0 +1,26 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-output-3-1",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "cmd/add/testdata/help.golden",
+    "unbound": "Needs the places tree, golden, which the rulebook-checks plugin does not write yet.",
+    "misses": "That a help golden exists; not its content, the root help, the update flag or the protected paths."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-output-3-2",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "cmd/add/testdata/json.golden",
+    "unbound": "Needs the places tree, golden, which the rulebook-checks plugin does not write yet.",
+    "misses": "That a JSON golden exists where the tree gives a JSON kind; not its content or the update flag."
+  }
+]

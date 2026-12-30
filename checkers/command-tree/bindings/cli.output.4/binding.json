@@ -1,0 +1,38 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-output-4-1",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/command-tree.json",
+    "unbound": "Needs the places tree, readers, which the rulebook-checks plugin does not write yet.",
+    "misses": "Owned readers: a break without a higher contract number, against the merge base and not the last tag; a field's type and routes are not read."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-output-4-2",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "docs/command-tree.json",
+    "unbound": "Needs the places tree, readers, which the rulebook-checks plugin does not write yet.",
+    "misses": "Independent readers: a removal the base had not deprecated, against the merge base; a removed JSON field cannot be marked deprecated."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-output-4-1",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 3,
+    "pair_path": "docs/command-tree.json",
+    "unbound": "Needs the places tree, readers, which the rulebook-checks plugin does not write yet.",
+    "misses": "The same entry as the first, over another break."
+  }
+]

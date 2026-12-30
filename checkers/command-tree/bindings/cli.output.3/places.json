@@ -1,0 +1,4 @@
+{
+  "tree": "docs/command-tree.json",
+  "golden": "cmd/{command}/testdata/{kind}.golden"
+}
