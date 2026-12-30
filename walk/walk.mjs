@@ -345,6 +345,7 @@ for (const f of whole) {
   saved.add(f.file);
   console.log(`saved whole: ${f.file}${f.note ? ` (${f.note})` : ""}`);
 }
+const ciLines = [];
 for (const line of wiring) {
   const { kind, text, where, place } = line;
   if (saved.has(place?.file)) continue;
@@ -363,7 +364,10 @@ for (const line of wiring) {
     continue;
   }
   // the printed workflow holds the CI's lines
-  if (kind === "ci") continue;
+  if (kind === "ci") {
+    ciLines.push(text);
+    continue;
+  }
   if (!place || place.unknown || (!place.file && place.how !== "command" && place.how !== "words")) {
     unnamed += 1;
     red(`no place for the ${named}`, place?.unknown ?? "the line holds no place");
@@ -457,7 +461,31 @@ const printed = whole.find((f) => f.file.endsWith(workflowFile));
 // a pin in a subfolder may name the file from the repository's root
 const printedAt = printed && [dir, root].map((folder) => join(folder, printed.file)).find(existsSync);
 let edited;
-if (!printed?.text || !printedAt) {
+if (sample.at) {
+  // GitHub reads workflows at the root alone, so init gives no whole one here: a person writes its lines
+  // there, each step run in the pinned folder
+  console.log(`no whole CI file below the root: ${printed?.unknown ?? "no reason given"}`);
+  const approved = existsSync(join(work, "digest")) ? readFileSync(join(work, "digest"), "utf8") : "";
+  const steps = [...new Set([...ciLines, "gragas check --ci"])].map((text) =>
+    `      - run: ${JSON.stringify(text.replace("sha256:<the digest the plan printed>", approved))}\n        working-directory: ${sample.at}\n`);
+  writeFileSync(join(root, ".github", "workflows", "pinned.yml"), [
+    "on: [push, pull_request]",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  pinned:",
+    "    runs-on: ubuntu-24.04",
+    "    env:",
+    "      GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}",
+    "    steps:",
+    "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+    "        with:",
+    "          fetch-depth: 0",
+    "          persist-credentials: false",
+    steps.join(""),
+  ].join("\n"));
+  console.log(`CHANGED ${which} | ${ciLines.length} CI lines written into .github/workflows/pinned.yml at the root`);
+} else if (!printed?.text || !printedAt) {
   red("init prints no whole CI file", printed?.unknown ?? "");
   if (!setup) end();
 } else {
@@ -479,15 +507,19 @@ if (sample.folders) {
 if (!setup) must(["gragas", "check"]);
 const wired = commit("wired");
 if (!wired.ok) red("the commit of the wired project is refused", wired.out);
+// stands in for the ref a clone has: without a merge base no comment is counted
+const atMergeBase = () => must(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], root);
+if (setup) atMergeBase();
 
 const finish = () => {
+  if (setup && sample.old) console.log("\nSteps 1 to 6c ran main's build.");
   console.log(`\nRed steps: ${reds.length}.\n${reds.join("\n")}\nfindings: ${report}`);
   process.exit(reds.length ? 1 : 0);
 };
 if (setup) {
   // from here on the walked build is the one a person has
   if (sample.old) must('install -D "$GRAGAS_BUILT" "$HOME/.local/bin/gragas"', work);
-  besideMain({ which, sample, root, dir, run, commit, red, approve, step, dryRun });
+  besideMain({ which, sample, root, dir, run, commit, atMergeBase, red, approve, step, dryRun });
   finish();
 }
 

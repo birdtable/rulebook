@@ -5,21 +5,27 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export function besideMain({ which, sample, root, dir, run, commit, red, approve, step, dryRun }) {
+export function besideMain({ which, sample, root, dir, run, commit, atMergeBase, red, approve, step, dryRun }) {
   const main = process.env.WALK_MAIN;
   const rows = [];
-  const row = (when) => {
+  // found: a finding is what this row is for, so its end is not held against main's
+  const row = (when, found = false) => {
     const was = run([main, "check"], dir);
     const is = run(["gragas", "check"], dir);
+    // main's build does not know every line of the walked record, and then its end says nothing
+    const unread = was.out.replace(/\s+/g, " ").includes("no weaker line is taken as recorded");
     let verdict = "both end 0";
-    if (was.status === 0 && is.status !== 0) verdict = "RED";
+    if (unread) verdict = `main's build can't read the record${is.status === 0 ? "" : ", RED"}`;
+    else if (was.status === 0 && is.status !== 0) verdict = "RED";
     else if (was.status !== 0 && is.status !== 0) verdict = "red with both, holds nothing";
     else if (was.status !== 0) verdict = "main's build ends not 0 here, the walked one 0";
+    if (found) verdict = "a finding is asked of the walked build";
     rows.push(`ROW ${which} | ${when} | main ${was.status} | walked ${is.status} | ${verdict}`);
     console.log(rows.at(-1));
-    if (verdict === "RED") red(`${when}: check ends ${is.status} where main's build ends 0`, is.out);
+    if (verdict.endsWith("RED")) red(`${when}: check ends ${is.status}; ${unread ? "main's build can't read the record" : "main's build ends 0"}`, is.out);
     return is;
   };
+  let last;
   const record = () => {
     const at = join(dir, ".gragas", "baseline.jsonl");
     console.log(`--- ${at}\n${existsSync(at) ? readFileSync(at, "utf8") : "(no record)"}`);
@@ -27,7 +33,7 @@ export function besideMain({ which, sample, root, dir, run, commit, red, approve
 
   if (!sample.old) {
     step("step 7: check, by both builds");
-    row("set up by the walked build");
+    last = row("set up by the walked build");
   } else {
     step("step 7: check the project main's build set up");
     row("as main's build set it up");
@@ -44,16 +50,18 @@ export function besideMain({ which, sample, root, dir, run, commit, red, approve
     approve(dir);
     const made = commit("upgraded");
     if (!made.ok) red("the commit after upgrade is refused", made.out);
-    row("after upgrade");
+    atMergeBase();
+    last = row("after upgrade");
   }
   if (sample.later) {
     step("step 9: a second bare comment, added after the upgrade");
     const at = join(root, sample.later.file);
     writeFileSync(at, readFileSync(at, "utf8").replace(sample.later.after, `${sample.later.after}\n${sample.later.line}`));
     run(["git", "add", sample.later.file], root);
-    const got = row("a second bare comment");
-    const name = sample.later.file.split("/").pop();
-    if (got.status !== 1 || !got.out.includes(name)) red(`a second bare comment is no finding that names its file (exit ${got.status})`, got.out);
+    const got = row("a second bare comment", true);
+    const added = `${sample.later.file.split("/").pop()}:${readFileSync(at, "utf8").split("\n").indexOf(sample.later.line) + 1}`;
+    if (last.status !== 0) red(`step 9 shows nothing: check ended ${last.status} before the second comment`, last.out);
+    else if (got.status !== 1 || !got.out.includes(added)) red(`a second bare comment is no finding that names ${added} (exit ${got.status})`, got.out);
   }
   console.log(`\n${rows.join("\n")}`);
 }
