@@ -110,3 +110,4 @@
 {"is_excluded":false,"scope_id":"s-78","tag_id":"library.tanstack-form"}
 {"is_excluded":false,"scope_id":"s-79","tag_id":"kind.library"}
 {"is_excluded":false,"scope_id":"s-79","tag_id":"own-adapter"}
+{"is_excluded":false,"scope_id":"s-80","tag_id":"shared-look-owner"}
