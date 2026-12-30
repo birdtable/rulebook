@@ -32,12 +32,18 @@ One module, `check.mjs`, holding the checks of the manifest and compiler files: 
 | `ts-compiler-4` | a flag that is off has an `off:` comment, and a flag that is on has none |
 | `ts-lint-config-9-exact` | each test lint plugin is written as one exact version |
 | `ts-lint-config-9-peer` | the TypeScript version the lock file resolves is inside each test lint plugin's peer range there |
+| `gates-own-rules-6-imports` | a script of the place `gate` imports nothing of the judged code outside `gate-exports` |
+| `ts-type-safety-8-types` | a dependency the change adds has its own types or a types package in the lock; reads `installed`, which CI makes |
+| `react-components-2-library` | no package.json declares a primitive library other than Base UI |
+| `react-performance-2-splitting` | each call of the router's Vite plugin in a `vite.config.*` sets `autoCodeSplitting: true` |
+| `ts-lint-config-3-cache` | where an `eslint.config.*` turns typed linting on, no task file, script or workflow line runs `eslint --cache` |
+| `ts-packages-1-exports` | a published package has an `exports` map with no wildcard subpath |
 | `web-tokens-21-twice` | the manifest and `.browserslistrc` do not both write the browser targets |
 | `web-tokens-21-none` | one of the two writes them |
 
 The settings each entry reads, with their defaults, are `DEFAULTS` at the top of `check.mjs`. `test/pairs/<entry>/` holds the good and the bad project of each entry.
 
-The places `shared-packages` (their names), `package-families` (one word a family), `module-visibility` (`name=public` or `name=private`) and `design-system` (the paths of the design system's own package.json) are the project's to fill. A place left unset takes the name its tool gives the file (`tsconfig*.json`, `package.json`, `pnpm-workspace.yaml`, `.browserslistrc`).
+The places `shared-packages` (their names), `package-families` (one word a family: names joined by `:`, a name ending in `-` or `/` being a prefix), `module-visibility` (`name:public` or `name:private`), `connection-limit` (`file.json:/pointer`), `connection-users` (a word a service: its concurrency's pointer, `@`, its pool's) and `design-system` (the paths of the design system's own package.json) are the project's to fill. A place left unset takes the name its tool gives the file (`tsconfig*.json`, `package.json`, `pnpm-workspace.yaml`, `.browserslistrc`).
 `ts-compiler-4` passes a project whose files write no flag as true or false: nothing there wants a reason.
 
 ## Misses
