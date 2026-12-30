@@ -91,6 +91,18 @@ elsewhere() {
   fi
 }
 
+# only_records: every gragas binding but a record- one loses its pair number in the job's checkout, so that
+# prove_tool gragas judges the record- pairs alone. The other gragas pairs get no cell from prove
+# (prove-gragas.sh).
+only_records() {
+  local file
+  for file in rulebook/*/*/rules/*.jsonl; do
+    jq -c 'if has("bindings") then .bindings |= map(if .tool == "gragas" and ((.entry // "") | startswith("record-") | not)
+      then del(.pair) else . end) else . end' "$file" >"${RUNNER_TEMP:?}/records.jsonl"
+    cp "$RUNNER_TEMP/records.jsonl" "$file"
+  done
+}
+
 # whole_list <tool> <shards> <the shards' result> <workflow>: green only when the workflow runs the shards
 # 1 to <shards>, all of them passed, and their cases add up to the whole list's.
 whole_list() {

@@ -72,6 +72,15 @@ if [ "$(grep -c "\"pair\"" rulebook/a/b/rules/c.jsonl)" != 1 ]; then
 fi
 echo "prove-test: ok: no golangci-lint folder example is kept out of prove"
 
+# prove-record.sh proves the record- pairs alone: every other gragas binding leaves the run.
+printf '{"id":"x.y.1","bindings":[{"tool":"gragas","entry":"record-dry-run","pair":1},{"tool":"gragas","entry":"computed","pair":2},{"tool":"gragas","pair":3},{"tool":"tsc","pair":4}]}\n' >rulebook/a/b/rules/c.jsonl
+RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; only_records' _ "$root"
+if [ "$(jq -c '[.bindings[].pair]' rulebook/a/b/rules/c.jsonl)" != '[1,null,null,4]' ]; then
+	echo "::error::prove-test: only_records kept $(jq -c '[.bindings[].pair]' rulebook/a/b/rules/c.jsonl)"
+	exit 1
+fi
+echo "prove-test: ok: only the record- pairs of gragas stay in prove"
+
 cd "$root"
 if ! grep -q -E '^        part: \[.*[[ ]golangci-lint[],]' .github/workflows/ci.yml; then
 	echo "::error file=.github/workflows/ci.yml::pairs-tools does not run its golangci-lint part"
@@ -81,7 +90,7 @@ if ! grep -q -F 'validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint' 
 	echo "::error file=.github/workflows/pairs.yml::the release head does not run the folder examples"
 	exit 1
 fi
-for job in golangci golangci-whole rule-gate tsc pairs-tools; do
+for job in golangci golangci-whole rule-gate tsc pairs-tools record-pairs; do
 	if ! sed -n '/^  verdict:/,$p' .github/workflows/ci.yml | grep -E '^    needs: ' | grep -q -E "[[ ]${job}[],]"; then
 		echo "::error file=.github/workflows/ci.yml::verdict does not need $job"
 		exit 1
