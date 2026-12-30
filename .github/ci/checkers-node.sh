@@ -33,6 +33,7 @@ node --test checkers/project-config/test/check.test.mjs
 node --test checkers/stylesheets/test/check.test.mjs
 node --test checkers/design-values/test/check.test.mjs
 node --test checkers/built-web/test/check.test.mjs
+node --test checkers/infra-plan/test/check.test.mjs
 node --test checkers/web-source/test/check.test.mjs
 node --test checkers/lint-reports/test/check.test.mjs
 # What every checker's folder imports, held over all of them at once.
