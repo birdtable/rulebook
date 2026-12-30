@@ -24,8 +24,7 @@ const samples = {
   cli: {
     make: [["go", "mod", "init", "example.com/count"]],
     source: [["main.go", "main.go"]],
-    kinds: "cli",
-    parts: "code,go,cli",
+    tags: "part:code,part:go,part:cli,kind:cli",
     rule: "go.errors.1",
     entry: "errcheck",
     plant: (folder) => {
@@ -42,8 +41,7 @@ const samples = {
     make: [],
     source: [["README.md", "README.md"], ["Taskfile.yml", "Taskfile.yml"], ["hooks", "hooks"], ["scripts", "scripts"]],
     hooks: "hooks",
-    kinds: "cli",
-    parts: "gates",
+    tags: "part:gates,kind:cli",
     rule: "gates.shared.8",
     entry: "uncalled-scripts",
     // a script is asked for a caller only in the folders the checks file names
@@ -166,8 +164,7 @@ console.log(`added by hand: ${settings} names git as ${git}`);
 
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
-const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", wanted, "--kinds", sample.kinds];
-init.push("--parts", sample.parts);
+const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", wanted, "--tags", sample.tags];
 const sums = ["--gragas-checksums", join(process.env.WALK_ARCHIVES, "checksums.txt")];
 init.push(...sums);
 // The rulebook's README: the run without --apply shows the plan, and where the release's plugins are not
@@ -188,7 +185,7 @@ if (hash) {
 }
 else console.log("init printed no approval line");
 // The person takes the line the plan prints with --apply.
-const taken = /^\s+(gragas init [A-Za-z0-9 ._:\/=-]+ --apply)$/m.exec(plan.out)?.[1];
+const taken = /^\s+(gragas init [A-Za-z0-9 ._:,\/=-]+ --apply)$/m.exec(plan.out)?.[1];
 if (!dryRun(plan) || !taken) {
   red(`init shows no whole plan with its apply line (exit ${plan.status}): ${init.join(" ")}`, plan.out);
   end();
