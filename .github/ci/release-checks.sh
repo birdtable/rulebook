@@ -29,9 +29,10 @@ release_form() {
 	echo previous
 }
 
-# gragas unpacks a release from one tar of its tagged commit, as git archive writes it, and reads no more than
-# this: maxArchive in internal/host/git/archive.go of birdtable/gragas, at 0.10.0. A project cannot take a
-# heavier release, though it can be published. Raise it only with a min_engine whose gragas reads more.
+# gragas unpacks a release from one tar of its tagged commit, as git archive writes it. At cbebaee2 it takes at
+# most 256 MiB of files (releaseBytes in internal/host/git/remote.go) and a tar of 64 MiB more (maxArchive in
+# archive.go). This bound is far below both, at the 64 MiB an older gragas read. A project cannot take a heavier
+# release than its gragas reads, though it can be published: raise it only with a min_engine that reads more.
 release_max=67108864
 
 # release_weight <repository> <tag> <bound>: prints the weight of the tagged commit's tar and the room left, and

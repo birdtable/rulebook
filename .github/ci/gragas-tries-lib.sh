@@ -22,7 +22,7 @@ got() {
 }
 
 # table: prints every declared step and ends 1 unless each ran and ended as wanted, with its key. A step that ran
-# and says "not tried" is printed so: it is not green, and it does not end the table 1.
+# and says "not tried" is printed so, and ends the table 1 as a red row does: a case nobody tried proves nothing.
 table() {
 	local code=0
 	awk -F '\t' '
@@ -34,7 +34,7 @@ table() {
 			k = ran ? key[$1] : "-"
 			ok = ran && ($2 == "any" || c == $2) && ($3 == "-" || k == $3)
 			untried = ran && c == "not tried"
-			if (!ok && !untried) red = 1
+			if (!ok) red = 1
 			said = ran ? note[$1] : ""
 			print "| " $1 " | " $4 (said == "" ? "" : ": " said) " | " $2 " | " c " | " k " | " (untried ? "not tried" : ok ? "green" : "RED") " |"
 			rows++

@@ -9,7 +9,7 @@
 # as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml ends 1 naming go.errors.1.
 # That line with no record of weaker lines ends 1, and 0 once gragas upgrade has written it into the record. A Go
 # project whose workflow is the one init prints ends 0 at check --ci. A gragas that can't do one of these two says
-# so in its row, which is then not tried, and neither green nor red.
+# so in its row, which is then not tried, and the table ends 1.
 # A must rule whose own check could not run ends 4, with the reason as the key: a TypeScript project whose packages
 # are not installed, and a Go project that also follows the parts gates and supply, with no check_folders named, and
 # with a file past the size check reads beside a list of names. Beside the last two stands the state without the reason.
