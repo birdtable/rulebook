@@ -46,9 +46,9 @@ Nor where a place the settings at the merge base named is named no more: `module
 
 Red: a tracked file whose own name starts with `.` or `_`, in a folder of place `embedded-pages`, that a `go:embed` line
 takes: with `all:` over the folder or one that holds it, or without it by a pattern that matches the file itself
-(`dist/*`, `dist/.gitkeep`). No `go:embed` line at all, with no place named, is clean once a Go file was read. Not
-judged: no place named, no Go file, an `all:` pattern with a wildcard over a page folder, and a named folder that no
-`go:embed` line covers.
+(`dist/*`, `dist/.gitkeep`). A line covers a named folder where its pattern names the folder or one above it, or
+matches a tracked file in it. Not judged: no place named, no Go file, an `all:` pattern with a wildcard over a page
+folder, and a named folder that no `go:embed` line covers.
 
 A page is told by the place alone: an embed of a folder the place does not name is never red. It also misses a
 placeholder whose name starts with neither `.` nor `_` (it compiles without `all:`), and it flags a built file of

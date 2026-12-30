@@ -38,6 +38,9 @@ function services(input, set) {
 	return [...found.values()];
 }
 
+// Why a file that does not parse is not judged: one that is not named .json is likely YAML.
+const notJson = (path) => (path.endsWith(".json") ? `${path} is not JSON` : `${path} is not JSON: YAML is not read, name the JSON form`);
+
 // listOf answers a service's list, or undefined where it has none.
 function listOf(input, service) {
 	if (!own(input.files, service.list)) return undefined;
@@ -46,7 +49,7 @@ function listOf(input, service) {
 		list = JSON.parse(input.files[service.list]);
 	} catch (error) {
 		if (error instanceof NotJudged) throw error;
-		throw new NotJudged(`${service.list} is not JSON: YAML is not read, name the JSON form`);
+		throw new NotJudged(notJson(service.list));
 	}
 	if (list === null || typeof list !== "object" || Array.isArray(list)) throw new NotJudged(`${service.list} is not an object`);
 	const flows = list.flows ?? {};
@@ -177,7 +180,7 @@ function accessPatterns(input, set) {
 		lines = JSON.parse(input.files[at]);
 	} catch (error) {
 		if (error instanceof NotJudged) throw error;
-		throw new NotJudged(`${at} is not JSON: YAML is not read, name the JSON form`);
+		throw new NotJudged(notJson(at));
 	}
 	if (!Array.isArray(lines) || lines.some((l) => typeof l?.pattern !== "string" || typeof l?.function !== "string")) {
 		throw new NotJudged(`${at} is not a list of patterns with their functions`);
@@ -210,7 +213,7 @@ function rowsOf(input, set, place) {
 		rows = JSON.parse(input.files[at]);
 	} catch (error) {
 		if (error instanceof NotJudged) throw error;
-		throw new NotJudged(`${at} is not JSON: YAML is not read, name the JSON form`);
+		throw new NotJudged(notJson(at));
 	}
 	if (!Array.isArray(rows) || rows.some((r) => r === null || typeof r !== "object")) throw new NotJudged(`${at} is not a list`);
 	return { at, rows };
@@ -468,7 +471,7 @@ function jsonAt(input, path) {
 		return JSON.parse(input.files[path]);
 	} catch (error) {
 		if (error instanceof NotJudged) throw error;
-		throw new NotJudged(`${path} is not JSON: YAML is not read, name the JSON form`);
+		throw new NotJudged(notJson(path));
 	}
 }
 

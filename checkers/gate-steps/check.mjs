@@ -1026,13 +1026,13 @@ function jobsOf(text) {
 	return jobs;
 }
 
-// tagStarted answers whether a release or a pushed tag starts the workflow.
+// tagStarted answers whether a release, a pushed tag or a created ref starts the workflow.
 function tagStarted(text) {
 	const all = text.split("\n").map(uncommented);
 	const top = all.findIndex((l) => /^["']?on["']?:/.test(l));
 	if (top < 0) return false;
 	const inline = all[top].replace(/^[^:]*:/, "");
-	if (/\brelease\b|\btags(-ignore)?\b/.test(inline)) return true;
+	if (/\brelease\b|\bcreate\b|\btags(-ignore)?\b/.test(inline)) return true;
 	let column;
 	let event;
 	for (const line of all.slice(top + 1)) {
@@ -1042,7 +1042,7 @@ function tagStarted(text) {
 		column ??= at;
 		if (at === column) {
 			event = /^\s*(?:-\s+)?["']?([\w-]+)/.exec(line)?.[1];
-			if (event === "release" || (event === "push" && /\btags(-ignore)?\b/.test(line))) return true;
+			if (event === "release" || event === "create" || (event === "push" && /\btags(-ignore)?\b/.test(line))) return true;
 		} else if (event === "push" && /^\s*tags(-ignore)?:/.test(line)) return true;
 	}
 	return false;
@@ -1069,7 +1069,11 @@ function pushes({ words, substituted }) {
 // the same job, or in a job it needs. The workflows and the compare's command are the project's to name.
 function releaseCompare(x) {
 	const patterns = [x.places?.["release-workflows"] ?? []].flat();
-	const compares = [x.places?.["api-compare"] ?? []].flat().map((c) => String(c).trim().split(/\s+/));
+	// A place takes no space in a word, so a command may be written with colons between its words.
+	const compares = [x.places?.["api-compare"] ?? []].flat().flatMap((c) => {
+		const words = String(c).trim().split(/\s+/);
+		return words.length === 1 && words[0].includes(":") ? [words, words[0].split(":")] : [words];
+	});
 	if (!patterns.length) throw new NotJudged("the place release-workflows is not filled");
 	if (!compares.length || compares.some((c) => !c[0])) throw new NotJudged("the place api-compare is not filled: name the command that compares the API");
 	const compared = ({ words }) => !printed(words) && compares.some((c) => c.every((w, i) => (i ? words[programAt(words) + i] === w : program(words) === basename(w))));
@@ -1112,8 +1116,8 @@ function releaseCompare(x) {
 					if (!inside(job, command)) continue;
 					const tag = pushes(command);
 					if (tag === false) continue;
-					// The release is made for a tag that is out already.
-					if (started && program(command.words) === "gh") {
+					// The release's own tag is out already, so a compare here comes late, whatever is pushed.
+					if (started) {
 						late = true;
 						continue;
 					}

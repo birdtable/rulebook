@@ -172,12 +172,16 @@ export const ENTRIES = {
 				const parts = [dirname(path), ...(all ? pattern.slice(4) : pattern).split("/")].filter(Boolean);
 				const wild = parts.findIndex((part) => /[*?[]/.test(part));
 				const target = parts.slice(0, wild < 0 ? parts.length : wild).join("/");
+				const named = parts.join("/").replace(/\[[^\]]*\]|[.+^${}()|\\]|\*|\?/g, (m) => (m.length > 1 ? m : m === "*" ? "[^/]*" : m === "?" ? "[^/]" : `\\${m}`));
+				const taken = new RegExp(`^${named}$`);
+				// The pattern names the folder or one above it, or matches a tracked file in it, or a folder on its way.
+				const covers = (page) =>
+					(wild < 0 && (target === "" || `${page}/`.startsWith(`${target}/`))) ||
+					tracked.some((p) => p.startsWith(`${page}/`) && taken.test(p.split("/").slice(0, parts.length).join("/")));
 				for (const page of pages.filter((page) => overlap(page, target))) {
-					covered.add(page);
+					if (covers(page)) covered.add(page);
 					if (!all) {
 						// A file the pattern matches itself is taken whatever its name.
-						const named = parts.join("/").replace(/\[[^\]]*\]|[.+^${}()|\\]|\*|\?/g, (m) => (m.length > 1 ? m : m === "*" ? "[^/]*" : m === "?" ? "[^/]" : `\\${m}`));
-						const taken = new RegExp(`^${named}$`);
 						for (const file of tracked.filter((p) => p.startsWith(`${page}/`) && /^[._]/.test(p.split("/").at(-1)) && taken.test(p))) red(page, file);
 						continue;
 					}

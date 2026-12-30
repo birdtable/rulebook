@@ -74,12 +74,16 @@ whether the one place is the shared preset, a runner's own config file, a flag h
 one in a shell script a gate file calls.
 
 `supply-release-2` takes two places: `release-workflows`, the path patterns of the release workflows, and `api-compare`,
-the command or commands that compare the API (`["oasdiff breaking"]`). A tag push is `git push` with `--tags`,
+the command or commands that compare the API (`["oasdiff:breaking"]`: a colon stands for the
+space between a command's words, which a place does not take, so `npm run api:compare` cannot be named). A tag push is `git push` with `--tags`,
 `--follow-tags`, `--mirror`, `tag`, a `refs/tags/` ref or a version-like ref (`v2`, `2.0`), `gh release create` without
-`--draft`, or `gh release edit --draft=false`. In a workflow that a release or a pushed tag starts, `gh` makes no tag
-push: the tag is out already. The compare holds
+`--draft`, or `gh release edit --draft=false`. In a workflow that a release, a pushed tag or
+`on: create` starts, no tag push counts, git's neither: the release's tag is out already, so the compare is late there.
+The compare holds
 it from earlier in the same job or from a job it needs. In `notJudged`: a push whose ref is a variable, a compare that
 can fail and stop nothing, a shared workflow before the push, a needs list over several lines, a `make` target, task,
 script or action named for the compare's program where no compare is read, a named file that is not tracked, and no tag push at all.
 It does not see a tag made by an action or an API call, a tag pushed by hand, a tag push inside a script the workflow calls, a step's own `if:`, or whether the step
-compares against the last release.
+compares against the last release. It misses a workflow that a tag-started one starts by `workflow_call` or `workflow_run`,
+whose pushes are judged as if no tag were out, and a workflow started by a tag and by hand, whose `gh release create`
+is passed over.
