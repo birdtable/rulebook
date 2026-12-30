@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -68,7 +69,7 @@ func write(ctx context.Context, args []string) error {
 		return fmt.Errorf("%s: %w", args[0], err)
 	}
 	for name := range c.Steps {
-		if name == "break" || !strings.Contains(strings.Join(order, " "), name) {
+		if name == "break" || !slices.Contains(order, name) {
 			return fmt.Errorf("steps: %q is no step a config gives", name)
 		}
 	}

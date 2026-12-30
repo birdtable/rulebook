@@ -48,7 +48,7 @@ func TestTestReportWritesTheSharesTheCandidatesAndTheDeletedTests(t *testing.T) 
 	for side, reason := range map[string]string{"good": `,"reason":"the journey holds the same lines"}`, "bad": "}"} {
 		t.Run(side, func(t *testing.T) {
 			text := taken(t, side)
-			has(t, text, `{"item":"test-report","window_days":30,"levels":2,"candidates":1,"deleted":1}`,
+			has(t, text, `{"item":"test-report","window_days":30,"levels":["journey","unit"],"candidates":1,"deleted":1}`,
 				`{"item":"level-share","level":"journey","code":3,"tests":1}`,
 				`{"item":"level-share","level":"unit","code":3,"tests":4}`,
 				`{"item":"deletion-candidate","test":"journeys/signup.txt","why":"same-coverage"}`,

@@ -34,11 +34,11 @@ type config struct {
 }
 
 type report struct {
-	Item       string `json:"item"`
-	WindowDays int    `json:"window_days"`
-	Levels     int    `json:"levels"`
-	Candidates int    `json:"candidates"`
-	Deleted    int    `json:"deleted"`
+	Item       string   `json:"item"`
+	WindowDays int      `json:"window_days"`
+	Levels     []string `json:"levels"`
+	Candidates int      `json:"candidates"`
+	Deleted    int      `json:"deleted"`
 }
 
 type share struct {
@@ -154,7 +154,7 @@ func gather(ctx context.Context, c config) ([]any, error) {
 			}
 		}
 	}
-	items := []any{report{Item: "test-report", WindowDays: c.WindowDays, Levels: len(shares),
+	items := []any{report{Item: "test-report", WindowDays: c.WindowDays, Levels: levels,
 		Candidates: len(candidates), Deleted: len(removed)}}
 	return slices.Concat(items, shares, candidates, removed), nil
 }
