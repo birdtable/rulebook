@@ -133,3 +133,6 @@ name_places "$work/places"
 same "the places named" '{"rulebooks":[{"name":"a","places":{"views":["src/views/**"],"routes":["src/routes/**"]}}]}' \
 	"$(jq -c . "$work/places/.gragas/pin.json")"
 same "the files placed again" 'preset --apply' "$(cat "$work/gg.log")"
+name_places "$work/places" '{"event-readers":["src/consumers/**"]}'
+same "the places a caller names" '{"rulebooks":[{"name":"a","places":{"event-readers":["src/consumers/**"]}}]}' \
+	"$(jq -c . "$work/places/.gragas/pin.json")"
