@@ -54,6 +54,8 @@ node --test checkers/baselines/test/check.test.mjs
 node --test checkers/web-budget/test/check.test.mjs
 node --test checkers/docs/test/check.test.mjs
 node --test checkers/command-tree/test/check.test.mjs
+node --test checkers/contracts/test/check.test.mjs
+node --test checkers/env-files/test/check.test.mjs
 node --test checkers/copied-files/test/check.test.mjs
 node --test checkers/fuzz-targets/test/check.test.mjs
 node --test checkers/structure/test/check.test.mjs

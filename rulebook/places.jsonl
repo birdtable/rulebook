@@ -1,4 +1,5 @@
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
+{"example":["api/*.json"],"line":"The API contract and the schema files of its answers, as JSON.","place_id":"answer-schemas","shape":"paths"}
 {"example":"lists/append-only.txt","line":"The file of append-only tables, one a line.","one":true,"place_id":"append-only-tables","shape":"paths"}
 {"example":["internal/backends"],"line":"The folders that hold the slots a backend fills.","place_id":"backend-slots","shape":"paths"}
 {"example":"banned.json","line":"The list of the banned and watched libraries.","one":true,"place_id":"banned-libraries","shape":"paths"}
@@ -14,6 +15,8 @@
 {"example":["src/config.ts"],"exempts":true,"line":"The module that parses the environment.","place_id":"config-module","shape":"paths"}
 {"example":"infra/budget.json:/limit","line":"Where the cluster's connection limit is written.","one":true,"place_id":"connection-limit","shape":"words"}
 {"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"}
+{"example":["pins/*.json"],"line":"The pins of the examples taken from other programs.","place_id":"consumer-pins","shape":"paths"}
+{"example":"api/readers.txt","line":"The file that says owned or independent: who reads the contract.","one":true,"place_id":"contract-readers","shape":"paths"}
 {"example":["internal/core/**"],"line":"The Go files of the core.","place_id":"core-sources","shape":"paths"}
 {"example":["docs/appd.md"],"line":"The daemons' notes.","place_id":"daemon-notes","shape":"paths"}
 {"example":"docs/decisions","line":"The folder of the decision records.","one":true,"place_id":"decision-records","shape":"paths"}
@@ -25,6 +28,7 @@
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
+{"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
 {"example":["parts/*"],"line":"The folders that are each one part that can be added.","place_id":"extension-parts","shape":"paths"}
 {"example":"filler.json","line":"The list of the filler words refused in docs.","one":true,"place_id":"filler-list","shape":"paths"}
 {"example":"foreign.txt","line":"The file of other products' names, one a line.","one":true,"place_id":"foreign-names","shape":"paths"}

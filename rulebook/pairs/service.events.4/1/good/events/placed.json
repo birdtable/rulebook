@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "integer"
+    },
+    "event_id": {
+      "type": "string"
+    },
+    "actor": {
+      "type": "string"
+    },
+    "total_cents": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_id",
+    "actor",
+    "total_cents"
+  ],
+  "title": "order.placed"
+}

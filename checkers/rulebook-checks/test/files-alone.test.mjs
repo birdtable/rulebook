@@ -27,6 +27,10 @@ const PLANTED = {
 		{ ...hook("echo ok"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },
 	],
 	"gate-steps/line-ends": [{ ".gitattributes": "* text=auto eol=lf\n" }, { ".gitattributes": "* text=auto\n" }],
+	"gate-steps/secrets-scanned": [
+		{ "lefthook.yml": "pre-commit:\n  jobs:\n    - run: gitleaks git --staged --redact\npre-push:\n  jobs:\n    - run: gitleaks git --redact\n" },
+		{ "lefthook.yml": "pre-commit:\n  jobs:\n    - run: gitleaks git --staged --redact\n" },
+	],
 	"gate-steps/module-sums": [hook("go mod verify"), hook("go mod download")],
 	"gate-steps/vet-32-bit": [hook("GOARCH=386 go build ./...", "GOARCH=386 go vet ./..."), hook("GOARCH=386 go build ./...", "go vet ./...")],
 	"gate-steps/golden-written": [hook("go test ./..."), hook("go test ./... -update")],

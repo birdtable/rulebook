@@ -3,10 +3,12 @@
 {"licence":"Apache-2.0","name":"change-records","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"cli-driver","publisher":"birdtable","tests":"cmd/cli-driver/main_test.go","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"command-tree","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
+{"licence":"Apache-2.0","name":"contracts","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"copied-files","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"coverage-floor","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"design-values","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"docs","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
+{"licence":"Apache-2.0","name":"env-files","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"eslint-plugin","publisher":"birdtable","tests":"test","tool":"eslint"}
 {"licence":"Apache-2.0","name":"fuzz-targets","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"gate-records","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}

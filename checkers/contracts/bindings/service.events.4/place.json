@@ -1,0 +1,10 @@
+[
+  {
+    "example": [
+      "events/*.json"
+    ],
+    "line": "The committed schema files of the event payloads.",
+    "place_id": "event-schemas",
+    "shape": "paths"
+  }
+]
