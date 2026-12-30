@@ -320,3 +320,12 @@ test("a finding names the line it is on, after continued lines too", () => {
 	const got = check({ entries: [{ entry: "agents-instructions-1-cited" }], files: { "AGENTS.md": "1. one\n", "run.sh": "a \\\n\tb\n# AGENTS.md rule 9\n" } });
 	assert.deepEqual(got.findings.map((f) => f.line), [3]);
 });
+
+test("a family is named by a prefix or by names joined by a colon", () => {
+	const lock = "lockfileVersion: '9.0'\n\npackages:\n\n  '@acme/ui-core@1.2.0':\n\n  '@acme/ui-kit@1.2.0':\n";
+	const files = { "pnpm-lock.yaml": lock, "package.json": JSON.stringify({ dependencies: { "@acme/ui-core": "^1.2.0", "@acme/ui-kit": "1.2.0" } }) };
+	for (const word of ["@acme/ui-", "@acme/", "@acme/ui-core:@acme/ui-kit"]) {
+		const got = check({ entries: [{ entry: "supply-age-5-pins", places: { "package-families": [word] } }], files });
+		assert.equal(got.findings.length, 1, word);
+	}
+});

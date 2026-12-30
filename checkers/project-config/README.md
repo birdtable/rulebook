@@ -43,7 +43,7 @@ One module, `check.mjs`, holding the checks of the manifest and compiler files: 
 
 The settings each entry reads, with their defaults, are `DEFAULTS` at the top of `check.mjs`. `test/pairs/<entry>/` holds the good and the bad project of each entry.
 
-The places `shared-packages` (their names), `package-families` (one word a family), `module-visibility` (`name=public` or `name=private`) and `design-system` (the paths of the design system's own package.json) are the project's to fill. A place left unset takes the name its tool gives the file (`tsconfig*.json`, `package.json`, `pnpm-workspace.yaml`, `.browserslistrc`).
+The places `shared-packages` (their names), `package-families` (one word a family: names joined by `:`, a name ending in `-` or `/` being a prefix), `module-visibility` (`name=public` or `name=private`) and `design-system` (the paths of the design system's own package.json) are the project's to fill. A place left unset takes the name its tool gives the file (`tsconfig*.json`, `package.json`, `pnpm-workspace.yaml`, `.browserslistrc`).
 `ts-compiler-4` passes a project whose files write no flag as true or false: nothing there wants a reason.
 
 ## Misses

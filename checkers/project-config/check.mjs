@@ -323,13 +323,14 @@ function caretOnZero(x) {
 	}
 }
 
-// The families the project names, each one word: names, or name prefixes ending in *, joined by commas.
+// The families the project names, each one word: names joined by : or commas. A name ending in -, / or * is a
+// prefix of names; a place takes no * or comma from a config, so those two serve an option alone.
 function families(x) {
 	const words = [x.set["package-families"] ?? []].flat();
 	if (words.length === 0) throw new NotJudged("the place package-families names no family");
 	return words.map((word) => {
-		const names = word.split(",").map((n) => n.trim());
-		return { word, has: (name) => names.some((n) => (n.endsWith("*") ? name.startsWith(n.slice(0, -1)) : n === name)) };
+		const names = word.split(/[,:]/).map((n) => n.trim());
+		return { word, has: (name) => names.some((n) => (/[-/*]$/.test(n) ? name.startsWith(n.replace(/\*$/, "")) : n === name)) };
 	});
 }
 
