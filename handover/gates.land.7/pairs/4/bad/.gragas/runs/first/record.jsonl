@@ -1,0 +1,4 @@
+{"form":1,"items":3,"kind":"test","id":"r","commit":"dddddddddddddddddddddddddddddddddddddddd","began":"b","ended":"e","result":"pass","where":{"host":"local"}}
+{"item":"release-run","tag":"v1.0.0","full":false}
+{"item":"release-run","tag":"v1.1.0","full":false}
+{"item":"release-run","tag":"v1.2.0","full":false}
