@@ -10,6 +10,8 @@ names.
 - `ready` (a warning): a systemd service of `Type=simple`, `exec` or `idle`. A unit may start a program that cannot
   notify.
 
+- `image`: a `FROM` whose base is not pinned by digest, or a last stage with no `USER` other than root, at the
+  Dockerfiles `files` names. A base named by an `ARG` is reported; a user that a base image sets is not seen.
 - `well-formed`: a unit line systemd would ignore, or a property list that is not one.
 - `templated`: a service-manager file outside the place `unit-templates` (a test's `testdata/` is left out).
 - `identity`: a service that runs as root.

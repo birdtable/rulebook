@@ -1,0 +1,66 @@
+{
+ "id": "daemon.units.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "unit-files/identity",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "deploy/appd.service",
+   "misses": "A service that names root. A launchd daemon with no UserName, and a system service with no User= that another target wants, pass."
+  },
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "unit-files/sandbox",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "deploy/appd.service",
+   "misses": "A systemd service with no sandbox key at all. How much the sandbox holds, and launchd, are not judged."
+  },
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "unit-files/trust-line",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "docs/appd.md",
+   "misses": "No heading with the word trust, or nothing under it, in the daemon notes. What it says is not judged."
+  }
+ ],
+ "places": {
+  "files": {
+   "shape": "the folders of the service-manager files",
+   "example": [
+    "deploy"
+   ]
+  },
+  "daemon-notes": {
+   "shape": "the daemons' notes",
+   "example": [
+    "docs/appd.md"
+   ]
+  }
+ }
+}

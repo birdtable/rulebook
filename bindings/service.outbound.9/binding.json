@@ -1,0 +1,60 @@
+{
+ "id": "service.outbound.9",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-outbound-9-no-ceiling",
+   "value": {
+    "kind": "call_expression",
+    "all": [
+     {
+      "has": {
+       "field": "function",
+       "regex": "(?i)queue\\w*\\.subscribe$"
+      }
+     }
+    ],
+    "not": {
+     "has": {
+      "regex": "maximumConcurrency",
+      "stopBy": "end"
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "infra/mail.ts",
+   "misses": "A queue consumer declared in a file the project lists as calling an outside API, with no maximumConcurrency. A consumer left off the list, that the ceiling is below the API's limit and the throttling of a redrive are not checked.",
+   "options": {
+    "files": [
+     null
+    ],
+    "language": "typescript",
+    "message": "service.outbound.9: a consumer that calls an outside API has a concurrency ceiling (rulebook data/service, outbound)"
+   },
+   "fills": {
+    "/files/0": "outbound-consumers"
+   }
+  }
+ ],
+ "places": [
+  {
+   "place_id": "outbound-consumers",
+   "line": "The infrastructure files of the consumers that call an outside API.",
+   "shape": "paths",
+   "exempts": false,
+   "example": [
+    "infra/mail.ts"
+   ]
+  }
+ ]
+}

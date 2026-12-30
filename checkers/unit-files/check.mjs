@@ -387,7 +387,35 @@ function socket(x) {
 	});
 }
 
+// image: each base is pinned by digest, and the last stage runs as a user that is not root.
+function image({ files, places, at, skip }) {
+	const named = [places?.files ?? []].flat();
+	if (!named.length) throw new NotJudged("the place files is not filled");
+	const paths = under(files, named);
+	if (!paths.length) skip(`no file at ${named.join(", ")}`);
+	for (const path of paths) {
+		const stages = new Set();
+		let user;
+		let last = 0;
+		files[path].split("\n").forEach((line, i) => {
+			const from = /^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/i.exec(line);
+			if (from) {
+				const [, base, name] = from;
+				if (base !== "scratch" && !stages.has(base.toLowerCase()) && !base.includes("@sha256:")) at(path, i + 1, `the base ${base} is not pinned by digest`);
+				if (name) stages.add(name.toLowerCase());
+				user = undefined;
+				last = i + 1;
+			}
+			const set = /^\s*USER\s+([^\s:]+)/i.exec(line);
+			if (set) user = set[1];
+		});
+		if (!last) skip(`${path} has no FROM line`);
+		else if (user === undefined || user === "root" || user === "0") at(path, last, "the image runs as root: the last stage names no other USER");
+	}
+}
+
 export const ENTRIES = {
+	image: { run: image },
 	"well-formed": { run: wellFormed },
 	templated: { run: templated },
 	identity: { run: identity },
