@@ -66,6 +66,7 @@ or stops a process or a container may start with `-`; `--if-present` over many p
 `--no-error-on-unmatched-pattern` on the files a hook hands over are passed.
 
 `own-scripts-gated` holds `gates.plants.12`: it follows the push hook into the root's Makefile or Taskfile, a script of the
-root's `package.json` or a shell script. It does not see which scripts a step takes, `.js` and `.ts` scripts, or whether a
-test step tests the scripts at all. `runner-flags-once` holds a part of `tests.runners.3`: it does not see the leak check,
-whether the one place is the shared preset, a runner's own config file, or a flag held in a Makefile or shell variable.
+root's `package.json` or a shell script. It does not see which scripts a step takes, `.js` and `.ts` scripts or a tool's
+`*.config.mjs` file, or whether a test step tests the scripts at all. `runner-flags-once` holds a part of `tests.runners.3`: it does not see the leak check,
+whether the one place is the shared preset, a runner's own config file, a flag held in a Makefile or shell variable, or
+one in a shell script a gate file calls.

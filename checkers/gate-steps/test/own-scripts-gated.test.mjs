@@ -63,3 +63,39 @@ test("what can't be followed is not judged, and never a pass", () => {
 	open(tree(`${all.replace("node --test tools/", "node --test tools/ || true")}`));
 	open({ "a.sh": sh, ".pre-commit-config.yaml": "repos: []\n" });
 });
+
+test("a failure swallowed on the way in stays swallowed", () => {
+	const more = { Makefile: "check:\n\tshellcheck tools/leak.sh\n\tnode --check tools/count.mjs\n\tnode --test\n", "tools/check.sh": `#!/bin/sh\n${all}\n`, "package.json": '{"scripts":{"gate":"shellcheck tools/leak.sh && eslint . && node --test"}}' };
+	for (const call of ["make check", "sh tools/check.sh", "npm run gate"]) {
+		green(tree(call, more));
+		open(tree(`${call} || true`, more));
+		// Reached first where it cannot stop the push, and then properly.
+		green(tree(`${call} || true\n${call}`, more));
+	}
+	open(tree("make check", { Makefile: "check:\n\t-shellcheck tools/leak.sh\n\t-node --check tools/count.mjs\n\t-node --test\n" }));
+});
+
+test("work behind a form that is not read is not judged", () => {
+	for (const call of [
+		'bash "$ROOT/tools/check.sh"',
+		"sh ../shared/check.sh",
+		"find . -name '*.sh' -exec shellcheck {} +",
+		"docker run --rm lint shellcheck tools/leak.sh",
+		"turbo run lint",
+		"nx run-many -t lint",
+		"turbo run test lint",
+		"bun run gate",
+		"python3 tools/gate.py",
+	]) {
+		open(tree(call, { "tools/gate.py": "1\n" }));
+	}
+	red(tree("command -v shellcheck\ncat tools/leak.sh"), ["lints-shell", "lints-js", "tests"]);
+});
+
+test("a tool's config file is no script", () => {
+	green({ "eslint.config.mjs": "export default []\n", "a/vite.config.cjs": "1\n", "a.ts": "" });
+});
+
+test("a linter asked for its version lints nothing", () => {
+	red(tree("shellcheck --version\neslint --version\nnode --test"), ["lints-shell", "lints-js"]);
+});

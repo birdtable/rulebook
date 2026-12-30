@@ -5,6 +5,9 @@ const HOOK = /^(hooks|\.husky|\.githooks)\/pre-push$/;
 const LEFTHOOK = /^\.?lefthook[^/]*\.ya?ml$/i;
 const TEST_SCRIPT = /(^|[-_.])test(\.[a-z]+)?$/;
 const JS_LINTERS = /^(eslint|biome|oxlint)$/;
+const CONFIG = /\.config\.[cm]js$/;
+const ASKS = /^(-V|--version|--help)$/;
+const INTERPRETERS = /^(node|python[0-9.]*|ruby|perl|deno|bun|tsx|ts-node|zsh|fish)$/;
 
 // The pre-push section of a lefthook file, the line numbers kept.
 function pushSection(text) {
@@ -31,8 +34,9 @@ function pushHooks(x, h) {
 // What one command does for the scripts: lints a kind of them, or tests them.
 function does(x, h, words) {
 	const program = h.program(words);
-	if (program === "shellcheck") return ["shellLint"];
 	const { name, args } = h.launched(words);
+	if ((program === "shellcheck" || JS_LINTERS.test(name)) && words.some((w) => ASKS.test(w))) return;
+	if (program === "shellcheck") return ["shellLint"];
 	if (JS_LINTERS.test(name) && !/^(install|add)$/.test(args[0] ?? "")) return ["jsLint"];
 	const rest = words.slice(h.programAt(words) + 1);
 	if (program === "node" && rest.includes("--check")) return ["jsLint"];
@@ -49,13 +53,23 @@ function opaque(x, h, words) {
 	const program = h.program(words);
 	const at = h.programAt(words);
 	if (h.unfollowed(x.files, words) || /^(make|task|just)$/.test(program) || (words[at] ?? "").startsWith("$")) return true;
-	return program === "node" && words.slice(at + 1).some((w) => Object.hasOwn(x.files, w.replace(/^\.\//, "")));
+	const { file, shell } = h.started(words);
+	if (shell && file && !Object.hasOwn(x.files, file)) return true;
+	if (program === "bun" && words[at + 1] === "run") return true;
+	return INTERPRETERS.test(program) && words.slice(at + 1).some((w) => Object.hasOwn(x.files, w.replace(/^\.\//, "")));
+}
+
+// Whether a command does work this check does not read, whatever else it does.
+function hides(h, segment) {
+	if (/^(turbo|nx)$/.test(h.launched(segment.words).name)) return true;
+	const call = h.shellcheckCall(segment);
+	return Boolean(call?.named || call?.finder && h.program(segment.words) === "find");
 }
 
 export function ownScriptsGated(x, h) {
 	const scripts = x.scanned.filter((p) => !h.passed(p) && !TEST_FOLDER.test(p) && !h.gateFile(p));
 	const shell = scripts.some((p) => /\.(sh|bash)$/.test(p) || h.shellFirstLine(x.files[p]));
-	const js = scripts.some((p) => /\.[cm]js$/.test(p));
+	const js = scripts.some((p) => /\.[cm]js$/.test(p) && !CONFIG.test(p));
 	if (!shell && !js) return;
 	const hooks = pushHooks(x, h);
 	if (!hooks.length) {
@@ -68,9 +82,13 @@ export function ownScriptsGated(x, h) {
 	const seen = new Set();
 	let unread = false;
 	let lost = false;
-	const walk = (list, from) => {
-		for (const { words, swallowed } of list) {
+	// What cannot stop the push on the way in cannot stop it anywhere under there.
+	const walk = (list, from, under) => {
+		for (const segment of list) {
+			const { words } = segment;
+			const swallowed = Boolean(under || segment.swallowed);
 			if (h.printed(words)) continue;
+			unread ||= hides(h, segment);
 			const did = does(x, h, words);
 			if (did) {
 				if (swallowed) lost = true;
@@ -80,9 +98,11 @@ export function ownScriptsGated(x, h) {
 			const next = h.followed(x, words);
 			if (!next) unread ||= opaque(x, h, words);
 			for (const handed of next ?? []) {
-				if (seen.has(handed.key)) continue;
-				seen.add(handed.key);
-				walk(handed.commands, handed.from);
+				const lax = Boolean(swallowed || handed.forgiven);
+				const key = JSON.stringify([handed.key, lax]);
+				if (seen.has(key)) continue;
+				seen.add(key);
+				walk(handed.commands, handed.from, lax);
 			}
 		}
 	};

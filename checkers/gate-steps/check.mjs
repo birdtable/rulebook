@@ -751,7 +751,7 @@ function followed(x, words) {
 		if (!path || !names.length) return;
 		const targets = names.map((name) => ({ name, target: (tool === "make" ? makeTarget : taskTarget)(x.files[path], name) }));
 		if (targets.some(({ target }) => !target.there || target.unsure)) return;
-		return targets.map(({ name, target }) => ({ from: path, key: `${tool} ${name}`, commands: [...target.needs.map((need) => ({ words: [tool, need] })), ...target.commands] }));
+		return targets.map(({ name, target }) => ({ from: path, key: `${tool} ${name}`, forgiven: target.forgiven, commands: [...target.needs.map((need) => ({ words: [tool, need] })), ...target.commands] }));
 	}
 	const script = scriptRun(words);
 	if (script !== undefined && own(x.files, "package.json")) {
@@ -879,7 +879,7 @@ function cachedTestRun(x) {
 }
 
 // What the entries in files of their own read gate files with.
-const read = () => ({ NotJudged, SHARED, basename, commands, followed, gateFile, hookScripts, launched, passed, printed, program, programAt, shellFirstLine, started, testRun, uncommented, unfollowed });
+const read = () => ({ NotJudged, SHARED, basename, commands, followed, gateFile, hookScripts, launched, passed, printed, program, programAt, shellFirstLine, shellcheckCall, started, testRun, uncommented, unfollowed });
 
 export const ENTRIES = {
 	"softened-gate": softenedGate,
