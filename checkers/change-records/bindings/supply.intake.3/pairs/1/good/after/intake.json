@@ -4,7 +4,7 @@
     {
       "name": "tidy",
       "licence": "MIT",
-      "last_release": "2026-05-01",
+      "last_release": "2099-01-01",
       "maintainers": 3,
       "modules": 2,
       "why": "the standard library has no table layout"

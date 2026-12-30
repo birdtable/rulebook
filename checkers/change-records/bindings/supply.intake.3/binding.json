@@ -19,6 +19,6 @@
       "/places/intake-record": "intake-record"
     },
     "unbound": "Needs the places manifests and intake-record, which the rulebook-checks plugin does not write yet.",
-    "misses": "Reads the fields a record states, not whether they are true. A licence written as an expression is not one of the list, a module only the lock file names is not seen, and without a merge base nothing is judged."
+    "misses": "Reads the fields a record states, not whether they are true. Of the manifests only package.json and go.mod are read, so pyproject.toml and requirements*.txt are not judged. A licence written as an expression is not one of the list, a module only the lock file names is not seen, and without a merge base nothing is judged."
   }
 ]
