@@ -815,7 +815,7 @@ function connectionBudget(x) {
 	let sum = 0;
 	for (const word of words(x, "connection-users")) {
 		// A place takes no *, so @ before the second file does the same.
-		const factors = word.split(word.includes("*") ? "*" : /(?<=[#:]\/[^@]*)@/);
+		const factors = word.split(word.includes("*") ? "*" : /(?<=[#:]\/.*[^/])@/);
 		if (factors.length !== 2) throw new NotJudged(`the word ${word} is not concurrency*pool`);
 		sum += stated(x, factors[0]).value * stated(x, factors[1]).value;
 	}
@@ -962,10 +962,17 @@ function templateTypes(x) {
 	if (astro.length + tsx.length === 0) throw new NotJudged("no .astro or .tsx file is tracked");
 	let astroChecked = false;
 	let typeChecked = false;
-	commandLines(x, (path, at, line) => {
+	const read = (line) => {
 		if (/\bastro\s+check\b/.test(line)) astroChecked = true;
 		if (/(?<![\w./-])(?:tsc|tsgo|vue-tsc)(?![\w.-])/.test(line)) typeChecked = true;
+	};
+	// Of a manifest only the scripts are commands: a dependency of the compiler's name runs nothing.
+	commandLines(x, (path, at, line) => {
+		if (posix.basename(path) !== "package.json") read(line);
 	});
+	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
+		if (x.files[path] !== null) Object.values(jsonc(x.files[path], path).scripts ?? {}).forEach((line) => read(String(line)));
+	}
 	if (astro.length > 0 && !astroChecked) x.at(astro[0], 1, "web.parts.18: no command runs `astro check` over the .astro templates");
 	if (tsx.length > 0 && !typeChecked && !astroChecked) x.at(tsx[0], 1, "web.parts.18: no command runs the type check over the .tsx templates");
 }
