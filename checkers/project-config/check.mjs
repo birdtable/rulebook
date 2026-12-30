@@ -969,7 +969,33 @@ function addedTypes(x) {
 	}
 }
 
+// react.performance.2: where the router's plugin is in a Vite config, it splits the code by route.
+const ROUTER_PLUGIN = /\b(?:tanstackRouter|TanStackRouterVite)\s*\(/g;
+
+function routeSplitting(x) {
+	const configs = matching(x.files, ["**/vite.config.*"], x.set.skip);
+	let called = 0;
+	for (const path of configs) {
+		const text = uncommented(x.files[path]);
+		for (const hit of text.matchAll(ROUTER_PLUGIN)) {
+			called++;
+			// The call's own text, to the bracket that closes it.
+			let depth = 0;
+			let end = hit.index + hit[0].length - 1;
+			for (; end < text.length; end++) {
+				if (text[end] === "(") depth++;
+				else if (text[end] === ")" && --depth === 0) break;
+			}
+			if (!/\bautoCodeSplitting["']?\s*:\s*true\b/.test(text.slice(hit.index, end))) {
+				x.at(path, text.slice(0, hit.index).split("\n").length, "react.performance.2: the router plugin is not told to split the code by route (autoCodeSplitting: true)");
+			}
+		}
+	}
+	if (called === 0) throw new NotJudged("no vite.config file calls the router's plugin");
+}
+
 export const ENTRIES = {
+	"react-performance-2-splitting": routeSplitting,
 	"gates-own-rules-6-imports": gateApart,
 	"ts-type-safety-8-types": addedTypes,
 	"react-components-2-library": onePrimitiveLibrary,

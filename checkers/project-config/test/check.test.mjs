@@ -304,6 +304,14 @@ test("ts-packages-1-exports: a site is no library, and a null target closes a su
 	assert.equal(got({ exports: { "./a": "./a.js", "./internal/*": null } }), 0);
 });
 
+test("react-performance-2-splitting: the setting is read inside the plugin's own call", () => {
+	const got = (config) => run1("react-performance-2-splitting", { "vite.config.ts": config });
+	assert.equal(got("plugins: [tanstackRouter({ autoCodeSplitting: true }), react()]").findings.length, 0);
+	assert.equal(got("plugins: [tanstackRouter({ target: 'react' }), other({ autoCodeSplitting: true })]").findings.length, 1);
+	assert.equal(got("plugins: [TanStackRouterVite({ /* autoCodeSplitting: true */ })]").findings.length, 1);
+	assert.equal(got("plugins: [react()]").notJudged.length, 1);
+});
+
 function run1(entry, files) {
 	return check({ entries: [{ entry }], files });
 }
