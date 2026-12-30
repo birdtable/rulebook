@@ -69,6 +69,10 @@ test("a registry row is held to each of its fields, and what cannot be told is n
 	assert.deepEqual(got("registry-check", [{ ...without("check"), instruction: "no" }]), [1, 0]);
 	assert.deepEqual(got("registry-check", [without("status", "check")]), [0, 1]);
 	for (const bad of [without("tier"), { ...row, budget_s: 0 }, { ...row, budget_s: "5" }]) assert.deepEqual(got("registry-tier", [bad]), [1, 0]);
+	// A retired row, and an instruction no check runs, are in no tier.
+	assert.deepEqual(got("registry-tier", [{ ...without("tier"), status: "retired" }, { ...without("tier", "check"), instruction: true }]), [0, 0]);
+	assert.deepEqual(got("registry-tier", [{ ...without("tier"), instruction: true }]), [1, 0]);
+	assert.deepEqual(got("registry-tier", [without("tier", "status")]), [0, 1]);
 	for (const key of ["plant", "control", "refusal"]) assert.deepEqual(got("registry-plants", [without(key)]), [1, 0], key);
 	assert.deepEqual(got("registry-plants", [without("check", "plant")]), [0, 0]);
 	assert.deepEqual(got("registry-sides", [without("plant")]), [1, 0]);

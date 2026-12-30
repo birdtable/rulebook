@@ -36,7 +36,7 @@ refuses a config entry that holds `one`.
 
 The registry of a project's rules is JSON with the list `rules`. A row is `{id, status, check, instruction, tier,
 budget_s, plant, control, refusal, two_sided, level, other_plant}`. `registry-check` finds an `active` row with no
-`check` and no `instruction: true`; `registry-tier` a row with no `tier` or no `budget_s` above zero; `registry-plants`
+`check` and no `instruction: true`; `registry-tier` an `active` row with no `tier` or no `budget_s` above zero, unless it is an instruction with no check; `registry-plants`
 a row with a check and no `plant`, `control` or `refusal`; `registry-sides` a `two_sided` row at `level` `gate` without
 `plant` and `other_plant`. They read what the file says: not that a check or a plant is there, was run or kept its budget.
 

@@ -123,6 +123,10 @@ export const ENTRIES = {
 	},
 	"registry-tier": (x) => {
 		for (const { row, say } of registry(x)) {
+			// An instruction no check runs is in no tier, and a retired rule in none.
+			if (row.instruction === true && !filled(row.check)) continue;
+			if (!filled(row.status)) x.skip(`${row.id} has no status`);
+			if (row.status !== "active") continue;
 			const missing = [!filled(row.tier) && "a tier", !(typeof row.budget_s === "number" && row.budget_s > 0) && "a time budget in seconds"].filter(Boolean);
 			if (missing.length) say(`a rule names its tier and its time budget: add ${missing.join(" and ")}`);
 		}
