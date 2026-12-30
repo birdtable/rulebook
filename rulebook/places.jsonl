@@ -26,6 +26,8 @@
 {"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"}
 {"example":["pins/*.json"],"line":"The pins of the examples taken from other programs.","place_id":"consumer-pins","shape":"paths"}
 {"example":"api/readers.txt","line":"The file that says owned or independent: who reads the contract.","one":true,"place_id":"contract-readers","shape":"paths"}
+{"example":"copies.json","line":"The list of copies that are kept independent.","one":true,"place_id":"copies","shape":"paths"}
+{"example":"shared.manifest.json","line":"The manifest of path and hash of the shared files.","one":true,"place_id":"copy-manifest","shape":"paths"}
 {"example":["internal/core/**"],"line":"The Go files of the core.","place_id":"core-sources","shape":"paths"}
 {"example":["docs/appd.md"],"line":"The daemons' notes.","place_id":"daemon-notes","shape":"paths"}
 {"example":"docs/decisions","line":"The folder of the decision records.","one":true,"place_id":"decision-records","shape":"paths"}
@@ -36,6 +38,7 @@
 {"example":"docs/README.md","line":"The index of the documents.","one":true,"place_id":"docs-index","shape":"paths"}
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
 {"example":["src/domains/*"],"line":"The folders that are each one domain.","place_id":"domain-modules","shape":"paths"}
+{"example":"duplicates.baseline","line":"The duplicates allowed so far.","one":true,"place_id":"duplicate-baseline","shape":"paths"}
 {"example":["web/dist"],"line":"The folders a built page is embedded from.","place_id":"embedded-pages","shape":"paths"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
 {"example":"reports/eslint-printed.json","line":"The config ESLint prints for the files, as the run made it.","one":true,"place_id":"eslint-printed","shape":"paths"}
@@ -50,7 +53,9 @@
 {"example":"foreign.txt","line":"The file of other products' names, one a line.","one":true,"place_id":"foreign-names","shape":"paths"}
 {"example":["scripts/gate/**"],"line":"The scripts of the gate.","place_id":"gate","shape":"paths"}
 {"example":["src/exports/**"],"line":"What the judged code exports for the gate to import.","place_id":"gate-exports","shape":"paths"}
+{"example":"Taskfile.yml","line":"The file that holds the gate's commands.","one":true,"place_id":"gate-file","shape":"paths"}
 {"example":["push","land"],"line":"The tasks that are the tiers of the gate.","place_id":"gate-tiers","shape":"words"}
+{"example":"docs/cli.md","line":"The generated document.","one":true,"place_id":"generated-doc","shape":"paths"}
 {"example":"generated.json","line":"The file that names the generated files.","one":true,"place_id":"generated-list","shape":"paths"}
 {"example":"generators.json","line":"The commands that generate files, with the files of each.","one":true,"place_id":"generators","shape":"paths"}
 {"example":["1.25","1.26"],"line":"The Go versions the project supports.","place_id":"go-versions","shape":"words"}
@@ -75,6 +80,7 @@
 {"example":"template.lock","line":"The record of the files a template wrote, with their hashes.","one":true,"place_id":"lock","shape":"paths"}
 {"example":["internal/cli/ui/**"],"exempts":true,"line":"The package of the terminal look and its generated file.","place_id":"look-module","shape":"paths"}
 {"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}
+{"example":"template/managed.txt","line":"The files the template manages.","one":true,"place_id":"managed-list","shape":"paths"}
 {"example":["package.json"],"line":"The dependency manifests.","place_id":"manifests","shape":"paths"}
 {"example":["src/markup.ts"],"exempts":true,"line":"The one module that writes raw markup.","place_id":"markup-funnel","shape":"paths"}
 {"example":["migrations"],"line":"The folders of the database migrations.","place_id":"migration-folders","shape":"paths"}
@@ -108,6 +114,7 @@
 {"example":"program.txt","line":"The file of the programs' names, one a line.","one":true,"place_id":"program-names","shape":"paths"}
 {"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
+{"example":"record.json","line":"The project's record.","one":true,"place_id":"project-record","shape":"paths"}
 {"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
 {"example":"test/readers.txt","line":"The file of the readers' names, one a line.","one":true,"place_id":"reader-names","shape":"paths"}
@@ -120,6 +127,7 @@
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
 {"example":"src/routeTree.gen.ts","line":"The generated route tree.","one":true,"place_id":"route-tree","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
+{"example":"svc/RULES-CATALOG.md","line":"The generated catalogue of rules.","one":true,"place_id":"rule-catalogue","shape":"paths"}
 {"example":"rules.jsonl","line":"The list of the rule ids the project cites.","one":true,"place_id":"rule-list","shape":"paths"}
 {"example":["rules.jsonl"],"line":"The tables of rules, a JSON line a rule.","place_id":"rule-registries","shape":"paths"}
 {"example":"budgets.json","line":"The record of each recurring run's budget and measure.","one":true,"place_id":"run-budgets","shape":"paths"}
@@ -138,11 +146,16 @@
 {"example":["shared/*"],"line":"The folders that are each one shared part.","place_id":"shared-parts","shape":"paths"}
 {"example":["shared/**"],"line":"The files of the shared code.","place_id":"shared-sources","shape":"paths"}
 {"example":["internal/**"],"line":"The files that ship in the product.","place_id":"shipped-code","shape":"paths"}
+{"example":"skip.txt","line":"The files a template update leaves alone.","one":true,"place_id":"skip-list","shape":"paths"}
+{"example":"specs.lock","line":"The lock of the API specs.","one":true,"place_id":"spec-lock","shape":"paths"}
 {"example":["db/schema.sql"],"line":"The SQLite schema files.","place_id":"sqlite-schema","shape":"paths"}
+{"example":"board.md","line":"The generated status board.","one":true,"place_id":"status-board","shape":"paths"}
 {"example":["internal/testenv/**","test/helpers/**"],"exempts":true,"line":"The test helpers that hand each spec its own store.","place_id":"store-helpers","shape":"paths"}
 {"example":"signed.json","line":"The record of the surfaces signed.","one":true,"place_id":"surface-signatures","shape":"paths"}
 {"example":["app/**/page.tsx"],"line":"The files that each draw one surface a person sees.","place_id":"surfaces","shape":"paths"}
+{"example":"template/","line":"The folder of the template's files.","one":true,"place_id":"template-folder","shape":"words"}
 {"example":"docs/register.md","line":"The register of bugs and gaps.","one":true,"place_id":"tickets","shape":"paths"}
+{"example":"tokens.gen.css","line":"The file generated from the tokens.","one":true,"place_id":"token-output","shape":"paths"}
 {"example":"tokens.json","line":"The token file.","one":true,"place_id":"tokens","shape":"paths"}
 {"example":["tokens.css"],"line":"The stylesheet generated from the tokens.","place_id":"tokens-css","shape":"paths"}
 {"example":["tokens.go"],"line":"The Go file generated from the tokens.","place_id":"tokens-go","shape":"paths"}
@@ -151,6 +164,8 @@
 {"example":["packages/types/**"],"line":"The files of the types-only packages.","place_id":"types-only","shape":"paths"}
 {"example":["ui.json"],"line":"The file that holds the parameters of the interface.","place_id":"ui-parameters","shape":"paths"}
 {"example":["deploy"],"line":"The folders of the templates of service manager files.","place_id":"unit-template-folders","shape":"paths"}
+{"example":"vendor.json","line":"The record of vendored copies.","one":true,"place_id":"vendored-record","shape":"paths"}
 {"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
+{"example":"dist/","line":"The one folder the web build writes its output to.","one":true,"place_id":"web-output","shape":"words"}
 {"example":".github/workflows","line":"The folder of the CI workflows.","one":true,"place_id":"workflows","shape":"paths"}
 {"example":["internal/fsio/**"],"exempts":true,"line":"The package of the one file write helper.","place_id":"write-helper","shape":"paths"}
