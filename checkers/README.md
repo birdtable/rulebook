@@ -33,6 +33,7 @@ row in `rulebook/checkers.jsonl`.
 | `layers` | the checks of a project's declared layers and modules against its paths and imports |
 | `sql-files` | the check of migrations and SQLite schema files |
 | `unit-files` | the check of systemd and launchd service files |
+| `schema-run` | the script that replays migrations in a project's CI and records what the live schema holds: it judges nothing |
 
 A checker's tests lie in its `test/` folder (`tsconfig-overlay` has `against-compiler/` too); `go-analyzers` keeps them beside its packages under `internal/` as well.
 
