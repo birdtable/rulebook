@@ -66,6 +66,8 @@
 {"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
+{"example":"events/examples.json","line":"The example file with a sample of each outward event.","one":true,"place_id":"outward-event-examples","shape":"paths"}
+{"example":"events/types.json","line":"The closed list of a daemon's outward events, each with its version.","one":true,"place_id":"outward-events","shape":"paths"}
 {"example":"owners.json","line":"The table of path patterns and their owners.","one":true,"place_id":"owners-table","shape":"paths"}
 {"example":["@acme/ui-"],"line":"The names of each family of packages that moves as one.","place_id":"package-families","shape":"words"}
 {"example":["layers.json"],"line":"The tables that hold a row for every package.","place_id":"package-tables","shape":"paths"}
