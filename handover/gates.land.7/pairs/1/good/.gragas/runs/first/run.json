@@ -1,1 +1,1 @@
-{"format":2,"os":"linux","commands":[{"tool":"task","version":"1.0.0","args":["test"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":262,"sha256":"765ee4b3bf8cb743fbcd6ba4ee5de53ee4e2d2627fb03f1026033dab1b6adecd"}]}]}
+{"format":2,"os":"linux","commands":[{"tool":"task","version":"1.0.0","args":["test"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":298,"sha256":"f888e355e96b92f30342f45171405d38293bfd56e8c10e5ca510995ed8aae488"}]}]}
