@@ -17,7 +17,7 @@ export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 echo zzdummyword >"$base/names.txt"
 GRAGAS_NAMES_FILE="$base/names.txt"
 export GRAGAS_NAMES_FILE
-unset HATCH_HOOK_REFS HATCH_ALLOW_HOOKS HATCH_ALLOW_LEAK_RULES
+unset HATCH_HOOK_REFS HATCH_ALLOW_HOOKS HATCH_ALLOW_LEAK_RULES PREPUSH_HOOKS_SHA
 n=nobody-planted
 h=/home
 zero=0000000000000000000000000000000000000000
@@ -100,6 +100,46 @@ start key
 printf 'token = "%s%s"\n' ghp_ 9fQ2rT7vXb4LmN8pKs3WdH6yJc1ZaE5uGtR0 >"$repo/f.txt"
 commit add
 try key 'secrets refused'
+
+# A pushed commit carries origin/main's hooks/, or it is refused; one commit goes through by the switch and its full
+# sha together.
+start changed-hook
+echo '# planted' >>"$repo/hooks/pre-push"
+commit hook
+try changed-hook 'does not carry'
+start added-hook
+echo 'exit 0' >"$repo/hooks/post-checkout"
+commit hook
+try added-hook 'does not carry'
+g switch -q changed-hook
+HATCH_ALLOW_HOOKS=1
+export HATCH_ALLOW_HOOKS
+try switch-without-a-sha 'PREPUSH_HOOKS_SHA is not that commit'
+g switch -q changed-hook
+PREPUSH_HOOKS_SHA="$(g rev-parse main)"
+export PREPUSH_HOOKS_SHA
+try switch-with-another-sha 'does not carry'
+g switch -q changed-hook
+unset HATCH_ALLOW_HOOKS
+PREPUSH_HOOKS_SHA="$(g rev-parse HEAD)"
+try sha-without-the-switch 'does not carry'
+g switch -q changed-hook
+HATCH_ALLOW_HOOKS=1
+export HATCH_ALLOW_HOOKS
+try switch-with-the-sha green
+grep -q -F 'HATCH_ALLOW_HOOKS=1 lets' "$base/out" || { echo "pre-push-test: switch-with-the-sha: no line says it" >&2; bad=1; }
+unset HATCH_ALLOW_HOOKS PREPUSH_HOOKS_SHA
+# main moves its hook: a commit from before it is refused, and a tag of one still on main passes.
+old="$(g rev-parse main)"
+start moved-main
+echo '# moved' >>"$repo/hooks/pre-push"
+commit moved
+g update-ref refs/remotes/origin/main HEAD
+g checkout -q -f "$old"
+try older-than-mains-hook 'does not carry' refs/heads/x
+g checkout -q -f "$old"
+try tag-of-an-older-main-commit green refs/tags/plant-old
+g update-ref refs/remotes/origin/main "$old"
 
 # A built release: a commit beside the branch, its tree only the built files, under a v* tag.
 # entry <path> <content> [<mode>]: one file of the tree being made, in an index of its own.
@@ -289,6 +329,9 @@ carried rules-one-byte-more 'holds gitleaks.toml' 100644 "$longer" .gitleaks.tom
 carried rules-one-folder-down 'holds gitleaks.toml' 100644 "$rules" presets/.gitleaks.toml
 carried rules-executable 'not a plain 100644 file' 100755 "$rules" .gitleaks.toml
 carried rules-as-a-link 'not a plain 100644 file' 120000 "$rules" .gitleaks.toml
+
+# A variable set before a function keeps its value in the sh of macOS, so the index of the trees above is let go.
+unset GIT_INDEX_FILE
 
 # Refs of one push are judged one by one, a deletion of a v* tag is refused, and what a check needs
 # and cannot have is a refusal.
