@@ -161,7 +161,7 @@ go_record() {
 # init prints a whole workflow only where the project has a workflow already, so this one has one of its own.
 go_steps() {
 	# shellcheck disable=SC2034 # judged reads ci.
-	local folder=$work/steps ci=--ci
+	local folder=$work/go-steps ci=--ci
 	checks_ci || { got go-steps "not tried" - "this gragas has no check --ci and prints no whole workflow"; return 0; }
 	mkdir -p "$folder/.github/workflows"
 	printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go build ./...\n' \
@@ -296,6 +296,7 @@ page_pattern() {
 page_react() {
 	set_up "$work/react" react eslint
 	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
+	name_places "$work/react"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"

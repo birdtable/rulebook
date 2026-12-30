@@ -104,3 +104,18 @@ same "the workflow of the screen" 'name: gragas
       - run: golangci-lint run' "$(screen_workflow "$work/screen")"
 printf '%s\n' '  ci golangci-lint  golangci-lint run' >"$work/screen"
 same "no whole workflow printed" '' "$(screen_workflow "$work/screen")"
+
+# The places are named in the pin of a gragas that takes tags, and in no other.
+gg() { printf '%s\n' "${*:2}" >>"$work/gg.log"; }
+mkdir -p "$work/places/.gragas"
+echo '{"rulebooks":[{"name":"a"}]}' >"$work/places/.gragas/pin.json"
+: >"$work/gg.log"
+source=$work/old/source
+name_places "$work/places"
+same "an older gragas has no place named" '{"rulebooks":[{"name":"a"}]}' "$(cat "$work/places/.gragas/pin.json")"
+same "and places nothing again" '' "$(cat "$work/gg.log")"
+source=$work/new/source
+name_places "$work/places"
+same "the places named" '{"rulebooks":[{"name":"a","places":{"views":["src/views/**"],"routes":["src/routes/**"]}}]}' \
+	"$(jq -c . "$work/places/.gragas/pin.json")"
+same "the files placed again" 'preset --apply' "$(cat "$work/gg.log")"

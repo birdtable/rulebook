@@ -70,6 +70,15 @@ reads_tags() { grep -q -F 'StringSliceVar(&f.tags, "tags"' "${source:?the checko
 checks_ci() { grep -q -F 'const ciFlag = "ci"' "${source:?the checkout of the gragas under test}/internal/cli/cmd/check/project.go"; }
 records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkout of the gragas under test}/internal/core/api"; }
 
+# name_places <folder>: names in a new project's pin the two places React's ast-grep rules wait for, and places the files
+# again. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
+name_places() {
+	reads_tags || return 0
+	jq '.rulebooks[0].places = {views: ["src/views/**"], routes: ["src/routes/**"]}' "$1/.gragas/pin.json" >"$work/named.json"
+	cp "$work/named.json" "$1/.gragas/pin.json"
+	gg "$1" preset --apply
+}
+
 # follow_words <parts> <kinds>: the words that tell init what the project follows; each list is comma separated.
 follow_words() {
 	if reads_tags; then
