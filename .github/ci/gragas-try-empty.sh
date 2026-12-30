@@ -36,7 +36,7 @@ step ts-good 0 - "TypeScript, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
 step ts-config 1 ts.compiler.1 "TypeScript, tsconfig turns a must rule off (tsc)"
 step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript, bad line, eslint's own run"
-step ts-packages 4 "packages not installed" "TypeScript, good state with its packages not installed, as in a CI job that runs check before its install step"
+step ts-packages 4 "install the project's packages; not judged" "TypeScript, good state with its packages not installed, as in a CI job that runs check before its install step: the row names the step and the must rules"
 step go-good 0 - "Go, good state"
 step go-record "1 then 0" errcheck "Go, a weaker line of a must rule with no record, then upgrade (no should rule has a golangci-lint line, so that case is not tried)"
 step go-steps 0 - "Go, the workflow as init's screen prints it, check --ci"
@@ -158,7 +158,7 @@ ts_packages() {
 	mv "$work/ts/node_modules" "$work/ts-packages"
 	judged "$work/ts"
 	mv "$work/ts-packages" "$work/ts/node_modules"
-	got ts-packages "$code" "$(ended_by eslint tool "packages not installed")" "$red"
+	got ts-packages "$code" "$(ended_by eslint installed-build "install the project's packages; not judged")" "$red"
 }
 
 # A project an older gragas set up has no record of weaker lines, so the record is taken out.
