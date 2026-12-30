@@ -1,5 +1,7 @@
-# Builds the release of main twice, in two jobs, and pushes nothing (.github/ci/release.sh). The artifacts can
-# be downloaded by anyone: look through them before release.yml is run.
+# Tries the commit of main in empty projects (.github/ci/gragas-try-empty.sh) and, only once that is green, builds
+# its release twice, in two jobs, and pushes nothing (.github/ci/release.sh). A red try leaves no release.txt, so
+# release.yml has no values to start with. The artifacts can be downloaded by anyone: look through them before
+# release.yml is run.
 name: release-dry
 on:
   workflow_dispatch:
@@ -18,7 +20,16 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  try:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+      extra-checks: '[{"run":".github/ci/release-try.sh", "timeout":45}]'
   release-dry:
+    needs: [try]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       validate: 'true'
