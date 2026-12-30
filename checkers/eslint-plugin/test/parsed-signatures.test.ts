@@ -34,8 +34,11 @@ tester.run("parsed-signatures", parsedSignatures, {
     clean(`export class Box<T> { static empty = 0; constructor(public value: T) {} }`),
     // A package's generic, as a schema or a mock is: its arguments are its own.
     clean(`import type { Mock } from "vitest"; export declare const spy: Mock<() => any>;`),
+    // An adapter's parser takes unknown: it is outside the core.
+    { code: `export function parse(raw: unknown): string { return String(raw); }`, filename, options: [{ core: ["**/internal/core/**"] }] },
   ],
   invalid: [
+    { code: `export function save(body: unknown): void {}`, filename, options: [{ core: ["**/core.ts"] }], errors: red("save(body)", "unknown") },
     { code: `export function save(body: any): void {}`, filename, errors: red("save(body)", "any") },
     { code: `export function save(body: unknown): void {}`, filename, errors: red("save(body)", "unknown") },
     { code: `export const read = (text: string) => JSON.parse(text);`, filename, errors: red("read()", "any") },
