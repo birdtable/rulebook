@@ -1,2 +1,4 @@
 import { total } from "@orders/ledger";
-export const sum = total;
+import { line } from "../../../orders/index.js";
+import seed from "../../../orders/seed.json";
+export const sum = total + line + seed.length;
