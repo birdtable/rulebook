@@ -1,2 +1,0 @@
-[{"example":"Header","line":"The one shared header type.","place_id":"record-header","shape":"words","one":true},
- {"example":["Run"],"line":"The record types that hold the shared header.","place_id":"record-types","shape":"words"}]

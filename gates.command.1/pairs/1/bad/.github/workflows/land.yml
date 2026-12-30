@@ -1,7 +1,0 @@
-name: land
-on: [pull_request]
-jobs:
-  land:
-    runs-on: ubuntu-latest
-    steps:
-      - run: task landing

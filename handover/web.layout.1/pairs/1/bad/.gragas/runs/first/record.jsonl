@@ -1,6 +1,0 @@
-{"form":1,"items":5,"kind":"test","id":"r","commit":"dddddddddddddddddddddddddddddddddddddddd","began":"b","ended":"e","result":"pass","where":{"host":"local"}}
-{"item":"page-state","page":"parcels","state":"default"}
-{"item":"scroll-look","page":"parcels","state":"default","width":320,"theme":"light","pointer":"fine","over_px":12,"past_box":0,"bare_scroller":0,"uncounted_table":0}
-{"item":"scroll-look","page":"parcels","state":"default","width":320,"theme":"dark","pointer":"fine","over_px":0,"past_box":0,"bare_scroller":0,"uncounted_table":0}
-{"item":"scroll-look","page":"parcels","state":"default","width":390,"theme":"light","pointer":"fine","over_px":0,"past_box":0,"bare_scroller":0,"uncounted_table":0}
-{"item":"scroll-look","page":"parcels","state":"default","width":390,"theme":"dark","pointer":"fine","over_px":0,"past_box":0,"bare_scroller":0,"uncounted_table":0}
