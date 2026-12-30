@@ -1,4 +1,0 @@
-{"example":["**/identity/**"],"exempts":true,"line":"The files of the identity owner, which may use the identity and token libraries.","place_id":"identity-owner","shape":"paths"}
-{"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
-{"example":["**/config/**"],"exempts":true,"line":"The files of the one configuration schema, which may read the secret store.","place_id":"config-schema","shape":"paths"}
-{"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network.","place_id":"api-client","shape":"paths"}

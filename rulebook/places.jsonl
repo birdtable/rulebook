@@ -1,8 +1,13 @@
+{"example":"access-patterns.json","line":"The list of access patterns, each with its function.","one":true,"place_id":"access-patterns","shape":"paths"}
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
+{"example":"gate/calls.json","line":"The allow file of the exceptions a checker reads.","one":true,"place_id":"allow-file","shape":"paths"}
+{"example":["allowed-console.json"],"line":"The lists of allowed entries, as JSON arrays.","place_id":"allowed-lists","shape":"paths"}
 {"example":["api/*.json"],"line":"The API contract and the schema files of its answers, as JSON.","place_id":"answer-schemas","shape":"paths"}
 {"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network.","place_id":"api-client","shape":"paths"}
 {"example":["oasdiff:breaking"],"line":"The command that compares the public API with the last release, as one word with a colon for each space (oasdiff:breaking); a second word is another command, and an npm script with a colon in its name can't be named.","place_id":"api-compare","shape":"words"}
 {"example":"api/openapi.json","line":"The API contract as one JSON file, which carries the contract's number.","one":true,"place_id":"api-contract","shape":"paths"}
+{"example":["src/shell/router.ts"],"line":"The files of the app router.","place_id":"app-router","shape":"paths"}
+{"example":["src/shell/**"],"line":"The files of the app shell.","place_id":"app-shell","shape":"paths"}
 {"example":"lists/append-only.txt","line":"The file of append-only tables, one a line.","one":true,"place_id":"append-only-tables","shape":"paths"}
 {"example":["internal/backends"],"line":"The folders that hold the slots a backend fills.","place_id":"backend-slots","shape":"paths"}
 {"example":"banned.json","line":"The list of the banned and watched libraries.","one":true,"place_id":"banned-libraries","shape":"paths"}
@@ -12,16 +17,22 @@
 {"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}
 {"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"}
 {"example":["src/**"],"line":"The files that must not write a brand literal.","place_id":"branded-sources","shape":"paths"}
+{"example":"gate/budgets.json","line":"The time budgets of the tests.","one":true,"place_id":"budgets-file","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
+{"example":"commands.json","line":"The table of commands, each with whether it runs several steps.","one":true,"place_id":"command-table","shape":"paths"}
 {"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
+{"example":"verbs.json","line":"The file of the verbs a command may use.","one":true,"place_id":"command-verbs","shape":"paths"}
 {"example":["parts"],"line":"The folders that hold one folder for each component.","place_id":"component-folders","shape":"paths"}
+{"example":"src/shell/compose.ts","line":"The one file that composes the modules.","one":true,"place_id":"composition-file","shape":"paths"}
 {"example":["src/config.ts"],"exempts":true,"line":"The module that parses the environment.","place_id":"config-module","shape":"paths"}
 {"example":["**/config/**"],"exempts":true,"line":"The files of the one configuration schema, which may read the secret store.","place_id":"config-schema","shape":"paths"}
 {"example":"infra/budget.json:/limit","line":"Where the cluster's connection limit is written.","one":true,"place_id":"connection-limit","shape":"words"}
 {"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"}
 {"example":["pins/*.json"],"line":"The pins of the examples taken from other programs.","place_id":"consumer-pins","shape":"paths"}
 {"example":"api/readers.txt","line":"The file that says owned or independent: who reads the contract.","one":true,"place_id":"contract-readers","shape":"paths"}
+{"example":"copies.json","line":"The list of copies that are kept independent.","one":true,"place_id":"copies","shape":"paths"}
+{"example":"shared.manifest.json","line":"The manifest of path and hash of the shared files.","one":true,"place_id":"copy-manifest","shape":"paths"}
 {"example":["internal/core/**"],"line":"The Go files of the core.","place_id":"core-sources","shape":"paths"}
 {"example":["docs/appd.md"],"line":"The daemons' notes.","place_id":"daemon-notes","shape":"paths"}
 {"example":"docs/decisions","line":"The folder of the decision records.","one":true,"place_id":"decision-records","shape":"paths"}
@@ -31,8 +42,12 @@
 {"example":["docs/**"],"line":"The files of the documentation folder.","place_id":"docs-folder","shape":"paths"}
 {"example":"docs/README.md","line":"The index of the documents.","one":true,"place_id":"docs-index","shape":"paths"}
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
+{"example":["src/domains/*"],"line":"The folders that are each one domain.","place_id":"domain-modules","shape":"paths"}
+{"example":"duplicates.baseline","line":"The duplicates allowed so far.","one":true,"place_id":"duplicate-baseline","shape":"paths"}
 {"example":["web/dist"],"line":"The folders a built page is embedded from.","place_id":"embedded-pages","shape":"paths"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
+{"example":"reports/eslint-printed.json","line":"The config ESLint prints for the files, as the run made it.","one":true,"place_id":"eslint-printed","shape":"paths"}
+{"example":"reports/eslint.json","line":"ESLint's report, as the run made it.","one":true,"place_id":"eslint-report","shape":"paths"}
 {"example":"events/catalogue.json","line":"The catalogue of event families.","one":true,"place_id":"event-catalogue","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
@@ -41,38 +56,57 @@
 {"example":["contract/reads"],"line":"The lists of the fields each consumer reads from a shape another side sends.","place_id":"field-lists","shape":"paths"}
 {"example":"filler.json","line":"The list of the filler words refused in docs.","one":true,"place_id":"filler-list","shape":"paths"}
 {"example":"foreign.txt","line":"The file of other products' names, one a line.","one":true,"place_id":"foreign-names","shape":"paths"}
+{"example":["scripts/gate/**"],"line":"The scripts of the gate.","place_id":"gate","shape":"paths"}
+{"example":["src/exports/**"],"line":"What the judged code exports for the gate to import.","place_id":"gate-exports","shape":"paths"}
+{"example":"Taskfile.yml","line":"The file that holds the gate's commands.","one":true,"place_id":"gate-file","shape":"paths"}
 {"example":["push","land"],"line":"The tasks that are the tiers of the gate.","place_id":"gate-tiers","shape":"words"}
+{"example":"docs/cli.md","line":"The generated document.","one":true,"place_id":"generated-doc","shape":"paths"}
 {"example":"generated.json","line":"The file that names the generated files.","one":true,"place_id":"generated-list","shape":"paths"}
+{"example":"generators.json","line":"The commands that generate files, with the files of each.","one":true,"place_id":"generators","shape":"paths"}
 {"example":["1.25","1.26"],"line":"The Go versions the project supports.","place_id":"go-versions","shape":"words"}
+{"example":"cmd/{command}/testdata/{kind}.golden","line":"Where the golden output of a command is kept.","one":true,"place_id":"golden-files","shape":"paths"}
 {"example":["internal/health/**"],"line":"The Go files that hold the daemon's health document.","place_id":"health-document","shape":"paths"}
 {"example":["docs/how-to/**"],"line":"The how-to guides.","place_id":"howto","shape":"paths"}
 {"example":["decisions.md"],"line":"The files whose headings give out ids.","place_id":"id-files","shape":"paths"}
 {"example":["**/identity/**"],"exempts":true,"line":"The files of the identity owner, which may use the identity and token libraries.","place_id":"identity-owner","shape":"paths"}
 {"example":["infra/**"],"line":"The files of the infrastructure code.","place_id":"infra-sources","shape":"paths"}
 {"example":["guides/install.md"],"line":"The install and upgrade guides.","place_id":"install-guides","shape":"paths"}
+{"example":"node_modules/","line":"The installed packages, as the run made them.","one":true,"place_id":"installed-manifests","shape":"words"}
 {"example":"intake.json","line":"The record of each new module's facts.","one":true,"place_id":"intake-record","shape":"paths"}
 {"example":"jargon.json","line":"The list of the words of the project's own that a reader does not know.","one":true,"place_id":"jargon-list","shape":"paths"}
 {"example":["e2e/**/*.ts"],"line":"The files of the journeys.","place_id":"journey-tests","shape":"paths"}
+{"example":"journeys.json","line":"The file that lists the journeys.","one":true,"place_id":"journeys-file","shape":"paths"}
 {"example":"lists/kept.txt","line":"The file of kept schemas, one a line.","one":true,"place_id":"kept-schemas","shape":"paths"}
+{"example":"src/keys","line":"The folder of the functions that build keys.","one":true,"place_id":"key-layer","shape":"paths"}
 {"example":"stack.json","line":"The table of the packages each kind of project may require.","one":true,"place_id":"kind-stack","shape":"paths"}
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
 {"example":"lists.json","line":"The record of each list: its file, its folder and whether it is generated.","one":true,"place_id":"list-records","shape":"paths"}
 {"example":["src/api/**"],"line":"The files of the paths in live use.","place_id":"live-paths","shape":"paths"}
 {"example":["getSession"],"line":"The functions that must not read an ended item.","place_id":"live-reads","shape":"words"}
+{"example":"template.lock","line":"The record of the files a template wrote, with their hashes.","one":true,"place_id":"lock","shape":"paths"}
 {"example":["internal/cli/ui/**"],"exempts":true,"line":"The package of the terminal look and its generated file.","place_id":"look-module","shape":"paths"}
 {"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}
+{"example":"template/managed.txt","line":"The files the template manages.","one":true,"place_id":"managed-list","shape":"paths"}
 {"example":["package.json"],"line":"The dependency manifests.","place_id":"manifests","shape":"paths"}
 {"example":["src/markup.ts"],"exempts":true,"line":"The one module that writes raw markup.","place_id":"markup-funnel","shape":"paths"}
+{"example":"gate/metrics.json","line":"The file of the measured numbers.","one":true,"place_id":"metrics-file","shape":"paths"}
 {"example":["migrations"],"line":"The folders of the database migrations.","place_id":"migration-folders","shape":"paths"}
+{"example":["src/modules/*/index.ts"],"line":"The public entry file of each module.","place_id":"module-entries","shape":"paths"}
 {"example":["internal/*"],"line":"The folders that are each one module.","place_id":"module-folders","shape":"paths"}
+{"example":"graph.json","line":"The file that lists the modules of the app.","one":true,"place_id":"module-graph","shape":"paths"}
+{"example":["src/modules/*/manifest.ts"],"line":"The manifest file of each module of the app.","place_id":"module-manifests","shape":"paths"}
+{"example":["src/modules/*/pages/**"],"line":"The page files of each module.","place_id":"module-pages","shape":"paths"}
+{"example":["@acme/shared:private"],"line":"Each shared module with public or private.","place_id":"module-visibility","shape":"words"}
 {"example":"names.json","line":"The list of the names a heading may write with a capital.","one":true,"place_id":"name-list","shape":"paths"}
 {"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
+{"example":"readers.txt","line":"The list of the commands whose output a program reads.","one":true,"place_id":"output-readers","shape":"paths"}
 {"example":"events/examples.json","line":"The example file with a sample of each outward event.","one":true,"place_id":"outward-event-examples","shape":"paths"}
 {"example":"events/types.json","line":"The closed list of a daemon's outward events, each with its version.","one":true,"place_id":"outward-events","shape":"paths"}
 {"example":"owners.json","line":"The table of path patterns and their owners.","one":true,"place_id":"owners-table","shape":"paths"}
 {"example":["@acme/ui-"],"line":"The names of each family of packages that moves as one.","place_id":"package-families","shape":"words"}
+{"example":"package.json","line":"The manifest of the package.","one":true,"place_id":"package-file","shape":"paths"}
 {"example":["layers.json"],"line":"The tables that hold a row for every package.","place_id":"package-tables","shape":"paths"}
 {"example":["internal/p"],"line":"The folders of the parser packages.","place_id":"parser-packages","shape":"paths"}
 {"example":"catalogue.md","line":"The file that lists the parts.","one":true,"place_id":"part-catalogue","shape":"paths"}
@@ -87,16 +121,22 @@
 {"example":"program.txt","line":"The file of the programs' names, one a line.","one":true,"place_id":"program-names","shape":"paths"}
 {"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
+{"example":"record.json","line":"The project's record.","one":true,"place_id":"project-record","shape":"paths"}
+{"example":"tests/quarantine.json","line":"The file of the tests in quarantine.","one":true,"place_id":"quarantine-file","shape":"paths"}
+{"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
 {"example":"test/readers.txt","line":"The file of the readers' names, one a line.","one":true,"place_id":"reader-names","shape":"paths"}
 {"example":"Header","line":"The one shared header type.","one":true,"place_id":"record-header","shape":"words"}
 {"example":["Run"],"line":"The record types that hold the shared header.","place_id":"record-types","shape":"words"}
 {"example":["units/*.timer"],"line":"The files that declare the recurring runs.","place_id":"recurring-runs","shape":"paths"}
 {"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
+{"example":"gate/registry.json","line":"The project's registry of its rules, as JSON.","one":true,"place_id":"registry-file","shape":"paths"}
 {"example":[".github/workflows/release.yml"],"line":"The workflows that push the release tag.","place_id":"release-workflows","shape":"paths"}
 {"example":["docs/decisions/resident.md"],"line":"The decisions that keep a daemon resident.","place_id":"resident-decisions","shape":"paths"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
+{"example":"src/routeTree.gen.ts","line":"The generated route tree.","one":true,"place_id":"route-tree","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
+{"example":"svc/RULES-CATALOG.md","line":"The generated catalogue of rules.","one":true,"place_id":"rule-catalogue","shape":"paths"}
 {"example":"rules.jsonl","line":"The list of the rule ids the project cites.","one":true,"place_id":"rule-list","shape":"paths"}
 {"example":["rules.jsonl"],"line":"The tables of rules, a JSON line a rule.","place_id":"rule-registries","shape":"paths"}
 {"example":"budgets.json","line":"The record of each recurring run's budget and measure.","one":true,"place_id":"run-budgets","shape":"paths"}
@@ -105,18 +145,28 @@
 {"example":["src/lib/source/**"],"exempts":true,"line":"The folder of the backend adapter.","place_id":"service-adapter","shape":"paths"}
 {"example":["deploy"],"line":"The folders of the service manager's files.","place_id":"service-unit-folders","shape":"paths"}
 {"example":["db/session.test.sql"],"line":"The tests that read the session settings back.","place_id":"session-tests","shape":"paths"}
+{"example":"gen/schema.json","line":"The generated shape of the data.","one":true,"place_id":"shape","shape":"paths"}
 {"example":["src/shared/**"],"line":"The shared presentation and utility code.","place_id":"shared-code","shape":"paths"}
 {"example":"catalogue.md","line":"The file that lists the shared parts.","one":true,"place_id":"shared-listing","shape":"paths"}
 {"example":"shared.json","line":"The table of the project's own module names and the shared modules with their owners.","one":true,"place_id":"shared-module-table","shape":"paths"}
+{"example":"node_modules/","line":"The installed shared modules, as the run made them.","one":true,"place_id":"shared-modules","shape":"words"}
 {"example":"owner.json","line":"The record of who owns the shared code and how to ask for a change.","one":true,"place_id":"shared-owner-record","shape":"paths"}
+{"example":["@acme/shared"],"line":"The names of the packages the programs share.","place_id":"shared-packages","shape":"words"}
 {"example":["shared/*"],"line":"The folders that are each one shared part.","place_id":"shared-parts","shape":"paths"}
 {"example":["shared/**"],"line":"The files of the shared code.","place_id":"shared-sources","shape":"paths"}
 {"example":["internal/**"],"line":"The files that ship in the product.","place_id":"shipped-code","shape":"paths"}
+{"example":"skip.txt","line":"The files a template update leaves alone.","one":true,"place_id":"skip-list","shape":"paths"}
+{"example":"specs.lock","line":"The lock of the API specs.","one":true,"place_id":"spec-lock","shape":"paths"}
 {"example":["db/schema.sql"],"line":"The SQLite schema files.","place_id":"sqlite-schema","shape":"paths"}
+{"example":"board.md","line":"The generated status board.","one":true,"place_id":"status-board","shape":"paths"}
 {"example":["internal/testenv/**","test/helpers/**"],"exempts":true,"line":"The test helpers that hand each spec its own store.","place_id":"store-helpers","shape":"paths"}
+{"example":"eslint-suppressions.json","line":"The ESLint suppressions file.","one":true,"place_id":"suppressions-file","shape":"paths"}
 {"example":"signed.json","line":"The record of the surfaces signed.","one":true,"place_id":"surface-signatures","shape":"paths"}
 {"example":["app/**/page.tsx"],"line":"The files that each draw one surface a person sees.","place_id":"surfaces","shape":"paths"}
+{"example":"template/","line":"The folder of the template's files.","one":true,"place_id":"template-folder","shape":"words"}
 {"example":"docs/register.md","line":"The register of bugs and gaps.","one":true,"place_id":"tickets","shape":"paths"}
+{"example":"tokens.gen.css","line":"The file generated from the tokens.","one":true,"place_id":"token-output","shape":"paths"}
+{"example":"tokens.json","line":"The token file.","one":true,"place_id":"tokens","shape":"paths"}
 {"example":["tokens.css"],"line":"The stylesheet generated from the tokens.","place_id":"tokens-css","shape":"paths"}
 {"example":["tokens.go"],"line":"The Go file generated from the tokens.","place_id":"tokens-go","shape":"paths"}
 {"example":"template.json","line":"The template of required folders and the names a folder may hold.","one":true,"place_id":"tree-template","shape":"paths"}
@@ -124,5 +174,8 @@
 {"example":["packages/types/**"],"line":"The files of the types-only packages.","place_id":"types-only","shape":"paths"}
 {"example":["ui.json"],"line":"The file that holds the parameters of the interface.","place_id":"ui-parameters","shape":"paths"}
 {"example":["deploy"],"line":"The folders of the templates of service manager files.","place_id":"unit-template-folders","shape":"paths"}
+{"example":"vendor.json","line":"The record of vendored copies.","one":true,"place_id":"vendored-record","shape":"paths"}
 {"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
+{"example":"dist/","line":"The one folder the web build writes its output to.","one":true,"place_id":"web-output","shape":"words"}
+{"example":".github/workflows","line":"The folder of the CI workflows.","one":true,"place_id":"workflows","shape":"paths"}
 {"example":["internal/fsio/**"],"exempts":true,"line":"The package of the one file write helper.","place_id":"write-helper","shape":"paths"}

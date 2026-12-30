@@ -1,5 +1,0 @@
-[
-{"example":["commands.json"],"line":"The files that record the behaviour a user sees.","place_id":"behaviour-records","shape":"paths"},
-{"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"},
-{"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
-]

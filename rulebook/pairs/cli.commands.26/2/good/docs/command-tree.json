@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "p key list",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    },
+    {
+      "path": "p key rotate",
+      "state": "built",
+      "positionals": "[<id>]",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    },
+    {
+      "path": "p load",
+      "state": "built",
+      "positionals": "<file>...",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    },
+    {
+      "path": "p version",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    }
+  ]
+}

@@ -19,5 +19,5 @@
    "misses": "Only the file kinds of the sources option are source, and nothing under a skipped folder (generated, node_modules, testdata, vendor) is placed in a layer. A tool that lists a file and drops an import of it is not caught."
   }
  ],
- "holds": "NOT TO BE LAID IN YET: rulebook-checks reads no made file (runner.mjs NOT_YET holds `made`), so this entry is 'not judged' in every project until the runner hands it the boundary report."
+ "holds": "NOT TO BE LAID IN YET: this entry reads the whole of the place `layers`, which is a set of groups, and a fill hands over one group at a time."
 }
