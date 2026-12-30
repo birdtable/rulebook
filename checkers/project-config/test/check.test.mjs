@@ -156,6 +156,10 @@ test("the words a place takes, without # * and =, say the same", () => {
 
 test("a path with a scope folder is not cut at its @", () => {
 	const files = { "packages/@acme/api/budget.json": '{"concurrency":20}', "infra/db.json": '{"limit":100,"pool":10}' };
+	const keyed = { "s.json": '{"@acme":{"concurrency":20},"pool":10}', "infra/db.json": '{"limit":100}' };
+	const at = { "connection-limit": "infra/db.json#/limit", "connection-users": ["s.json#/@acme/concurrency*s.json#/pool"] };
+	assert.equal(check({ entries: [{ entry: "postgres-client-3-budget", places: at }], files: keyed }).findings.length, 1);
+	assert.equal(check({ entries: [{ entry: "postgres-client-3-budget", places: { ...at, "connection-users": ["s.json#/@acme/concurrency@infra/pool.json#/pool"] } }], files: { ...keyed, "infra/pool.json": '{"pool":10}' } }).findings.length, 1);
 	for (const users of ["packages/@acme/api/budget.json#/concurrency*infra/db.json#/pool", "packages/@acme/api/budget.json:/concurrency@infra/db.json:/pool"]) {
 		const places = { "connection-limit": "infra/db.json#/limit", "connection-users": [users] };
 		const got = check({ entries: [{ entry: "postgres-client-3-budget", places }], files });
@@ -307,6 +311,13 @@ test("a url in a line hides no flag, and one reason beside two flags is named", 
 	assert.ok(two.notJudged.some((n) => n.reason.includes("several flags")), JSON.stringify(two));
 });
 
+test("ts-lint-config-2-pruned: the flag that passes unpruned entries is refused where a command stands", () => {
+	const got = (files) => run1("ts-lint-config-2-pruned", files).findings.map((f) => `${f.path}:${f.line}`);
+	assert.deepEqual(got({ "package.json": '{"scripts":{"lint":"eslint --pass-on-unpruned-suppressions ."}}' }), ["package.json:1"]);
+	assert.deepEqual(got({ ".github/workflows/ci.yml": "steps:\n  - run: |\n      eslint . \\\n        --pass-on-unpruned-suppressions\n" }), [".github/workflows/ci.yml:3"]);
+	assert.deepEqual(got({ Makefile: "# never --pass-on-unpruned-suppressions\nlint:\n\teslint --prune-suppressions .\n" }), []);
+});
+
 test("ts-lint-config-3-cache: typed linting is read past globs, and only where it is on", () => {
 	const got = (config, line = "eslint --cache .") => run1("ts-lint-config-3-cache", { "eslint.config.mjs": config, Makefile: `lint:\n\t${line}\n` }).findings.length;
 	assert.equal(got('export default [{ files: ["**/*.ts"], languageOptions: { parserOptions: { projectService: true } } }, { files: ["**/*.js"] }];'), 1);
@@ -348,4 +359,31 @@ test("a family is named by a prefix or by names joined by a colon", () => {
 		const got = check({ entries: [{ entry: "supply-age-5-pins", places: { "package-families": [word] } }], files });
 		assert.equal(got.findings.length, 1, word);
 	}
+});
+
+test("tests-isolation-3-once: a Go package is one place, and an import of types alone starts nothing", () => {
+	const go = 'package db\n\nimport (\n\t"github.com/testcontainers/testcontainers-go/modules/postgres"\n)\n';
+	assert.deepEqual(run1("tests-isolation-3-once", { "testdb/a.go": go, "testdb/b.go": go }).findings, []);
+	assert.equal(run1("tests-isolation-3-once", { "testdb/a.go": go, "orders/b_test.go": go }).findings.length, 2);
+	const helper = 'import { GenericContainer } from "testcontainers";\n';
+	assert.deepEqual(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": 'import type { StartedTestContainer } from "testcontainers";\n' }).findings, []);
+	assert.deepEqual(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": '// import { GenericContainer } from "testcontainers";\n' }).findings, []);
+	assert.equal(run1("tests-isolation-3-once", { "h.py": "from testcontainers.postgres import PostgresContainer\n", "test_a.py": "import testcontainers\n" }).findings.length, 2);
+	assert.equal(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": 'const t = await import("@testcontainers/redis");\n' }).findings.length, 2);
+});
+
+test("service-outbox-1: one folder may hold several importers, and a name that only begins the same is another", () => {
+	const bus = 'import { Kafka } from "kafkajs";\n';
+	assert.deepEqual(run1("service-outbox-1", { "src/outbox/a.ts": bus, "src/outbox/b.ts": bus, "src/x.ts": 'import x from "nats-hemera";\n' }).findings, []);
+	const go = 'package x\n\nimport sns "github.com/aws/aws-sdk-go-v2/service/sns"\n';
+	assert.deepEqual(run1("service-outbox-1", { "outbox/a.go": go, "orders/b.go": go }).findings.map((f) => f.line), [3, 3]);
+});
+
+test("web-parts-18: each stack's check is looked for where a command stands", () => {
+	const got = (files) => run1("web-parts-18", files).findings.map((f) => f.path);
+	assert.deepEqual(got({ "a.astro": "", "b.tsx": "", "Makefile": "check:\n\tastro check\n" }), []);
+	assert.deepEqual(got({ "b.tsx": "", "Makefile": "check:\n\ttsc -b\n" }), []);
+	assert.deepEqual(got({ "b.tsx": "", "package.json": '{"devDependencies":{"tsc-alias":"1.0.0"}}' }), ["b.tsx"]);
+	assert.deepEqual(got({ "a.astro": "", "Makefile": "# astro check\n" }), ["a.astro"]);
+	assert.deepEqual(got({ "b.tsx": "", "package.json": '{"devDependencies":{"vue-tsc":"2.0.0"}}' }), ["b.tsx"]);
 });

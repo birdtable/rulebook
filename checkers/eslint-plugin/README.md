@@ -104,6 +104,11 @@ nothing and starts nothing: the tests pack the package, install it into a scratc
 with every read of a file, the network, the environment, a child process and a timer recorded. ESLint is a peer
 dependency, `>=10.13.0 <11`.
 
+What these tests do not see: the recorder watches the file system, child processes, `net`, `tls`, `http`,
+`https`, `dgram`, the timers, `fetch` and the environment; it does not wrap other modules, such as `dns`, `http2`,
+worker threads or a native addon. `dist` is held by the shape of its imports alone: each rule's behaviour is
+tested from `src`.
+
 Build and test it on the node `tools.yaml` pins:
 
 ```sh
