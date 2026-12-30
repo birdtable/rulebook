@@ -6,7 +6,6 @@
 {"is_excluded":false,"scope_id":"s-5","tag_id":"kind.service"}
 {"is_excluded":false,"scope_id":"s-5","tag_id":"kind.web-app"}
 {"is_excluded":false,"scope_id":"s-6","tag_id":"kind.service"}
-{"is_excluded":false,"scope_id":"s-7","tag_id":"capability-role"}
 {"is_excluded":false,"scope_id":"s-8","tag_id":"kind.web-app"}
 {"is_excluded":false,"scope_id":"s-8","tag_id":"kind.cli"}
 {"is_excluded":false,"scope_id":"s-8","tag_id":"kind.daemon"}
@@ -69,8 +68,6 @@
 {"is_excluded":false,"scope_id":"s-43","tag_id":"field-traffic"}
 {"is_excluded":false,"scope_id":"s-44","tag_id":"no-identity"}
 {"is_excluded":false,"scope_id":"s-45","tag_id":"story-without-text-surface"}
-{"is_excluded":false,"scope_id":"s-46","tag_id":"kind.library"}
-{"is_excluded":false,"scope_id":"s-46","tag_id":"no-embedded-store"}
 {"is_excluded":false,"scope_id":"s-47","tag_id":"kind.library"}
 {"is_excluded":false,"scope_id":"s-47","tag_id":"no-store"}
 {"is_excluded":false,"scope_id":"s-48","tag_id":"kind.library"}
@@ -79,7 +76,6 @@
 {"is_excluded":false,"scope_id":"s-50","tag_id":"no-secrets"}
 {"is_excluded":false,"scope_id":"s-51","tag_id":"no-log-or-lock-file"}
 {"is_excluded":false,"scope_id":"s-52","tag_id":"no-persistent-files"}
-{"is_excluded":false,"scope_id":"s-53","tag_id":"no-embedded-store"}
 {"is_excluded":false,"scope_id":"s-54","tag_id":"no-store-engine"}
 {"is_excluded":false,"scope_id":"s-55","tag_id":"kind.library"}
 {"is_excluded":false,"scope_id":"s-55","tag_id":"not-lock-owner"}
