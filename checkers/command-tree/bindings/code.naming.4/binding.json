@@ -1,0 +1,42 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-commands-11-1",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
+    "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
+    "misses": "Flags only, one half of the rule: a flag of one name has one type. Paths, JSON fields, terms and whether the docs match the registered flags are not compared."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/cli-commands-11-3",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
+    "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
+    "misses": "Flag name form and the listed spelling pairs only; two spellings not on the list pass."
+  }
+]
