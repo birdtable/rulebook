@@ -307,8 +307,8 @@ export const ENTRIES = {
 		const like = list(x.set.sharedParts).map(glob);
 		const found = new Set();
 		for (const path of kept(x, x.files)) {
-			const folder = path.slice(0, path.lastIndexOf("/"));
-			if (like.some((r) => r.test(folder))) found.add(folder);
+			const folder = dirname(path);
+			if (folder && like.some((r) => r.test(folder))) found.add(folder);
 		}
 		for (const folder of some([...found].sort(), "the shared parts")) {
 			const readme = `${folder}/README.md`;
@@ -363,8 +363,8 @@ export const ENTRIES = {
 		const like = list(x.set.binaries).map(glob);
 		const found = new Set();
 		for (const path of kept(x, x.files)) {
-			const folder = path.slice(0, path.lastIndexOf("/"));
-			if (like.some((r) => r.test(folder))) found.add(folder);
+			const folder = dirname(path);
+			if (folder && like.some((r) => r.test(folder))) found.add(folder);
 		}
 		for (const folder of some([...found].sort(), "the binaries")) {
 			const allow = own(closures, folder) ? closures[folder] : undefined;

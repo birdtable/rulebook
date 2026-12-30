@@ -121,6 +121,13 @@ test("a generated table keeps its prose", () => {
 	assert.deepEqual(got, { findings: [], notJudged: [] });
 });
 
+test("a file at the root stands in no folder", () => {
+	const shared = over("arch-shared-10", { "notes.txt": "", "a/x.ts": "", "a/README.md": "x", "catalogue.md": "a" }, undefined, { sharedParts: ["*"] });
+	assert.deepEqual(shared, { findings: [], notJudged: [] });
+	const built = over("supply-intake-2", { "main.go": "", "a/main.go": "", "closures.json": '{"a":"allow.txt"}', "allow.txt": "x" }, undefined, { binaries: ["*"] });
+	assert.deepEqual(built, { findings: [], notJudged: [] });
+});
+
 test("a test-only folder and a listed generated file are no new module", () => {
 	const files = { "internal/t/a_test.go": "", "internal/g/z.go": "", "generated.json": '["internal/g/z.go"]', "package.json": "{}" };
 	assert.deepEqual(over("arch-decisions-2", files, { "package.json": "{}" }), { findings: [], notJudged: [] });

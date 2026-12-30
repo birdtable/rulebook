@@ -968,6 +968,7 @@ function secretsScanned(x) {
 		const fitting = reached.calls.filter(({ args }) => holds(args.find((w) => SUBCOMMAND.test(w)), args));
 		for (const { path, line, args } of fitting) {
 			if (!args.some((w) => /^--redact(=100)?$/.test(w))) x.at(path, line, "supply.secrets.1: gitleaks without --redact reports the secret's value");
+			if (args.some((w, i) => w === "--exit-code=0" || (w === "--exit-code" && args[i + 1] === "0"))) x.at(path, line, "supply.secrets.1: gitleaks told to exit 0 lets a found secret through");
 		}
 		if (fitting.length) continue;
 		opaque ||= reached.opaque;
