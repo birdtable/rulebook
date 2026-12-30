@@ -1,6 +1,8 @@
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
 {"example":"lists/append-only.txt","line":"The file of append-only tables, one a line.","one":true,"place_id":"append-only-tables","shape":"paths"}
 {"example":["internal/backends"],"line":"The folders that hold the slots a backend fills.","place_id":"backend-slots","shape":"paths"}
+{"example":"banned.json","line":"The list of the banned and watched libraries.","one":true,"place_id":"banned-libraries","shape":"paths"}
+{"example":["commands.json"],"line":"The files that record the behaviour a user sees.","place_id":"behaviour-records","shape":"paths"}
 {"example":["cmd/*"],"line":"The folders that are each one program.","place_id":"binary-folders","shape":"paths"}
 {"example":["brand.json"],"line":"The brand record.","place_id":"brand","shape":"paths"}
 {"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}
@@ -20,6 +22,7 @@
 {"example":["Dockerfile"],"line":"The Dockerfiles.","place_id":"dockerfiles","shape":"paths"}
 {"example":["docs/**"],"line":"The files of the documentation folder.","place_id":"docs-folder","shape":"paths"}
 {"example":"docs/README.md","line":"The index of the documents.","one":true,"place_id":"docs-index","shape":"paths"}
+{"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["parts/*"],"line":"The folders that are each one part that can be added.","place_id":"extension-parts","shape":"paths"}
@@ -30,20 +33,25 @@
 {"example":["1.25","1.26"],"line":"The Go versions the project supports.","place_id":"go-versions","shape":"words"}
 {"example":["internal/health/**"],"line":"The Go files that hold the daemon's health document.","place_id":"health-document","shape":"paths"}
 {"example":["docs/how-to/**"],"line":"The how-to guides.","place_id":"howto","shape":"paths"}
+{"example":["decisions.md"],"line":"The files whose headings give out ids.","place_id":"id-files","shape":"paths"}
 {"example":["infra/**"],"line":"The files of the infrastructure code.","place_id":"infra-sources","shape":"paths"}
 {"example":["guides/install.md"],"line":"The install and upgrade guides.","place_id":"install-guides","shape":"paths"}
+{"example":"intake.json","line":"The record of each new module's facts.","one":true,"place_id":"intake-record","shape":"paths"}
 {"example":"jargon.json","line":"The list of the words of the project's own that a reader does not know.","one":true,"place_id":"jargon-list","shape":"paths"}
 {"example":["e2e/**/*.ts"],"line":"The files of the journeys.","place_id":"journey-tests","shape":"paths"}
 {"example":"lists/kept.txt","line":"The file of kept schemas, one a line.","one":true,"place_id":"kept-schemas","shape":"paths"}
 {"example":"stack.json","line":"The table of the packages each kind of project may require.","one":true,"place_id":"kind-stack","shape":"paths"}
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
 {"example":"lists.json","line":"The record of each list: its file, its folder and whether it is generated.","one":true,"place_id":"list-records","shape":"paths"}
+{"example":["src/api/**"],"line":"The files of the paths in live use.","place_id":"live-paths","shape":"paths"}
 {"example":["internal/cli/ui/**"],"exempts":true,"line":"The package of the terminal look and its generated file.","place_id":"look-module","shape":"paths"}
 {"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}
+{"example":["package.json"],"line":"The dependency manifests.","place_id":"manifests","shape":"paths"}
 {"example":["src/markup.ts"],"exempts":true,"line":"The one module that writes raw markup.","place_id":"markup-funnel","shape":"paths"}
 {"example":["migrations"],"line":"The folders of the database migrations.","place_id":"migration-folders","shape":"paths"}
 {"example":["internal/*"],"line":"The folders that are each one module.","place_id":"module-folders","shape":"paths"}
 {"example":"names.json","line":"The list of the names a heading may write with a capital.","one":true,"place_id":"name-list","shape":"paths"}
+{"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
 {"example":"owners.json","line":"The table of path patterns and their owners.","one":true,"place_id":"owners-table","shape":"paths"}
@@ -63,11 +71,14 @@
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
 {"example":"test/readers.txt","line":"The file of the readers' names, one a line.","one":true,"place_id":"reader-names","shape":"paths"}
+{"example":["units/*.timer"],"line":"The files that declare the recurring runs.","place_id":"recurring-runs","shape":"paths"}
+{"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
 {"example":["docs/decisions/resident.md"],"line":"The decisions that keep a daemon resident.","place_id":"resident-decisions","shape":"paths"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
 {"example":"rules.jsonl","line":"The list of the rule ids the project cites.","one":true,"place_id":"rule-list","shape":"paths"}
 {"example":["rules.jsonl"],"line":"The tables of rules, a JSON line a rule.","place_id":"rule-registries","shape":"paths"}
+{"example":"budgets.json","line":"The record of each recurring run's budget and measure.","one":true,"place_id":"run-budgets","shape":"paths"}
 {"example":["scripts/**"],"exempts":true,"line":"The migrations and exports that may scan a table.","place_id":"scan-allowed","shape":"paths"}
 {"example":["src/env.ts"],"exempts":true,"line":"The typed schema module that reads the environment.","place_id":"schema-files","shape":"paths"}
 {"example":["src/lib/source/**"],"exempts":true,"line":"The folder of the backend adapter.","place_id":"service-adapter","shape":"paths"}
@@ -82,6 +93,8 @@
 {"example":["internal/**"],"line":"The files that ship in the product.","place_id":"shipped-code","shape":"paths"}
 {"example":["db/schema.sql"],"line":"The SQLite schema files.","place_id":"sqlite-schema","shape":"paths"}
 {"example":["internal/testenv/**","test/helpers/**"],"exempts":true,"line":"The test helpers that hand each spec its own store.","place_id":"store-helpers","shape":"paths"}
+{"example":"signed.json","line":"The record of the surfaces signed.","one":true,"place_id":"surface-signatures","shape":"paths"}
+{"example":["app/**/page.tsx"],"line":"The files that each draw one surface a person sees.","place_id":"surfaces","shape":"paths"}
 {"example":"docs/register.md","line":"The register of bugs and gaps.","one":true,"place_id":"tickets","shape":"paths"}
 {"example":["tokens.css"],"line":"The stylesheet generated from the tokens.","place_id":"tokens-css","shape":"paths"}
 {"example":["tokens.go"],"line":"The Go file generated from the tokens.","place_id":"tokens-go","shape":"paths"}
