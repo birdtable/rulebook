@@ -30,7 +30,7 @@ pinned_node "$work"
 # The pairs of the rules gragas's own checks hold, each in the sample of its language: check names the rule over
 # the bad side and not over the good one. The end code only records, since the pair's files stand in a project
 # that was not written around them.
-pairs="ts-server:gates.shared.8 ts-server:supply.secrets.4 ts-server:ts.runtime.1 go-cli:gates.ratchets.1"
+pairs="ts-server:gates.shared.8 ts-server:supply.secrets.4 ts-server:ts.runtime.1 go-cli:gates.ratchets.1 go-cli:gates.hooks.4"
 # pair_steps <sample>: declares the two rows of each of its pairs.
 pair_steps() {
 	local entry rule
