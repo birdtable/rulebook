@@ -33,6 +33,11 @@ for side in checkers/test-records/testdata/rules/*/pairs/1/{good,bad}; do
   fi
   mkdir -p "$RUNNER_TEMP/records/$to/.gragas"
   cp -R "$work/.gragas/runs" "$RUNNER_TEMP/records/$to/.gragas/runs"
+  # An example's run names no tree: gragas refuses one that does.
+  for run in "$RUNNER_TEMP/records/$to"/.gragas/runs/*/run.json; do
+    jq -c 'del(.tree)' "$run" >"$run.new"
+    mv "$run.new" "$run"
+  done
   echo "== $to"
   cat "$work"/.gragas/runs/*/record.jsonl
 done
