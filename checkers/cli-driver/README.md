@@ -106,7 +106,7 @@ Each file of `files` is written before the first step:
 The record does not hold `files`: a listing shows each file's path and digest, and never its mode. What a case started
 with is in the case file, in the tree the record names.
 
-`testdata/cases` holds, for each of twenty-eight rules, a case whose command keeps the rule and one whose command breaks it,
+`testdata/cases` holds, for each of thirty rules, a case whose command keeps the rule and one whose command breaks it,
 each in the part such a run can show.
 
 ## What it does not see

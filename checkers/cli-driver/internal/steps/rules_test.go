@@ -12,6 +12,16 @@ import (
 
 // keptBy is what a judge would read in the seven steps of a case for each rule, in the part such a run can show.
 var keptBy = map[string]func(at []steps.Step) bool{
+	"cli.commands.5": func(at []steps.Step) bool {
+		data := func(s steps.Step) []string {
+			return slices.DeleteFunc(lines(s), func(line string) bool { return !strings.Contains(line, "./data/") })
+		}
+		return !slices.Equal(lines(at[3]), lines(at[5])) && len(data(at[1])) == 1 && slices.Equal(data(at[1]), data(at[5]))
+	},
+	"cli.config.8": func(at []steps.Step) bool {
+		return slices.Equal(lines(at[1]), lines(at[3])) && !slices.Equal(lines(at[3]), lines(at[5])) &&
+			strings.Contains(string(at[2].Stdout), "shelf config migrate --apply")
+	},
 	"cli.commands.6": func(at []steps.Step) bool { return at[1].Exit == 0 && at[2].Exit == 0 },
 	"cli.config.2":   refusesTheKey,
 	"cli.config.10": func(at []steps.Step) bool {
