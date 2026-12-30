@@ -2,10 +2,11 @@
 // by their own good and bad projects, both ways. The runner fills no place, no made file and no base.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
+import { read } from "./pairs-run.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const listed = JSON.parse(readFileSync(new URL("files-alone.json", import.meta.url), "utf8"));
@@ -35,17 +36,6 @@ const PLANTED = {
 	"licence-exceptions/spdx": [licences, licences],
 	"licence-exceptions/exceptions": [licences, licences],
 };
-
-// A release takes no node_modules folder, so a pair keeps those files under installed/.
-function read(dir) {
-	const files = {};
-	for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-		if (!e.isFile()) continue;
-		const at = join(e.parentPath, e.name);
-		files[relative(dir, at).split(sep).join("/").replace(/^installed\//, "node_modules/")] = readFileSync(at, "utf8");
-	}
-	return files;
-}
 
 // A side with before/ and after/ is a change against its base, which the runner does not give.
 const side = (dir) => read(existsSync(join(dir, "after")) ? join(dir, "after") : dir);

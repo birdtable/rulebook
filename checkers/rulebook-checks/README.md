@@ -170,3 +170,15 @@ not track. The last line then says so. A CI line that holds it is not the line g
 - A project that is not at the top of its repository has no merge base here, so a check that compares is "not judged".
 - **A made file is in no commit.** The runner reads what is at its path when it runs, and cannot say which step
   wrote it, from which files or whether it was written for this run. The digest it hands on is of what it read.
+
+## The pairs of the rulebook's bindings
+
+`gragas prove` runs no pair of this tool, so `test/pairs-run.mjs` does. For each binding it asks the check for the
+binding's entry, with its options, over each side of its pair. A side with `before/` and `after/` is judged on
+`after/` with `before/` as the merge base. A place the binding's `fills` names takes its `example` from
+`places.jsonl`, a made file is the file of the side at the path the options name, and every check is given
+2026-06-01 as the day. A good side has no finding and nothing not judged; each bad side has a finding at
+`pair_path`. It prints one line a pair, `ran` or `red` with why, and ends with 1 where a line is red.
+
+With a rule's folder as its argument it runs that folder's `binding.json` over its `pairs/`, and takes new places
+from the folder's `places.jsonl`.
