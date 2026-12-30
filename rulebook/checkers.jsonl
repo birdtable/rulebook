@@ -18,7 +18,7 @@
 {"licence":"Apache-2.0","name":"name-lists","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"project-config","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"rulebook-checks","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
-{"licence":"Apache-2.0","name":"schema-run","publisher":"birdtable","tool":"gragas"}
+{"licence":"Apache-2.0","name":"schema-run","publisher":"birdtable","tests":"rules","tool":"gragas"}
 {"licence":"Apache-2.0","name":"sql-files","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"structure","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"stylesheets","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
