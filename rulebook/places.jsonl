@@ -1,4 +1,5 @@
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
+{"example":"gate/calls.json","line":"The allow file of the exceptions a checker reads.","one":true,"place_id":"allow-file","shape":"paths"}
 {"example":["api/*.json"],"line":"The API contract and the schema files of its answers, as JSON.","place_id":"answer-schemas","shape":"paths"}
 {"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network.","place_id":"api-client","shape":"paths"}
 {"example":["oasdiff:breaking"],"line":"The command that compares the public API with the last release, as one word with a colon for each space (oasdiff:breaking); a second word is another command, and an npm script with a colon in its name can't be named.","place_id":"api-compare","shape":"words"}
@@ -12,6 +13,7 @@
 {"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}
 {"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"}
 {"example":["src/**"],"line":"The files that must not write a brand literal.","place_id":"branded-sources","shape":"paths"}
+{"example":"gate/budgets.json","line":"The time budgets of the tests.","one":true,"place_id":"budgets-file","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
 {"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
@@ -63,6 +65,7 @@
 {"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}
 {"example":["package.json"],"line":"The dependency manifests.","place_id":"manifests","shape":"paths"}
 {"example":["src/markup.ts"],"exempts":true,"line":"The one module that writes raw markup.","place_id":"markup-funnel","shape":"paths"}
+{"example":"gate/metrics.json","line":"The file of the measured numbers.","one":true,"place_id":"metrics-file","shape":"paths"}
 {"example":["migrations"],"line":"The folders of the database migrations.","place_id":"migration-folders","shape":"paths"}
 {"example":["internal/*"],"line":"The folders that are each one module.","place_id":"module-folders","shape":"paths"}
 {"example":"names.json","line":"The list of the names a heading may write with a capital.","one":true,"place_id":"name-list","shape":"paths"}
@@ -87,6 +90,7 @@
 {"example":"program.txt","line":"The file of the programs' names, one a line.","one":true,"place_id":"program-names","shape":"paths"}
 {"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
+{"example":"tests/quarantine.json","line":"The file of the tests in quarantine.","one":true,"place_id":"quarantine-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
 {"example":"test/readers.txt","line":"The file of the readers' names, one a line.","one":true,"place_id":"reader-names","shape":"paths"}
 {"example":"Header","line":"The one shared header type.","one":true,"place_id":"record-header","shape":"words"}
@@ -114,6 +118,7 @@
 {"example":["internal/**"],"line":"The files that ship in the product.","place_id":"shipped-code","shape":"paths"}
 {"example":["db/schema.sql"],"line":"The SQLite schema files.","place_id":"sqlite-schema","shape":"paths"}
 {"example":["internal/testenv/**","test/helpers/**"],"exempts":true,"line":"The test helpers that hand each spec its own store.","place_id":"store-helpers","shape":"paths"}
+{"example":"eslint-suppressions.json","line":"The ESLint suppressions file.","one":true,"place_id":"suppressions-file","shape":"paths"}
 {"example":"signed.json","line":"The record of the surfaces signed.","one":true,"place_id":"surface-signatures","shape":"paths"}
 {"example":["app/**/page.tsx"],"line":"The files that each draw one surface a person sees.","place_id":"surfaces","shape":"paths"}
 {"example":"docs/register.md","line":"The register of bugs and gaps.","one":true,"place_id":"tickets","shape":"paths"}
