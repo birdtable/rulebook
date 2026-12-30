@@ -1,0 +1,7 @@
+{
+  "name": "prove-cruiser",
+  "private": true,
+  "dependencies": {
+    "dependency-cruiser": "18.9.0"
+  }
+}
