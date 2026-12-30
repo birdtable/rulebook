@@ -102,7 +102,47 @@ function unsourced(x) {
 	}
 }
 
+// The rows of the project's registry of its rules, each with its id.
+function registry(x) {
+	const path = x.set.registry;
+	const rows = x.some(x.rows(path, "rules"), path);
+	if (!rows.every((row) => filled(row.id))) throw new NotJudged(`${path} holds a row with no id`);
+	return rows.map((row) => ({ row, say: (message) => x.at(path, x.line(path, row.id), `${row.id}: ${message}`) }));
+}
+
+// A row's fields that are not filled, each by the words for it.
+const lacking = (row, fields) => Object.entries(fields).filter(([key]) => !filled(row[key])).map(([, words]) => words);
+
 export const ENTRIES = {
+	"registry-check": (x) => {
+		for (const { row, say } of registry(x)) {
+			if (filled(row.check) || row.instruction === true) continue;
+			if (!filled(row.status)) x.skip(`${row.id} has no check and no status`);
+			else if (row.status === "active") say("an active rule links its check, or is marked as an instruction");
+		}
+	},
+	"registry-tier": (x) => {
+		for (const { row, say } of registry(x)) {
+			const missing = [!filled(row.tier) && "a tier", !(typeof row.budget_s === "number" && row.budget_s > 0) && "a time budget in seconds"].filter(Boolean);
+			if (missing.length) say(`a rule names its tier and its time budget: add ${missing.join(" and ")}`);
+		}
+	},
+	"registry-plants": (x) => {
+		for (const { row, say } of registry(x)) {
+			if (!filled(row.check)) continue;
+			const missing = lacking(row, { plant: "a planted violation", control: "a clean control", refusal: "a refusal case" });
+			if (missing.length) say(`its check needs ${missing.join(", ")}`);
+		}
+	},
+	"registry-sides": (x) => {
+		for (const { row, say } of registry(x)) {
+			if (row.two_sided !== true) continue;
+			if (!filled(row.level)) x.skip(`${row.id} can fail in two directions and has no level`);
+			else if (row.level === "gate" && lacking(row, { plant: 1, other_plant: 1 }).length) {
+				say("a rule that can fail in two directions needs both plants to be at gate level");
+			}
+		}
+	},
 	"exit-fields": (x) => {
 		for (const row of allowed(x)) {
 			const missing = [
