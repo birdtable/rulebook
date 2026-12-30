@@ -12,6 +12,14 @@ The writers of recorded runs gragas judges. Each runs in a project's CI, writes 
 | `cmd/edit-lint` | ts.lint-config.4 | `edit-lint <config.json>` |
 | `cmd/ladder` | tests.admission.1 | `ladder <config.json>` |
 | `cmd/test-report` | tests.measures.4 | `test-report <config.json>` |
+| `cmd/tier-run` | gates.command.4 | `tier-run <config.json>` |
+| `cmd/planner-cases` | gates.command.5 | `planner-cases <config.json>` |
+| `cmd/selection` | tests.selection.2 | `selection <config.json>` |
+| `cmd/run-once` | tests.selection.7 | `run-once <runs.jsonl>` |
+| `cmd/skips` | tests.selection.9 | `skips <skips.jsonl>` |
+| `cmd/oracle` | tests.selection.10 | `oracle <judged.json> <selector file> [<selector file>...]` |
+| `cmd/release-full` | tests.selection.12 | `release-full <releases.jsonl>` |
+| `cmd/release-verdict` | tests.selection.13 | `release-verdict <release.json> <verdict.json> [<plan file>]` |
 
 Each command's comment says what its arguments are. On GitHub Actions the job passes
 `RECORD_JOB: ${{ job.check_run_id }}`: a writer that lacks it makes no record. A writer that cannot make a record

@@ -121,6 +121,9 @@ func Write(ctx context.Context, name, tool string, args []string, collect func()
 	)
 }
 
+// Tree is HEAD's tree, the one a record's items name.
+func Tree(ctx context.Context) (string, error) { return git(ctx, "HEAD^{tree}") }
+
 func now() string { return time.Now().UTC().Format("2006-01-02T15:04:05Z") }
 
 func place() (where, error) {
