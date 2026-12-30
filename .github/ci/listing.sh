@@ -24,6 +24,7 @@ projects="service-jobs|code,go,service|service||$jobs|listed
 service-bare|code,go,service|service|no-jobs,anonymous-visitors|$jobs|lifted
 go-cli|code,go,cli|cli|no-json,no-terminal|$commands cli.output.2|listed
 daemon-bare|code,go,cli,daemon|cli,daemon|no-json,no-terminal|$commands|lifted
+daemon-cli|code,go,cli,daemon|cli,daemon||go.logging.1|listed
 react-library|code,ts,react|library||$lint|listed
 react-app|code,ts,react|web-app||$lint|listed
 go-library|code,go,arch,supply|library||arch.ports.1 arch.ports.7 supply.workflows.3|listed
