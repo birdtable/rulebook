@@ -1,0 +1,45 @@
+{
+ "id": "cli.look.9",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "cli-look-9-emoji",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal",
+      "regex": "[\ud83c\udf00-\ud83e\udeff]"
+     },
+     {
+      "kind": "raw_string_literal",
+      "regex": "[\ud83c\udf00-\ud83e\udeff]"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/cli/list/list.go",
+   "misses": "A character of the pictograph ranges in a Go string. Emoji of other ranges and other languages are not seen.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "go",
+    "message": "cli.look.9: glyphs are typographic, not emoji (rulebook program/cli, look)"
+   }
+  }
+ ]
+}
