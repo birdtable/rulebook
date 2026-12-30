@@ -1,0 +1,48 @@
+{
+ "id": "tests.journeys.6",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-journeys-6-mocked-module",
+   "value": {
+    "kind": "call_expression",
+    "regex": "^(vi|jest)\\.(mock|doMock)\\(\\s*[\"']\\."
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "e2e/journeys/order.journey.ts",
+   "misses": "vi.mock or jest.mock of a relative module in a journey file. Stubs of other forms, the environment a journey runs in and the teardown of what it makes are not checked.",
+   "options": {
+    "files": [
+     null
+    ],
+    "ignores": [],
+    "language": "typescript",
+    "message": "tests.journeys.6: a journey runs on the shipped tree with no internal stub (rulebook base/tests, journeys)"
+   },
+   "fills": {
+    "/files/0": "journey-tests"
+   }
+  }
+ ],
+ "places": [
+  {
+   "place_id": "journey-tests",
+   "line": "The files of the journeys.",
+   "shape": "paths",
+   "exempts": false,
+   "example": [
+    "e2e/**/*.ts"
+   ]
+  }
+ ]
+}

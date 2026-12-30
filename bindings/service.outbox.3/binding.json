@@ -1,0 +1,60 @@
+{
+ "id": "service.outbox.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-outbox-3-outbox-insert",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal",
+      "regex": "(?i)insert\\s+into\\s+\\w*outbox"
+     },
+     {
+      "kind": "raw_string_literal",
+      "regex": "(?i)insert\\s+into\\s+\\w*outbox"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/orders.go",
+   "misses": "An insert into a table named ...outbox in a Go string outside the outbox package. TypeScript, a query builder and that the call is given the open transaction are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}",
+     null
+    ],
+    "language": "go",
+    "message": "service.outbox.3: the outbox is written only by the toolkit call that takes the open transaction (rulebook data/service, outbox)"
+   },
+   "fills": {
+    "/ignores/2": "outbox-package"
+   }
+  }
+ ],
+ "places": [
+  {
+   "place_id": "outbox-package",
+   "line": "The package that writes the outbox.",
+   "shape": "paths",
+   "exempts": true,
+   "example": [
+    "internal/outbox/**"
+   ]
+  }
+ ]
+}
