@@ -88,3 +88,16 @@ test("a made file comes from the side, and one that is not there is red", async 
 test("a folder that binds nothing of the tool is red", async (t) => {
 	assert.deepEqual(await ran(t, { bindings: [{ tool: "eslint" }] }), { lines: ["red: no binding of rulebook-checks was read"], red: 1 });
 });
+
+test("a place the folder adds may not differ from a row that is there", async (t) => {
+	await assert.rejects(ran(t, { places: [allowPlace, { ...allowPlace, example: "other.json" }] }), /is there twice, in two forms/);
+	assert.equal((await ran(t, { places: [allowPlace, allowPlace] })).red, 0);
+});
+
+test("no side and no file of a pair is passed over", async (t) => {
+	const copy = (kind, from) => Object.fromEntries(Object.entries(from).map(([path, text]) => [path.replace(/^[a-z]+/, kind), text]));
+	await red(t, { pairs: { 1: { ...good, ...bad, ...copy("good-2", bad) } } }, /the good-2 side has a finding/);
+	await red(t, { pairs: { 1: { ...good, ...bad, ...copy("goood", good) } } }, /holds goood, which is no good and no bad side/);
+	const split = { "good/before/gate/calls.json": calls([row]), "good/after/gate/calls.json": calls([row]), "good/left.txt": "x\n" };
+	await red(t, { pairs: { 1: { ...bad, ...split } } }, /the good side holds left\.txt beside before\/ and after\//);
+});

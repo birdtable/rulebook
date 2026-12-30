@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { asRunner } from "../../runner-input.mjs";
 import { wellFormed } from "../rules.mjs";
 
@@ -93,6 +94,8 @@ function madeFrom(named, files) {
 function folderSide(dir, name) {
 	const [before, after] = ["before", "after"].map((part) => join(dir, part));
 	if (existsSync(before) !== existsSync(after)) throw new Error(`the ${name} side holds only one of before/ and after/`);
+	const stray = existsSync(after) ? readdirSync(dir).find((held) => held !== "before" && held !== "after") : undefined;
+	if (stray !== undefined) throw new Error(`the ${name} side holds ${stray} beside before/ and after/, which would not be read`);
 	const side = existsSync(after) ? { files: read(after), before: read(before) } : { files: read(dir) };
 	if (Object.keys(side.files).length === 0) throw new Error(`the ${name} side is missing`);
 	return side;
@@ -101,8 +104,10 @@ function folderSide(dir, name) {
 // The good sides and the bad sides of a pair: a folder each, or one file each, which lies at pair_path.
 function sidesOf(pair, pairPath) {
 	const names = existsSync(pair) ? readdirSync(pair).sort() : [];
+	const stray = names.find((name) => !/^(good|bad)(-\d+)?(\.|$)/.test(name));
+	if (stray !== undefined) throw new Error(`the pair holds ${stray}, which is no good and no bad side`);
 	const sides = (kind) => {
-		const found = names.filter((name) => (kind === "bad" ? /^bad(-\d+)?(\.|$)/ : /^good(\.|$)/).test(name));
+		const found = names.filter((name) => name.split(/[-.]/)[0] === kind);
 		if (found.length === 0) throw new Error(`the ${kind} side is missing`);
 		return found.map((name) => {
 			const at = join(pair, name);
@@ -149,7 +154,8 @@ export async function run({ folder, root = repository } = {}) {
 	const places = new Map();
 	for (const file of [join(root, "rulebook", "places.jsonl"), ...(folder ? [join(folder, "places.jsonl")] : [])]) {
 		for (const place of jsonl(file)) {
-			if (places.has(place.place_id)) throw new Error(`${file}: the place ${place.place_id} is there twice`);
+			// A folder's row stays when the rulebook has taken it, as long as the two say the same.
+			if (places.has(place.place_id) && !isDeepStrictEqual(places.get(place.place_id), place)) throw new Error(`${file}: the place ${place.place_id} is there twice, in two forms`);
 			places.set(place.place_id, place);
 		}
 	}
