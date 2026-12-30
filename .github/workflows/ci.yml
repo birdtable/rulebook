@@ -93,6 +93,16 @@ jobs:
       validate: .github/ci/prove-golangci-lint.sh whole 3 ${{ needs.golangci.result }}
       links: false
       secrets-range: false
+  # No active must rule may lose what held it on the way into its branch (.github/ci/rule-gate.sh).
+  rule-gate:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [proof-whole]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 8m .github/ci/rule-gate.sh
+      validate-minutes: 10
+      links: false
+      secrets-range: false
   tsc:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main
@@ -121,7 +131,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, golangci, golangci-whole, tsc, pairs-tools]
+    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, tsc, pairs-tools]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

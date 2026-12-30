@@ -71,7 +71,7 @@ if ! grep -q -F 'validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint' 
 	echo "::error file=.github/workflows/pairs.yml::the release head does not run the folder examples"
 	exit 1
 fi
-for job in golangci golangci-whole tsc pairs-tools; do
+for job in golangci golangci-whole rule-gate tsc pairs-tools; do
 	if ! sed -n '/^  verdict:/,$p' .github/workflows/ci.yml | grep -E '^    needs: ' | grep -q -E "[[ ]${job}[],]"; then
 		echo "::error file=.github/workflows/ci.yml::verdict does not need $job"
 		exit 1

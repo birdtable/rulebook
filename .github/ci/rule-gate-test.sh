@@ -80,6 +80,12 @@ held_case 1 refuse "too old" "an engine too old" standing 'del(.knows_warns)'
 held_case 1 refuse "x.a.1: the engine gave no standing" "a rule the engine skipped" standing '.rules |= .[1:]'
 held_case 1 refuse "x.a.2: reviewed: no check" "no line" no_line
 held_case 1 refuse "x.a.2: its line has no decision" "a line without its decision" line '.decision = "d-9"'
+later='.rules[0] |= (.pairs = "later" | .tools = ["golangci-lint"])'
+held_case 0 compare 'not judged here, their pairs did not run: "golangci-lint", 1 rules' "a pair left for later" standing "$later"
+held_case 1 compare "a pair left for later names no tool" "left for later with no tool" standing '.rules[0].pairs = "later"'
+held_case 1 report "x.a.1: the record of its pair is missing" "no pair record at a release" standing "$later"
+held_case 1 refuse "x.a.1: the record of its pair is missing" "no pair record where the count refuses" standing "$later"
+held_case 1 compare "x.a.1: its check has no pair" "a pair taken away" standing '.rules[0].pairs = "none"'
 held_case 1 refuse "x.a.2: its line is past again_by" "a line past its date" line '.again_by = "2026-12-23"'
 held_case 1 refuse "further than review_days" "a date too far ahead" line '.again_by = "2027-12-30"'
 held_case 1 refuse "has no review question" "a person line without a question" standing 'del(.rules[1].question)'
@@ -196,6 +202,94 @@ before=$work/past
 lay "$before"
 (cd "$before" && line '.again_by = "2026-12-23"')
 held_case 0 compare "unheld: x.a.2: its line is past again_by" "past its date before and now is not red" line '.again_by = "2026-12-23"'
+# The standing file, made from the rule lines: one small rule for each branch of the derivation.
+made=$work/made
+mkdir -p "$made/book/base/x/rules" "$made/pairs"
+# a_rule <number> <bindings> [<pairs>]: an active must rule x.b.<number>, with a pair folder.
+a_rule() {
+	mkdir -p "$made/pairs/x.b.$1/1"
+	printf '{"id":"x.b.%s","status":"active","strength":"must","bindings":%s,"pairs":%s}\n' "$1" "$2" "${3:-[]}" \
+		>>"$made/book/base/x/rules/a.jsonl"
+}
+grep_at() { printf '{"tool":"ast-grep","rung":1,"pair":1,"severity":"%s"}' "$1"; }
+a_rule 1 "[$(grep_at error)]"
+a_rule 2 '[{"tool":"ast-grep","rung":2,"pair":1}]'
+a_rule 3 "[$(grep_at off)]"
+a_rule 4 "[$(grep_at warning)]"
+a_rule 5 "[$(grep_at info)]"
+a_rule 6 '[{"tool":"ast-grep","rung":1,"severity":"error"}]'
+a_rule 7 '[{"tool":"review","rung":6,"pair":1,"severity":"error"}]' '[{"number":1}]'
+a_rule 8 '[{"tool":"review","rung":6,"pair":2,"severity":"error"}]' '[{"number":1}]'
+a_rule 9 '[]'
+a_rule 10 "[$(grep_at warning),$(grep_at error)]"
+a_rule 11 '[{"tool":"eslint","rung":1,"pair":1,"severity":"error"}]'
+a_rule 12 "[$(grep_at error)]"
+a_rule 13 "[$(grep_at error)]"
+rmdir "$made/pairs/x.b.13/1" "$made/pairs/x.b.13"
+a_rule 15 '[{"tool":"review","rung":6,"pair":1,"severity":"off"}]' '[{"number":1}]'
+echo '{"id":"x.b.14","status":"active","strength":"should"}' >>"$made/book/base/x/rules/a.jsonl"
+printf 'x.b.%s\n' 1 2 10 >"$made/proven"
+standing_of aaaa "$made/pairs" "$made/proven" "$made/book" >"$made/out.json"
+# reads <number> <case> <filter of that rule's row>
+reads() { expect 0 "$2" jq -e --arg id "x.b.$1" ".rules[] | select(.id == \$id) | $3" "$made/out.json"; }
+reads 1 "an error check with a pair is enforced and ran" '.standing == "enforced" and .pairs == "ran"'
+reads 2 "no severity counts as error" '.standing == "enforced"'
+reads 3 "a binding that is off counts for nothing" '.standing == "planned" and .marks == []'
+reads 4 "a warning alone is planned, warns" '.standing == "planned" and .marks == ["warns"]'
+reads 5 "info alone is planned, warns" '.standing == "planned" and .marks == ["warns"]'
+reads 6 "a check with no pair is planned" '.standing == "planned"'
+reads 7 "a review binding with its pair is reviewed" '.standing == "reviewed" and .question'
+reads 8 "a review binding whose pair the rule lacks is planned" '.standing == "planned"'
+reads 9 "no binding is planned" '.standing == "planned" and .question == false'
+reads 10 "a warning beside an error is enforced" '.standing == "enforced" and .marks == null'
+reads 11 "another tool is left for later, by name" '.pairs == "later" and .tools == ["eslint"]'
+reads 12 "an ast-grep rule not proven did not run" '.pairs == "skipped"'
+reads 13 "a rule with no pair folder has no pair" '.pairs == "none"'
+reads 15 "a review binding that is off gives no review and no question" '.standing == "planned" and .question == false'
+expect 0 "a should rule has no row" jq -e '[.rules[].id] | index("x.b.14") == null' "$made/out.json"
+# says <text>: the last case printed it.
+says() { grep -q -F -- "$1" "$work/said" || { cat "$work/said"; echo "::error::rule-gate: did not say '$1'"; exit 1; }; }
+expect 0 "the count of a book with held rules" held_count "$made/out.json" "made"
+says 'made: 14 active must rules: 4 held, 7 planned, 1 reviewed, 2 with a check whose pair is missing or did not run' "$work/said"
+jq '.rules |= map(select(.standing != "enforced"))' "$made/out.json" >"$made/none-held.json"
+expect 1 "a book in which no rule reads as held" held_count "$made/none-held.json" "made"
+says "no active must rule reads as held"
+
+# The real book: one rule that reads as held, then its check taken away, then only warning.
+# book_copy <folder>: what the gate reads of this tree's book.
+book_copy() {
+	mkdir -p "$1"
+	cp -R rulebook "$1/rulebook"
+}
+# real <folder> <out>: its standing, with what provable ast-grep names taken as proven, as in ci.yml.
+real() {
+	(cd "$1" && . "$OLDPWD/.github/ci/prove.sh" && provable ast-grep >proven &&
+		standing_of aaaa rulebook/pairs proven rulebook) >"$2"
+}
+book_copy "$work/real"
+real "$work/real" "$work/real.json"
+# A rule that one ast-grep binding alone holds.
+held=$(cat rulebook/*/*/rules/*.jsonl | jq -r --slurpfile s "$work/real.json" '
+	(INDEX($s[0].rules[]; .id)) as $st
+	| select($st[.id].pairs == "ran" and ([.bindings[] | select(.rung < 6)] | length) == 1) | .id' | head -n 1)
+echo "rule-gate: a rule of the real book that reads as held: ${held:?}"
+# spoiled <name> <jq filter of that rule>: compare against this tree, with the rule spoiled in a copy.
+spoiled() {
+	local now=$work/real-$1 file
+	book_copy "$now"
+	for file in "$now"/rulebook/*/*/rules/*.jsonl; do
+		edit "$file" "if .id == \"$held\" then $2 else . end"
+	done
+	real "$now" "$now.json"
+	rules_held compare 2026-12-24 aaaa "$now/rulebook" "$now.json" .github/ci/unheld-rules.jsonl \
+		rulebook "$work/real.json" .github/ci/unheld-rules.jsonl
+}
+expect 0 "the real book against itself" spoiled same .
+expect 1 "a real check taken away" spoiled taken '.bindings |= map(select(.rung == 6))'
+says "::error::$held:"
+expect 1 "a real check lowered to warning" spoiled lowered '.bindings |= map(if .rung < 6 then .severity = "warning" else . end)'
+says "$held: planned, warns"
+
 before=$work/empty
 mkdir "$before"
 held_case 1 refuse "cannot read the rules of" "a previous release that cannot be read" true
