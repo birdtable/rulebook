@@ -1,0 +1,51 @@
+{
+ "id": "cli.commands.23",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "cli-commands-23-direct-write",
+   "value": {
+    "kind": "call_expression",
+    "regex": "^os\\.(WriteFile|Create)\\("
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/config/save.go",
+   "misses": "os.WriteFile and os.Create outside the helper's package and tests, in Go. os.OpenFile, other languages, owned lines of a person's config, another program's files and the mark of a generated file are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     null
+    ],
+    "language": "go",
+    "message": "cli.commands.23: write files through the one write helper (rulebook program/cli, commands)"
+   },
+   "fills": {
+    "/ignores/1": "write-helper"
+   }
+  }
+ ],
+ "places": [
+  {
+   "place_id": "write-helper",
+   "line": "The package of the one file write helper.",
+   "shape": "paths",
+   "exempts": true,
+   "example": [
+    "internal/fsio/**"
+   ]
+  }
+ ]
+}

@@ -14,5 +14,6 @@
 	{"entry":"arch-shared-2","pair":"arch.shared.2/1","path":"shared/table.go"},
 	{"entry":"arch-shared-10","pair":"arch.shared.10/1","path":"shared/clock/README.md"},
 	{"entry":"arch-shared-14","pair":"arch.shared.14/1","path":"owner.json"},
-	{"entry":"supply-intake-2","pair":"supply.intake.2/1","path":"closures.json"}
+	{"entry":"supply-intake-2","pair":"supply.intake.2/1","path":"closures.json"},
+	{"entry":"go-concurrency-6","pair":"go.concurrency.6/1","path":"internal/app/run.go"}
 ]

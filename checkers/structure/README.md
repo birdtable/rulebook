@@ -28,6 +28,7 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `sharedSources`, `productWords` | the patterns of the shared module, and the file of program and domain words |
 | `sharedParts`, `listing` | the patterns of the shared parts' folders, and the file with a line a part |
 | `ownerFile` | a shared source's JSON: `owner`, `home`, `version`, `ask`, `response` |
+| `raceRuns` | the patterns of the files that hold the race run: a Makefile, a workflow |
 | `binaries`, `closures` | the patterns of the binaries' main folders, and JSON: folder to its allow file |
 
 `arch-decisions-2`, `arch-structure-1` and `arch-structure-2` are not judged where a source file is passed over now,
@@ -39,6 +40,8 @@ Nor where a place the settings at the merge base named is named no more: `module
 
 ## Misses
 
+- `go-concurrency-6` takes a test file with `goleak.` for the leak check and any `-race` for the race run; it does not
+  see where the run is wired.
 - The word lists (`arch-ports-2`, `arch-ports-17`, `arch-shared-2`) find whole words only, in files that are not
   tests. A word the list does not hold passes.
 - `service-contract-18` finds a listed name as a whole word in the shipped files: a name not on the list, one written

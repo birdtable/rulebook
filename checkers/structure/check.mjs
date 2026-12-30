@@ -316,6 +316,23 @@ export const ENTRIES = {
 			if (!listing.some((line) => word.test(line))) x.at(x.set.listing, "", `${folder} is shared and has no line in the listing`);
 		}
 	},
+	"go-concurrency-6": (x) => {
+		x.moved("raceRuns");
+		const tree = kept(x, x.files).filter((p) => p.endsWith(".go"));
+		const folder = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+		const started = new Map();
+		for (const p of tree) {
+			if (!p.endsWith("_test.go") && /^\s*go\s+(func\b|[\w.]+\()/m.test(x.files[p] ?? "")) started.set(folder(p), p);
+		}
+		if (!started.size) return x.skip("no package starts a goroutine");
+		for (const [at, path] of started) {
+			const checked = tree.some((p) => p.endsWith("_test.go") && folder(p) === at && x.files[p]?.includes("goleak."));
+			if (!checked) x.at(path, "", `the package ${at || "."} starts a goroutine and no test of it checks for leaks`);
+		}
+		const runs = list(x.set.raceRuns).map(glob);
+		const files = some(Object.keys(x.files).filter((p) => runs.some((r) => r.test(p))), "the raceRuns place");
+		if (!files.some((p) => /(^|\s)-race\b/.test(x.files[p] ?? ""))) x.at(files[0], "", "goroutines are started and no race run is there");
+	},
 	"arch-shared-14": (x) => {
 		const at = x.set.ownerFile;
 		const file = json(x.files, at);

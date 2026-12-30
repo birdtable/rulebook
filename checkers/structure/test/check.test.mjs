@@ -52,6 +52,7 @@ const places = {
 	ownerFile: "owner.json",
 	binaries: ["cmd/*"],
 	closures: "closures.json",
+	raceRuns: ["Makefile"],
 };
 
 // A pair with before/ and after/ is a change against its base.
@@ -215,4 +216,11 @@ test("service-contract-18: whole words only, tests passed over, and nothing to j
 	assert.equal(run(names).notJudged.length > 0, true);
 	assert.match(run({ ...names, "internal/a.go": null }).notJudged[0].reason, /there without text/);
 	assert.equal(run(names, {}).notJudged.length, 1);
+});
+
+test("go-concurrency-6: the leak check and the race run are each asked for", () => {
+	const app = "package app\n\nfunc Start() {\n\tgo serve()\n}\n";
+	const files = { "internal/app/run.go": app, "internal/app/run_test.go": "package app\n\nfunc TestMain() { goleak.VerifyTestMain(m) }\n", Makefile: "test:\n\tgo test\n" };
+	const { findings } = check({ entries: [{ entry: "go-concurrency-6", places }], files });
+	assert.deepEqual(findings.map((f) => f.path), ["Makefile"]);
 });

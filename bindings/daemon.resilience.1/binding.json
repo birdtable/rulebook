@@ -1,0 +1,54 @@
+{
+ "id": "daemon.resilience.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-resilience-1-uncapped-body",
+   "value": {
+    "kind": "call_expression",
+    "regex": "^(io\\.ReadAll|json\\.NewDecoder)\\(\\w+\\.Body\\)",
+    "not": {
+     "inside": {
+      "kind": "source_file",
+      "stopBy": "end",
+      "has": {
+       "stopBy": "end",
+       "regex": "MaxBytesReader"
+      }
+     }
+    },
+    "inside": {
+     "kind": "function_declaration",
+     "stopBy": "end",
+     "has": {
+      "field": "parameters",
+      "regex": "\\*http\\.Request"
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/door/post.go",
+   "misses": "A handler that reads r.Body in a file with no MaxBytesReader. A cap in middleware is reported. The cap on concurrent requests and the bounds of queues are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "daemon.resilience.1: cap the request body before reading it (rulebook program/daemon, resilience)"
+   }
+  }
+ ]
+}

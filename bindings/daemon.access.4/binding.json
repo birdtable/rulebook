@@ -1,0 +1,50 @@
+{
+ "id": "daemon.access.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-access-4-request-in-core",
+   "value": {
+    "kind": "qualified_type",
+    "regex": "^(http\\.(Request|Header)|url\\.URL)$"
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/core/act.go",
+   "misses": "A request, header or URL type named in a core file. Believing the peer only from the connection, ignoring spoofed headers and building the identity only in the doors are not checked.",
+   "options": {
+    "files": [
+     null
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "daemon.access.4: the core reads no request header or URL; a door hands it the identity (rulebook program/daemon, access)"
+   },
+   "fills": {
+    "/files/0": "core-sources"
+   }
+  }
+ ],
+ "places": [
+  {
+   "place_id": "core-sources",
+   "line": "The Go files of the core.",
+   "shape": "paths",
+   "exempts": false,
+   "example": [
+    "internal/core/**"
+   ]
+  }
+ ]
+}

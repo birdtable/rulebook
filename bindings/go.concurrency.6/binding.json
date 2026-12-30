@@ -1,0 +1,31 @@
+{
+ "id": "go.concurrency.6",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/go-concurrency-6",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/app/run.go",
+   "misses": "A package that starts a goroutine with no goleak call in its tests, and no -race in the files named. Where the race run is wired, the release gate and the measured budget are not checked."
+  }
+ ],
+ "places": {
+  "raceRuns": {
+   "shape": "paths",
+   "example": [
+    "Makefile",
+    ".github/workflows/release.yml"
+   ]
+  }
+ }
+}
