@@ -32,8 +32,13 @@ func asked(args []string) bool {
 }
 
 // vetArgs is the `go vet` that args ask for, from the folder wd: this program
-// at self as the vet tool, with the flags of the file beside wd's go.mod.
+// at self as the vet tool, with what the flags file asks. The file is the one
+// beside wd's go.mod, or the one --config names before the packages.
 func vetArgs(self, wd string, args []string) ([]string, error) {
+	named, args, err := config(args)
+	if err != nil {
+		return nil, err
+	}
 	for _, a := range args {
 		if strings.HasPrefix(a, "-") {
 			return nil, fmt.Errorf("no flag %s: the analyzers' flags come from %s", a, flagsFile)
@@ -42,7 +47,7 @@ func vetArgs(self, wd string, args []string) ([]string, error) {
 	if len(args) == 0 {
 		return nil, errors.New("name the packages to vet, for example ./...")
 	}
-	text, err := readFlags(wd)
+	path, text, err := readFlags(wd, named)
 	if err != nil {
 		return nil, err
 	}
@@ -51,45 +56,67 @@ func vetArgs(self, wd string, args []string) ([]string, error) {
 		err = known(flags)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%s does not read: %w", filepath.Join(wd, flagsFile), err)
+		return nil, fmt.Errorf("%s does not read: %w", path, err)
 	}
 	return append(append([]string{"vet", "-vettool=" + self}, flags...), args...), nil
 }
 
-// readFlags is the text of the flags file beside dir's go.mod. No folder above
-// is searched, a link is not followed and a longer file is not read: with no
-// file, nothing runs, so a vet without the flags never comes out clean.
-func readFlags(dir string) (string, error) {
-	if _, err := os.Lstat(filepath.Join(dir, "go.mod")); err != nil {
-		return "", fmt.Errorf("run it in the folder that holds go.mod: %w", err)
+// config is the file that --config names before the packages, "" without it,
+// and the arguments after it.
+func config(args []string) (string, []string, error) {
+	if len(args) == 0 || args[0] != "--config" {
+		return "", args, nil
 	}
-	path := filepath.Join(dir, flagsFile)
+	if len(args) < 2 || args[1] == "" || strings.HasPrefix(args[1], "-") {
+		return "", nil, errors.New("--config: name the file after it")
+	}
+	return args[1], args[2:], nil
+}
+
+// readFlags is the flags file and its text: the file named, from dir, or else
+// the one beside dir's go.mod. No folder above is searched, a link is not
+// followed and a longer file is not read: with no file, nothing runs, so a vet
+// without the flags never comes out clean.
+func readFlags(dir, named string) (string, string, error) {
+	path := named
+	switch {
+	case named == "":
+		if _, err := os.Lstat(filepath.Join(dir, "go.mod")); err != nil {
+			return "", "", fmt.Errorf("run it in the folder that holds go.mod: %w", err)
+		}
+		path = filepath.Join(dir, flagsFile)
+	case !filepath.IsAbs(named):
+		path = filepath.Join(dir, named)
+	}
 	info, err := os.Lstat(path)
 	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return "", fmt.Errorf("no %s beside go.mod in %s: write it", flagsFile, dir)
+	case errors.Is(err, fs.ErrNotExist) && named == "":
+		return "", "", fmt.Errorf("no %s beside go.mod in %s: write it", flagsFile, dir)
 	case err != nil:
-		return "", err
+		return "", "", err
 	case !info.Mode().IsRegular():
-		return "", fmt.Errorf("%s is not a regular file", path)
+		return "", "", fmt.Errorf("%s is not a regular file", path)
 	case info.Size() > flagsBytes:
-		return "", fmt.Errorf("%s is over %d bytes", path, flagsBytes)
+		return "", "", fmt.Errorf("%s is over %d bytes", path, flagsBytes)
 	}
 	text, err := os.ReadFile(path)
 	if err != nil {
-		return "", fmt.Errorf("read the analyzers' flags: %w", err)
+		return "", "", fmt.Errorf("read the analyzers' flags: %w", err)
 	}
-	return string(text), nil
+	return path, string(text), nil
 }
 
-// known refuses a flag that no analyzer of this tool has.
+// known refuses an analyzer that is on and that this tool has not, and a flag
+// that its analyzer has not.
 func known(words []string) error {
 	for _, w := range words {
 		name, _, _ := strings.Cut(strings.TrimPrefix(w, "-"), "=")
-		analyzer, flag, _ := strings.Cut(name, ".")
-		if !slices.ContainsFunc(analyzers, func(a *analysis.Analyzer) bool {
-			return a.Name == analyzer && a.Flags.Lookup(flag) != nil
-		}) {
+		analyzer, flag, isFlag := strings.Cut(name, ".")
+		i := slices.IndexFunc(analyzers, func(a *analysis.Analyzer) bool { return a.Name == analyzer })
+		switch {
+		case !isFlag && i < 0:
+			return fmt.Errorf("no analyzer is named %s", name)
+		case isFlag && (i < 0 || analyzers[i].Flags.Lookup(flag) == nil):
 			return fmt.Errorf("no analyzer has the flag %s", name)
 		}
 	}
@@ -111,11 +138,15 @@ var needs = []struct{ rule, flag string }{
 	{"arch.ports.14", "writehandle.handle"},
 }
 
-// unheld says, for each such flag that words does not give, that its rule was
-// not checked, so a clean run is never read as holding it.
+// unheld says, for each such analyzer that words turns on and gives no flag,
+// that its rule was not checked, so a clean run is never read as holding it.
 func unheld(words []string) []string {
 	var lines []string
 	for _, n := range needs {
+		analyzer, _, _ := strings.Cut(n.flag, ".")
+		if !slices.Contains(words, "-"+analyzer+"=true") {
+			continue
+		}
 		given := slices.ContainsFunc(words, func(w string) bool {
 			value, ok := strings.CutPrefix(w, "-"+n.flag+"=")
 			return ok && value != ""
@@ -163,7 +194,9 @@ func vet(args []string, stdout, stderr io.Writer) int {
 		words, err = vetArgs(self, wd, args)
 	}
 	if err == nil {
-		err = anyPackage(args, stderr)
+		// vetArgs has taken args, so --config holds its file.
+		_, patterns, _ := config(args)
+		err = anyPackage(patterns, stderr)
 	}
 	if err == nil {
 		missing := unheld(words)

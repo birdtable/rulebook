@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-glossary-4-jargon",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "README.md",
+    "options": {
+      "places": {
+        "jargon-list": null,
+        "howto": null
+      }
+    },
+    "fills": {
+      "/places/jargon-list": "jargon-list",
+      "/places/howto": "howto"
+    },
+    "unbound": "Needs the places jargon-list, howto, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the listed words, in the root README and the how-to guides: printed text, code identifiers, ids and internal paths are not read."
+  }
+]

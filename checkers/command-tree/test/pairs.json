@@ -30,5 +30,6 @@
 	{"entry":"tests-journeys-1-1","pair":"tests.journeys.1/1","path":"docs/command-tree.json"},
 	{"entry":"tests-journeys-1-2","pair":"tests.journeys.1/2","path":"journeys.json"},
 	{"entry":"tests-journeys-4","pair":"tests.journeys.4/1","path":"journeys.json"},
-	{"entry":"tests-journeys-4","pair":"tests.journeys.4/2","path":"journeys.json"}
+	{"entry":"tests-journeys-4","pair":"tests.journeys.4/2","path":"journeys.json"},
+	{"entry":"docs-glossary-3","pair":"docs.glossary.3/1","path":"docs/command-tree.json"}
 ]

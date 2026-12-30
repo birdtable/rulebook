@@ -1,0 +1,2 @@
+[{"example":"generated.json","line":"The file that names the generated files.","one":true,"place_id":"generated-list","shape":"paths"},
+ {"example":["layers.json"],"line":"The tables that hold a row for every package.","place_id":"package-tables","shape":"paths"}]

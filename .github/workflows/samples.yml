@@ -31,3 +31,26 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
+  # The recorded runs of the schema example, made against a real Postgres. The server takes no secret and publishes
+  # no port, and the job holds none.
+  records:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/ci/schema-records.sh
+        env:
+          SCHEMA_RUN_JOB: ${{ job.check_run_id }}
+      - run: bash .github/ci/test-records.sh
+        env:
+          RECORD_JOB: ${{ job.check_run_id }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: records
+          path: ${{ runner.temp }}/records
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14

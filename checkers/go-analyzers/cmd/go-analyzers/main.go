@@ -3,8 +3,9 @@
 //	go build -o go-analyzers ./cmd/go-analyzers
 //	go-analyzers ./...
 //
-// Called with package patterns it starts go vet with itself as the tool and the
-// flags of the go-analyzers.json beside go.mod in the folder it is run from.
+// Called with package patterns it starts go vet with itself as the tool, and
+// runs the analyzers that go-analyzers.json names, with its flags: the file
+// beside go.mod in the folder it is run from, or the one --config names.
 // Each analyzer holds one rule, and its message names the rule and what to
 // use instead. As go vet's tool it reads the package go vet hands it, and
 // nothing else: no network and no file outside that package's folder.

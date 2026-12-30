@@ -100,7 +100,7 @@ linters:
           pkg: ^net/http/httputil$
           msg: "daemon.access.7: no pass-through proxy: name each request, with its address and request fixed in code"
         - pattern: ^panic$
-          msg: "go.errors.3: panic is for programmer errors; outside main and tests it needs an allow-list entry"
+          msg: "go.errors.3: panic is for programmer errors; outside main and tests mark it //nolint:forbidigo with its reason"
         - pattern: ^os\.Exit$
           msg: "go.errors.4: only main exits"
         - pattern: ^log\.(Fatal|Fatalf|Fatalln)$

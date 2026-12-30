@@ -815,7 +815,7 @@ function connectionBudget(x) {
 	let sum = 0;
 	for (const word of words(x, "connection-users")) {
 		// A place takes no *, so @ before the second file does the same.
-		const factors = word.split(/\*|(?<=[#:]\/[^@]*)@/);
+		const factors = word.split(word.includes("*") ? "*" : /(?<=[#:]\/.*[^/])@/);
 		if (factors.length !== 2) throw new NotJudged(`the word ${word} is not concurrency*pool`);
 		sum += stated(x, factors[0]).value * stated(x, factors[1]).value;
 	}
@@ -891,15 +891,90 @@ function cachedTypedLint(x) {
 	if (configs.length === 0) throw new NotJudged("there is no eslint.config file");
 	const typed = configs.some((path) => TYPED.test(uncommented(x.files[path])));
 	if (!typed) return;
+	commandLines(x, (path, at, line) => {
+		if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w]|=false)/.test(line)) x.at(path, at, "ts.lint-config.3: typed lint runs with --cache");
+	});
+}
+
+// Each line of a task file, script, manifest or workflow that is no comment, with its number. A line that ends
+// in a backslash is one with the next.
+function commandLines(x, visit) {
 	for (const path of matching(x.files, COMMANDS, x.set.skip)) {
 		if (x.files[path] === null) continue;
-		// A line that ends in a backslash goes on in the next.
 		x.files[path].replace(/\\\r?\n/g, " \u0000").split("\n").forEach((line, i, all) => {
 			const at = i + 1 + all.slice(0, i).join("").split("\u0000").length - 1;
-			if (/^\s*(#|\/\/)/.test(line)) return;
-			if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w]|=false)/.test(line.replaceAll("\u0000", ""))) x.at(path, at, "ts.lint-config.3: typed lint runs with --cache");
+			if (!/^\s*(#|\/\/)/.test(line)) visit(path, at, line.replaceAll("\u0000", ""));
 		});
 	}
+}
+
+function prunedSuppressions(x) {
+	if (matching(x.files, COMMANDS, x.set.skip).length === 0) throw new NotJudged("no file that runs a command is tracked");
+	commandLines(x, (path, at, line) => {
+		if (/--pass-on-unpruned-suppressions(?![-\w]|=false)/.test(line)) {
+			x.at(path, at, "ts.lint-config.2: a fixed finding is pruned from the suppression list, not passed over");
+		}
+	});
+}
+
+// The files of source that import a module of one family, grouped by `unit`. In one unit it is the one place the
+// rule allows; in more, each of them is named.
+function oneImporter(x, family, unit, message) {
+	const sources = matching(x.files, ["**/*.go", "**/*.py", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"], x.set.skip);
+	if (sources.length === 0) throw new NotJudged("no file of source is tracked");
+	const found = [];
+	for (const path of sources) {
+		const specifier = path.endsWith(".go") ? family.go : path.endsWith(".py") ? family.python : family.script;
+		if (!specifier || x.files[path] === null) continue;
+		const text = path.endsWith(".py") ? x.files[path] : uncommented(x.files[path]);
+		const hit = specifier.exec(text);
+		if (hit) found.push({ path, line: lineAtIndex(text, hit.index) });
+	}
+	if (new Set(found.map((f) => unit(f.path))).size > 1) for (const f of found) x.at(f.path, f.line, message);
+}
+
+// The module of an import or a require. An import of types alone loads nothing.
+const imports = (names) => new RegExp(`(?:^[ \\t]*(?:import|export)\\s+(?!type\\b)(?:[^'";]*?\\bfrom\\s+)?|\\b(?:require|import)\\(\\s*)["'](?:${names})(?:/[^"']*)?["']`, "m");
+const goImports = (names) => new RegExp(`^[ \\t]*(?:import\\s+)?(?:[\\w.]+\\s+)?"(?:${names})(?:/[^"]*)?"`, "m");
+
+function fixturesOnce(x) {
+	const family = {
+		script: imports("testcontainers|@testcontainers/[\\w-]+"),
+		go: goImports("github\\.com/testcontainers/testcontainers-go"),
+		python: /^[ \t]*(?:from|import)[ \t]+testcontainers\b/m,
+	};
+	// A Go package is one place; elsewhere a file is.
+	oneImporter(x, family, (path) => (path.endsWith(".go") ? posix.dirname(path) : path), "tests.isolation.3: heavy fixtures are started in more than one place");
+}
+
+function busImportedOnce(x) {
+	const family = {
+		script: imports("@aws-sdk/client-eventbridge|@aws-sdk/client-sns|kafkajs|nats|amqplib"),
+		go: goImports("github\\.com/aws/aws-sdk-go-v2/service/(?:eventbridge|sns)|github\\.com/segmentio/kafka-go|github\\.com/nats-io/nats\\.go|github\\.com/rabbitmq/amqp091-go"),
+	};
+	oneImporter(x, family, (path) => posix.dirname(path), "service.outbox.1: the event bus client is imported in more than one folder");
+}
+
+// web.parts.18: a stack with templates has its typed check on a command line.
+function templateTypes(x) {
+	const astro = matching(x.files, ["**/*.astro"], x.set.skip);
+	const tsx = matching(x.files, ["**/*.tsx"], x.set.skip);
+	if (astro.length + tsx.length === 0) throw new NotJudged("no .astro or .tsx file is tracked");
+	let astroChecked = false;
+	let typeChecked = false;
+	const read = (line) => {
+		if (/\bastro\s+check\b/.test(line)) astroChecked = true;
+		if (/(?<![\w./-])(?:tsc|tsgo|vue-tsc)(?![\w.-])/.test(line)) typeChecked = true;
+	};
+	// Of a manifest only the scripts are commands: a dependency of the compiler's name runs nothing.
+	commandLines(x, (path, at, line) => {
+		if (posix.basename(path) !== "package.json") read(line);
+	});
+	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
+		if (x.files[path] !== null) Object.values(jsonc(x.files[path], path).scripts ?? {}).forEach((line) => read(String(line)));
+	}
+	if (astro.length > 0 && !astroChecked) x.at(astro[0], 1, "web.parts.18: no command runs `astro check` over the .astro templates");
+	if (tsx.length > 0 && !typeChecked && !astroChecked) x.at(tsx[0], 1, "web.parts.18: no command runs the type check over the .tsx templates");
 }
 
 function packageExports(x) {
@@ -1006,8 +1081,12 @@ export const ENTRIES = {
 	"gates-own-rules-6-imports": gateApart,
 	"ts-type-safety-8-types": addedTypes,
 	"react-components-2-library": onePrimitiveLibrary,
+	"ts-lint-config-2-pruned": prunedSuppressions,
 	"ts-lint-config-3-cache": cachedTypedLint,
 	"ts-packages-1-exports": packageExports,
+	"tests-isolation-3-once": fixturesOnce,
+	"service-outbox-1": busImportedOnce,
+	"web-parts-18": templateTypes,
 	"postgres-client-3-budget": connectionBudget,
 	"postgres-client-3-timeouts": sessionTimeouts,
 	"service-consumers-2": keyLifetime,

@@ -1,0 +1,32 @@
+{
+ "id": "arch.ports.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-ports-2",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/core/run.go",
+   "misses": "A listed name as a whole word in the shipped files. A word not on the list, a name inside a longer word, and that a command imports no adapter are not checked.",
+   "options": {
+    "places": {
+     "shipped": null,
+     "foreignNames": null
+    }
+   },
+   "fills": {
+    "/places/shipped": "shipped-code",
+    "/places/foreignNames": "foreign-names"
+   }
+  }
+ ]
+}

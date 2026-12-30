@@ -1,0 +1,30 @@
+{
+ "id": "tests.generated.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "fuzz-targets/tests-generated-1",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/p/p_test.go",
+   "misses": "Only Go. Whether every parser package is on the list parsers, whether the target calls the parser, and the long fuzz runs are not checked.",
+   "options": {
+    "places": {
+     "parsers": null
+    }
+   },
+   "fills": {
+    "/places/parsers": "parser-packages"
+   }
+  }
+ ]
+}

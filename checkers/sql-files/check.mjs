@@ -360,6 +360,69 @@ const planned = (before, after, today, plans) =>
 			),
 		);
 
+// appendOnly: each table the list names is made with a trigger before UPDATE and one before DELETE.
+function appendOnly(files, names) {
+	const made = new Map();
+	const refused = new Map();
+	for (const { path, text } of files) {
+		for (const words of scan(text).statements) {
+			const read = reader(words);
+			if (!read.take("create")) continue;
+			read.take("or", "replace");
+			if (read.take("table")) {
+				read.take("if", "not", "exists");
+				made.set(read.name().toLowerCase(), { path, line: words[0].line });
+				continue;
+			}
+			read.take("constraint");
+			if (!read.take("trigger")) continue;
+			read.take("if", "not", "exists");
+			read.name();
+			if (!read.take("before")) continue;
+			const events = [];
+			while (read.peek() !== undefined && !read.take("on")) events.push(read.skip().text.toLowerCase());
+			// UPDATE OF names columns, so an update of any other column passes.
+			const whole = events.filter((event, i) => !(event === "update" && events[i + 1]?.toLowerCase() === "of"));
+			const table = read.name().toLowerCase();
+			refused.set(table, new Set([...(refused.get(table) ?? []), ...whole]));
+		}
+	}
+	return names.flatMap((name) => {
+		const table = name.toLowerCase().replace(/^(public|main)\./, "");
+		if (!made.has(table)) throw new NotJudged(`no .sql file makes the append-only table ${name}`);
+		const missing = ["update", "delete"].filter((event) => !refused.get(table)?.has(event));
+		return missing.length ? [{ ...made.get(table), message: `the table ${name} records facts and has no trigger before ${missing.join(" or ")}` }] : [];
+	});
+}
+
+// keptSchemas: no statement names a table of a schema another owns.
+function keptSchemas(files, names) {
+	const kept = new Set(names.map((name) => name.toLowerCase()));
+	return files.flatMap(({ path, text }) =>
+		scan(text).statements.flatMap((words) =>
+			words
+				.filter((word, i) => kept.has(word.text.toLowerCase()) && is(words[i + 1], "."))
+				.map((word) => ({ path, line: word.line, message: `it names a table of the schema ${word.text}, which another owns` })),
+		),
+	);
+}
+
+// extensions: no extension, foreign data wrapper or dblink.
+const extensions = (files) =>
+	files.flatMap(({ path, text }) =>
+		scan(text).statements.flatMap((words) => {
+			const read = reader(words);
+			const what = read.take("create", "extension")
+				? "an extension"
+				: read.take("create", "foreign", "data", "wrapper") || read.take("create", "server")
+					? "a foreign data wrapper or server"
+					: words.some((word, i) => /^dblink(_(exec|connect|connect_u|open|fetch|send_query))?$/i.test(word.text) && is(words[i + 1], "("))
+						? "a dblink call"
+						: undefined;
+			return what ? [{ path, line: words[0].line, message: `it makes or uses ${what}` }] : [];
+		}),
+	);
+
 const list = (files) => [...files].map(([path, text]) => ({ path, text }));
 
 export const ENTRIES = {
@@ -370,6 +433,9 @@ export const ENTRIES = {
 	"on-delete": { based: true, run: onDelete },
 	down: { based: true, run: down },
 	planned: { based: true, plans: true, run: planned },
+	"append-only": { names: "appendOnly", run: (before, after, today, plans, names) => appendOnly(list(after), names) },
+	"kept-schemas": { names: "keptSchemas", run: (before, after, today, plans, names) => keptSchemas(list(after), names) },
+	extensions: { run: (before, after) => extensions(list(after)) },
 };
 
 // sqlFiles is the .sql files that are a named place or lie below it, path -> text, in the order of their paths.
@@ -384,7 +450,8 @@ function sqlFiles(files, places) {
 /**
  * check({ entries, files, before }) gives { findings: [{ entry, path, line, message }],
  * notJudged: [{ entry, reason }] }. An entry's place is its option `files`: one path or a list of them.
- * The entry planned has a second place, plans.
+ * The entry planned has a second place, plans; append-only and kept-schemas have a list of
+ * names, one a line, at the place appendOnly or keptSchemas.
  * before is undefined where there is no merge base; a path it lacks is a new file. The option
  * today, a YYYY-MM-DD the runner fills, is the day of the run.
  */
@@ -399,7 +466,7 @@ export function check(input) {
 			skip("this checker has no such entry");
 			continue;
 		}
-		const { based, plans, run } = ENTRIES[entry];
+		const { based, plans, names, run } = ENTRIES[entry];
 		const named = [places?.files ?? []].flat();
 		if (named.length === 0 || !named.every((place) => typeof place === "string" && place !== "")) {
 			skip("the place files is not filled");
@@ -408,6 +475,11 @@ export function check(input) {
 		const planPlaces = [places?.plans ?? []].flat();
 		if (plans && (planPlaces.length === 0 || !planPlaces.every((place) => typeof place === "string" && place !== ""))) {
 			skip("the place plans is not filled");
+			continue;
+		}
+		const listFile = names ? places?.[names] : undefined;
+		if (names && (typeof listFile !== "string" || !input.hasText(listFile))) {
+			skip(`the place ${names} is not filled with a file that is there`);
 			continue;
 		}
 		if (based && input.before === undefined) {
@@ -450,7 +522,12 @@ export function check(input) {
 					.filter((path) => input.hasText(path) && !(input.base.hasText(path) && input.base.files[path] === input.files[path]))
 					.map((path) => input.files[path])
 			: [];
-		findings.push(...run(before, after, options?.today, written).map((found) => ({ entry, ...found })));
+		const listed = names ? input.files[listFile].split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")) : [];
+		if (names && listed.length === 0) {
+			skip(`${listFile} names nothing`);
+			continue;
+		}
+		findings.push(...run(before, after, options?.today, written, listed).map((found) => ({ entry, ...found })));
 		} catch (e) {
 			// One entry's error does not take the others' answers with it.
 			skip(e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}`);

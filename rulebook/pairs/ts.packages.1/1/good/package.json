@@ -1,0 +1,6 @@
+{
+  "name": "kit",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": { "./button": "./dist/button/index.js" }
+}

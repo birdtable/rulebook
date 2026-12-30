@@ -361,6 +361,24 @@ export const ENTRIES = {
 			}
 		}
 	},
+	// An exit word is the code a machine reads: one word, one number, both ways.
+	"docs-glossary-3": (x) => {
+		const codes = new Map();
+		const words = new Map();
+		for (const c of row(x, ["exits"])) {
+			for (const e of c.exits ?? []) {
+				if (typeof e.word !== "string" || !Number.isInteger(e.code)) {
+					x.skip(`an exit of ${c.path} has no word and code`);
+					continue;
+				}
+				if (/\s/.test(e.word)) x.inTree(c, `${c.path}: the exit word "${e.word}" is a sentence, not a code`);
+				if (!codes.has(e.word)) codes.set(e.word, e.code);
+				else if (codes.get(e.word) !== e.code) x.inTree(c, `${c.path}: ${e.word} is ${e.code} here and ${codes.get(e.word)} elsewhere`);
+				if (!words.has(e.code)) words.set(e.code, e.word);
+				else if (words.get(e.code) !== e.word) x.inTree(c, `${c.path}: exit ${e.code} is ${e.word} here and ${words.get(e.code)} elsewhere`);
+			}
+		}
+	},
 	"tests-journeys-1-1": (x) => {
 		const cmds = x.tree();
 		const named = new Set(some(json(x.files, x.set.journeys).journeys, x.set.journeys).flatMap((j) => j.commands ?? []));

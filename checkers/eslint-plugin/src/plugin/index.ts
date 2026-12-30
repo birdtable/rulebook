@@ -7,6 +7,7 @@ import { moduleBoundary } from "../module-boundary/index.ts";
 import { noWarnSeverity } from "../no-warn-severity/index.ts";
 import { oneNetworkModule } from "../one-network-module/index.ts";
 import { ownedEvents } from "../owned-events/index.ts";
+import { parsedSignatures } from "../parsed-signatures/index.ts";
 import { registeredEvents } from "../registered-events/index.ts";
 import { routePermissions } from "../route-permissions/index.ts";
 import { runtimeGlobals } from "../runtime-globals/index.ts";
@@ -33,5 +34,6 @@ export const plugin = {
     "known-message-keys": knownMessageKeys,
     "route-permissions": routePermissions,
     "story-states": storyStates,
+    "parsed-signatures": parsedSignatures,
   },
 } satisfies ESLint.Plugin;

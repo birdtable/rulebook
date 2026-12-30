@@ -1,0 +1,2 @@
+[{"example":["scripts/gate/**"],"line":"The scripts of the gate.","place_id":"gate","shape":"paths"},
+ {"example":["src/exports/**"],"line":"What the judged code exports for the gate to import.","place_id":"gate-exports","shape":"paths"}]

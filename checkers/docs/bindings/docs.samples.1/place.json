@@ -1,0 +1,10 @@
+[
+  {
+    "example": [
+      "guides/install.md"
+    ],
+    "line": "The install and upgrade guides.",
+    "place_id": "install-guides",
+    "shape": "paths"
+  }
+]

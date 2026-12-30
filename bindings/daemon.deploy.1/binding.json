@@ -1,0 +1,46 @@
+{
+ "id": "daemon.deploy.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-deploy-1-public-port",
+   "value": {
+    "kind": "block_sequence_item",
+    "inside": {
+     "kind": "block_mapping_pair",
+     "stopBy": "end",
+     "has": {
+      "field": "key",
+      "regex": "^ports$"
+     }
+    },
+    "not": {
+     "regex": "^-\\s*[\"']?(127\\.0\\.0\\.1:|\\[::1\\]:)|host_ip:\\s*[\"']?(127\\.|::1)"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "compose.yaml",
+   "misses": "A port in a block list of a compose file that binds no loopback address; a list written in brackets is not read. A stack written by the program's own code, host networking, the image tag and its update check, and a change to shared network policy are not checked.",
+   "options": {
+    "files": [
+     "**/compose*.yml",
+     "**/compose*.yaml",
+     "**/docker-compose*.yml",
+     "**/docker-compose*.yaml"
+    ],
+    "language": "yaml",
+    "message": "daemon.deploy.1: a stack binds its ports to loopback; publish through the private network (rulebook program/daemon, deploy)"
+   }
+  }
+ ]
+}

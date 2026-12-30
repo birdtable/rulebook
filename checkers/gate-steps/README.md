@@ -9,6 +9,7 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 
 | Entry | A finding where |
 |---|---|
+| `secrets-scanned` | the commit hook runs no `gitleaks` over the staged changes, the pre-push hook runs none over the history, or either call lacks `--redact` |
 | `softened-gate` | a gate file, a `package.json` script or a Makefile switches off a failure of its own: `continue-on-error` or `ignore_error` set true, a recipe line that starts with `-` and does more than clear up, or a flag such as `--exit-zero`, `--issues-exit-code=0`, `--passWithNoTests` or `--if-present` |
 | `shell-linted` | a shell script is linted by no shellcheck step |
 | `line-ends` | the root `.gitattributes` fixes the line ends of no path `*` |

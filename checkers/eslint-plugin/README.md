@@ -16,6 +16,7 @@ rule and what to write instead.
 | `rulebook/registered-events` | service.outbox.6 | an outbox write of an event with no schema |
 | `rulebook/runtime-globals` | ts.lint-config.6 | a plain script linted without the runtime's globals |
 | `rulebook/compares-contract` | daemon.lifecycle.3 | a page client that never compares the contract number |
+| `rulebook/parsed-signatures` | ts.type-safety.5 | an export whose signature names `any`, `unknown`, raw JSON or an untyped record |
 
 Use it in a flat config:
 
@@ -87,10 +88,26 @@ nothing at `argument` is reported by `registered-events`.
 and for `window` under the folders in `browser`. Until `browser` is filled, a browser script is asked for `process`.
 `compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing, and neither when `client` names a file that is not there, as a rule here sees one file and reads no disk. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
 
+`parsed-signatures` takes no option: turn it on for the core modules alone, with type information
+(`parserOptions.projectService`). Without types it fails the run. It reads each export's type: parameters, results,
+properties and public members, through aliases and into the project's own types. It does not see:
+
+- A type parameter or its constraint.
+- The members of a type the language or a package declares. The language's type arguments are read, as in
+  `Promise<unknown>`; a package's are not.
+- A value inside a module that is not exported, and a `private`, `protected` or `#` member.
+
+It reports a function that takes `unknown` even where it is the parser: a parser stands in the adapter.
+
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath
 with every read of a file, the network, the environment, a child process and a timer recorded. ESLint is a peer
 dependency, `>=10.13.0 <11`.
+
+What these tests do not see: the recorder watches the file system, child processes, `net`, `tls`, `http`,
+`https`, `dgram`, the timers, `fetch` and the environment; it does not wrap other modules, such as `dns`, `http2`,
+worker threads or a native addon. `dist` is held by the shape of its imports alone: each rule's behaviour is
+tested from `src`.
 
 Build and test it on the node `tools.yaml` pins:
 
@@ -100,6 +117,9 @@ npm run typecheck
 npm run build
 npm test
 ```
+
+The tests run on Linux and macOS only as written: `test/package.test.ts` starts `npm` by name with no shell, which on
+Windows does not find `npm.cmd`.
 
 Every dependency is one exact release with its row in `test/releases.json`, past the 7-day window,
 and `test/register.test.ts` holds the two together.

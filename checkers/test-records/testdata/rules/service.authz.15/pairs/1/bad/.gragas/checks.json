@@ -1,0 +1,1 @@
+{"checks":[{"command":"identity-at-the-edge edge.json","rule":"service.authz.15","wired":{"file":".github/workflows/ci.yml","name":"edge"}}],"format":1}

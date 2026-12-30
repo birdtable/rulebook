@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-module-suite",
+  "value": "module-suite",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/module-suite/record.jsonl",
+  "misses": "Which imports are allowed, which tables a module owns, and what the run observed of both are the project's word, and so is how the module is emptied."
+}

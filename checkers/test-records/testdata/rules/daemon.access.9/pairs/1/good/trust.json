@@ -1,0 +1,21 @@
+{
+  "settings": {
+    "trusted_proxy": {
+      "missing": [
+        "sh",
+        "daemon.sh",
+        "missing"
+      ],
+      "unknown": [
+        "sh",
+        "daemon.sh",
+        "unknown"
+      ],
+      "set": [
+        "sh",
+        "daemon.sh",
+        "set"
+      ]
+    }
+  }
+}

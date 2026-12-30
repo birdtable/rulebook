@@ -1,0 +1,52 @@
+{
+ "id": "postgres.migrations.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "migration"
+  },
+  {
+   "number": 2,
+   "target": "migration"
+  },
+  {
+   "number": 3,
+   "target": "migration"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "squawk",
+   "target": "migration",
+   "entry": "renaming-column",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "migrations/0007_orders.sql",
+   "misses": "A rename of a column or table and a new NOT NULL column with no default. A dropped column or table (the rule postgres.migrations.2 holds those entries), a changed meaning, and whether the running version still reads what goes are not checked."
+  },
+  {
+   "tool": "squawk",
+   "target": "migration",
+   "entry": "renaming-table",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "migrations/0007_orders.sql",
+   "misses": "A rename of a column or table and a new NOT NULL column with no default. A dropped column or table (the rule postgres.migrations.2 holds those entries), a changed meaning, and whether the running version still reads what goes are not checked."
+  },
+  {
+   "tool": "squawk",
+   "target": "migration",
+   "entry": "adding-required-field",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "migrations/0007_orders.sql",
+   "misses": "A rename of a column or table and a new NOT NULL column with no default. A dropped column or table (the rule postgres.migrations.2 holds those entries), a changed meaning, and whether the running version still reads what goes are not checked."
+  }
+ ]
+}

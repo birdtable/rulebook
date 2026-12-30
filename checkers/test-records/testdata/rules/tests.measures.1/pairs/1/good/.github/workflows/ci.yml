@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  times:
+    runs-on: ubuntu-latest
+    steps:
+      - run: tier-times tiers.json

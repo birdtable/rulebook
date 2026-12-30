@@ -1,0 +1,30 @@
+{
+ "id": "arch.structure.9",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-structure-9",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "commands.txt",
+   "misses": "A declared list that is not the files of its folder. A list that is not declared is not seen.",
+   "options": {
+    "places": {
+     "lists": null
+    }
+   },
+   "fills": {
+    "/places/lists": "list-records"
+   }
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+[
+  {
+    "example": "names.json",
+    "line": "The list of the names a heading may write with a capital.",
+    "one": true,
+    "place_id": "name-list",
+    "shape": "paths"
+  }
+]
