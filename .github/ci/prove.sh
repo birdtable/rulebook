@@ -14,11 +14,9 @@ name_tool() {
 # decides nothing here: it returns 0 only when there is a rule to prove, each has a cell of <tool> and all
 # of those cells pass. A binding with no pair has no example, so its cell judges nothing. The grid is written into the job's checkout and never committed.
 #
-# For ast-grep it names one rule, not all of them. A named rule with a case placed at a path widens the run to
-# every placed case of each tool that rule has a pair of, so one rule whose pairs are all ast-grep's runs every
-# ast-grep case and no other tool's. Every rule is still judged: when gragas stops widening, the missing cells
-# turn this red, and then all rules are to be named again. That run goes without --json, so its progress reaches
-# the log, and is cut at 50 minutes, under the job's 60, so the script still says how it ended.
+# For ast-grep every judged rule is named: a named rule runs the folders that hold an example of its own and no
+# other, so one name no longer reaches the rest. That run goes without --json, so its progress reaches the log,
+# and is cut at 50 minutes, under the job's 60, so the script still says how it ended.
 # bound <tool> <jq test on a rule's status>: each rule that test holds for and that has a binding of <tool>
 # with a pair, as "<id> <status>".
 bound() {
@@ -138,19 +136,8 @@ prove_tool() {
     done
   fi
   local -a named=("${rules[@]}") how=(--json)
-  local limit=0 one=
-  if [ "$tool" = ast-grep ]; then
-    for rule in "${rules[@]}"; do
-      if jq -se --arg r "$rule" --arg t "$tool" '[.[] | select(.id == $r) | .bindings[]? | select(.pair != null)]
-        | all(.tool == $t) and any(.pair_path != null)' rulebook/*/*/rules/*.jsonl >/dev/null; then
-        one=$rule; break
-      fi
-    done
-    if [ -z "$one" ]; then
-      echo "no rule has placed $tool pairs alone, so no one name runs them all"; return 1
-    fi
-    named=("$one") how=() limit=50m
-  fi
+  local limit=0
+  if [ "$tool" = ast-grep ]; then how=() limit=50m; fi
   set -- "${rules[@]}"
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"

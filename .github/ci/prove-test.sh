@@ -49,6 +49,18 @@ for tool in golangci-lint tsc; do
 	judge 1 "$tool: of two examples, one comes back as no pair" "$tool" "$pass" "$none"
 done
 
+# gragas runs a named rule's own examples alone, so ast-grep's run names every judged rule.
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\necho "$@" >"$RUNNER_TEMP/asked"\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"ast-grep","pair":1,"pair_path":"a.ts"}]}\n' 1 2 >rulebook/a/b/rules/c.jsonl
+printf '{"cells":[%s,%s]}\n' "$(cell x.y.1 ast-grep pass)" "$(cell x.y.2 ast-grep pass)" >"$work/grid"
+PATH="$work/bin:$PATH" GRID="$work/grid" RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; set -e; prove_tool ast-grep' _ "$root" >"$work/said" 2>&1 ||
+	{ cat "$work/said"; echo "::error::prove-test: two placed ast-grep rules that pass came back red"; exit 1; }
+if [ "$(cat "$work/asked")" != "prove x.y.1 x.y.2 --level isolated --apply" ]; then
+	echo "::error::prove-test: ast-grep's run did not name every judged rule: $(cat "$work/asked")"
+	exit 1
+fi
+echo "prove-test: ok: ast-grep's run names every judged rule"
+
 # A folder example leaves prove only when pairs-tools.sh names it, and prove keeps every other one.
 mkdir -p rulebook/pairs/x.y.1/1/bad
 for named in 1 0; do
