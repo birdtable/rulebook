@@ -1,7 +1,15 @@
+{"example":["brand.json"],"line":"The brand record.","place_id":"brand","shape":"paths"}
+{"example":["parts"],"line":"The folders that hold one folder for each component.","place_id":"component-folders","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
+{"example":["push","land"],"line":"The tasks that are the tiers of the gate.","place_id":"gate-tiers","shape":"words"}
+{"example":["1.25","1.26"],"line":"The Go versions the project supports.","place_id":"go-versions","shape":"words"}
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
+{"example":["@acme/ui-"],"line":"The names of each family of packages that moves as one.","place_id":"package-families","shape":"words"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
 {"example":["scripts/**"],"exempts":true,"line":"The migrations and exports that may scan a table.","place_id":"scan-allowed","shape":"paths"}
 {"example":["src/env.ts"],"exempts":true,"line":"The typed schema module that reads the environment.","place_id":"schema-files","shape":"paths"}
+{"example":["tokens.css"],"line":"The stylesheet generated from the tokens.","place_id":"tokens-css","shape":"paths"}
+{"example":["tokens.go"],"line":"The Go file generated from the tokens.","place_id":"tokens-go","shape":"paths"}
+{"example":["ui.json"],"line":"The file that holds the parameters of the interface.","place_id":"ui-parameters","shape":"paths"}
 {"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
