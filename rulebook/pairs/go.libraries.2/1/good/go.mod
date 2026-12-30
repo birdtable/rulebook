@@ -4,4 +4,4 @@ go 1.27.4
 
 require github.com/BurntSushi/toml v0.0.0
 
-replace github.com/BurntSushi/toml => ./standin/toml
+replace github.com/BurntSushi/toml => ./testdata/toml
