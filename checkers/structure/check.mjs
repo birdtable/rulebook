@@ -115,7 +115,9 @@ function required(files, path) {
 			const body = block ? code : code.replace(/^(require|replace)\s+/, "");
 			// A replacement by a module, not by a folder, brings that module in.
 			const found = directive === "require" ? /^(\S+)\s+v\S+/.exec(body) : directive === "replace" ? /=>\s*([^./\s]\S*)\s+v\S+$/.exec(body) : null;
-			if (found && !/\/\/\s*indirect\b/.test(line)) out.push(found[1]);
+			// Go's own reading: the whole comment of a require line is "indirect", or "indirect;" and more.
+			const indirect = directive === "require" && /^\/\/\s*indirect(;\s+\S.*)?$/.test(/\/\/.*$/.exec(line)?.[0] ?? "");
+			if (found && !indirect) out.push(found[1]);
 		}
 	}
 	return out;

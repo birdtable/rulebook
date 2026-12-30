@@ -37,6 +37,7 @@ Nor where a place the settings at the merge base named is named no more: `module
 - A test or a story is asked of an owner, not of each module; a story only where the owner holds a component file.
 - A part's example is a file with "example" or ".stories." in its name.
 - Prose in a table is a text of more than `words` words.
+- A requirement `go.mod` marks indirect, and a `replace` by a folder, are passed over.
 
 `optionalDependencies` and `devDependencies` are not read. A row taken out of `lists`, `template` or `stack` is not
 compared, nor is what the change writes in a `lists`, `doors`, `catalogue` or `generatedFiles` file, nor `message`,

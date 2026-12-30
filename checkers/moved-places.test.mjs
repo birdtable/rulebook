@@ -318,3 +318,13 @@ test("structure does not judge a record, door, catalogue or generated-files plac
 	has(got("arch-structure-2", "catalogue", "a/x.go"), named("catalogue", "c.md"));
 	has(got("arch-structure-2", "words", 6, { options: { rowParts: ["check"] }, baseOptions: {} }), "rowParts names plant no more");
 });
+
+test("only a whole indirect comment on a require line hides a module", () => {
+	const places = { modules: ["*"], records: "d/", manifests: ["go.mod"] };
+	const got = (mod) => judge(structure, "arch-decisions-2", { "go.mod": `module m\n${mod}` }, { "go.mod": "module m\n" }, { places });
+	red(got("require x.test/a v1.0.0 // indirect by way of b\n"));
+	red(got("require x.test/a v1.0.0 // was // indirect\n"));
+	red(got("replace x.test/b => x.test/c v1.0.0 // indirect\n"));
+	red(got("require x.test/a v1.0.0 // indirect\n"), 0);
+	red(got("require x.test/a v1.0.0 // indirect; kept\n"), 0);
+});
