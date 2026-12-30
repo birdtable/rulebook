@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -45,15 +46,17 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		}
 		fmt.Print("would write shelf.txt\nrun: shelf keep --apply\n")
 	case "cli.commands.3":
-		if !apply {
+		if !apply && !slices.Contains(args, "--apply") {
 			fmt.Print("would delete shelf.txt\nrun: shelf drop --apply --confirm shelf.txt\n")
 			return 0, nil
 		}
-		if !bad {
+		if !bad && !slices.Contains(args, "--confirm") {
 			fmt.Fprintln(os.Stderr, "refused: give --confirm shelf.txt")
 			return 5, nil
 		}
-		return 0, os.Remove("shelf.txt")
+		if err := os.Remove("shelf.txt"); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return 0, err
+		}
 	case "cli.commands.4":
 		if !apply {
 			fmt.Print("would write shelf.txt\n")
@@ -65,6 +68,20 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 			}
 		}
 		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
+	case "cli.commands.5":
+		if !apply {
+			fmt.Print("would remove app/shelf\nrun: shelf uninstall --apply\n")
+			return 0, nil
+		}
+		gone := []string{"app/shelf"}
+		if bad {
+			gone = append(gone, "../data/shelf/notes")
+		}
+		for _, path := range gone {
+			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return 0, err
+			}
+		}
 	case "cli.commands.8":
 		say("shelf keep writes the note\n\nusage: shelf keep [flags]\n\nflags:\n  --apply  write it\n\nexamples:\n  shelf keep\n  shelf keep --apply\n\nwrites: shelf.txt\n",
 			"usage: shelf keep [flags]\n")
@@ -83,24 +100,11 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		return 2, nil
 	case "cli.commands.14":
 		say("shelf keep\nreading shelf.txt\nwould write shelf.txt\nnothing written\ndone\n", "would write shelf.txt\n")
-	case "cli.commands.18":
-		if !apply {
-			say("why: a note is kept where there is none\nmore: shelf help keep\nwould write shelf.txt\n", "would write shelf.txt\n")
-			return 0, nil
+	case "cli.commands.18": // the breaking side writes under --explain
+		fmt.Print("why: a note is kept where there is none\nsource: https://example.com/notes\n")
+		if bad {
+			return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
 		}
-		say("wrote shelf.txt\ncheck it yourself: cat shelf.txt\ndone\n", "wrote shelf.txt\ndone\n")
-		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
-	case "cli.config.6":
-		text, err := os.ReadFile(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "shelf", "config"))
-		if err != nil {
-			return 0, err
-		}
-		key, _, _ := strings.Cut(string(text), " = ")
-		if !bad && key != "colour" && strings.EqualFold(key, "colour") {
-			fmt.Fprintf(os.Stderr, "refused: key %q is spelled colour\n", key)
-			return 3, nil
-		}
-		fmt.Println("colour: auto")
 	case "cli.environment.1":
 		if bad && os.Getenv("CLICOLOR_FORCE") != "" {
 			fmt.Print(red)
@@ -123,15 +127,23 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		} else {
 			fmt.Println("ready")
 		}
+	case "cli.config.8":
+		if apply || bad {
+			return 0, os.WriteFile("../config/shelf/config.toml", []byte("color = \"never\"\n"), 0o600)
+		}
+		fmt.Print("would rewrite config.toml\nrun: shelf config migrate --apply\n")
 	case "cli.environment.7":
 		say("ready\n", red)
 	case "cli.environment.8":
-		if bad {
-			fmt.Print("name of the note? ")
-			return 0, nil
+		switch {
+		case slices.Contains(args, "--yes"):
+			fmt.Println("added the note")
+		case bad:
+			fmt.Print("add the note? [y/N] ")
+		default:
+			fmt.Fprintln(os.Stderr, "refused: nobody can be asked; give --yes")
+			return 5, nil
 		}
-		fmt.Fprintln(os.Stderr, "refused: nobody can be asked for the name; give --name")
-		return 5, nil
 	case "cli.environment.9":
 		say("loaded\n", "\rloading 50%\rloading 100%\nloaded\n")
 	case "cli.errors.1":
