@@ -44,6 +44,7 @@ plugins:
   actionlint@6.1.0: {tag: actionlint/v6.1.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:0f5e7f553124ec2af131fc0055eb8afd378bb40ad26bf3dd1ebc3c6467b03c1c"}
   agnix@5.0.2: {tag: agnix/v5.0.2, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:6fa9a31c76f1933a3d32a6be8336ed172a43f8308d10cbe6c687de2bde716f54"}
   ast-grep@5.0.1: {tag: ast-grep/v5.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:410641c3eabd80dc2cb86a07c8cf1dd47dfed9a89065739bbfc7630bb5b482e7"}
+  claude-code@1.0.0: {tag: claude-code/v1.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:36f0a1291fc8ce02abb35945a03e3a57c7c9d8e31b2496ba16320b5974b45aed"}
   eslint@5.2.0: {tag: eslint/v5.2.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83"}
   golangci-lint@8.0.0: {tag: golangci-lint/v8.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:f2cda4a08141a836925edb30f0ca0b4aaccb3710f270ddfc8e8a7e7cd2f074aa"}
   markdownlint-cli2@4.0.1: {tag: markdownlint-cli2/v4.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:180c43923e928ebcb19955664ee91e22f2475cc681708dc0ec55b6b9ba63b119"}

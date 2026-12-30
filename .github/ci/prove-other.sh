@@ -49,8 +49,12 @@ side() {
 		if jq -e '.dependencies or .devDependencies' package.json >/dev/null; then
 			npm install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ >/dev/null
 		fi
-		knip --include "$entry" --no-progress >out.txt 2>&1 || code=$?
-		[ "$code" != 1 ] || found=yes
+		# knip reads dependencies only when `dependencies` is included, which reports the development ones too:
+		# those are found by their own heading.
+		local include=$entry heading=
+		[ "$entry" != devDependencies ] || { include=dependencies heading='Unused devDependencies'; }
+		knip --include "$include" --no-progress >out.txt 2>&1 || code=$?
+		[ "$code" != 1 ] || ! grep -q -- "$heading" out.txt || found=yes
 		;;
 	jscpd)
 		jscpd --threshold 0 --reporters console "$(dirname "$path")" >out.txt 2>&1 || code=$?
@@ -101,7 +105,8 @@ goreleaser_side() {
 	printf 'package main\n\nfunc main() {}\n' >main.go
 	echo licence >LICENSE
 	echo notice >NOTICE
-	echo dist/ >.gitignore
+	# What this run itself writes here would leave the tree dirty, and goreleaser releases no dirty tree.
+	printf 'dist/\nout.txt\nlist.txt\n' >.gitignore
 	git init -q -b main .
 	git remote add origin https://github.com/example/pair.git
 	git -c user.name=pair -c user.email=pair@example.test add -A

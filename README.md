@@ -157,6 +157,7 @@ Release 7.0.0 locks these plugins from
 | actionlint | 6.1.0 |
 | agnix | 5.0.2 |
 | zizmor | 5.1.0 |
+| claude-code | 1.0.0 |
 
 ## What it holds
 
