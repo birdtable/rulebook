@@ -1,6 +1,6 @@
 # A trial, read by a person and never merged: the CI file `gragas init` prints, run five ways on a Go project and on
-# one with neither go.mod nor package.json; and five more projects whose check a build of main answers beside the
-# walked one, two of them set up by main's build and then upgraded. It holds no token that could write and uploads nothing: the gragas it
+# one with neither go.mod nor package.json; and four more projects whose check a build of main answers beside the
+# walked one, one of them set up by main's build and then upgraded. It holds no token that could write and uploads nothing: the gragas it
 # walks, its archive and its checksums are made on this runner and stay there. It approves the rulebook's plugins,
 # on this runner alone. It may end red: the red rows are what it is for.
 name: trial-walk-printed
@@ -11,7 +11,7 @@ permissions:
   contents: read
 env:
   # the head walked, set before a push
-  WALK_HEAD: 8f7ff76dd0be01afdf64a1b9d05f83426453a56b
+  WALK_HEAD: fc42fcacd9b7f8b8f416a81a6de0f1e7e0bbe454
   # the build of main the setup runs answer beside it
   WALK_MAIN_HEAD: 3cd2bca3fef7451e095f7b165f19cb618128fcfa
   # the release the walked build is stamped as

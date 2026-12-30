@@ -80,11 +80,12 @@ samples.goparts = {
   tags: "part:go,part:code,part:gates,part:supply,part:tests,kind:cli",
   rule: "go.errors.1",
 };
-// set up by main's build with a comment that names no linter; a second one is added after the upgrade
+// set up by main's build with a comment that names no linter and one that names its linter; a second bare one
+// is added after the upgrade
 samples.nolint = {
   ...samples.cli,
   folder: "cli",
-  old: [["old.go", used("drop", "//nolint")]],
+  old: [["old.go", used("drop", "//nolint")], ["named.go", used("keep", "//nolint:errcheck // old code")]],
   // gragas records the bare comment; the project's own linter refuses it all the same
   refused: /old\.go:\d+:\d+: .*\(nolintlint\)/,
   later: { file: "old.go", after: 'os.Remove("count.tmp") //nolint', line: '\tos.Remove("count.old") //nolint' },
@@ -464,10 +465,9 @@ if (sample.hooks) must(["git", "config", "core.hooksPath", sample.hooks]);
 
 step("step 6c: the CI file, as a person commits it");
 const printed = whole.find((f) => f.file.endsWith(workflowFile));
-// a pin in a subfolder may name the file from the repository's root
-const printedAt = printed && [dir, root].map((folder) => join(folder, printed.file)).find(existsSync);
+const printedAt = printed && join(dir, printed.file);
 let edited;
-if (!printed?.text || !printedAt) {
+if (!printed?.text || !existsSync(printedAt)) {
   red("init prints no whole CI file", printed?.unknown ?? "");
   if (!setup) end();
 } else {
