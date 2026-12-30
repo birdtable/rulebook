@@ -38,17 +38,17 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 `rules.owner-ui-terminal` (arch.shared.7) and `rules.owner-ui-style` (cli.look.1): terminal libraries only in the shared UI module.
 
-`rules.owner-ui-terminal.deny`, `rules.owner-ui-style.deny`: per-project: "!**/<shared UI module>/**"
+`rules.owner-ui-terminal.files`, `rules.owner-ui-style.files`: per-project: "!**/<shared UI module>/**"
 
 `rules.os-host`: arch.ports.24: no folder imports an operating-system package; the platform libraries hold them.
 
-`rules.os-host.deny`: per-project: leave "$all": a product has no host layer. A folder that has not moved its operating-system code yet is spared as "!**/<folder>/**", and each file in it carries a row of the project's exemptions file, which only falls.
+`rules.os-host.files`: per-project: leave "$all": a product has no host layer. A folder that has not moved its operating-system code yet is spared as "!**/<folder>/**", and each file in it carries a row of the project's exemptions file, which only falls.
 
 `rules.no-os-packages`: No file names the system packages, tests included; a program asks go-proc, go-files and the standard library for what they hold. A file still on it is excluded by path in the project's overrides, each with the row that removes it.
 
 `rules.no-syscall`: arch.ports.24: no syscall import, with one use left to a test and to the host layer: syscall.SIGTERM as a value of signal.Notify, signal.NotifyContext or signal.Ignore (portable std: Go delivers it on Windows for close, logoff and shutdown). The forbidigo row below refuses every other syscall name, in the files this slot spares too.
 
-`rules.no-syscall.deny`: per-project: the host folders of the project, as "!**/<folder>/**"; a product with no host layer names none.
+`rules.no-syscall.files`: per-project: the host folders of the project, as "!**/<folder>/**"; a product with no host layer names none.
 
 `rules.no-di`: arch.ports.11: wire by hand in the entry point.
 
