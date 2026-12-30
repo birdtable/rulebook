@@ -15,12 +15,28 @@ import (
 
 func main() {
 	args := os.Args[1:]
+	rule, bad, named, err := behaviour()
+	if named {
+		code := 0
+		if err == nil {
+			code, err = keeps(rule, bad, args)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "shelf:", err)
+			code = 3
+		}
+		os.Exit(code)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "shelf:", err)
+		os.Exit(3)
+	}
 	apply := len(args) == 2 && args[1] == "--apply"
 	if len(args) != 1 && !apply {
 		fmt.Fprintln(os.Stderr, "usage: shelf <command> [--apply]")
 		os.Exit(64)
 	}
-	if err := run(args[0], apply); err != nil {
+	if err = run(args[0], apply); err != nil {
 		fmt.Fprintln(os.Stderr, "shelf:", err)
 		os.Exit(3)
 	}
@@ -43,6 +59,19 @@ func run(command string, apply bool) error {
 	case "look": // changes nothing, with --apply too
 		fmt.Println("the shelf is empty")
 		return nil
+	case "config": // the mode of the config file, which it does not read
+		info, err := os.Stat(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "shelf"))
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%o\n", info.Mode().Perm())
+		return nil
+	case "settings", ignoresUnknown, defaultsUnreadable, trustsWritable:
+		return settings(command)
+	case "drop", "drop-strict":
+		return drop(apply, command == "drop-strict")
+	case "mark", "mark-again":
+		return mark(apply, command == "mark-again")
 	case "env":
 		vars := os.Environ()
 		slices.Sort(vars)

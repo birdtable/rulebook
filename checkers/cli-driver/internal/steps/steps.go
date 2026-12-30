@@ -37,7 +37,7 @@ type Step struct {
 // listing is the arguments of find for a listing: each file with its SHA-256, in the order find meets them.
 var listing = []string{".", "-type", "f", "-exec", "sha256sum", "{}", "+"}
 
-// Take runs the seven steps with the program at the absolute path program: a listing, the case's command, a listing,
+// Take writes the case's files and runs the seven steps with the program at the absolute path program: a listing, the case's command, a listing,
 // the command with --apply, a listing, the same again, and a listing. They share one new folder, which holds the
 // folder the program starts in and its home, configuration, cache, data, state, runtime and temp folders. The whole
 // of it is listed, and it is removed at the end.
@@ -56,6 +56,9 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	defer func() { err = errors.Join(err, remove(top)) }()
 	work, env, err := lay(top)
 	if err != nil {
+		return nil, err
+	}
+	if err := place(top, c.Files); err != nil {
 		return nil, err
 	}
 	// Env is the whole environment of a run: of the driver's own variables PATH alone reaches a program, not LANG or CI.
@@ -77,8 +80,13 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	if err != nil {
 		return nil, err
 	}
-	list := func() (Step, error) {
-		s, err := once(ctx, find, listing)
+	list := func() (s Step, err error) {
+		restore, err := readable(top, c.Files)
+		if err != nil {
+			return Step{}, err
+		}
+		defer func() { err = errors.Join(err, restore()) }()
+		s, err = once(ctx, find, listing)
 		if err == nil && s.Exit != 0 {
 			err = fmt.Errorf("the listing ended with exit %d: %s", s.Exit, strings.TrimSpace(string(s.Stderr)))
 		}
@@ -107,7 +115,7 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 // the others.
 func lay(top string) (work string, env []string, err error) {
 	at := func(name string) string { return filepath.Join(top, name) }
-	for _, name := range []string{"work", "home", "config", "cache", "data", "state", "runtime", "temp"} {
+	for _, name := range casefile.Folders() {
 		if err := os.Mkdir(at(name), 0o700); err != nil {
 			return "", nil, err
 		}

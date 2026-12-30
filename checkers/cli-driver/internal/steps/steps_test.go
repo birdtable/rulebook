@@ -77,6 +77,24 @@ func TestTheSevenStepsAreTheOnesAsked(t *testing.T) {
 	}
 }
 
+// The case's files are there before the first listing, the program meets them with their modes, and one nobody can
+// read is in every listing.
+func TestTheCasesFilesAreThereFromTheFirstStep(t *testing.T) {
+	c := caseOf("config")
+	c.Files = []casefile.File{{Path: "config/shelf", Content: "a note\n", Mode: "000"}}
+	at := take(t, c)
+	for _, i := range []int{1, 3, 5, 7} {
+		if got := string(at[i].Stdout); !strings.HasSuffix(got, "  ./config/shelf\n") || strings.Count(got, "\n") != 1 {
+			t.Errorf("listing %d is %q, want ./config/shelf alone", i, got)
+		}
+	}
+	for _, i := range []int{2, 4, 6} {
+		if got := string(at[i].Stdout); got != "0\n" {
+			t.Errorf("step %d found the mode %q, want 0", i, got)
+		}
+	}
+}
+
 // The listings are what a judge compares: 1 with 3 for the plain run, 3 with 5 for the first --apply and 5 with 7 for
 // the second.
 func TestTheListingsTellTheFormsApart(t *testing.T) {

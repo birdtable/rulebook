@@ -8,8 +8,10 @@
 #   package <path below the module>
 #   module <path> <what it serves>
 
+module github.com/birdtable/go-files confine.Local, which refuses a case's file path that climbs out (internal/casefile)
 module github.com/birdtable/go-proc the run of each command and each listing, held to a time and an output size (internal/steps)
 module golang.org/x/sys go-proc's Linux system calls, among them the /proc reads that see a command left a process running
+module golang.org/x/text the Unicode folding go-files confine reads names with (go-files confine)
 module golang.org/x/term the check by which go-proc refuses a stdin that is a terminal (go-proc's proc/tty_unix.go)
 
 package internal/casefile
