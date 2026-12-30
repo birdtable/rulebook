@@ -14,6 +14,19 @@ var keptBy = map[string]func(at []steps.Step) bool{
 	"cli.commands.1": func(at []steps.Step) bool {
 		return slices.Equal(lines(at[1]), lines(at[3])) && strings.Contains(string(at[2].Stdout), "shelf keep --apply")
 	},
+	"cli.commands.3": func(at []steps.Step) bool {
+		return at[4].Exit == 5 && at[6].Exit == 5 && strings.Contains(string(at[4].Stderr), "--confirm shelf.txt") &&
+			slices.Equal(lines(at[1]), lines(at[7]))
+	},
+	"cli.commands.4": func(at []steps.Step) bool {
+		before, after := lines(at[1]), lines(at[5])
+		for _, line := range after {
+			if _, path, _ := strings.Cut(line, "  "); !slices.Contains(before, line) && !strings.HasPrefix(path, "./work/") {
+				return false
+			}
+		}
+		return !slices.Equal(before, after)
+	},
 	"cli.commands.10": func(at []steps.Step) bool {
 		return at[2].Exit == 2 && len(at[2].Stdout) == 0 && strings.Contains(string(at[2].Stderr), "run: shelf status")
 	},
@@ -23,6 +36,12 @@ var keptBy = map[string]func(at []steps.Step) bool{
 	"cli.commands.14": func(at []steps.Step) bool {
 		out := string(at[2].Stdout)
 		return strings.HasPrefix(out, "shelf keep\n") && strings.Contains(out, "nothing written") && strings.HasSuffix(out, "done\n")
+	},
+	"cli.commands.18": func(at []steps.Step) bool {
+		return strings.HasPrefix(string(at[2].Stdout), "why: ") && strings.Contains(string(at[4].Stdout), "\ncheck it yourself: ")
+	},
+	"cli.config.6": func(at []steps.Step) bool {
+		return at[2].Exit != 0 && strings.Contains(string(at[2].Stderr), "spelled colour")
 	},
 	"cli.environment.1": plain,
 	"cli.environment.2": func(at []steps.Step) bool {

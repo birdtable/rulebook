@@ -44,6 +44,27 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 			return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
 		}
 		fmt.Print("would write shelf.txt\nrun: shelf keep --apply\n")
+	case "cli.commands.3":
+		if !apply {
+			fmt.Print("would delete shelf.txt\nrun: shelf drop --apply --confirm shelf.txt\n")
+			return 0, nil
+		}
+		if !bad {
+			fmt.Fprintln(os.Stderr, "refused: give --confirm shelf.txt")
+			return 5, nil
+		}
+		return 0, os.Remove("shelf.txt")
+	case "cli.commands.4":
+		if !apply {
+			fmt.Print("would write shelf.txt\n")
+			return 0, nil
+		}
+		if bad {
+			if err := os.WriteFile(filepath.Join(os.Getenv("HOME"), "shelf.log"), []byte("kept\n"), 0o600); err != nil {
+				return 0, err
+			}
+		}
+		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
 	case "cli.commands.10":
 		if bad {
 			fmt.Println("no such command")
@@ -59,6 +80,24 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		return 2, nil
 	case "cli.commands.14":
 		say("shelf keep\nreading shelf.txt\nwould write shelf.txt\nnothing written\ndone\n", "would write shelf.txt\n")
+	case "cli.commands.18":
+		if !apply {
+			say("why: a note is kept where there is none\nmore: shelf help keep\nwould write shelf.txt\n", "would write shelf.txt\n")
+			return 0, nil
+		}
+		say("wrote shelf.txt\ncheck it yourself: cat shelf.txt\ndone\n", "wrote shelf.txt\ndone\n")
+		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
+	case "cli.config.6":
+		text, err := os.ReadFile(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "shelf", "config"))
+		if err != nil {
+			return 0, err
+		}
+		key, _, _ := strings.Cut(string(text), " = ")
+		if !bad && key != "colour" && strings.EqualFold(key, "colour") {
+			fmt.Fprintf(os.Stderr, "refused: key %q is spelled colour\n", key)
+			return 3, nil
+		}
+		fmt.Println("colour: auto")
 	case "cli.environment.1":
 		if bad && os.Getenv("CLICOLOR_FORCE") != "" {
 			fmt.Print(red)
