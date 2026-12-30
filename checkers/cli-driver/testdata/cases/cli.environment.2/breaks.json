@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [
+    "help"
+  ],
+  "env": {
+    "COLUMNS": "60"
+  },
+  "seconds": 60,
+  "files": [
+    {
+      "path": "home/behaviour",
+      "content": "cli.environment.2 breaks\n"
+    }
+  ]
+}

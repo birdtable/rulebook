@@ -1,22 +1,22 @@
 # shellcheck shell=bash
 # name_tool <tool> <version> <path>: the program prove runs for <tool>. Its find is a pinned one, which takes
 # no program from below the project, so <path> is outside the checkout and the settings file prepare.sh wrote
-# names it for this root. Once in a job: the settings file holds one tool-paths key.
+# names it for this root.
 name_tool() {
-  printf "tool-paths:\n  '%s':\n    %s@%s: '%s'\n" "$PWD" "$1" "$2" "$3" >>"$HOME/.config/gragas/settings.yaml"
+  local file=$HOME/.config/gragas/settings.json named
+  named=$(jq --arg root "$PWD" --arg ref "$1@$2" --arg path "$3" '."tool-paths"[$root][$ref] = $path' "$file") || return 1
+  printf '%s\n' "$named" >"$file"
 }
 
 # prove_tool <tool>: gragas prove over every rule that has a binding of <tool> with a pair, read from the
 # rulebook itself, its whole report and the grid it wrote in the log, then one judgement from the grid's
 # cells. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
 # decides nothing here: it returns 0 only when there is a rule to prove, each has a cell of <tool> and all
-# of those cells pass. The grid is written into the job's checkout and never committed.
+# of those cells pass. A binding with no pair has no example, so its cell judges nothing. The grid is written into the job's checkout and never committed.
 #
-# For ast-grep it names one rule, not all of them. A named rule with a case placed at a path widens the run to
-# every placed case of each tool that rule has a pair of, so one rule whose pairs are all ast-grep's runs every
-# ast-grep case and no other tool's. Every rule is still judged: when gragas stops widening, the missing cells
-# turn this red, and then all rules are to be named again. That run goes without --json, so its progress reaches
-# the log, and is cut at 50 minutes, under the job's 60, so the script still says how it ended.
+# For ast-grep every judged rule is named: a named rule runs the folders that hold an example of its own and no
+# other, so one name no longer reaches the rest. That run goes without --json, so its progress reaches the log,
+# and is cut at 50 minutes, under the job's 60, so the script still says how it ended.
 # bound <tool> <jq test on a rule's status>: each rule that test holds for and that has a binding of <tool>
 # with a pair, as "<id> <status>".
 bound() {
@@ -36,6 +36,52 @@ cases() {
     | select(.tool == $t and .pair != null)] | length' rulebook/*/*/rules/*.jsonl --args "$@"
 }
 
+# The tsc pairs whose two sides differ in the casing of a path alone, as "<rule> <pair>". Only a disk that folds
+# case tells the option apart: on one that does not, tsc finds no file at the other casing whatever it says.
+# prove-tsc.sh makes such a disk and runs every tsc pair through tsc on it.
+casing_pairs=("ts.compiler.3 8")
+casing_pair() {
+  local each
+  for each in "${casing_pairs[@]}"; do
+    [ "$each" != "$1 $2" ] || return 0
+  done
+  return 1
+}
+
+# elsewhere <tool>: for tsc, the casing pairs above. The golangci-lint plugin takes no pair of folders, so an example that is a folder, with its
+# go.mod and stand-ins, is run by pairs-tools.sh through golangci-lint itself, in the pairs-tools job that
+# verdict needs. Its binding loses its pair number in the job's checkout. Only a pair pairs-tools.sh names in a
+# go_pair line does: any other folder stays with prove and turns it red.
+elsewhere() {
+  local rule pair file
+  if [ "$1" = tsc ]; then
+    # The whole binding leaves the job's checkout: one with no pair would be a cell that is not a pass.
+    for rule in "${casing_pairs[@]}"; do
+      read -r rule pair <<<"$rule"
+      for file in rulebook/*/*/rules/*.jsonl; do
+        jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
+          .bindings |= map(select(.tool != "tsc" or .pair != $n)) else . end' "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
+        cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
+        cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
+        echo "run by tsc-pairs.sh, not by prove: $rule pair $pair"
+      done
+    done
+    return 0
+  fi
+  [ "$1" = golangci-lint ] || return 0
+  while read -r _ rule pair _; do
+    [ -d "rulebook/pairs/$rule/$pair/bad" ] || continue
+    for file in rulebook/*/*/rules/*.jsonl; do
+      jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
+        .bindings |= map(if .tool == "golangci-lint" and .pair == $n then del(.pair) else . end) else . end' \
+        "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
+      cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
+      cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
+      echo "run by pairs-tools.sh, not by prove: $rule pair $pair"
+    done
+  done < <(grep -E '^go_pair ' .github/ci/pairs-tools.sh)
+}
+
 # whole_list <tool> <shards> <the shards' result> <workflow>: green only when the workflow runs the shards
 # 1 to <shards>, all of them passed, and their cases add up to the whole list's.
 whole_list() {
@@ -44,6 +90,7 @@ whole_list() {
   [ "$result" = success ] || { echo "::error::the shards ended $result, not success"; return 1; }
   want=$(seq -s ', ' 1 "$shards")
   grep -q -x -F -- "        shard: [$want]" "$workflow" || { echo "::error file=$workflow::the shards run are not [$want]"; return 1; }
+  elsewhere "$tool"
   mapfile -t rules < <(provable "$tool")
   all=$(cases "$tool" "${rules[@]}")
   for ((k = 1; k <= shards; k++)); do
@@ -68,6 +115,7 @@ prove_tool() {
   if [ -n "$list" ]; then
     echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
   fi
+  elsewhere "$tool"
   mapfile -t rules < <(provable "$tool" | shard_of "$shard" "$shards")
   if [ "${#rules[@]}" = 0 ]; then
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
@@ -88,19 +136,8 @@ prove_tool() {
     done
   fi
   local -a named=("${rules[@]}") how=(--json)
-  local limit=0 one=
-  if [ "$tool" = ast-grep ]; then
-    for rule in "${rules[@]}"; do
-      if jq -se --arg r "$rule" --arg t "$tool" '[.[] | select(.id == $r) | .bindings[]? | select(.pair != null)]
-        | all(.tool == $t) and any(.pair_path != null)' rulebook/*/*/rules/*.jsonl >/dev/null; then
-        one=$rule; break
-      fi
-    done
-    if [ -z "$one" ]; then
-      echo "no rule has placed $tool pairs alone, so no one name runs them all"; return 1
-    fi
-    named=("$one") how=() limit=50m
-  fi
+  local limit=0
+  if [ "$tool" = ast-grep ]; then how=() limit=50m; fi
   set -- "${rules[@]}"
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"
@@ -126,13 +163,15 @@ prove_tool() {
   for rule in "$@"; do
     jq -r --arg p "$rule#" --arg t "$tool" '.cells[] | select(.tool == $t and (.binding | startswith($p)))
       | "\(.binding) \(.tool_version) \(.result) \(.reason // "")"' "$grid"
-    if ! jq -e --arg p "$rule#" --arg t "$tool" '[.cells[] | select(.tool == $t and (.binding | startswith($p)))]
+    if ! jq -e --arg p "$rule#" --arg t "$tool" '[.cells[] | select(.tool == $t and (.binding | startswith($p)) and .reason != "no pair")]
       | length > 0 and all(.result == "pass")' "$grid" >/dev/null; then
       echo "NOT PROVEN: $rule under $tool"; failed=1
     fi
   done
   local passed
-  passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass")] | length' "$grid")
+  # gragas also proves placed pairs of rules that are not judged here, so only the judged rules' cells count.
+  passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass"
+    and (.binding | split("#")[0] as $id | $ARGS.positional | index($id)))] | length' "$grid" --args "$@")
   echo "cells that pass: $passed, cases: $want"
   if [ "$passed" != "$want" ]; then
     echo "NOT PROVEN: $passed cells pass, not the $want cases"; failed=1

@@ -5,7 +5,8 @@ names.
 
 - `restart`: a systemd restart after a clean exit, or one with no `RestartSec=`, `StartLimitBurst=` or
   `StartLimitIntervalSec=`.
-- `keep-alive`: a launchd `KeepAlive` that restarts after a clean exit.
+- `keep-alive`: a launchd `KeepAlive` that restarts after a clean exit: `true`, or a dictionary with
+  `SuccessfulExit` true, `Crashed` false, `OtherJobEnabled` or `PathState`.
 - `ready` (a warning): a systemd service of `Type=simple`, `exec` or `idle`. A unit may start a program that cannot
   notify.
 
@@ -20,3 +21,6 @@ A form the reader does not know is not judged.
 
 Not read: drop-ins, a value a template fills, launchd's own limits, and that a test proves the readiness signal
 follows the listen. A binary plist and a `.service` file with no section are not judged.
+
+`identity` passes, though they run as root: a launchd daemon with no `UserName`, and a system service with no `User=`
+that anything but `multi-user.target` wants.

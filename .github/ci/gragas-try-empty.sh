@@ -7,6 +7,12 @@
 # check runs no linter, so what it is held to is a new ignore comment with no waiver, or a tool config that turns a
 # bound rule off; each bad line without its comment is judged by the tool itself. A second .golangci.yml is refused
 # as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml ends 1 naming go.errors.1.
+# That line with no record of weaker lines ends 1, and 0 once gragas upgrade has written it into the record. A Go
+# project whose workflow is the one init prints ends 0 at check --ci. A gragas that can't do one of these two says
+# so in its row, which is then not tried, and the table ends 1.
+# A must rule whose own check could not run ends 4, with the reason as the key: a TypeScript project whose packages
+# are not installed, and a Go project that also follows the parts gates and supply, with no check_folders named, and
+# with a file past the size check reads beside a list of names. Beside the last two stands the state without the reason.
 # Every end code and key is printed in one table; a step that did not run is red.
 #
 # usage, from the repository's root: bash .github/ci/gragas-try-empty.sh <full gragas sha>
@@ -30,11 +36,18 @@ step ts-good 0 - "TypeScript, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
 step ts-config 1 ts.compiler.1 "TypeScript, tsconfig turns a must rule off (tsc)"
 step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript, bad line, eslint's own run"
+step ts-packages 4 "install the project's packages; not judged" "TypeScript, good state with its packages not installed, as in a CI job that runs check before its install step: the row names the step and the must rules"
 step go-good 0 - "Go, good state"
+step go-record "1 then 0" errcheck "Go, a weaker line of a must rule with no record, then upgrade (no should rule has a golangci-lint line, so that case is not tried)"
+step go-steps 0 - "Go, the workflow as init's screen prints it, check --ci"
 step go-bad 1 go.errors.1 "Go, a new ignore comment (golangci-lint)"
 step go-tool 1 "(errcheck)" "Go, bad line, golangci-lint's own run"
 step go-config 1 tool-config "Go, a second .golangci.yml turns a must rule off"
 step go-project 1 go.errors.1 "Go, project.yml turns a must rule off"
+step folders-open 4 "not judged: gates.shared.8" "Go with the parts gates and supply, no check_folders named: the row names the must rule"
+step folders-named any asked "that project with check_folders named: no row says that no script was asked for a caller"
+step file-no-list any listed "that project with a tracked file past 8 MiB and no list of names: the file is only listed"
+step file-list 4 "not judged: supply.secrets.4" "that project and file with a list of names: the row names the must rule"
 step grep-bad 1 ts.gates.1 "TypeScript, a new ignore comment (ast-grep)"
 step grep-tool 1 ts-gates-1-process-exit "TypeScript, bad line, ast-grep's own run"
 step page 0 - "ESLint page, every plugin of its parts"
@@ -42,7 +55,7 @@ step page-made 0 - "ESLint page, a folder of the project's own ignored by ESLint
 step page-src 1 src "ESLint page, src ignored by ESLint with a tracked source file in it"
 step page-docs 0 - "ESLint page, docs ignored by ESLint with Markdown alone in it"
 step page-pattern any judged "ESLint page, {src,lib}/** ignored: what check says of ESLint"
-step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX"
+step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX, the places views and routes named as init says"
 step page-react-bad 1 react.lint.3 "that React project, one a11y rule turned off (eslint)"
 step page-react-tool 0 test-file-linted "ESLint's own run over that React project"
 
@@ -135,11 +148,65 @@ try_ts() (
 		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
 	linted grep-tool "$work/ts" "$work/home-ts" gates/names.ts 'if (process.argv.length > 2) process.exit(1);' \
 		ts-gates-1-process-exit ast-grep scan gates/names.ts
+	row ts-packages ts_packages
 )
+# The packages are put aside and back, so that the project is as it was. eslint is the tool that is not checked here,
+# so the words of red are only noted.
+ts_packages() {
+	local code red took
+	ends_unjudged || { got ts-packages "not tried" - "this gragas gives no cause for a check that could not run"; return 0; }
+	mv "$work/ts/node_modules" "$work/ts-packages"
+	judged "$work/ts"
+	mv "$work/ts-packages" "$work/ts/node_modules"
+	got ts-packages "$code" "$(ended_by eslint installed-build "install the project's packages; not judged")" "$red"
+}
+
+# A project an older gragas set up has no record of weaker lines, so the record is taken out.
+go_record() {
+	local folder=$work/go code red took before key=-
+	records_weaker || { got go-record "not tried" - "this gragas keeps no record of weaker lines"; return 0; }
+	rm "$folder/.gragas/baseline.jsonl"
+	printf 'linters:\n  disable:\n    - errcheck\n' >"$folder/.gragas/presets/golangci-lint/project.yml"
+	committed "$folder" go-record
+	git -C "$folder" branch -f base
+	judged "$folder"
+	before=$code${red:+, not judged}
+	gg "$folder" upgrade --apply || echo "upgrade ended $?"
+	committed "$folder" recorded
+	judged "$folder"
+	! grep -q -F errcheck "$folder/.gragas/baseline.jsonl" || key=errcheck
+	got go-record "$before then $code${red:+, not judged}" "$key" "$red"
+}
+
+# init prints a whole workflow only where the project has a workflow already, so this one has one of its own.
+go_steps() {
+	# shellcheck disable=SC2034 # judged reads ci.
+	local folder=$work/go-steps ci=--ci
+	checks_ci || { got go-steps "not tried" - "this gragas has no check --ci and prints no whole workflow"; return 0; }
+	mkdir -p "$folder/.github/workflows"
+	printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go build ./...\n' \
+		>"$folder/.github/workflows/build.yml"
+	set_up "$folder" go all
+	rm "$folder/.github/workflows/ci.yml"
+	screen_workflow "$work/init.screen" >"$folder/.github/workflows/gragas.yml"
+	[ -s "$folder/.github/workflows/gragas.yml" ] || { got go-steps "no workflow" - "init printed no whole workflow"; return 0; }
+	cat "$folder/.github/workflows/gragas.yml"
+	committed "$folder" good
+	git -C "$folder" branch -f base
+	good go-steps "$folder"
+}
+
 try_go() (
 	set -e
+	local made
 	set_up "$work/go" go all
 	good go-good "$work/go"
+	made=$(git -C "$work/go" rev-parse base)
+	row go-record go_record
+	git -C "$work/go" reset -q --hard "$made"
+	git -C "$work/go" clean -q -f -d
+	git -C "$work/go" branch -f base
+	row go-steps go_steps
 	bad go-bad "$work/go" go.errors.1 internal/ledger/ledger.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}'
 	linted go-tool "$work/go" "$work/home-go" internal/ledger/ledger.go \
@@ -150,6 +217,66 @@ try_go() (
 	bad go-project "$work/go" go.errors.1 .gragas/presets/golangci-lint/project.yml \
 		$'linters:\n  disable:\n    - errcheck'
 )
+
+# can_try <step>: whether the row can be tried: the gragas under test ends such a check not ready, and the
+# project stands.
+can_try() {
+	ends_unjudged || { got "$1" "not tried" - "this gragas gives no cause for a check that could not run"; return 1; }
+	[ "$1" = folders-open ] || [ -f "$work/gates-ready" ] || { got "$1" "not set up" - "the project of gates and supply was not set up"; return 1; }
+}
+
+folders_open() {
+	local code red took
+	can_try folders-open || return 0
+	set_up "$work/gates" gates all
+	: >"$work/gates-ready"
+	judged "$work/gates"
+	got folders-open "$code" "$(ended_by "gragas uncalled-scripts" check-folders "not judged: gates.shared.8")" "$red"
+}
+
+# The project may have findings of its other rules, so the end code is printed and the row alone is judged.
+folders_named() {
+	local code red took key
+	can_try folders-named || return 0
+	echo '{"check_folders":["scripts"],"checks":[],"format":1}' >"$work/gates/.gragas/checks.json"
+	mkdir -p "$work/gates/scripts"
+	echo 'go build ./...' >"$work/gates/scripts/build.sh"
+	committed "$work/gates" folders-named
+	git -C "$work/gates" branch -f base
+	judged "$work/gates"
+	key=$(jq -r 'if any(.not_checked[]; .cause == "check-folders") then "-" else "asked" end' "$work/check.json" 2>/dev/null) || key=-
+	got folders-named "$code" "${key:--}" "$red"
+}
+
+file_no_list() {
+	local code red took key
+	can_try file-no-list || return 0
+	head -c 8388609 /dev/zero | tr '\0' a >"$work/gates/notes.txt"
+	committed "$work/gates" file
+	judged "$work/gates"
+	key=$(jq -r 'first(.not_checked[] | select((.tool // "") == "" and (.msg | contains("notes.txt is larger than 8 MiB"))) | "listed") // "-"' "$work/check.json" 2>/dev/null) || key=-
+	got file-no-list "$code" "${key:--}" "$red"
+}
+
+# The list holds one made-up word, which no file of the project holds.
+file_list() {
+	# shellcheck disable=SC2034 # gg reads names_file.
+	local code red took names_file=$work/made-up-names
+	can_try file-list || return 0
+	[ -f "$work/gates/notes.txt" ] || { echo "the file past 8 MiB was not written"; return 1; }
+	(umask 077 && echo quillfeather >"$names_file")
+	judged "$work/gates"
+	got file-list "$code" "$(ended_by "gragas names" file "not judged: supply.secrets.4")" "$red"
+}
+
+try_unjudged() (
+	set -e
+	row folders-open folders_open
+	row folders-named folders_named
+	row file-no-list file_no_list
+	row file-list file_list
+)
+
 # row <step> <function>: one row in a shell of its own, so that a red one hides none after it. One that stops
 # before its answer is red, with the last line it printed.
 row() {
@@ -249,6 +376,7 @@ page_pattern() {
 page_react() {
 	set_up "$work/react" react eslint
 	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
+	name_places "$work/react"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"
@@ -294,7 +422,7 @@ try_page() (
 	row page-react-tool page_react_tool
 )
 
-for block in try_ts try_go try_page; do
+for block in try_ts try_go try_unjudged try_page; do
 	echo "--- $block"
 	set +e
 	"$block"

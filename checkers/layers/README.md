@@ -51,6 +51,8 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
   the `impure` option and the libraries of `library-adapters`, so a package on neither list passes. `path/filepath`
   is mostly pure and is not on the list, though it can walk the disk. An import from the core of another layer's file, a runtime global
   that needs no import, and an operating-system file are not seen. `net` and `os` are whole names.
+- arch.ports.6, arch.ports.15: a module that only a `replace` line of `go.mod` brings in is not seen: code imports the
+  old name.
 - arch.ports.6: external programs, the names and paths an adapter declares, and the test with its allow list are not
   seen. A row whose patterns take two folders is two adapters and passes. A library in `devDependencies` or only an
   indirect requirement of `go.mod` needs no row.

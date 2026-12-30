@@ -1,7 +1,8 @@
 # command-tree
 
-The checks of a program's stored command tree and the files beside it. It is **not in a release yet**, as no checker in
-this folder is, and the runner that would call it is not written, so no rule is enforced by it.
+The checks of a program's stored command tree and the files beside it. A release holds it, and
+[rulebook-checks](../rulebook-checks/README.md) runs what a project's config names, but no rule binds it yet, so no
+rule is enforced by it.
 
 `check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs no
 git and starts no program. With no `base` there is no merge base; a path `base` lacks is a new file.
@@ -26,6 +27,9 @@ default: each entry needs its places filled, and one that is not filled, or whos
 The lists (base verbs, refused names, positional words, spellings, quantity names, system names, widths) are options
 with the defaults at the head of `check.mjs`.
 
+A row whose state is neither `built` nor `planned`, and a flag with no type that is to be compared, are named in
+`notJudged`. A tree that leaves `root` out of a row is read as that command needing no root.
+
 What it does not see: only built commands that are not hidden are walked. The tree writes no root, group, order,
 summary or examples today, so those entries are not judged until it does. A short form of a flag is not in the tree, a
 writing command whose JSON kind is not `plan` is not known to write, and a command family's written files and menu place
@@ -34,3 +38,9 @@ The change against what was released is taken against the merge base, not the la
 by its name, in a comment too.
 
 The test runs every entry over its own pair in `test/pairs/`: the bad side is found, the good side gives nothing.
+
+A stored tree the base lacks is not judged where the change also takes away a file of the same ending; one kept
+beside a place pointed elsewhere goes unseen.
+
+`cli-commands-27-1` and `27-3` judge each command by the keys it has: a command with no `group` is in no group and one
+with no `root` needs none, so a key left out by mistake is not seen.

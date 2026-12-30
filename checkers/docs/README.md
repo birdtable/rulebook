@@ -2,10 +2,15 @@
 
 The rulebook's checks of a project's documents and the files they name. `check(input)` returns `findings` and
 `notJudged`; it reads only its input. An unfilled place or nothing to judge leaves an entry `notJudged` with the
-reason, never a pass. No rule is held by it yet.
+reason, never a pass, and so is a pattern of a place that matches nothing, a register row or a status that cannot
+be read, and a decision that may have moved. No rule is held by it yet.
+
+`docs-freshness-3-date-only` is not judged where a pattern the merge base's `docs-folder` named is named no more.
 
 A doc is a Markdown file under the place `docs-folder`. Its header is its front matter, or a line that starts
-`Status:`. `decisions` is the place of the decision records, whose ids stand in their headings.
+`Status:`. `decisions` is the place of the decision records, whose ids stand in their headings; to
+`docs-freshness-5-unmarked` a record with no numbered heading is known by its file's name. A file that holds several
+decisions is judged by its first status.
 
 | Entry | Red |
 | --- | --- |
@@ -39,6 +44,8 @@ A doc is a Markdown file under the place `docs-folder`. Its header is its front 
 | `docs-voice-2-filler` | a word of the list (place `filler-list`) |
 | `docs-voice-2-not-but` | the not-X-but-Y form |
 | `docs-glossary-4-jargon` | a word of the list (place `jargon-list`) in the root README or a how-to (place `howto`) |
+
+A register row's status is `open`, `closed` or `done` (option `statuses`).
 
 The lists of types, working material, words for "gone" and README parts are options (`types`, `working`, `gone`,
 `readmeKinds`); the place `readme-kinds` adds to the last. The lists read from a place are JSON.

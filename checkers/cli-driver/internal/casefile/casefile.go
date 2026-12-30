@@ -5,10 +5,14 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io/fs"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/birdtable/go-files/confine"
 )
 
 // The bounds a recorded run sets on what a case names, and the longest deadline of one step. A run takes 64 arguments,
@@ -18,6 +22,8 @@ const (
 	maxText    = 1 << 10
 	maxVersion = 64
 	maxSeconds = 3600
+	maxFiles   = 32
+	maxContent = 64 << 10
 )
 
 // Case is one case file. Its keys are a closed list.
@@ -33,6 +39,35 @@ type Case struct {
 	Env map[string]string `json:"env"`
 	// Seconds is the deadline of each step.
 	Seconds int `json:"seconds"`
+	// Files is what is written beneath the case's folder before the first step.
+	Files []File `json:"files"`
+}
+
+// File is one file a case starts with.
+type File struct {
+	// Path is from the case's top folder, with / between its names, the first of them one of the folders there.
+	Path string `json:"path"`
+	// Content is the file's text, empty when absent.
+	Content string `json:"content"`
+	// Mode is the permissions in three octal digits, 600 when absent.
+	Mode string `json:"mode"`
+}
+
+// Folders is the folders of a case's top folder: the one the program starts in and those its variables name.
+func Folders() []string {
+	return []string{"work", "home", "config", "cache", "data", "state", "runtime", "temp"}
+}
+
+// Perm is the permissions Mode names.
+func (f File) Perm() (fs.FileMode, error) {
+	if f.Mode == "" {
+		return 0o600, nil
+	}
+	mode, err := strconv.ParseUint(f.Mode, 8, 32)
+	if err != nil || len(f.Mode) != 3 {
+		return 0, fmt.Errorf("files: %q: mode %q is not three octal digits", f.Path, f.Mode)
+	}
+	return fs.FileMode(mode), nil
 }
 
 // Read reads a case file. A key it does not know, a key given twice and a value a recorded run could not hold are
@@ -74,6 +109,33 @@ func (c Case) check() error {
 	for name, value := range c.Env {
 		if !inRun(name, value) {
 			return fmt.Errorf("env: %q with the value %q has no place in a recorded run", name, value)
+		}
+	}
+	return checkFiles(c.Files)
+}
+
+// checkFiles refuses a file that could not be written where it is named, or that another one stands in the way of.
+func checkFiles(files []File) error {
+	if len(files) > maxFiles {
+		return fmt.Errorf("files holds more than %d files", maxFiles)
+	}
+	for i, f := range files {
+		first, rest, _ := strings.Cut(f.Path, "/")
+		_, err := confine.Local(f.Path)
+		switch {
+		case err != nil || len(f.Path) > maxText || strings.ContainsFunc(f.Path, unicode.IsControl) ||
+			path.Clean(f.Path) != f.Path || !slices.Contains(Folders(), first) || rest == "":
+			return fmt.Errorf("files: path %q is not a clean path to a file in one of %s", f.Path, strings.Join(Folders(), ", "))
+		case len(f.Content) > maxContent:
+			return fmt.Errorf("files: %q: content is over %d KiB", f.Path, maxContent>>10)
+		}
+		if _, err := f.Perm(); err != nil {
+			return err
+		}
+		for _, other := range files[:i] {
+			if f.Path == other.Path || strings.HasPrefix(f.Path, other.Path+"/") || strings.HasPrefix(other.Path, f.Path+"/") {
+				return fmt.Errorf("files: %q and %q cannot both be files", other.Path, f.Path)
+			}
 		}
 	}
 	return nil

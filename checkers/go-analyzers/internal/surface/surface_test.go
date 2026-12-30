@@ -38,7 +38,7 @@ func TestTheSurfaceFileIsWhatTheCodeExports(t *testing.T) {
 
 func TestTheSurfaceHoldsExportsAloneWithoutBodies(t *testing.T) {
 	fsys := fstest.MapFS{
-		"a/a.go":                {Data: []byte("package a\n\n// Doc.\nfunc F(n int) int { return n }\n\nfunc g() {}\n\ntype T struct{ X int }\n\nfunc (T) M() {}\n\nfunc (t) m() {}\n\ntype t int\n\nfunc (t) N() {}\n\nvar V, w = 1, 2\n")},
+		"a/a.go":                {Data: []byte("package a\n\n// Doc.\nfunc F(n int) int { return n }\n\nfunc g() {}\n\ntype T struct{ X int }\n\nfunc (T) M() {}\n\nfunc (t) m() {}\n\ntype t int\n\nfunc (t) N() {}\n\ntype P[K, W any] struct{}\n\nfunc (*P[K, W]) M() {}\n\nvar V, w = 1, 2\n")},
 		"a/a_test.go":           {Data: []byte("package a\n\nfunc Test() {}\n")},
 		"a/testdata/src/b/b.go": {Data: []byte("package b\n\nfunc B() {}\n")},
 	}
@@ -46,7 +46,7 @@ func TestTheSurfaceHoldsExportsAloneWithoutBodies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "m/a: func (T) M()\nm/a: func F(n int) int\nm/a: type T struct{ X int }\nm/a: var V\n"
+	want := "m/a: func (*P[K, W]) M()\nm/a: func (T) M()\nm/a: func F(n int) int\nm/a: type P[K, W any] struct{}\nm/a: type T struct{ X int }\nm/a: var V\n"
 	if string(got) != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}

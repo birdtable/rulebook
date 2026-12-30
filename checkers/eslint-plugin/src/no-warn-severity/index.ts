@@ -2,6 +2,7 @@
 // or off, never a warning.
 import type { Rule } from "eslint";
 import type { Expression, Node, ObjectExpression, Property, SpreadElement } from "estree";
+import { unwrap } from "../shared/syntax.ts";
 
 const rule = "ts.lint.3";
 
@@ -62,13 +63,6 @@ function keyName(node: Property): string | undefined {
 // entries are an object's own properties, its spreads left out.
 function entries(object: ObjectExpression): Property[] {
   return object.properties.filter((p: Property | SpreadElement): p is Property => p.type === "Property");
-}
-
-// unwrap drops the TypeScript wrappers, such as as const and satisfies, that
-// leave a value as it is.
-function unwrap(node: Node): Node {
-  const wrapper = node as unknown as { type: string; expression?: Node };
-  return wrapper.type.startsWith("TS") && wrapper.expression ? unwrap(wrapper.expression) : node;
 }
 
 // severityOf is the severity of a rule's entry: the value, or its array's

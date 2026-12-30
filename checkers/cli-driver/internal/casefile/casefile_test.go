@@ -24,6 +24,46 @@ func TestReadTakesAWholeCase(t *testing.T) {
 	}
 }
 
+func TestReadTakesTheFilesOfACase(t *testing.T) {
+	text := strings.Replace(good, `"seconds":30`,
+		`"seconds":30,"files":[{"path":"config/shelf/config","content":"a = 1\n","mode":"000"},{"path":"home/.shelfrc"}]`, 1)
+	got, err := casefile.Read([]byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []casefile.File{{Path: "config/shelf/config", Content: "a = 1\n", Mode: "000"}, {Path: "home/.shelfrc"}}
+	if !reflect.DeepEqual(got.Files, want) {
+		t.Errorf("Files = %+v, want %+v", got.Files, want)
+	}
+}
+
+func TestReadRefusesFiles(t *testing.T) {
+	for name, tt := range map[string]struct{ files, want string }{
+		"a path out of the folder": {`{"path":"work/../../a"}`, "clean path"},
+		"a path from the root":     {`{"path":"/etc/a"}`, "clean path"},
+		"a path that is not clean": {`{"path":"work//a"}`, "clean path"},
+		"another folder":           {`{"path":"other/a"}`, "clean path"},
+		"a folder of the case":     {`{"path":"home"}`, "clean path"},
+		"no path":                  {`{"content":"a"}`, "clean path"},
+		"a control character":      {`{"path":"work/a\u0007"}`, "clean path"},
+		"a large content":          {`{"path":"work/a","content":"` + strings.Repeat("a", 64<<10+1) + `"}`, "over 64 KiB"},
+		"a mode of four digits":    {`{"path":"work/a","mode":"4755"}`, "octal"},
+		"a mode that is not octal": {`{"path":"work/a","mode":"888"}`, "octal"},
+		"a file twice":             {`{"path":"work/a"},{"path":"work/a"}`, "cannot both"},
+		"a file beneath a file":    {`{"path":"work/a/b"},{"path":"work/a"}`, "cannot both"},
+		"an unknown key":           {`{"path":"work/a","owner":"root"}`, "owner"},
+		"too many":                 {strings.Repeat(`{"path":"work/a"},`, 32) + `{"path":"work/b"}`, "more than 32"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			text := strings.Replace(good, `"seconds":30`, `"seconds":30,"files":[`+tt.files+`]`, 1)
+			_, err := casefile.Read([]byte(text))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Read = %v, want a refusal that says %q", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestReadRefuses(t *testing.T) {
 	for name, edit := range map[string]struct{ old, with, want string }{
 		"another format":        {`"format":1`, `"format":2`, "format is 2"},

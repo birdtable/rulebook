@@ -24,7 +24,7 @@ sample() {
 	printf 'node_modules/\n' >"$folder/.gitignore"
 	committed "$folder" sample
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --parts "$3" --kinds "$4")
+		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${3//,/,part:},kind:${4//,/,kind:}" --publisher birdtable)
 	approve_release "$folder" "${words[@]}"
 	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply
@@ -35,6 +35,7 @@ sample() {
 	esac
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $locked
+	case ,$3, in *,react,*) name_places "$folder" ;; esac
 	configure "$folder" "$part"
 	case ,$3, in *,react,*)
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"

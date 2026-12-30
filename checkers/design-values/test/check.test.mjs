@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
 import { check as checkInput, ENTRIES } from "../check.mjs";
+import { check as judged } from "../check.mjs";
+import { asRunner as runnerInput } from "../../runner-input.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
@@ -61,5 +63,26 @@ for (const entry of ["web-content-8-colours", "web-content-8-hashes"]) {
 	test(`${entry}: a brand record with no text is not judged`, () => {
 		const got = check({ entries: [{ entry, places: PLACES }], files: { "brand.json": null } });
 		assert.deepEqual(got, { findings: [], notJudged: [{ entry, reason: "brand.json is there without text" }] });
+	});
+}
+
+// What an entry cannot judge is said, not passed.
+{
+	const run = (entry, places, files, before, options) => judged(runnerInput({ entries: [{ entry, places, options }], files, before }));
+	const unjudged = (got, reason) => assert.ok(got.notJudged.some((n) => reason.test(n.reason)), JSON.stringify(got));
+	const found = (got, message) => assert.ok(got.findings.some((f) => message.test(f.message)), JSON.stringify(got));
+	const j = JSON.stringify;
+
+	const roles = (more = {}, large) =>
+		j({ roles: { ink: { kind: "text", large, on: ["page"], light: "#000000", dark: "#ffffff" }, page: { kind: "fill", light: "#ffffff", dark: "#000000" }, ...more } });
+	const judge = (text, options) => run("web-accessibility-15", { tokens: "t.json" }, { "t.json": text }, {}, options);
+
+	test("a role of no known kind is named", () => {
+		unjudged(judge(roles({ odd: { kind: "Text" } })), /odd \(Text\)/);
+	});
+
+	test("no mode, or a large that is not true or false, is not judged", () => {
+		unjudged(judge(roles(), { modes: [] }), /modes names no mode/);
+		unjudged(run("web-tokens-8", { tokens: "t.json" }, { "t.json": roles({}, "false") }, {}), /large is not true or false/);
 	});
 }

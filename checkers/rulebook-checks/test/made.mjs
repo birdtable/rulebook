@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 export const CONFIG = ".gragas/presets/rulebook-checks/checks.json";
 export const PIN = ".gragas/pin.json";
 export const WAIVERS = ".gragas/waivers.jsonl";
+// The line of a run that was named no base ref, as most of the tests are.
+export const UNSET = "rulebook-checks: no merge base, so nothing was compared with one: GRAGAS_BASE_REF is not set: on this step, set it to the branch this one merges into, such as origin/main";
 const checkers = fileURLToPath(new URL("../..", import.meta.url));
 
 const sha = (data) => `sha256:${createHash("sha256").update(data).digest("hex")}`;
@@ -69,15 +71,18 @@ export const entry = (more) => ({ rules: ["a.rule.1"], level: "error", files: []
 export const configOf = (checks) => JSON.stringify({ checks });
 export const config = (...ids) => configOf(Object.fromEntries(ids.map((id) => [id, entry()])));
 
-// A waivers file with a line for each of some, each open and of the whole project but for what it says.
-export const waivers = (...some) => some.map((one, i) => `${JSON.stringify({ expiry: "2999-12-31", format: 1, id: `w-${i + 1}`, path: "**", rule: "a.rule.1", state: "active", ...one })}\n`).join("");
+// A pin with a line of skip for each of some, each of the whole project and with no last day but for what it says.
+export const pin = (some = [], entry = { publishers: ["acme"] }) =>
+	JSON.stringify({ format: 1, rulebooks: [{ name: "lark", source: "npm", version: "1.2.3", ...entry }], tags: [], skip: some.map((one) => ({ rule: "a.rule.1", ...one })) });
+// What a line with a last day holds beside its rule.
+export const until = (day, more) => ({ until: day, reason: "a reason", owner: "me", ...more });
 
 // A project whose one commit holds files, with a config that switches on ids.
 export function project(t, files, ...ids) {
 	const root = folder(t);
 	git(root, "init", "-q");
 	git(root, "config", "core.autocrlf", "false");
-	put(root, { [PIN]: JSON.stringify({ publishers: ["acme"] }), [CONFIG]: config(...ids), ...files });
+	put(root, { [PIN]: pin(), [CONFIG]: config(...ids), ...files });
 	commit(root);
 	return root;
 }
@@ -87,7 +92,8 @@ export function commit(root) {
 	git(root, "commit", "-q", "-m", "a");
 }
 
-// Starts the runner as a CI step does. temp is the folder it has for temporary files, input what its stdin holds.
+// Starts the runner as a CI step does. temp is the folder it has for temporary files, input what its stdin holds. lines
+// are what it printed but for UNSET, which said holds.
 export function run(t, of, at, { args = ["--config", CONFIG, "--table", of.table], node = [], env = {}, path = [], input } = {}) {
 	const temp = folder(t);
 	const ran = spawnSync(process.execPath, [...node, of.run, ...args], {
@@ -97,5 +103,5 @@ export function run(t, of, at, { args = ["--config", CONFIG, "--table", of.table
 		input,
 		timeout: 60000,
 	});
-	return { code: ran.status, lines: ran.stdout.split("\n").slice(0, -1), said: ran.stdout + ran.stderr, left: readdirSync(temp) };
+	return { code: ran.status, lines: ran.stdout.split("\n").slice(0, -1).filter((line) => line !== UNSET), said: ran.stdout + ran.stderr, left: readdirSync(temp) };
 }

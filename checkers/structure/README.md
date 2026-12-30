@@ -22,6 +22,13 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `tables` | the tables with a row per package (a list) |
 | `generatedFiles` | the list of generated files |
 
+`arch-decisions-2`, `arch-structure-1` and `arch-structure-2` are not judged where a source file is passed over now,
+by `skipped` or `sources`, that the settings at the merge base read; nor, for the first two, where `forbidden` lost a
+name that a folder bears.
+Nor where a place the settings at the merge base named is named no more: `modules`, `manifests`, `records` or
+`generatedFiles` for `arch-decisions-2`, `doors` for `arch-structure-1`, `parts`, `registries` or `catalogue` for
+`arch-structure-2`, `lists` for `arch-structure-9`; nor, for `arch-structure-2`, where `rowParts` lost a part.
+
 ## Misses
 
 - Any decision record with status ruled that the change adds or edits passes it, whether or not it names the new module.
@@ -30,3 +37,9 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 - A test or a story is asked of an owner, not of each module; a story only where the owner holds a component file.
 - A part's example is a file with "example" or ".stories." in its name.
 - Prose in a table is a text of more than `words` words.
+- A requirement `go.mod` marks indirect, and a `replace` by a folder, are passed over.
+  A `replace` of a module that was there only as indirect counts it as new.
+
+`optionalDependencies` and `devDependencies` are not read. A row taken out of `lists`, `template` or `stack` is not
+compared, nor is what the change writes in a `lists`, `doors`, `catalogue` or `generatedFiles` file, nor `message`,
+which the job writes.

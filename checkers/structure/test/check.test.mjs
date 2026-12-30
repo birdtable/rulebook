@@ -101,6 +101,93 @@ test("a generated table keeps its prose", () => {
 });
 
 test("a test-only folder and a listed generated file are no new module", () => {
-	const files = { "internal/t/a_test.go": "", "internal/g/z.go": "", "generated.json": '["internal/g/z.go"]' };
-	assert.deepEqual(over("arch-decisions-2", files, {}), { findings: [], notJudged: [] });
+	const files = { "internal/t/a_test.go": "", "internal/g/z.go": "", "generated.json": '["internal/g/z.go"]', "package.json": "{}" };
+	assert.deepEqual(over("arch-decisions-2", files, { "package.json": "{}" }), { findings: [], notJudged: [] });
+});
+
+const reasons = (got) => got.notJudged.map((n) => n.reason).join("; ");
+
+test("a manifest that is not there, or new, is named", () => {
+	const none = { "generated.json": "[]" };
+	assert.match(reasons(over("arch-decisions-2", none, {})), /package\.json is not there/);
+	assert.match(reasons(over("arch-decisions-2", { ...none, "package.json": "{}" }, {})), /package\.json is not at the merge base/);
+});
+
+test("an empty list of manifests is not judged", () => {
+	const shared = { "shared.json": '{"own":"@a/","modules":[{"module":"@a/x","owner":"o"}]}' };
+	const stack = { "project.json": '{"kind":"k","framework":"f"}', "stack.json": '{"k":[]}' };
+	assert.match(reasons(over("arch-shared-1", shared, {}, { manifests: [] })), /manifests/);
+	assert.match(reasons(over("arch-structure-4", stack, {}, { manifests: [] })), /manifests/);
+	assert.match(reasons(over("arch-decisions-2", { "generated.json": "[]" }, {}, { manifests: [] })), /manifests/);
+});
+
+test("a prefix of the project's own that is no text is not judged", () => {
+	const files = { "shared.json": '{"own":{},"modules":[{"module":"@a/x","owner":"o"}]}', "package.json": "{}" };
+	assert.match(reasons(over("arch-shared-1", files, {})), /own/);
+});
+
+test("a tree with no source file has no folders to judge", () => {
+	assert.match(reasons(over("arch-structure-1", {}, {})), /the tree/);
+});
+
+test("an empty list of registries, row parts or part places is not judged", () => {
+	for (const [name, more] of [["registries", { registries: [] }], ["rowParts", {}], ["parts", { parts: [] }]]) {
+		const options = name === "rowParts" ? { rowParts: [] } : undefined;
+		const got = check({ entries: [{ entry: "arch-structure-2", options, places: { ...places, ...more } }], files: { "rules.jsonl": "", "catalogue.md": "" }, before: {} });
+		assert.match(reasons(got), new RegExp(name));
+	}
+});
+
+test("a template place that holds no list of names is not judged", () => {
+	const files = { "template.json": '{"places":{"src":"abc"}}', "src/a/x.ts": "" };
+	assert.match(reasons(over("arch-structure-6", files, {})), /src holds no list/);
+});
+
+test("a hand list that the base does not hold is named", () => {
+	const files = { "lists.json": '[{"file":"c.txt","folder":"c"}]', "c.txt": "a\n" };
+	assert.match(reasons(over("arch-structure-9", files, {})), /c\.txt is not at the merge base/);
+});
+
+test("an option of another type than its default is not judged", () => {
+	const row = '[{"package":"internal/a","why":"one two"}]';
+	const got = check({ entries: [{ entry: "arch-structure-10", options: { words: "many" }, places }], files: { "layers.json": row, "generated.json": "[]" } });
+	assert.match(reasons(got), /words is not a number/);
+});
+
+test("a modules or parts place that matches no folder is named", () => {
+	const files = { "src/a.ts": "", "package.json": "{}" };
+	const got = check({
+		entries: [
+			{ entry: "arch-decisions-2", places: { modules: ["gone/*"], manifests: ["package.json"], records: "docs/", generatedFiles: "g.json" } },
+			{ entry: "arch-structure-2", places: { parts: ["other/*"], catalogue: "c.md" } },
+		],
+		files: { ...files, "g.json": "[]" },
+		base: { files },
+	});
+	const reasons = got.notJudged.map((n) => n.reason);
+	assert.ok(reasons.includes("the modules place gone/* matches nothing"), reasons.join("; "));
+	assert.ok(reasons.includes("the parts place other/* matches nothing"), reasons.join("; "));
+});
+
+test("an owners pattern, a template place and a list folder that match nothing are named", () => {
+	const got = check({
+		entries: [
+			{ entry: "arch-layers-12", places: { owners: "o.json" } },
+			{ entry: "arch-structure-6", places: { template: "t.json" } },
+			{ entry: "arch-structure-9", places: { lists: "l.json" } },
+		],
+		files: { "o.json": '{"**": "a", "gone/**": "b"}', "t.json": '{"places": {"nowhere": ["x"]}}', "l.json": '[{"file": "list.txt", "folder": "gone", "generated": true}]', "list.txt": "" },
+	});
+	const reasons = got.notJudged.map((n) => n.reason).join("; ");
+	for (const want of ["the owners pattern gone/** matches nothing", "the place nowhere matches nothing", "gone holds no file"]) assert.ok(reasons.includes(want), reasons);
+});
+
+test("one manifest of the list is enough, none is named", () => {
+	const manifests = ["package.json", "go.mod"];
+	const run = (files) => check({ entries: [{ entry: "arch-structure-4", places: { manifests, parameters: "p.json", stack: "s.json" } }], files: { "s.json": '{"web": []}', "p.json": '{"kind": "web", "framework": "react"}', ...files }, base: { files } });
+	const one = run({ "package.json": "{}" });
+	assert.ok(one.notes?.some((n) => n.message === "go.mod is not there"), JSON.stringify(one));
+	assert.ok(!one.notJudged.some((n) => n.reason.includes("go.mod")), JSON.stringify(one));
+	const none = run({ "a.txt": "" });
+	assert.ok(none.notJudged.some((n) => n.reason.endsWith("no manifest to read")), JSON.stringify(none));
 });

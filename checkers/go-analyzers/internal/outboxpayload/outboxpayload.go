@@ -40,7 +40,7 @@ func run(pass *analysis.Pass) (any, error) {
 		return nil, err
 	}
 	generated := spec.Set(packages)
-	spec.Arguments(pass, calls, func(arg ast.Expr) {
+	err = spec.Arguments(pass, calls, rule, func(arg ast.Expr) {
 		t := types.Unalias(pass.TypesInfo.TypeOf(arg))
 		if p, ok := t.(*types.Pointer); ok {
 			t = types.Unalias(p.Elem())
@@ -59,7 +59,7 @@ func run(pass *analysis.Pass) (any, error) {
 				types.TypeString(t, types.RelativeTo(pass.Pkg)), rule)
 		}
 	})
-	return nil, nil
+	return nil, err
 }
 
 func init() {

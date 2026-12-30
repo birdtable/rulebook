@@ -4,6 +4,7 @@ import { filled, matching, placed } from "./shared.mjs";
 
 export function signed(x) {
 	const old = x.base();
+	x.moved("surfaces");
 	const fresh = placed(x, old, x.set.surfaces, "surfaces").filter((path) => !Object.hasOwn(old, path));
 	if (!fresh.length) return;
 	const rows = x.rows(x.set["surface-signatures"], "signed");

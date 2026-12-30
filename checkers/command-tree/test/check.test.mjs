@@ -6,9 +6,12 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
 import { check as checkInput, ENTRIES } from "../check.mjs";
+import { check as checkBare } from "../check.mjs";
+import { asRunner as runnerInput } from "../../runner-input.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
+import { check as asBuilt } from "../check.mjs";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const pairs = JSON.parse(readFileSync(join(here, "pairs.json"), "utf8"));
 
@@ -80,7 +83,8 @@ test("no merge base is not judged, and a new tree has removed nothing", () => {
 	const entries = [{ entry: "cli-output-4-1", places: { tree: "t.json", readers: "r" } }];
 	const files = { "t.json": '{"schema":1,"commands":[]}', r: "owned" };
 	assert.equal(check({ entries, files }).notJudged.length, 1);
-	assert.deepEqual(check({ entries, files, before: {} }), { findings: [], notJudged: [] });
+	const first = { entry: "cli-output-4-1", message: "t.json is not at the merge base: nothing to compare with" };
+	assert.deepEqual(check({ entries, files, before: {} }), { findings: [], notJudged: [], notes: [first] });
 });
 
 const built = (path, more) => ({ path, state: "built", flags: [], exits: [], positionals: "", ...more });
@@ -172,4 +176,82 @@ test("one line names one command, a help golden may be at several widths, a remo
 	assert.deepEqual(got, { findings: [], notJudged: [] });
 	const before = { [tree]: treeOf([built("p a")], { json_fields: ["name"] }) };
 	assert.deepEqual(found("cli-output-4-2", { [tree]: treeOf([built("p a")]), "readers.txt": "independent" }, before), []);
+});
+
+const storedTree = (schema, hidden) => JSON.stringify({ schema, commands: [{ path: "p list", state: "built" }, { path: "p show", state: "built", hidden }] });
+const judged = (entry, files, before) => check({ entries: [{ entry, places: { tree: "tree.json", readers: "readers" } }], files, before });
+
+test("a moved tree, a hidden command, changed readers and a schema that is text do not pass", () => {
+	const before = { "tree.json": storedTree(1), readers: "independent" };
+	assert.equal(judged("cli-output-4-2", { "tree.json": storedTree(1, true), readers: "independent" }, before).findings.length, 1);
+	assert.equal(judged("cli-output-4-2", { "tree.json": storedTree(2, true), readers: "owned" }, before).findings.length, 1);
+	assert.equal(judged("cli-output-4-1", { "new.json": "", "tree.json": storedTree(1), readers: "owned" }, { "old.json": storedTree(1) }).notJudged.length, 1);
+	assert.equal(judged("cli-output-4-1", { "tree.json": storedTree("2", true), readers: "owned" }, { "tree.json": storedTree("10") }).notJudged.length, 1);
+});
+
+// What an entry cannot judge is said, not passed.
+{
+	const run = (entry, places, files, before, options) => checkBare(runnerInput({ entries: [{ entry, places, options }], files, before }));
+	const unjudged = (got, reason) => assert.ok(got.notJudged.some((n) => reason.test(n.reason)), JSON.stringify(got));
+	const found = (got, message) => assert.ok(got.findings.some((f) => message.test(f.message)), JSON.stringify(got));
+	const j = JSON.stringify;
+
+	const tree = (...commands) => j({ commands });
+	const cmd = (path, more) => ({ path, state: "built", flags: [], ...more });
+	const places = { tree: "tree.json", readers: "readers.txt", components: "gone" };
+	const judge = (entry, files, before, options) => run(entry, places, files, before, options);
+
+	test("a command of no known state, and a flag with no type, are named", () => {
+		const got = judge("cli-commands-11-1", { "tree.json": tree(cmd("p a", { flags: [{ name: "x" }] }), cmd("p b", { state: "Built" })) });
+		unjudged(got, /p b in tree\.json has no state/);
+		unjudged(got, /flag x of p a has no type/);
+	});
+
+	test("a tree with no json_kind judges no plan and no json sample", () => {
+		for (const entry of ["cli-commands-17", "cli-output-3-2"]) unjudged(judge(entry, { "tree.json": tree(cmd("p a")) }), /json_kind/);
+	});
+
+	test("an option of another type, or an empty list, is not judged", () => {
+		unjudged(judge("cli-commands-17", { "tree.json": tree(cmd("p a", { json_kind: "plan", writes: true, flags: [{ name: "apply", type: "bool" }] })) }, undefined, { planFlags: "apply" }), /planFlags is not a list/);
+	});
+
+	test("a components place that matches no folder is named", () => {
+		const got = run("cli-look-8", { ...places, components: ["ui/x", "gone"] }, { "tree.json": tree(cmd("p a")), "ui/x/a.go": "" });
+		unjudged(got, /gone matches no folder/);
+	});
+
+	test("fields kept for independent readers need a base, and the readers file there", () => {
+		const files = { "tree.json": tree(cmd("p a")), "readers.txt": "owned\n" };
+		unjudged(judge("cli-output-4-2", files), /no merge base/);
+	});
+
+	test("a readers file moved in the change that says owned is not at the base", () => {
+		const files = { "tree.json": tree(cmd("p a")), "readers.txt": "owned\n" };
+		unjudged(judge("cli-output-4-2", files, { "tree.json": files["tree.json"], "old.txt": "independent\n" }), /readers\.txt is not at the merge base/);
+	});
+
+	test("a moved tree is told by the ending of its own name, for a bare name and a dotted folder", () => {
+		for (const [from, to] of [["gate/duplicates", "gate/baseline"], [".gate/duplicates", ".gate/baseline"]]) {
+			const files = { [to]: tree(cmd("p a")), "readers.txt": "owned\n" };
+			unjudged(run("cli-output-4-1", { ...places, tree: to }, files, { [from]: files[to], "readers.txt": "owned\n" }), /is not at the merge base/);
+		}
+	});
+}
+
+test("cli-output-4-2: base settings that name another tree, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "cli-output-4-2" && p.pair === "cli.output.4/2");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...places, ...row.places };
+	const run = (basePlaces, was = before) =>
+		asBuilt(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "tree": "elsewhere/x" }), "name elsewhere/x for tree");
+	unjudged(run(null), "settings at the merge base can't be read");
+	// A first adoption: the base holds neither the settings nor the file, and one line says so.
+	const was = { ...before };
+	for (const path of [named["tree"]].flat()) delete was[path];
+	const got = run({}, was);
+	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
 });

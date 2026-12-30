@@ -6,6 +6,9 @@ const DEFAULTS = {
 	modes: ["light", "dark"],
 };
 
+// The kinds a role may be; a fill is a ground and asks nothing itself.
+const KINDS = ["border", "fill", "graphic", "ring", "status", "text"];
+
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // The one file a place names. Where a file lies is never a default.
@@ -55,6 +58,10 @@ function contrast(x, kinds, floor) {
 	const path = place(x, "tokens");
 	const roles = json(x.files, path).roles;
 	if (!roles) throw new NotJudged(`${path} holds no roles`);
+	const odd = Object.entries(roles).filter(([, role]) => !KINDS.includes(role.kind));
+	if (odd.length) x.skip(`${odd.map(([name, role]) => `${name} (${role.kind ?? "no kind"})`).join(", ")}: not one of the kinds ${KINDS.join(", ")}`);
+	const { modes } = x.set;
+	if (!Array.isArray(modes) || !modes.length) throw new NotJudged("modes names no mode");
 	const asked = Object.entries(roles).filter(([, role]) => kinds.includes(role.kind) && role.on?.length);
 	if (asked.length === 0) throw new NotJudged(`${path} holds no ${kinds.join(" or ")} role with a ground`);
 	const loose = Object.entries(roles).filter(([, role]) => kinds.includes(role.kind) && !role.on?.length);
@@ -62,9 +69,10 @@ function contrast(x, kinds, floor) {
 	for (const [name, role] of asked) {
 		for (const on of role.on ?? []) {
 			if (!roles[on]) throw new NotJudged(`${name} is on ${on}, which is no role`);
-			for (const mode of x.set.modes) {
+			for (const mode of modes) {
 				const [a, b] = [luminance(role[mode], name), luminance(roles[on][mode], on)].sort((p, q) => q - p);
 				const ratio = (a + 0.05) / (b + 0.05);
+				if (role.large !== undefined && typeof role.large !== "boolean") throw new NotJudged(`${name}: large is not true or false`);
 				const limit = floor(role);
 				if (ratio < limit) x.at(path, lineOf(x.files[path], `"${name}"`), `${name} on ${on} in ${mode}: ${ratio.toFixed(2)} to 1, under ${limit}`);
 			}

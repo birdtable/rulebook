@@ -1,7 +1,7 @@
 # Checkers
 
-The rulebook's own checkers, one folder each, built and tested here. Every folder waits for its row in
-`rulebook/checkers.jsonl`, which has none yet, so this release holds none of them.
+The rulebook's own checkers, one folder each, built and tested here. A release holds a checker that has a
+row in `rulebook/checkers.jsonl`.
 
 | Folder | What it holds |
 |---|---|
@@ -43,7 +43,7 @@ The Go module path of `go-analyzers` names `checkers/go-analyzers`, the folder's
 Every `check(input)` reads its input through `input.mjs`, a file each checker's folder holds a copy of.
 
 ```
-{entries: [{entry, options?, places?, made?}], files: {path: text or null},
+{entries: [{entry, options?, places?, baseOptions?, basePlaces?, made?}], files: {path: text or null},
  sha256?: {path: digest}, links?: {path: the link's own text}, submodules?: [path],
  base?: {files, sha256?, links?, submodules?}}
 ```
@@ -54,4 +54,17 @@ Every `check(input)` reads its input through `input.mjs`, a file each checker's 
 - A file's digest is the one in `sha256`; a link's is that of the link's own text, and a submodule has none. A check
   does not take a digest from the text.
 - `base` is the whole tree at the merge base, and is left out where there is none.
+- `basePlaces` and `baseOptions` are what the entry held in the merge base's settings: left out where there is no
+  merge base, `null` where those settings can't be read, `{}` on a first adoption. An entry that compares a file with
+  the base's is not judged where `basePlaces` is `null` or names a path that is named no more, and says in a note
+  where the base has no such file and none may have moved.
+  An entry that reads by patterns is also not judged where a place the base named is named no more, or a file the
+  base's settings took is still there and taken no more. An entry that compares nothing with the base takes its
+  options as they stand, so a change that loosens one passes there without a word.
+- A check answers `{findings, notJudged, notes?}`. A note, `{entry, message}`, is a line that is no finding.
 - `places` holds what a project says where its files lie. `options.today`, `YYYY-MM-DD` in UTC, is the runner's day.
+- `baseOptions` and `basePlaces` are what the same entry held at the merge base. `{}` is that it held none there, as
+  in a project's first change with checks. `null` is that it can't be known, so a check that needs it leaves its entry
+  not judged. Both are left out where there is no `base`.
+- An answer is `{findings, notJudged, notes?}`. A note, `{entry, message}`, is for what a reader should know and is no
+  finding, such as that there was nothing to compare with yet. It is printed, and changes no count and no exit code.

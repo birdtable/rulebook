@@ -36,7 +36,7 @@ echo "$dir" >>"$GITHUB_PATH"
 
 umask 022
 mkdir -p "$HOME/.config/gragas"
-printf 'version: 1\nprograms:\n  git: %s\n' "$(command -v git)" >"$HOME/.config/gragas/settings.yaml"
+jq -n --arg git "$(command -v git)" '{version: 1, programs: {git: $git}}' >"$HOME/.config/gragas/settings.json"
 
 if [ ! -f rulebook/rulebook.json ] || [ -z "$(git ls-files -- rulebook/)" ]; then
 	echo "::error::rulebook/ holds no book, so there is nothing to check"

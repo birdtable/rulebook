@@ -1,9 +1,17 @@
 // What several rules read off the syntax.
 import type { Node, ObjectExpression, Property } from "estree";
 
+// unwrap drops the TypeScript wrappers, such as as const, satisfies and !, that
+// leave a value as it is.
+export function unwrap<T>(node: T): T {
+  const wrapper = node as { type?: string; expression?: T } | null | undefined;
+  return wrapper?.type?.startsWith("TS") && wrapper.expression ? unwrap(wrapper.expression) : node;
+}
+
 // textOf is a string the source states: a string literal, or a template with
 // no substitution.
-export function textOf(node: Node | undefined): string | undefined {
+export function textOf(wrapped: Node | undefined): string | undefined {
+  const node = unwrap(wrapped);
   if (node?.type === "Literal") {
     return typeof node.value === "string" ? node.value : undefined;
   }

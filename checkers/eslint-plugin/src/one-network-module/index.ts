@@ -3,6 +3,7 @@
 import path from "node:path";
 import type { Rule, Scope } from "eslint";
 import type { Expression, MemberExpression, Node, ObjectPattern, PrivateIdentifier, Super } from "estree";
+import { unwrap } from "../shared/syntax.ts";
 
 const rule = "web.structure.1";
 
@@ -171,13 +172,6 @@ export const oneNetworkModule: Rule.RuleModule = {
     };
   },
 };
-
-// unwrap drops the TypeScript wrappers, such as as any, that leave a value as
-// it is.
-function unwrap(node: Expression | Super): Expression | Super {
-  const wrapper = node as unknown as { type: string; expression?: Expression };
-  return wrapper.type.startsWith("TS") && wrapper.expression ? unwrap(wrapper.expression) : node;
-}
 
 // keyOf is a property's name when the source states it: a plain name, or a
 // string in brackets.

@@ -31,7 +31,13 @@ function read(dir) {
 	return files;
 }
 
-const run = (entry, files, before, place = ["migrations", "db/schema.sql"]) =>
+// The places a test names no other for: those of the two that the project holds.
+const held = (files) => {
+	const all = ["migrations", "db/schema.sql"];
+	const there = all.filter((at) => Object.keys(files).some((path) => path === at || path.startsWith(`${at}/`)));
+	return there.length ? there : all;
+};
+const run = (entry, files, before, place = held(files)) =>
 	check({ entries: [{ entry, options: { today }, places: { files: place, plans: "plans" } }], files, before });
 
 // A pair with before/ and after/ is a change against its base.
@@ -235,4 +241,41 @@ test("a file with no text among the plans hides nothing", () => {
 	const got = run("planned", files, { "plans/drawing.png": null });
 	assert.deepEqual(got.notJudged, []);
 	assert.equal(got.findings.length, 1);
+});
+
+const reasons = (got) => got.notJudged.map((n) => n.reason).join("; ");
+
+test("with every migration gone, the entries of new files are not judged", () => {
+	for (const entry of ["numbers", "on-delete", "down", "planned"]) {
+		assert.match(reasons(run(entry, {}, migrations({ "1_a.sql": "SELECT 1;" }))), /no \.sql file at/, entry);
+	}
+});
+
+test("a named place with no file is named, though another holds one", () => {
+	const got = run("schema", { "db/schema.sql": "CREATE TABLE a (b int) STRICT;" }, undefined, ["db/schema.sql", "old"]);
+	assert.equal(reasons(got), "no .sql file at old");
+});
+
+test("landed over migrations moved to the place names a file that is gone", () => {
+	assert.match(reasons(run("landed", migrations({ "1_a.sql": "SELECT 1;" }), { "old/1_a.sql": "SELECT 1;" })), /old\/1_a\.sql of the base is gone/);
+});
+
+test("one entry's error does not take the others' answers", () => {
+	// The text is no text, so it goes in without the runner's digest of it.
+	const got = checkInput({
+		entries: [
+			{ entry: "schema", places: { files: "bad" } },
+			{ entry: "schema", places: { files: "good" } },
+		],
+		files: { "bad/a.sql": 1, "good/a.sql": "CREATE TABLE a (b int);" },
+	});
+	assert.deepEqual([got.findings.length, got.notJudged.length], [1, 1]);
+});
+
+test("base settings that name another folder are named, and a first adoption is said in a note", () => {
+	const files = { "db/1.sql": "select 1;" };
+	const run = (basePlaces, before = files) => check({ entries: [{ entry: "landed", places: { files: "db" }, basePlaces }], files, before });
+	assert.ok(run({ files: "old" }).notJudged.some((n) => n.reason.includes("name old for files")));
+	assert.ok(run(null).notJudged.some((n) => n.reason.includes("can't be read")));
+	assert.ok(run({}, {}).notes.some((n) => n.message.endsWith("nothing to compare with")));
 });

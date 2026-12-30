@@ -27,7 +27,7 @@ function commands(path, text) {
 		} catch {
 			throw new NotJudged(`${path} is not JSON`);
 		}
-		return Object.values(scripts).flatMap((script) => segments(String(script), 1));
+		return Object.entries(scripts).flatMap(([name, script]) => segments(String(script), 1).map((s) => ({ ...s, script: name })));
 	}
 	const lines = /\.ya?ml$/.test(path) ? yamlCommands(path, joined(text)) : joined(text).map(([number, line]) => [number, line.trim()]);
 	const forgiven = /^\s*(-\s+)?(continue-on-error|ignore_error):\s*true\b/m.test(text);
@@ -197,11 +197,16 @@ function unfollowed(files, words) {
 	return /^(npm|pnpm|yarn)$/.test(name) && !/^(ci|install|i)?$/.test(words[at + 1] ?? "");
 }
 
-// named script of a package.json that is read already.
-function packaged(files, words) {
+// scriptRun answers the package script a command names.
+function scriptRun(words) {
 	const at = programAt(words);
-	if (!/^(npm|pnpm|yarn)$/.test(basename(words[at] ?? ""))) return false;
-	const script = words[at + 1] === "run" ? words[at + 2] : words[at + 1];
+	if (/^(npm|pnpm|yarn)$/.test(basename(words[at] ?? ""))) return words[at + 1] === "run" ? words[at + 2] : words[at + 1];
+}
+
+// packaged is a command naming a script of a package.json that is read already.
+function packaged(files, words) {
+	const script = scriptRun(words);
+	if (script === undefined) return false;
 	return Object.keys(files).some((p) => {
 		if (basename(p) !== "package.json" || passed(p)) return false;
 		try {
@@ -257,6 +262,7 @@ function shellLinted(x) {
 	const seen = new Set(queue);
 	const calls = [];
 	const swallowed = [];
+	const runs = []; // the package scripts named, each with the script naming it
 	let named = paths.some((p) => unread(p) && x.files[p].split("\n").some((l) => /shellcheck/.test(uncommented(l))));
 	let missing;
 	let installed = false;
@@ -270,10 +276,11 @@ function shellLinted(x) {
 		for (const segment of commands(path, text)) {
 			const { words } = segment;
 			if (program(words) === "cd") moved = true;
+			if (!printed(words)) runs.push([segment.script, scriptRun(words)]);
 			const call = shellcheckCall(segment);
 			if (call?.installed) installed = true;
 			else if (call?.named) named = true;
-			else if (call) (segment.swallowed ? swallowed : calls).push(call);
+			else if (call) (segment.swallowed ? swallowed : calls).push({ ...call, script: segment.script });
 			if (printed(words)) continue;
 			const { file, shell } = started(words);
 			const followed = own(x.files, file) && (shell || shellFirstLine(x.files[file]));
@@ -285,18 +292,31 @@ function shellLinted(x) {
 			if (!followed && !packaged(x.files, words) && unfollowed(x.files, words)) opaque = true;
 		}
 	}
-	const readable = calls.filter((c) => c.paths);
+	const reached = new Set();
+	for (let more = true; more; ) {
+		more = false;
+		for (const [from, name] of runs) {
+			if (name === undefined || reached.has(name) || from !== undefined && !reached.has(from)) continue;
+			reached.add(name);
+			more = true;
+		}
+	}
+	const live = calls.filter((c) => c.script === undefined || reached.has(c.script));
+	const idle = calls.filter((c) => !live.includes(c));
+	const readable = live.filter((c) => c.paths);
 	const covers = readable.flatMap((c) => c.paths).map(glob);
 	const uncovered = scripts.filter((script) => !covers.some((p) => p.test(script)));
 	if (readable.length) {
 		if (moved) throw new NotJudged("a root, a working directory or a cd moves the paths of a shellcheck command");
 		if (!uncovered.length) return;
 	}
-	if (calls.some((c) => c.finder)) throw new NotJudged("a shellcheck command takes its files from a pipe, xargs, a substitution, -exec or a variable");
+	if (live.some((c) => c.finder)) throw new NotJudged("a shellcheck command takes its files from a pipe, xargs, a substitution, -exec or a variable");
 	if (swallowed.length) throw new NotJudged("a shellcheck command cannot stop the gate: its failure is swallowed");
 	if (named || installed && !readable.length) throw new NotJudged("shellcheck is named in a form this check cannot read");
 	if (missing !== undefined) throw new NotJudged(`the gate calls ${missing}, which is not there to read`);
 	if (opaque) throw new NotJudged("the gate runs a program, a script or a shared workflow this check does not follow");
+	const uncalled = idle.some((c) => !c.paths || c.paths.map(glob).some((p) => uncovered.some((s) => p.test(s))));
+	if (uncalled) throw new NotJudged("shellcheck stands in a package.json script that no gate is seen to call");
 	for (const script of uncovered) x.at(script, 1, `${script} is linted by no shellcheck step`);
 }
 
@@ -446,7 +466,7 @@ function vet32(x) {
 		}
 	};
 	const files = x.scanned.slice().sort();
-	for (const path of files.filter((p) => !passed(p) && !gateFile(p) && (unread(p) || shellFirstLine(x.files[p])))) {
+	for (const path of files.filter((p) => !passed(p) && !gateFile(p) && (unread(p) || basename(p) === "package.json" || shellFirstLine(x.files[p])))) {
 		if (x.files[path].split("\n").some((l) => SETS_SMALL.test(uncommented(l)))) open = `${path} sets GOARCH and is not read`;
 	}
 	for (const path of files.filter(gateFile)) {

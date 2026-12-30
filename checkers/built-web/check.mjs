@@ -61,13 +61,16 @@ function textOf(file) {
 // The tags of a page. What a script or a style holds, and what a comment holds, is no tag.
 function tags(html) {
 	const blank = (s) => s.replace(/[^\n]/g, " ");
-	const text = html
-		.replace(/<!--[\s\S]*?-->/g, blank)
-		.replace(/(<(script|style)\b(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)(?=<\/\2)/gi, (_, open, name, body) => open + blank(body));
+	// In one pass, so that a `<!--` inside a script's string opens no comment.
+	const text = html.replace(/<!--(?:>|->|[\s\S]*?--!?>)|(<(script|style)\b(?:"[^"]*"|'[^']*'|[^'">])*>)([\s\S]*?)(?=<\/\2)/gi, (all, open, name, body) =>
+		open ? open + blank(body) : blank(all),
+	);
 	return [...text.matchAll(/<([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g)].map((m) => {
 		const attributes = {};
 		for (const a of m[2].matchAll(/([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) {
-			attributes[a[1].toLowerCase()] = a[2] ?? a[3] ?? a[4] ?? "";
+			// Of two attributes of one name a browser takes the first.
+			const name = a[1].toLowerCase();
+			if (!Object.hasOwn(attributes, name)) attributes[name] = a[2] ?? a[3] ?? a[4] ?? "";
 		}
 		return { name: m[1].toLowerCase(), attributes, line: lineAt(text, m.index) };
 	});
@@ -86,6 +89,7 @@ function runsScript(tag) {
 
 function scripts(x) {
 	const listed = own(x.files, x.set.scripted) ? json(x.files, x.set.scripted) : {};
+	if (listed === null || typeof listed !== "object" || Array.isArray(listed)) throw new NotJudged(`${x.set.scripted} is not a map of pages`);
 	const pages = built(x).filter(({ name }) => name.endsWith(".html"));
 	if (pages.length === 0) throw new NotJudged(`${x.made.out.path} holds no page`);
 	for (const page of pages) {
@@ -123,24 +127,42 @@ function loads(path, text) {
 	return out;
 }
 
-const host = (url) => {
+const origin = (url) => {
 	try {
-		return new URL(url, "https://self.invalid/").host;
+		return new URL(url, "https://self.invalid/").origin;
 	} catch {
 		return url;
 	}
 };
 
+// The origin other than the page's own that an address loads from, as a browser resolves it. Both schemes: on a
+// page of the other one, "https:/host" names a host.
+function foreign(url, base) {
+	for (const scheme of ["https:", "http:"]) {
+		const page = `${scheme}//self.invalid/`;
+		try {
+			const to = new URL(url, base === undefined ? page : new URL(base, page));
+			if (/^https?:$/.test(to.protocol) && to.hostname !== "self.invalid") return to.origin;
+		} catch {
+			return url;
+		}
+	}
+	return undefined;
+}
+
 function origins(x) {
 	const listed = own(x.files, x.set.origins) ? json(x.files, x.set.origins) : [];
-	const allowed = new Set((Array.isArray(listed) ? listed : []).map(host));
+	if (!Array.isArray(listed)) throw new NotJudged(`${x.set.origins} is not a list of origins`);
+	const allowed = new Set(listed.map(origin));
 	const shown = built(x).filter(({ name }) => /\.(html|css)$/.test(name));
 	if (shown.length === 0) throw new NotJudged(`${x.made.out.path} holds no page or stylesheet`);
 	for (const file of shown) {
 		const { path } = file;
-		for (const { url, line } of loads(path, textOf(file))) {
-			if (!/^(https?:)?\/\//i.test(url)) continue;
-			if (!allowed.has(host(url))) x.at(path, line, `loads ${url}, whose origin is not on the allow list`);
+		const text = textOf(file);
+		const base = path.endsWith(".html") ? tags(text).find((t) => t.name === "base" && t.attributes.href)?.attributes.href : undefined;
+		for (const { url, line } of loads(path, text)) {
+			const from = foreign(url, base);
+			if (from !== undefined && !allowed.has(from)) x.at(path, line, `loads ${url}, whose origin is not on the allow list`);
 		}
 	}
 }
@@ -155,9 +177,14 @@ function budgets(x) {
 		const [kind, group] = key.split(":");
 		const takes = classes.find(([name]) => name === group)?.[1];
 		if (!["js", "css", "html"].includes(kind) || !takes) throw new NotJudged(`${x.set.budget} names ${key}, which is no kind and class the check reads`);
-		const sum = files
-			.filter(({ name }) => (name.endsWith(`.${kind}`) || (kind === "js" && name.endsWith(".mjs"))) && takes.some((r) => r.test(name)))
-			.reduce((n, file) => n + gzipSync(textOf(file), { level: 9 }).length, 0);
+		if (!Number.isFinite(limit)) throw new NotJudged(`${x.set.budget}: the limit of ${key} is not a number of bytes`);
+		const taken = files.filter(({ name }) => (name.endsWith(`.${kind}`) || (kind === "js" && name.endsWith(".mjs"))) && takes.some((r) => r.test(name)));
+		// A kind a project has none of is 0 bytes; a class that takes no file at all judges nothing.
+		if (!files.some(({ name }) => takes.some((r) => r.test(name)))) throw new NotJudged(`the class ${group} takes no built file`);
+		for (const [i, r] of takes.entries()) {
+			if (!files.some(({ name }) => r.test(name))) x.skip(`the class ${group}: ${x.set.classes[group][i]} takes no built file`);
+		}
+		const sum = taken.reduce((n, file) => n + gzipSync(textOf(file), { level: 9 }).length, 0);
 		if (sum > limit) {
 			const line = lineAt(x.files[x.set.budget], Math.max(0, x.files[x.set.budget].indexOf(`"${key}"`)));
 			x.at(x.set.budget, line, `${key} is ${sum} bytes compressed, over its limit of ${limit}`);
@@ -167,6 +194,7 @@ function budgets(x) {
 
 export const ENTRIES = {
 	"web-delivery-7-server": (x) => {
+		if (!x.set.server.length) throw new NotJudged("server names no pattern");
 		const server = x.set.server.map(glob);
 		for (const { path, name } of built(x)) {
 			if (server.some((r) => r.test(name))) x.at(path, 1, "a server entry is in the built web output");
@@ -188,13 +216,15 @@ export function check(input) {
 	const findings = [];
 	const notJudged = [];
 	for (const { entry, options, places, made } of input.entries) {
-		const run = ENTRIES[entry];
+		const run = own(ENTRIES, entry) ? ENTRIES[entry] : undefined;
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
 			continue;
 		}
 		try {
-			run({ set: { ...DEFAULTS, ...options, ...places }, files: input.files ?? {}, made: made ?? {}, at: (path, line, message) => findings.push({ entry, path, line, message }) });
+			const skipped = new Set();
+			run({ set: { ...DEFAULTS, ...options, ...places }, files: input.files ?? {}, made: made ?? {}, skip: (reason) => skipped.add(reason), at: (path, line, message) => findings.push({ entry, path, line, message }) });
+			for (const reason of skipped) notJudged.push({ entry, reason });
 		} catch (e) {
 			// A file of another shape than the entry reads costs that entry only.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}` });

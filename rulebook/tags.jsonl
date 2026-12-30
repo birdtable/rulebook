@@ -212,10 +212,10 @@
 {"description":"A program that finds a port's optional capability by type assertion and does not inject it, so the rule that declares each port before its first adapter does not bind it.","dimension_id":"mark","name":"capability-role","position":3,"tag_id":"capability-role"}
 {"description":"A program whose data no other program or language reads, so it keeps no consumer contract for it.","dimension_id":"mark","name":"no-readers","position":4,"tag_id":"no-readers"}
 {"description":"A program whose test runs pick pages to run, so the rule on page-scoped test receipts binds it.","dimension_id":"mark","name":"test-selection","position":5,"tag_id":"test-selection"}
-{"description":"A program with Go code.","dimension_id":"kind","name":"go","position":10,"tag_id":"kind.go"}
+{"description":"A program with Go code.","dimension_id":"language","name":"go","position":1,"tag_id":"language.go"}
 {"description":"A program with no database. No rule reads this mark.","dimension_id":"mark","name":"no-database","position":6,"tag_id":"no-database"}
-{"description":"A program with TypeScript code.","dimension_id":"kind","name":"ts","position":11,"tag_id":"kind.ts"}
-{"description":"A program with Python code.","dimension_id":"kind","name":"py","position":12,"tag_id":"kind.py"}
+{"description":"A program with TypeScript code.","dimension_id":"language","name":"ts","position":2,"tag_id":"language.ts"}
+{"description":"A program with Python code.","dimension_id":"language","name":"py","position":3,"tag_id":"language.py"}
 {"description":"A daemon with no --json flag, so the rule on the one JSON document does not bind it.","dimension_id":"mark","name":"no-json","position":7,"tag_id":"no-json"}
 {"description":"A daemon with no terminal, so the rule on switching colour off does not bind it.","dimension_id":"mark","name":"no-terminal","position":8,"tag_id":"no-terminal"}
 {"description":"A program with one client, so the rule that keeps the outcomes of two paths equal does not bind it.","dimension_id":"mark","name":"single-client","position":9,"tag_id":"single-client"}
@@ -231,8 +231,8 @@
 {"description":"A program of canvas screens, which do not mirror, so the rule on direction-neutral properties does not bind it.","dimension_id":"mark","name":"canvas","position":19,"tag_id":"canvas"}
 {"description":"A site with field traffic, so the rule that judges Core Web Vitals on field data binds it.","dimension_id":"mark","name":"field-traffic","position":20,"tag_id":"field-traffic"}
 {"description":"A program with stories that show no brand or text, so the rule that renders them under a canary brand and pseudo-locale does not bind it.","dimension_id":"mark","name":"story-without-text-surface","position":21,"tag_id":"story-without-text-surface"}
-{"description":"A program with React code.","dimension_id":"kind","name":"react","position":13,"tag_id":"kind.react"}
-{"description":"A program with Liquid templates.","dimension_id":"kind","name":"liquid","position":14,"tag_id":"kind.liquid"}
+{"description":"A program with React code.","dimension_id":"framework","name":"react","position":1,"tag_id":"framework.react"}
+{"description":"A program with Liquid templates.","dimension_id":"language","name":"liquid","position":4,"tag_id":"language.liquid"}
 {"description":"A program that opens no embedded store, so the rules on its schema, stored forms and opening do not bind it.","dimension_id":"mark","name":"no-embedded-store","position":22,"tag_id":"no-embedded-store"}
 {"description":"A program with no format that needs a local disk, so the rule that refuses a network file system does not bind it.","dimension_id":"mark","name":"no-log-or-lock-file","position":23,"tag_id":"no-log-or-lock-file"}
 {"description":"A program with no versioned file to upgrade, so the rule on schema versions does not bind it.","dimension_id":"mark","name":"no-persistent-files","position":24,"tag_id":"no-persistent-files"}
@@ -244,7 +244,7 @@
 {"description":"A program that does not own the atomic write, so the rule that proves the write does not bind it.","dimension_id":"mark","name":"not-state-file-owner","position":30,"tag_id":"not-state-file-owner"}
 {"description":"A program with no effect to precede with a written intent, so the rule on writing the intent first does not bind it.","dimension_id":"mark","name":"read-only","position":31,"tag_id":"read-only"}
 {"description":"A program with no state to lose, so the rule on crash injection does not bind it.","dimension_id":"mark","name":"stateless","position":32,"tag_id":"stateless"}
-{"description":"A program that uses Postgres.","dimension_id":"kind","name":"postgres","position":15,"tag_id":"kind.postgres"}
+{"description":"A program that uses Postgres.","dimension_id":"store","name":"postgres","position":1,"tag_id":"store.postgres"}
 {"description":"**/*_test.go **/*.test.* **/*.spec.*","dimension_id":"path","tag_id":"path.s-14"}
 {"description":"Code that does the wrong thing, or loses or mixes up data.","dimension_id":"subject","name":"Bugs","position":1,"tag_id":"subject.bugs"}
 {"description":"Keeping secrets safe, keeping out whoever should not get in, and trusting nothing from outside unchecked.","dimension_id":"subject","name":"Security","position":2,"tag_id":"subject.security"}
@@ -258,3 +258,23 @@
 {"description":"What runs on a change before it is accepted, when it runs, and what may switch it off.","dimension_id":"subject","name":"Checks","position":10,"tag_id":"subject.checks"}
 {"description":"How work is planned, reviewed and handed on.","dimension_id":"subject","name":"Teamwork","position":11,"tag_id":"subject.teamwork"}
 {"description":"What you build on from others, and what you ship to others.","dimension_id":"subject","name":"Libraries and releases","position":12,"tag_id":"subject.libraries-releases"}
+{"description":"A program whose dependencies name go.yaml.in/yaml/v3, or that has chosen it.","dimension_id":"library","name":"yaml","position":1,"tag_id":"library.yaml"}
+{"description":"A program whose dependencies name github.com/BurntSushi/toml, or that has chosen it.","dimension_id":"library","name":"toml","position":2,"tag_id":"library.toml"}
+{"description":"A program whose dependencies name github.com/santhosh-tekuri/jsonschema/v6, or that has chosen it.","dimension_id":"library","name":"jsonschema","position":3,"tag_id":"library.jsonschema"}
+{"description":"A program whose dependencies name golang.org/x/mod, or that has chosen it.","dimension_id":"library","name":"x-mod","position":4,"tag_id":"library.x-mod"}
+{"description":"A program whose dependencies name github.com/spf13/cobra, or that has chosen it.","dimension_id":"library","name":"cobra","position":5,"tag_id":"library.cobra"}
+{"description":"A program whose dependencies name github.com/oapi-codegen/oapi-codegen/v2, or that has chosen it.","dimension_id":"library","name":"oapi-codegen","position":6,"tag_id":"library.oapi-codegen"}
+{"description":"A program whose dependencies name charm.land/lipgloss/v2, or that has chosen it.","dimension_id":"library","name":"lipgloss","position":7,"tag_id":"library.lipgloss"}
+{"description":"A program whose dependencies name github.com/charmbracelet/x/ansi, or that has chosen it.","dimension_id":"library","name":"x-ansi","position":8,"tag_id":"library.x-ansi"}
+{"description":"A program whose dependencies name charm.land/huh/v2, or that has chosen it.","dimension_id":"library","name":"huh","position":9,"tag_id":"library.huh"}
+{"description":"A program whose dependencies name charm.land/log/v2, or that has chosen it.","dimension_id":"library","name":"charm-log","position":10,"tag_id":"library.charm-log"}
+{"description":"A program whose dependencies name al.essio.dev/pkg/shellescape, or that has chosen it.","dimension_id":"library","name":"shellescape","position":11,"tag_id":"library.shellescape"}
+{"description":"A program whose dependencies name github.com/aymanbagabas/go-pty, or that has chosen it.","dimension_id":"library","name":"go-pty","position":12,"tag_id":"library.go-pty"}
+{"description":"A program that has chosen os.Root.","dimension_id":"library","name":"os-root","position":13,"tag_id":"library.os-root"}
+{"description":"A program whose dependencies name github.com/birdtable/go-files, or that has chosen it.","dimension_id":"library","name":"go-files","position":14,"tag_id":"library.go-files"}
+{"description":"A program whose dependencies name github.com/birdtable/go-socket, or that has chosen it.","dimension_id":"library","name":"go-socket","position":15,"tag_id":"library.go-socket"}
+{"description":"A program whose dependencies name github.com/birdtable/go-proc, or that has chosen it.","dimension_id":"library","name":"go-proc","position":16,"tag_id":"library.go-proc"}
+{"description":"A program whose dependencies name github.com/go-shiori/go-epub, or that has chosen it.","dimension_id":"library","name":"go-epub","position":17,"tag_id":"library.go-epub"}
+{"description":"A program that has chosen testing/synctest.","dimension_id":"library","name":"synctest","position":18,"tag_id":"library.synctest"}
+{"description":"A program whose dependencies name @tanstack/react-form, or that has chosen it.","dimension_id":"library","name":"tanstack-form","position":19,"tag_id":"library.tanstack-form"}
+{"description":"A library that wraps one thing and is itself the adapter for it, so the rule on ports and adapters does not bind it.","dimension_id":"mark","name":"own-adapter","position":33,"tag_id":"own-adapter"}

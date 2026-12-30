@@ -1,6 +1,12 @@
 # ESLint preset
 
-This release needs gragas 0.10.0 or later.
+<!-- ahead-of-release -->
+> This page is ahead of the last release: it describes the next one, which needs gragas 0.13.0, and neither is
+> released yet. To set up release 7.0.0, follow
+> [the page as it was for that release](https://github.com/birdtable/rulebook/blob/e1e8394fb42b0db7479528e7c52c939b003b1f4e/docs/tools/eslint.md).
+
+<!-- /ahead-of-release -->
+This release needs gragas 0.13.0 or later.
 
 On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
 program off from the network there; `gragas check` lists them as not checked.
@@ -72,7 +78,7 @@ parts and kinds.
 ```sh
 git init
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts ts --kinds cli
+  --tags part:ts,kind:cli
 ```
 
 The release's plugins are not approved on this machine yet, so gragas writes nothing: the plan names them and prints
@@ -90,13 +96,14 @@ of them, and the digest in that line is one over all of them.
 
 A release ships two files of each plugin, its `plugin.json` and `plugin.wasm`, and these digests are over those two,
 so they are not the ones in the `RELEASES` file of gragas-plugins. What you decide on is the grants shown and the
-release you pinned. Read the grants, type the line, then set the project up:
+release you pinned. The release also ships checks, which are code by the publisher `birdtable`: `init` writes nothing
+until `--publisher birdtable` says yes to them. Read the grants, type the line, then set the project up:
 
 ```sh
 gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts ts --kinds cli --apply
+  --tags part:ts,kind:cli --publisher birdtable --apply
 gragas fetch --apply
 ```
 
@@ -251,7 +258,7 @@ after the preset, at `error`, and keeps the old findings in ESLint's bulk-suppre
 |---|---|---|
 | lines in a file (and in a component, with a `files` block) | `max-lines` | 1000 |
 | lines in a function | `max-lines-per-function` | no entry |
-| parameters | `max-params` | no entry (code.size.4 is proposed; its limit is 4) |
+| parameters | `max-params` | 4 (code.size.4) |
 | cyclomatic complexity | `complexity` | no entry |
 | nesting depth | `max-depth` | no entry |
 

@@ -90,7 +90,11 @@ export function check({ base, files, read }) {
     if (config.$schema !== undefined && typeof config.$schema !== "string") {
       found.push(`${file}: its $schema is not a string`);
     }
-    for (const option of Object.keys(config.compilerOptions ?? {})) {
+    const options = config.compilerOptions === undefined ? {} : config.compilerOptions;
+    if (options === null || typeof options !== "object" || Array.isArray(options)) {
+      found.push(`${file}: its compilerOptions is not an object`);
+    }
+    for (const option of Object.keys(options ?? {})) {
       if (!allowedOptions.has(option)) {
         found.push(`${file}: it sets ${option}; the shared base sets it, not the project`);
       }
@@ -144,8 +148,16 @@ export function check({ base, files, read }) {
     return visit(file, held);
   };
 
+  const named = (file) => {
+    try {
+      return parsed(read(file));
+    } catch (error) {
+      throw new Error(`${file}: ${error.message}`);
+    }
+  };
+
   for (const file of files.map((name) => join(name))) {
-    if (!visit(file, parsed(read(file)))) {
+    if (!visit(file, named(file))) {
       found.push(`${file}: it does not reach ${base}; make it the last file extended`);
     }
   }

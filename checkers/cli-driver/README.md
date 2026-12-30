@@ -8,13 +8,13 @@ cli-driver apply --case <case.json> --program <path of the built program> --out 
 ```
 
 It is run in the project's CI on Linux, from the project's repository, before `gragas check`. It reads the id of HEAD's
-tree from git. It exits 0 when the case is recorded and 2 when it is not, with the reason on stderr, also
+tree from git, and does not check that the program was built from that tree: the working tree may have changed. It exits 0 when the case is recorded and 2 when it is not, with the reason on stderr, also
 when an interrupt or SIGTERM ends it. A program that breaks a rule is recorded too, and the driver exits 0.
 
 ## The seven steps
 
-For cli.commands.2, "a command is safe to run twice", the driver makes a new folder and runs these in it, one after
-the other:
+For cli.commands.2, "a command is safe to run twice", the driver makes a new folder, writes the case's `files` into it
+and runs these in it, one after the other:
 
 | Step | What is run |
 |---|---|
@@ -58,7 +58,7 @@ The judge refuses more than the driver does. The driver records both of these an
 
 ## The case file
 
-JSON with a closed list of keys, all of them needed but `args` and `env`:
+JSON with a closed list of keys, all of them needed but `args`, `env` and `files`:
 
 | Key | What it holds |
 |---|---|
@@ -67,8 +67,26 @@ JSON with a closed list of keys, all of them needed but `args` and `env`:
 | `args` | the command, at most 63 texts, with none of `--apply`, `--yes`, `--confirm` and `--explain` |
 | `env` | any of `NO_COLOR` `"1"`, `CI` `"1"`, `CLICOLOR_FORCE` `"1"`, `TERM` `"dumb"` or `"xterm"`, `COLUMNS` `"1"` to `"65535"` |
 | `seconds` | the deadline of each step, 1 to 3600 |
+| `files` | at most 32 files to start with, each a `path`, a `content` and a `mode` |
 
-A case has no step that prepares the folder, so a command that needs something there first cannot be one yet.
+Each file of `files` is written before the first step:
+
+```json
+"files": [{"path": "config/shelf/config.toml", "content": "colour = \"never\"\n", "mode": "666"}]
+```
+
+- `path` begins with `work`, `home`, `config`, `cache`, `data`, `state`, `runtime` or `temp`, has `/` between its names, and
+  no `.` or `..`. The folders it needs are made.
+- `content` is text of at most 64 KiB, empty when absent.
+- `mode` is three octal digits, `600` when absent. A file that its owner cannot read is made readable for each
+  listing and then given back the mode it had. A mode is no barrier to root, so a case about one is not run as root.
+- The owner is the account that runs the driver. A case cannot give a file another one.
+
+The record does not hold `files`: a listing shows each file's path and digest, and never its mode. What a case started
+with is in the case file, in the tree the record names.
+
+`testdata/cases` holds, for each of twenty-eight rules, a case whose command keeps the rule and one whose command breaks it,
+each in the part such a run can show.
 
 ## What it does not see
 

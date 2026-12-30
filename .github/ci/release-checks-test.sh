@@ -122,24 +122,29 @@ echo 'see /srv/two/file' >"$work/built/leak"
 expect 1 "a path inside" clean_of "$work/built" /srv/one /srv/two
 expect 1 "an empty search string" clean_of "$work/built" ''
 
-# The analyzers' tag against the module path.
+# The analyzers' tag: its major is the module path's, its minor the next after the last one tagged.
 mods=$work/mods
 git init -q "$mods"
 git -C "$mods" config user.name tester
 git -C "$mods" config user.email tester@example.org
-git -C "$mods" commit -q --allow-empty -m base
 mkdir -p "$mods/checkers/go-analyzers"
-# tagged <module path> <version>
+# tagged <tag wanted, "" for none> <module path> <content>: commits a release of them and tags it.
 tagged() {
-	printf 'module %s\n' "$1" >"$mods/checkers/go-analyzers/go.mod"
-	go_tag "$mods" HEAD "$2" && git -C "$mods" rev-parse -q --verify "refs/tags/checkers/go-analyzers/v$2" >/dev/null
+	printf 'module %s\n' "$2" >"$mods/checkers/go-analyzers/go.mod"
+	echo "$3" >"$mods/checkers/go-analyzers/a.go"
+	git -C "$mods" add -A && git -C "$mods" commit -q --allow-empty -m release &&
+		go_tag "$mods" "$mods" HEAD && [ "$gotag" = "$1" ] &&
+		{ [ -z "$1" ] || git -C "$mods" rev-parse -q --verify "refs/tags/$1" >/dev/null; }
 }
-expect 0 "version 1 on a bare path" tagged example.org/m/checkers/go-analyzers 1.6.0
-expect 1 "version 1 on a /v2 path" tagged example.org/m/checkers/go-analyzers/v2 1.7.0
-expect 0 "version 5 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
-expect 1 "version 5 on a bare path" tagged example.org/m/checkers/go-analyzers 5.1.0
-expect 1 "version 6 on a /v5 path" tagged example.org/m/checkers/go-analyzers/v5 6.0.0
-expect 1 "the same tag twice" tagged example.org/m/checkers/go-analyzers/v5 5.0.0
+p=example.org/m/checkers/go-analyzers
+a=checkers/go-analyzers
+expect 1 "a module path with no major" tagged "" $p one
+expect 0 "the first tag" tagged $a/v3.0.0 $p/v3 one
+expect 0 "the same analyzers again" tagged "" $p/v3 one
+expect 0 "changed analyzers" tagged $a/v3.1.0 $p/v3 two
+git -C "$mods" tag $a/v3.9.0
+git -C "$mods" tag $a/v3.10.0
+expect 0 "3.10 is past 3.9" tagged $a/v3.11.0 $p/v3 three
 
 # Folders the search cannot vouch for.
 mkdir "$work/empty" "$work/locked"
@@ -255,7 +260,8 @@ expect 1 "a tag that states two" tag_fingerprint "$rules" twice
 # plants, so without this a renamed file would show only in a real release.
 named_in_tree() {
 	local names path missing=0
-	names=$(grep -ohE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*' "$@") || return 1
+	# The repository's own name, as an API address holds it, is no path of the book.
+	names=$(sed 's#birdtable/rulebook##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
 	for path in $(LC_ALL=C sort -u <<<"$names"); do
 		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
 	done
@@ -264,6 +270,8 @@ named_in_tree() {
 expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/ci/tag-scan.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
+echo 'curl https://api.github.com/repos/birdtable/rulebook/actions/runs; cp rulebook/rulebook.json out/' >"$work/names"
+expect 0 "the repository's own name is no book path" named_in_tree "$work/names"
 
 d=sha256:$(printf 'a%.0s' {1..64})
 plan="[{\"name\":\"one\",\"version\":\"1.0.0\",\"digest\":\"$d\",\"grants\":[{\"id\":\"one\"}]}]"
@@ -289,14 +297,14 @@ expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
 expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 
 # A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of eight versions.
-two_files="actionlint@6.0.0 sha256:5bf4d1816a9822753437b1b088846533c1c84aaae4cdb9dd8d7606d7f3afd82e
-agnix@5.0.1 sha256:f1b4f9604d88bdb57db50db464d049df997217e47db3803819eaeaac857916f7
-ast-grep@5.0.0 sha256:8c9f417a76fc4e9d4445fd2eb922a126a809470a2d108815d57e317cbc43121a
-eslint@5.1.3 sha256:f18c26277334f9a96c18d5dc4fc4183e328e11c3283e8f02ed5445a7e6a44920
-golangci-lint@7.0.3 sha256:edfa7b7db2f456b233aca48b3df813683d1df6bb2041b1d79842a6823d9948a9
-markdownlint-cli2@4.0.0 sha256:ce4a3b05bd518732e031625cbeda3588a3f678aee9a8ef7e879e9667412c1686
-tsc@5.0.0 sha256:f6924da20220af173517763667f74fe125344e2bc8a3f9cb1e21557ebf88aff3
-zizmor@5.0.0 sha256:11ba06e1d78b38427a215457daa87afcbb3f2d266fdee544da4dfee2e939c5c4"
+two_files="actionlint@6.1.0 sha256:716759b2ad73b5582e1c2d6f6844d69212d62d156b8426579de82627a397f3a8
+agnix@5.0.2 sha256:75ba4abd56749873abb48732e623d21ce2140afdc3c6df605bf7ff2334275d9d
+ast-grep@5.0.1 sha256:5b5c286c45561909c152a9d50bd5d8cebdf8eb57367d2667c737c168b9db533d
+eslint@5.2.0 sha256:3b6c9147a81603a289bdca8a9fac90e6b43504a49de84d6555138726de2abb61
+golangci-lint@8.0.0 sha256:48219b4456b202a7e9e79cca145e69aac42362f68cb17bd2a544ddd0c35869b1
+markdownlint-cli2@4.0.1 sha256:956c76b4139f972e66af405bd16bec3190e6ab7fde29abc4672219211522a7fb
+tsc@5.0.1 sha256:65cbf70f44e785c067d8bf079769888bf1f80828ec69ce1d68bc38081f5eee40
+zizmor@5.1.0 sha256:b03c4950212a14b4fab9a371d176da70723fc93f151e8e8402fc45462a193fe0"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
 	local ref rest pins
@@ -308,5 +316,16 @@ two_files_sum() {
 }
 expect 0 "a release's two files sum as gragas sums them" two_files_sum
 
-# rules_held is tried by a file of its own.
+# pairs.yml's newest run at the commit has to be green.
+runs() { pairs_green abc <<<"{\"workflow_runs\":[$1]}"; }
+expect 0 "a green pairs run at the commit" runs '{"head_sha":"abc","conclusion":"success"}'
+expect 1 "a red pairs run" runs '{"head_sha":"abc","conclusion":"failure"}'
+expect 1 "a pairs run that has not ended" runs '{"head_sha":"abc","conclusion":null}'
+expect 1 "a green pairs run at another commit" runs '{"head_sha":"def","conclusion":"success"}'
+expect 1 "no pairs run" runs ''
+
+# rules_held is tried by a file of its own, and so are the files a project is set up with and the judgement of a
+# proof.
 bash .github/ci/rule-gate-test.sh
+bash .github/ci/gragas-project-test.sh
+bash .github/ci/prove-test.sh

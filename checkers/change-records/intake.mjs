@@ -1,5 +1,5 @@
 // supply.intake.3: a new module brings its record.
-import { isDate } from "./read.mjs";
+import { isDate, NotJudged } from "./read.mjs";
 import { filled, placed, required } from "./shared.mjs";
 
 export const DEFAULTS = {
@@ -10,6 +10,7 @@ export const DEFAULTS = {
 // Each module a manifest requires that no manifest at the base did, with the first manifest naming it.
 function added(x) {
 	const old = x.base();
+	x.moved("manifests");
 	const manifests = placed(x, old, x.set.manifests, "manifests");
 	const had = new Set(manifests.filter((m) => Object.hasOwn(old, m)).flatMap((m) => required(x, m, old)));
 	const out = new Map();
@@ -25,6 +26,8 @@ export function newModule(x) {
 	const path = x.set["intake-record"];
 	const rows = x.rows(path, "intake");
 	const limit = x.json(path).max_modules;
+	if (!Number.isFinite(x.set.releaseDays)) throw new NotJudged("releaseDays is not a number");
+	if (!Array.isArray(x.set.licences)) throw new NotJudged("licences is not a list");
 	for (const [name, manifest] of fresh) {
 		const row = rows.find((r) => r.name === name);
 		if (!row) {

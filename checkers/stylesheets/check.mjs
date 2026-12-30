@@ -13,6 +13,17 @@ const DEFAULTS = {
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
+// An option of another type would match nothing, or everything, and pass.
+function typed(set) {
+	for (const key of ["styles", "sources", "skip", "defined"]) {
+		if (!Array.isArray(set[key]) || !set[key].every((v) => typeof v === "string")) throw new NotJudged(`the option ${key} is not a list of texts`);
+	}
+	for (const key of ["attribute", "essential"]) {
+		if (typeof set[key] !== "string" || set[key] === "") throw new NotJudged(`the option ${key} is not a text`);
+	}
+	return set;
+}
+
 function glob(pattern) {
 	const body = pattern
 		.split(/(\*\*\/|\*\*|\*)/)
@@ -90,8 +101,14 @@ function rules(css) {
 		else if (depth > 0) continue;
 		else if (c === "{") {
 			const prelude = take(i).replace(/\s+/g, " ");
-			const at = stack.filter((s) => s.at).map((s) => s.at);
-			if (prelude.startsWith("@")) stack.push({ at: prelude, decls: null });
+			const at = stack.filter((s) => typeof s.at === "string").map((s) => s.at);
+			if (prelude.startsWith("@")) {
+				// An at-rule inside a rule holds declarations of that rule's selectors.
+				const held = stack.findLast((s) => s.selectors);
+				const inner = held && !prelude.startsWith("@keyframes") ? { selectors: held.selectors, at: [...at, prelude], decls: [], line: start } : undefined;
+				if (inner && !at.some((a) => a.startsWith("@keyframes"))) out.push(inner);
+				stack.push({ at: prelude, selectors: inner?.selectors, decls: inner?.decls ?? null });
+			}
 			else {
 				const parent = stack.findLast((s) => s.selectors);
 				const own = split(prelude, ",");
@@ -107,7 +124,8 @@ function rules(css) {
 			stack.pop();
 		} else if (c === ";") declare(take(i));
 	}
-	return out;
+	// An at-rule inside a rule with no declaration of its own is no rule.
+	return out.filter((r) => r.decls.length || !r.at.length);
 }
 
 function sheets(x) {
@@ -121,7 +139,8 @@ const seconds = (word) => {
 	return found ? Number(found[1]) / (found[2].toLowerCase() === "s" ? 1 : 1000) : undefined;
 };
 
-const longest = (value) => Math.max(0, ...split(value, ",").map((one) => one.split(/\s+/).map(seconds).find((s) => s !== undefined) ?? 0));
+// A time held in a variable or worked out is not known, and counts as motion.
+const longest = (value) => Math.max(0, ...split(value, ",").map((one) => (/(var|calc)\(/.test(one) ? Infinity : (one.split(/\s+/).map(seconds).find((s) => s !== undefined) ?? 0))));
 
 // Whether a declaration starts an animation or a transition that moves.
 function moves(d) {
@@ -140,11 +159,14 @@ function stops(d, kind) {
 }
 
 const reduced = (at) => at.some((a) => /prefers-reduced-motion\s*:\s*reduce/.test(a));
+// A block under a second condition stops the motion only where that one holds too.
+const alone = /^@media\s*((only\s+)?(screen|all)\s+and\s+)?\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)$/i;
+const everywhere = (at) => at.some((a) => alone.test(a)) && at.every((a) => alone.test(a) || !/^@(media|supports|container)\b/i.test(a));
 const unasked = (at) => at.some((a) => /prefers-reduced-motion\s*:\s*no-preference/.test(a));
 
 function reducedMotion(x) {
 	const all = sheets(x);
-	const stopped = all.flatMap((s) => s.rules.filter((r) => reduced(r.at)));
+	const stopped = all.flatMap((s) => s.rules.filter((r) => everywhere(r.at)));
 	const element = (s) => /::?(before|after|marker|placeholder|backdrop)\b/.exec(s)?.[1] ?? "";
 	// A universal selector reaches only its own kind of element, and beats a class only with !important.
 	const reaches = (s, d, selector) => s === selector || (/^\*(::?(before|after|marker|placeholder|backdrop))?$/.test(s) && element(s) === element(selector) && d.value.includes("!important"));
@@ -215,10 +237,12 @@ function prefix(x) {
 		throw new NotJudged(`${parameters} is not JSON`);
 	}
 	if (!declared?.scope) throw new NotJudged(`${parameters} declares no scoping mechanism`);
-	if (declared.scope !== "prefix") return;
+	if (typeof declared.scope !== "string") throw new NotJudged(`${parameters}: the scoping mechanism is not a text`);
+	if (declared.scope !== "prefix") throw new NotJudged(`${parameters}: the scoping mechanism ${declared.scope} is not one this entry checks; it checks "prefix"`);
 	if (!declared.prefix) throw new NotJudged(`${parameters} declares no prefix`);
-	for (const { path, rules: list } of sheets(x)) {
-		if (path.endsWith(".module.css")) continue;
+	const global = sheets(x).filter((s) => !s.path.endsWith(".module.css"));
+	if (global.length === 0) throw new NotJudged("there is no stylesheet but module sheets");
+	for (const { path, rules: list } of global) {
 		for (const r of list) {
 			for (const selector of r.selectors) {
 				const first = /\.(-?[_a-zA-Z][\w-]*)/.exec(selector.replace(/\[[^\]]*\]|"[^"]*"|'[^']*'/g, ""))?.[1];
@@ -337,6 +361,20 @@ function roleValues(x) {
 	}
 }
 
+// A stylesheet the settings at the merge base took, still in the tree and taken no more, is compared by nothing.
+function leftOut(x) {
+	if (x.had === null || x.was === null) return x.skip("the settings at the merge base can't be read");
+	// Neither is there where the runner hands over no settings of the merge base.
+	if (x.had === undefined && x.was === undefined) return;
+	const old = { ...DEFAULTS, ...x.was, ...x.had };
+	// The files tokens() reads: the generated ones too.
+	const taken = (files, set) => matching(files, [set.styles, set.sources].flat(), set.skip.filter((s) => s !== "**/generated/**"));
+	const now = taken(x.files, x.set);
+	for (const path of taken(x.before, old)) {
+		if (own(x.files, path) && !now.includes(path)) x.skip(`${path} was read by the settings at the merge base and is read no more`);
+	}
+}
+
 export const ENTRIES = {
 	"web-accessibility-5": reducedMotion,
 	"web-tokens-11-override": storedChoice,
@@ -352,6 +390,7 @@ export const ENTRIES = {
 	},
 	"web-tokens-17-unread": (x) => {
 		if (!x.before) throw new NotJudged("there is no merge base");
+		leftOut(x);
 		const themed = matching(x.files, x.set.styles, x.set.skip).find((p) => /@theme\b|@tailwind\b|@import\s+["']tailwindcss/.test(bare(x.files[p])));
 		if (themed) throw new NotJudged(`${themed} makes theme classes of the tokens, and class reads are not followed`);
 		const now = unread(tokens(x));
@@ -365,7 +404,7 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries) {
+	for (const { entry, options, places, basePlaces, baseOptions } of input.entries) {
 		const run = ENTRIES[entry];
 		if (!run) {
 			notJudged.push({ entry, reason: "this checker has no such entry" });
@@ -373,8 +412,20 @@ export function check(input) {
 		}
 		// An entry's name starts with its rule's id, and so does every message it writes.
 		const rule = entry.split("-", 3).join(".");
+		const written = { ...options, ...places };
+		const read = new Set();
 		try {
-			run({ set: { ...DEFAULTS, ...options, ...places }, files: input.files, before: input.before, at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
+			const set = new Proxy(typed({ ...DEFAULTS, ...written }), {
+				get(all, key) {
+					if ((key === "styles" || key === "sources") && own(written, key)) read.add(key);
+					return all[key];
+				},
+			});
+			run({ set, files: input.files, before: input.before, had: basePlaces, was: baseOptions, skip: (reason) => notJudged.push({ entry, reason }), at: (path, line, message) => findings.push({ entry, path, line, message: `${rule}: ${message}` }) });
+			// A pattern the project wrote that matches no file judges nothing.
+			for (const key of read) {
+				for (const pattern of written[key].filter((p) => !matching(input.files, [p], []).length)) notJudged.push({ entry, reason: `the ${key} pattern ${pattern} matches nothing` });
+			}
 		} catch (e) {
 			// A file of another shape than the entry reads costs that entry only.
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}` });

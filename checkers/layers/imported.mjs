@@ -24,9 +24,13 @@ function layer(x, name) {
 
 export function corePure(x) {
 	const core = layer(x, x.set["core-layer"]);
-	const libraries = x.filled("library-adapters") ? Object.keys(x.set["library-adapters"]) : [];
+	const adapters = x.filled("library-adapters") ? x.set["library-adapters"] : {};
+	if (typeof adapters !== "object" || adapters === null || Array.isArray(adapters)) throw new NotJudged("library-adapters is no table of libraries");
+	const libraries = Object.keys(adapters);
 	if (!x.filled("library-adapters")) x.skip("no library is named with its adapter, so only the standard library's impure packages are looked for");
+	if (!Array.isArray(x.set.impure)) throw new NotJudged("the impure option is no list of package names");
 	const impure = new Set(x.set.impure);
+	if (!impure.size && !libraries.length) throw new NotJudged("no impure package and no library is named");
 	for (const [from, to] of imports(x, core)) {
 		if (impure.has(to.replace(/^node:/, "")) || libraryOf(x.files, to, libraries) !== undefined) {
 			x.at(place(from), "", `${place(from)} is core and imports ${to}, which an adapter reaches`);
@@ -46,7 +50,9 @@ export function oneAdapter(x) {
 			if (!ownNames.has(name) && !Object.prototype.hasOwnProperty.call(adapters, name)) x.at(manifest, name, `no adapter is named for ${name}`);
 		}
 	}
-	for (const [from, to] of imports(x, shipped(x))) {
+	const code = shipped(x);
+	if (!code.length) throw new NotJudged("the tree holds no source file");
+	for (const [from, to] of imports(x, code)) {
 		const library = libraryOf(x.files, to, names);
 		if (library !== undefined && Object.prototype.hasOwnProperty.call(adapters, library) && !matcher(adapters[library])(from)) {
 			x.at(place(from), "", `${place(from)} imports ${library}, which only its adapter does`);
@@ -76,8 +82,10 @@ export function publicEntry(x) {
 
 export function storeSeam(x) {
 	const entries = layer(x, x.set["entry-layer"]);
+	const clients = x.set["storage-clients"];
+	if (!Array.isArray(clients) || !clients.length) throw new NotJudged("the storage-clients option names no client");
 	for (const [from, to] of imports(x, entries)) {
-		const client = libraryOf(x.files, to, x.set["storage-clients"]);
+		const client = libraryOf(x.files, to, clients);
 		if (client !== undefined) x.at(place(from), "", `${place(from)} is in the entry layer and imports the storage client ${client}`);
 	}
 }

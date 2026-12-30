@@ -1,4 +1,6 @@
 // What the checks of this folder share: patterns, and the modules a manifest requires.
+import { goModules } from "./go-mod.mjs";
+
 export function glob(pattern) {
 	const body = pattern
 		.split(/(\*\*\/|\*\*|\*)/)
@@ -19,6 +21,9 @@ const PARTS = ["dependencies", "devDependencies", "optionalDependencies", "peerD
 
 // The paths a place takes in the tree or at the base. A place that takes none of either is not judged.
 export function placed(x, old, patterns, name) {
+	for (const pattern of [patterns].flat()) {
+		if (!matching(x.files, pattern).length && !matching(old, pattern).length) x.skip(`the place ${name}: ${pattern} matches nothing`);
+	}
 	return x.some([...new Set([...matching(x.files, patterns), ...matching(old, patterns)])].sort(), name);
 }
 
@@ -28,17 +33,8 @@ export function required(x, path, files) {
 		const manifest = x.json(path, files);
 		return PARTS.flatMap((part) => Object.entries(manifest?.[part] ?? {}))
 			.filter(([, range]) => !/^(workspace|file|link):/.test(String(range)))
-			.map(([name]) => name);
+			// An alias brings in the package it names, whatever it is called here.
+			.map(([name, range]) => /^npm:(@?[^@]+)/.exec(String(range))?.[1] ?? name);
 	}
-	const out = [];
-	let block = false;
-	for (const line of files[path].split("\n").map((l) => l.trim())) {
-		if (line === ")") block = false;
-		else if (/^require\s*\($/.test(line)) block = true;
-		else {
-			const found = block ? /^(\S+)\s+v\S+/.exec(line) : /^require\s+(\S+)\s+v\S+/.exec(line);
-			if (found && !/\/\/\s*indirect\b/.test(line)) out.push(found[1]);
-		}
-	}
-	return out;
+	return goModules(files[path]);
 }

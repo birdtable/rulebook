@@ -1,3 +1,4 @@
+import { NotJudged } from "./read.mjs";
 // arch.decisions.5: an id the change adds is not a counter, and no id stands twice.
 import { matching } from "./shared.mjs";
 
@@ -15,6 +16,7 @@ function ids(x, files) {
 		const lines = String(files[path]).split("\n");
 		lines.forEach((text, i) => {
 			const found = new RegExp(x.set.heading).exec(text);
+			if (found && found[1] === undefined) throw new NotJudged("heading has no group that takes the id");
 			if (found) out.push({ id: found[1], path, line: i + 1 });
 		});
 	}
@@ -22,6 +24,8 @@ function ids(x, files) {
 }
 
 export function slugs(x) {
+	x.base();
+	x.moved("id-files");
 	const had = new Set(ids(x, x.base()).map((row) => row.id));
 	const seen = new Set();
 	for (const row of x.some(ids(x, x.files), "the id files")) {

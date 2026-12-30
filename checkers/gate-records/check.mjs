@@ -1,5 +1,6 @@
 // The rulebook's checks over a project's gate records: exceptions, parked items, quarantined tests,
 // metrics, budgets, ceilings and legacy files. check(input) reads nothing but input.
+import { posix } from "node:path";
 import { fresh, isDate, NotJudged, own, run } from "./read.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
@@ -37,9 +38,16 @@ function within(path, wider) {
 	return String(path).startsWith(folder);
 }
 
+// A list compared with the base's is not judged where the base lacks it and it may have moved.
+function stayed(x, key) {
+	const why = x.compare(key);
+	if (why) throw new NotJudged(why);
+}
+
 // The gate-change records this change added.
 function added(x) {
 	const before = x.base();
+	stayed(x, "changes");
 	const old = own(before, x.set.changes) ? x.rows(x.set.changes, "changes", before) : [];
 	const now = own(x.files, x.set.changes) ? x.rows(x.set.changes, "changes") : [];
 	// A record is what it lets through: its order, its wording and the decision it cites are not.
@@ -83,6 +91,17 @@ function budgets(x, files) {
 	return list;
 }
 
+// A source file that the endings at the merge base took and these do not is not judged.
+function unsourced(x) {
+	if (x.had === null || x.was === null) throw new NotJudged("the settings at the merge base can't be read");
+	if (x.had === undefined && x.was === undefined) return;
+	const old = x.was?.sources ?? DEFAULTS.sources;
+	const takes = (ends, path) => ends.some((end) => path.endsWith(end));
+	for (const path of Object.keys(x.files).sort()) {
+		if (takes(old, path) && !takes(x.set.sources, path)) x.skip(`${path} is not read now and was by the settings at the merge base`);
+	}
+}
+
 export const ENTRIES = {
 	"exit-fields": (x) => {
 		for (const row of allowed(x)) {
@@ -105,6 +124,7 @@ export const ENTRIES = {
 	},
 	"new-exemption": (x) => {
 		const { path, now, old } = exemptions(x);
+		stayed(x, "exemptions");
 		const records = added(x);
 		for (const row of now) {
 			// A row narrowed to less than it held is not new.
@@ -116,6 +136,7 @@ export const ENTRIES = {
 	},
 	"widened-exemption": (x) => {
 		const { path, now, old } = exemptions(x);
+		stayed(x, "exemptions");
 		const records = added(x);
 		for (const row of now) {
 			const were = old.filter((was) => was.id === row.id);
@@ -168,6 +189,8 @@ export const ENTRIES = {
 		const before = x.base();
 		const path = x.set.budgets;
 		const now = budgets(x);
+		stayed(x, "budgets");
+		if (new Set(now.map((row) => row.id)).size < now.length) throw new NotJudged(`${path} holds two rows with one id`);
 		const old = own(before, path) ? budgets(x, before) : [];
 		x.some([...now, ...old], path);
 		for (const was of old) {
@@ -176,7 +199,8 @@ export const ENTRIES = {
 				x.at(path, 1, `${was.id}: its row is gone: a budget only shrinks`);
 				continue;
 			}
-			const measured = was.floor !== row.floor || was.floor_by !== row.floor_by;
+			// A floor taken away is no new measure.
+			const measured = typeof row.floor === "number" && (was.floor !== row.floor || was.floor_by !== row.floor_by);
 			for (const key of ["limit", "cpu_limit"]) {
 				if (was[key] === undefined) continue;
 				if (row[key] === undefined) {
@@ -194,7 +218,9 @@ export const ENTRIES = {
 		if (rows.some((row) => row.floor !== "unmeasured" && (typeof row.floor !== "number" || typeof row.limit !== "number"))) {
 			throw new NotJudged(`${x.set.budgets} holds a row with no floor or limit`);
 		}
-		for (const row of x.some(rows.filter((r) => r.floor !== "unmeasured"), `${x.set.budgets}, every floor unmeasured,`)) {
+		const measured = x.some(rows.filter((r) => r.floor !== "unmeasured"), `${x.set.budgets}, every floor unmeasured,`);
+		for (const row of rows) if (row.floor === "unmeasured") x.skip(`${row.id} has no measured floor`);
+		for (const row of measured) {
 			if (row.limit > row.floor * margin) {
 				x.at(x.set.budgets, x.line(x.set.budgets, row.id), `${row.id}: limit ${row.limit} is above floor ${row.floor} times ${margin}: lower it or measure a new floor`);
 			}
@@ -202,7 +228,10 @@ export const ENTRIES = {
 	},
 	"shared-over-ceiling": (x) => {
 		for (const row of x.some(ceilings(x), x.set.ceilings)) {
-			const count = Object.keys(x.files).filter((path) => path !== row.path && within(path, row.path)).length;
+			const folder = posix.normalize(row.path).replace(/(.)\/$/, "$1");
+			const held = Object.keys(x.files).filter((path) => within(path, folder));
+			if (!held.length) x.skip(`${x.set.ceilings}: ${row.path} names no tracked file`);
+			const count = held.filter((path) => path !== folder).length;
 			if (count > row.max_files) {
 				x.at(x.set.ceilings, x.line(x.set.ceilings, row.path), `${row.path}: ${count} files, ceiling ${row.max_files}: remove one, or raise the ceiling with a gate-change record`);
 			}
@@ -211,6 +240,7 @@ export const ENTRIES = {
 	"shared-ceiling-raise": (x) => {
 		const before = x.base();
 		const now = ceilings(x);
+		stayed(x, "ceilings");
 		const old = own(before, x.set.ceilings) ? ceilings(x, before) : [];
 		x.some([...now, ...old], x.set.ceilings);
 		for (const was of old) {
@@ -234,6 +264,7 @@ export const ENTRIES = {
 			return layers;
 		};
 		const layers = x.some(layersOf(x.files), x.set.layout);
+		unsourced(x);
 		const legacy = (path, among) => x.set.sources.some((end) => path.endsWith(end)) && !among.some((layer) => within(path, layer));
 		// Legacy files that are gone: one of them with the same text is a rename.
 		const old = own(before, x.set.layout) ? layersOf(before) : layers;

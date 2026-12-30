@@ -64,7 +64,7 @@ agrees() {
 	# approves by the release, then writes; CI and another machine approve by the lock.
 	local release="gragas plugin approve --from https://github.com/birdtable/rulebook --version $version --content-hash t2:<hash>"
 	for want in "$release" "$release --digest sha256:<digest> --apply" \
-		"gragas init --kind project --rulebook $name --from https://github.com/birdtable/rulebook --version $version --parts ts --kinds cli --apply" \
+		"gragas init --kind project --rulebook $name --from https://github.com/birdtable/rulebook --version $version --tags part:ts,kind:cli --publisher birdtable --apply" \
 		"gragas plugin approve --from-lock" "gragas plugin approve --from-lock --digest sha256:<digest> --apply"; do
 		if ! grep -q -x -F -e "$want" <<<"$(whole_lines "$1")"; then
 			echo "::error file=$page::the page has no line: $want"
@@ -109,8 +109,9 @@ sed '/^gragas fetch --apply$/d' "$page" >"$plant/fetch.md"
 sed 's/^gragas fetch --apply$/&\ngragas plugin add x --apply/' "$page" >"$plant/add.md"
 sed '/^  --content-hash t2:<hash>$/d' "$page" >"$plant/release-plan.md"
 sed 's/^  --content-hash t2:<hash> --digest sha256:<digest> --apply$/  --content-hash t2:<hash>/' "$page" >"$plant/release-apply.md"
-sed 's/^  --parts ts --kinds cli --apply$/  --parts ts --kinds cli/' "$page" >"$plant/init.md"
-for case in version missing import digest release-plan release-apply init plan fetch add; do
+sed 's/^\(  --tags part:ts,kind:cli .*\) --apply$/\1/' "$page" >"$plant/init.md"
+sed '/^  --tags part:ts,kind:cli /s/ --publisher birdtable//' "$page" >"$plant/publisher.md"
+for case in version missing import digest release-plan release-apply init publisher plan fetch add; do
 	if agrees "$plant/$case.md" >/dev/null; then
 		echo "::error::the plant passed: $case"
 		exit 1

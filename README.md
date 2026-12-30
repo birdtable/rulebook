@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-Release 7.0.0 of this rulebook needs gragas 0.10.0 or later.
+Release 7.0.0 of this rulebook needs gragas 0.13.0 or later.
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
@@ -14,24 +14,30 @@ The rules a project's code, tests and delivery are held to, written once and che
 
 ## Set up a project
 
+<!-- ahead-of-release -->
+> This page is ahead of the last release: it describes the next one, which needs gragas 0.13.0, and neither is
+> released yet. To set up release 7.0.0, follow
+> [the page as it was for that release](https://github.com/birdtable/rulebook/blob/e1e8394fb42b0db7479528e7c52c939b003b1f4e/README.md).
+
+<!-- /ahead-of-release -->
 On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
 program off from the network there; `gragas check` lists them as not checked.
 
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.10.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.13.0
 ```
 
-Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
-it is. The line here is for a command-line program written in Go and TypeScript.
+Then run this in the project, naming in `--tags` the [parts](#parts) you follow and the [kinds](#kinds) of
+program it is. The line here is for a command-line program written in Go and TypeScript.
 Without `--apply`, as here, it only shows the plan. Tell gragas which git to run first: `programs.git` in its
 settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts code,tests,go,ts,cli,gates,supply --kinds cli
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli
 ```
 
 Where the release's plugins are not approved on this machine yet, gragas writes nothing: the plan names them
@@ -44,21 +50,42 @@ gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0
 
 Approving is your own decision: it lets gragas run the plugins' code on your machine, with the grants they list.
 The line above records nothing. It shows every plugin of the release, with its grants and its digest, and ends on
-the line to type. Read the grants, type that line, then set the project up:
+the line to type. The release also ships checks, which are code by the publisher `birdtable`: `init` writes nothing
+until `--publisher birdtable` says yes to them. Read the grants, type that line, then set the project up:
 
 ```sh
 gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli --publisher birdtable --apply
 gragas fetch --apply
 ```
 
-`init` writes the pin, `.gragas/pin.json`, one line. The release's fingerprint stands in `.gragas/lock.json`, not in the pin:
+`init` writes the pin, `.gragas/pin.json`. The release's fingerprint stands in `.gragas/lock.json`, not in the pin:
 
 ```json
-{"format":1,"rulebook":"gragas-rules","source":"https://github.com/birdtable/rulebook","tags":["part:code","part:tests","part:go","part:ts","part:cli","part:gates","part:supply","kind:cli"],"version":"7.0.0"}
+{
+  "format": 1,
+  "rulebooks": [
+    {
+      "name": "gragas-rules",
+      "source": "https://github.com/birdtable/rulebook",
+      "version": "7.0.0",
+      "publishers": ["birdtable"]
+    }
+  ],
+  "tags": [
+    "part:code",
+    "part:tests",
+    "part:go",
+    "part:ts",
+    "part:cli",
+    "part:gates",
+    "part:supply",
+    "kind:cli"
+  ]
+}
 ```
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
@@ -74,7 +101,7 @@ A project set up with a 1.x release holds `.gragas/pin.yaml`, which today's grag
 1. Remove `.gragas/pin.yaml`, with the `lock.yaml` and `state.yaml` beside it where they are there.
 2. Run the printed line in the repository's root. It shows the plan and ends as declined (exit 6).
 3. Approve the release's plugins as above, with the line the plan prints. Then run the line from step 2 again with
-   `--apply` added, and `gragas fetch --apply`.
+   `--publisher birdtable --apply` added, and `gragas fetch --apply`.
 4. Commit the new files under `.gragas/`.
 5. If the project pins gragas itself in a tools file, raise it there. Nothing gragas prints says so.
 6. `.gragas/plugins`, the old list of plugins, is not used any more and may go, unless a file of yours names it.
@@ -86,7 +113,7 @@ on two Go libraries. No later release has been tried this way.
 
 ### Parts
 
-| Layer | Parts of 7.0.0, for `--parts` |
+| Layer | Parts of 7.0.0, as `part:<name>` |
 |---|---|
 | Base | `arch` `code` `tests` `gates` `supply` `docs` `agents` |
 | Language | `go` `ts` `py` |
@@ -97,7 +124,7 @@ on two Go libraries. No later release has been tried this way.
 
 ### Kinds
 
-| Kind, for `--kinds` | What the project is |
+| Kind, as `kind:<name>` | What the project is |
 |---|---|
 | `cli` | A program run from a terminal, one command at a time |
 | `daemon` | A program that runs in the background under a service manager |
@@ -112,8 +139,7 @@ on two Go libraries. No later release has been tried this way.
 ### Marks
 
 A mark says what a program has or does without, such as `no-identity` (no sign-in: every view is public) or
-`no-jobs`. `gragas init` has no flag for marks: write each one by hand into the `tags` of `.gragas/pin.json`,
-as `mark:<name>`. The names are the rows of [`rulebook/tags.jsonl`](rulebook/tags.jsonl) whose `dimension_id`
+`no-jobs`. Name each in `--tags` as `mark:<name>`, or add it to the `tags` of `.gragas/pin.json`. The names are the rows of [`rulebook/tags.jsonl`](rulebook/tags.jsonl) whose `dimension_id`
 is `mark`.
 
 ### Plugins
@@ -123,14 +149,14 @@ Release 7.0.0 locks these plugins from
 
 | Plugin | Version |
 |---|---|
-| eslint | 5.1.3 |
-| ast-grep | 5.0.0 |
-| golangci-lint | 7.0.3 |
-| markdownlint-cli2 | 4.0.0 |
-| tsc | 5.0.0 |
-| actionlint | 6.0.0 |
-| agnix | 5.0.1 |
-| zizmor | 5.0.0 |
+| eslint | 5.2.0 |
+| ast-grep | 5.0.1 |
+| golangci-lint | 8.0.0 |
+| markdownlint-cli2 | 4.0.1 |
+| tsc | 5.0.1 |
+| actionlint | 6.1.0 |
+| agnix | 5.0.2 |
+| zizmor | 5.1.0 |
 
 ## What it holds
 
@@ -164,10 +190,8 @@ Beside it, at the repository's root, `presets/` holds what a person writes for a
 scripts a project takes by hand, in no release,
 `plugins/` the tool plugins gragas runs, each version with its recorded cases, and `tools.yaml`
 every tool the repository's own CI steps run, pinned. `checkers/` holds the book's own
-checkers. Every folder waits for a row in `rulebook/checkers.jsonl`, so this release holds none of them, and a
-rule bound to one stays planned unless another of its checks is proven.
-For `supply.licences.1` to `.3` in a pnpm project, and for `tests.measures.13` over a `json-summary` coverage
-report, a project takes the checker's folder by hand: `checkers/licence-exceptions/`, `checkers/coverage-floor/`.
+checkers. A release holds a checker that has a row in `rulebook/checkers.jsonl`, and a project that runs one
+names its publisher, `birdtable`, in `.gragas/pin.json`.
 The shared checks its CI calls from birdtable/ci (links and the secret scan) pin their own tools there.
 
 A tool's config made from the rules is not kept here: gragas writes it into a release and a project.
@@ -183,6 +207,11 @@ service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, 
 
 Some rules are bound only to a tool that none of the plugins above serves, so gragas does not check them:
 `gragas coverage` is the way to see which.
+
+## The Go analyzers
+
+The rulebook's own Go rules are vet analyzers that a project takes as a module with `go get -tool`: see
+[`checkers/go-analyzers`](checkers/go-analyzers/README.md#take-it-in-a-project).
 
 ## Ask about a rule
 

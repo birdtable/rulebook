@@ -29,9 +29,10 @@ release_form() {
 	echo previous
 }
 
-# gragas unpacks a release from one tar of its tagged commit, as git archive writes it, and reads no more than
-# this: maxArchive in internal/host/git/archive.go of birdtable/gragas, at 0.10.0. A project cannot take a
-# heavier release, though it can be published. Raise it only with a min_engine whose gragas reads more.
+# gragas unpacks a release from one tar of its tagged commit, as git archive writes it. At 2c40d2be it takes at
+# most 256 MiB of files (releaseBytes in internal/host/git/remote.go) and a tar of 64 MiB more (maxArchive in
+# archive.go). This bound is far below both, at the 64 MiB an older gragas read. A project cannot take a heavier
+# release than its gragas reads, though it can be published: raise it only with a min_engine that reads more.
 release_max=67108864
 
 # release_weight <repository> <tag> <bound>: prints the weight of the tagged commit's tar and the room left, and
@@ -156,21 +157,29 @@ lock_pins() {
 	printf '%s\n' "${said[@]}"
 }
 
-# go_tag <clone> <commit> <version>: tags the Go analyzers' module on the source commit as
-# checkers/go-analyzers/v<version>, and sets gotag. Go requires the module path to end in /v<major> from major
-# 2 on and to have no such ending before, so a path that disagrees is refused.
+# go_tag <source> <clone> <release tag>: tags the Go analyzers on the release's commit in <clone> as
+# checkers/go-analyzers/v<major>.<minor>.0, the major being the module path's, and sets gotag. The first is
+# v<major>.0.0, each later one the next minor after the highest in <source>, and where the release holds that
+# tag's analyzers, byte for byte, gotag is empty. A module path with no major of 2 or more is refused.
 go_tag() {
-	local clone=$1 commit=$2 version=$3 dir=checkers/go-analyzers major path ending
-	major=${version%%.*}
-	path=$(sed -n -E 's#^module +([^ ]+)$#\1#p' "$clone/$dir/go.mod")
-	ending=
-	[[ $path =~ /v([0-9]+)$ ]] && ending=${BASH_REMATCH[1]}
-	if [ -z "$path" ] || [ "$ending" != "$([ "$major" -lt 2 ] || echo "$major")" ]; then
-		echo "::error::module path '$path' in $dir/go.mod does not suit version $version"
+	local src=$1 clone=$2 at=$3 dir=checkers/go-analyzers major last now before minor=0
+	gotag=
+	major=$(git -C "$clone" show "$at:$dir/go.mod" |
+		sed -n -E 's#^module +[^ ]+/checkers/go-analyzers/v([2-9]|[1-9][0-9]+)$#\1#p') && [ -n "$major" ] || {
+		echo "::error::the release holds no go.mod of the Go analyzers whose module path ends in its major"
 		return 1
+	}
+	last=$(git -C "$src" for-each-ref --sort=-v:refname --count=1 --format='%(refname)' "refs/tags/$dir/v$major.*") ||
+		return 1
+	if [ -n "$last" ]; then
+		before=$(git -C "$src" rev-parse --verify -q "$last:$dir") || { echo "::error::could not read $last"; return 1; }
+		now=$(git -C "$clone" rev-parse --verify -q "$at:$dir") || { echo "::error::could not read $dir of $at"; return 1; }
+		[ "$now" != "$before" ] || return 0
+		[[ $last =~ /v$major\.([0-9]+)\.[0-9]+$ ]] || { echo "::error::$last is not a version of the Go analyzers"; return 1; }
+		minor=$((BASH_REMATCH[1] + 1))
 	fi
-	gotag=$dir/v$version
-	git -C "$clone" tag -a "$gotag" -m "Go analyzers $version" "$commit"
+	gotag=$dir/v$major.$minor.0
+	git -C "$clone" tag -a -m "release go-analyzers v$major.$minor.0" "$gotag" "$at^{commit}"
 }
 
 # planned_number <plan's output>: the version in ../releases/<version>, if the output names exactly one.
@@ -301,12 +310,19 @@ def line_fault($b; $id; $is; $today):
 	else null end;
 '
 
-# unheld <book_of's file> <standing> <list> <today> <tree>: every active must rule that no check holds and
-# that no good line of the list excuses, as "id: why", one a line, then nothing else.
+# pairs_green <sha>: of an answer to "the runs of pairs.yml" on stdin, newest first, the newest run at <sha>
+# ended success. No run, and a run that has not ended, are red.
+pairs_green() {
+	jq -e --arg s "$1" '[.workflow_runs[] | select(.head_sha == $s)] | first | .conclusion == "success"' >/dev/null
+}
+
+# unheld <book_of's file> <standing> <list> <today> <tree> <mode>: every active must rule that no check holds and
+# that no good line of the list excuses, as "id: why", one a line, then nothing else. Only the mode compare lets a
+# pair left for later pass.
 # <standing> is {"tree", "knows_warns", "rules": [{"id", "standing", "marks", "pairs", "question"}]}.
 unheld() {
 	jq -r -n --slurpfile book "$1" --slurpfile standing "$2" --slurpfile list "$3" \
-		--arg today "$4" --arg tree "$5" "$line_jq"'
+		--arg today "$4" --arg tree "$5" --arg mode "${6:?the mode}" "$line_jq"'
 	$book[0] as $b | $standing[0] as $s
 	| (if $s.knows_warns != true then error("the engine is too old: it would call a warning enforced") else . end)
 	| (if $s.tree != $tree then error("the pairs ran on another tree, so they did not run") else . end)
@@ -316,7 +332,7 @@ unheld() {
 	| [$list[] | select(.rule == $r.id)] as $lines
 	| (if $is == null then "the engine gave no standing for it"
 		elif $is.standing == "enforced" then
-			if $is.pairs == "ran" then null elif $is.pairs == "none" then "its check has no pair" else "its pair did not run" end
+			if $is.pairs == "ran" or ($is.pairs == "later" and $mode == "compare") then null elif $is.pairs == "later" then "the record of its pair is missing" elif $is.pairs == "none" then "its check has no pair" else "its pair did not run" end
 		elif ($lines | length) == 0 then
 			([$is.standing] + ($is.marks // []) | join(", ")) + ": no check that can fail a run, and not on the list"
 		elif ($lines | length) > 1 then "it has two lines in the list"
@@ -391,10 +407,53 @@ reaches_less() {
 	| select(reach != ($r | reach)) | "\($r.id): was \($r | reach | tojson), is \(reach | tojson)"'
 }
 
+# standing_of <tree> <pairs folder> <proven ids> <rulebook folder>: the standing file rules_held reads, one row for
+# each active must rule, from its line alone. It is gragas's derivation (internal/core/link/derive.go at the pin),
+# with "has a pair" in place of "its pair passed", which only a proof grid can say:
+# - a binding that is off counts for nothing;
+# - one below rung 6 with a pair, at severity error or none, makes the rule enforced;
+# - a binding at rung 6 whose pair the rule has makes it reviewed, where none enforces it;
+# - anything else is planned, marked warns where a check with a pair only warns or informs.
+# What gragas calls blocked, an open conflict between bindings, is not looked for here: it is a finding of
+# gragas check, which the ci job runs, and verdict needs that job.
+# <proven ids> holds, one a line, the rules whose ast-grep pairs all passed. A rule with no pair folder has no pair.
+# One enforced by ast-grep did not run unless it is in that file. Pairs of any other tool are not judged here, under
+# the tools' names.
+standing_of() {
+	local tree=$1 pairs=$2 proven=$3 book=$4 with
+	with=$(cd "$pairs" && find . -mindepth 2 -maxdepth 2 -type d | cut -d/ -f2 | sort -u | jq -R . | jq -s .) || return 1
+	cat "$book"/*/*/rules/*.jsonl | jq -s --arg tree "$tree" --argjson with "$with" --rawfile proven "$proven" '
+		($proven | split("\n")) as $ran
+		| {tree: $tree, knows_warns: true, rules: [.[] | select(.status == "active" and .strength == "must") | . as $r
+			| [$r.bindings[]? | select(.severity != "off")] as $on
+			| [$on[] | select(.rung < 6 and (.pair // 0) > 0)] as $checks
+			| [$checks[] | select((.severity // "") | . == "" or . == "error") | .tool] as $strong
+			| any($on[]; .rung == 6 and (.pair as $p | any($r.pairs[]?; .number == $p))) as $reviewed
+			| ($strong | unique) as $tools
+			| ($tools - ["ast-grep"]) as $others
+			| {id: $r.id, question: any($on[]; .tool == "review")}
+			+ if ($strong | length) > 0 then {standing: "enforced"}
+				+ if ($with | index([$r.id])) == null then {pairs: "none"}
+					elif ($tools | index(["ast-grep"])) != null and ($ran | index([$r.id])) == null then {pairs: "skipped"}
+					elif ($others | length) == 0 then {pairs: "ran"}
+					else {pairs: "later", tools: $others} end
+				else {standing: (if $reviewed then "reviewed" else "planned" end),
+					marks: (if any($checks[]; .severity == "warning" or .severity == "info") then ["warns"] else [] end)} end]}'
+}
+# held_count <standing file> <whose>: how many of the rules are held, planned and reviewed. Red where none is held,
+# for a gate that reads every rule as unheld, before and now, can never turn red over a lost check.
+held_count() {
+	jq -r --arg whose "$2" '.rules as $r
+		| [$r[] | select(.standing == "enforced" and (.pairs == "ran" or .pairs == "later"))] as $held
+		| "\($whose): \($r | length) active must rules: \($held | length) held, \([$r[] | select(.standing == "planned")] | length) planned, \([$r[] | select(.standing == "reviewed")] | length) reviewed, \([$r[] | select(.standing == "enforced")] | length - ($held | length)) with a check whose pair is missing or did not run"' "$1" || return 1
+	jq -e 'any(.rules[]; .standing == "enforced" and (.pairs == "ran" or .pairs == "later"))' "$1" >/dev/null && return 0
+	echo "::error::rule-gate: $2: no active must rule reads as held"
+	return 1
+}
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
 # report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
-# report is a passing stage: it is taken out whole, never switched.
+# No release calls report or refuse yet. report is a passing stage: it is taken out whole, never switched.
 # At a release the list before is the one in the only parent of the previous release's tag (one_parent),
 # read by git: the tag's own tree holds no .github.
 rules_held() {
@@ -415,9 +474,19 @@ rules_held() {
 		echo "::error::read 0 active must rules"
 		return 1
 	fi
-	refused=$(unheld "$tmp/now" "$standing" "$list" "$today" "$tree") || return 1
+	refused=$(unheld "$tmp/now" "$standing" "$list" "$today" "$tree" "$mode") || return 1
 	echo "read $total active must rules, $(grep -c . <<<"$refused") of them unheld"
 	[ -z "$refused" ] || sed 's/^/unheld: /' <<<"$refused"
+	# A pull request runs the pairs of some tools alone. The rules that wait for another tool's are named with it,
+	# and are not said to have passed.
+	if [ "$mode" = compare ]; then
+		jq -r -n --slurpfile book "$tmp/now" --slurpfile standing "$standing" '
+			(INDEX($standing[0].rules[]; .id)) as $st
+			| [$book[0].rules[] | select(.status == "active" and .strength == "must") | $st[.id]
+				| select(. != null and .standing == "enforced" and .pairs == "later")
+				| if (.tools | type == "array" and length > 0) then .tools[] else error("a pair left for later names no tool") end]
+			| group_by(.)[] | "not judged here, their pairs did not run: \(.[0] | tojson), \(length) rules"' || return 1
+	fi
 	# As JSON, so that no field can start a line of its own in the log.
 	jq -r '"listed: \(.rule | tojson) (\(.kind | tojson)) until \(.again_by | tojson): \(.why | tojson)"' "$list" || return 1
 	jq -r --arg today "$today" 'def day: strptime("%Y-%m-%d") | mktime;
@@ -433,7 +502,7 @@ rules_held() {
 		reaches_less "$tmp/before" "$tmp/now" || return 1
 		if [ "$mode" = compare ]; then
 			# Only the rules unheld now and not before. The tree of "before" is its own.
-			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")") || return 1
+			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")" compare) || return 1
 			bad+=$'\n'$(awk -F: 'NR == FNR { old[$1] = 1; next } !($1 in old)' <(echo "$was") <(echo "$refused"))
 			local fallen
 			fallen=$(lower "$standing_before" "$standing") || return 1
@@ -446,6 +515,8 @@ rules_held() {
 		echo "::error::cannot read the rules of $before"
 		return 1
 	fi
+	# report, which no release calls yet, takes every pair to have run: a missing record is red, the count is not.
+	[ "$mode" != report ] || bad+=$'\n'$(sed -n '/: the record of its pair is missing$/p' <<<"$refused")
 	[ "$mode" != refuse ] || bad+=$'\n'$refused
 	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1
 	local status=0

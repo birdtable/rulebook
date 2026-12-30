@@ -1,8 +1,8 @@
 # gate-records
 
 The checks of a project's gate records: allow lists, exemptions, parked items, quarantined tests, metrics, test
-budgets, shared ceilings and legacy files. It is **not in a release yet**, as the runner is not written, so no rule is
-enforced by it.
+budgets, shared ceilings and legacy files. A release holds it, and [rulebook-checks](../rulebook-checks/README.md)
+runs what a project's config names, but no rule binds it yet, so no rule is enforced by it.
 
 `check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs
 no git and starts no program. With no `base` there is no merge base; a path `base` lacks is a new file. An
@@ -14,9 +14,8 @@ The files read are JSON. Records stand in a list under one key (`allow`, `exempt
 `quarantine`, `budgets`, `shared`), a record's reason is a field of it, and the layout holds the list `layers`. An allow
 record is `{entry, reason, exit, owner, expires}`.
 
-A binding row names in `options.one` the places that take a single file; a place it does not name takes many. The runner
-takes `one` out before it hands the options on, and does not call the check where there are two files for such a
-name. No entry has an option of its own named `one`.
+The places that take a single file are those the Places column names, but `allow`, which takes many. rulebook-checks
+refuses a config entry that holds `one`.
 
 | Entry | Places | Options |
 |---|---|---|
@@ -37,5 +36,10 @@ name. No entry has an option of its own named `one`.
 A gate-change record is a record of `changes` with `adds` (an id), `widens` (an id), or `raises` (a path) and `to` (a
 number). It counts where the base lacks it, known by those fields alone.
 
+`new-exemption` and `widened-exemption` are not judged where `exemptions` names another file than at the merge base,
+and `legacy-files` where a file the endings of `sources` took there is taken no more. A layer the change adds to
+`layers` takes its files off the legacy paths: that is how a layer is declared, and it is meant.
+
 What it does not see: an exception written as a `//nolint` comment takes a parser and is not read. A narrowed
-exemption row passes. The age of a quarantined test is not printed.
+exemption row passes. The age of a quarantined test is not printed. A records file the base lacks is not judged where
+the change also takes away a file of the same ending; one kept beside a place pointed elsewhere is read as new.

@@ -319,11 +319,25 @@ function destroys(words) {
 		read.take("if", "exists");
 		read.take("only");
 		const table = read.name();
+		let depth = 0;
+		let starts = true;
 		while (read.peek() !== undefined) {
-			if (!read.take("alter")) {
-				read.skip();
+			// MySQL's two forms give a column a new type, each at the start of a part.
+			if (starts && depth === 0 && (read.take("modify") || read.take("change"))) {
+				read.take("column");
+				read.take("if", "exists");
+				read.take("(");
+				found.push(`the type of ${table}.${read.name()}`);
+				starts = false;
 				continue;
 			}
+			if (!read.take("alter")) {
+				const word = read.skip();
+				depth += is(word, "(") ? 1 : is(word, ")") ? -1 : 0;
+				starts = depth === 0 && is(word, ",");
+				continue;
+			}
+			starts = false;
 			read.take("column");
 			const column = read.name();
 			// Whether a new type keeps every value can't be told from the statement.
@@ -378,7 +392,8 @@ export function check(input) {
 	input = openInput(input);
 	const findings = [];
 	const notJudged = [];
-	for (const { entry, options, places } of input.entries ?? []) {
+	const notes = [];
+	for (const { entry, options, places, basePlaces } of input.entries ?? []) {
 		const skip = (reason) => notJudged.push({ entry, reason });
 		if (!Object.hasOwn(ENTRIES, entry)) {
 			skip("this checker has no such entry");
@@ -406,9 +421,26 @@ export function check(input) {
 		try {
 		const after = sqlFiles(input.files, named);
 		const before = based ? sqlFiles(input.before, named) : new Map();
-		if (after.size === 0 && before.size === 0) {
+		// landed alone judges files that are all gone.
+		if (after.size === 0 && (before.size === 0 || entry !== "landed")) {
 			skip(`no .sql file at ${named.join(", ")}`);
 			continue;
+		}
+		// A place that was renamed or mistyped is named, though another holds files.
+		for (const place of named) {
+			if (after.size > 0 && ![...after.keys()].some(taken([place]))) skip(`no .sql file at ${place}`);
+		}
+		// Places that moved would leave the base's files compared with nothing.
+		const gone = [basePlaces?.files ?? []].flat().filter((place) => !named.includes(place));
+		if (based && basePlaces === null) skip("the settings at the merge base can't be read");
+		else if (based && gone.length) skip(`the settings at the merge base name ${gone.join(" and ")} for files, which they name no more`);
+		else if (based && before.size === 0 && after.size > 0 && !Object.keys(input.before).some((path) => path.toLowerCase().endsWith(".sql") && !Object.hasOwn(input.files, path))) {
+			notes.push({ entry, message: `no .sql file at ${named.join(", ")} at the merge base: nothing to compare with` });
+		}
+		// Files moved to a new place have nothing there in the base to be held to.
+		if (entry === "landed" && before.size === 0) {
+			const moved = Object.keys(input.before).find((path) => path.toLowerCase().endsWith(".sql") && !Object.hasOwn(input.files, path));
+			if (moved) skip(`${moved} of the base is gone, and the base holds no .sql file at ${named.join(", ")}`);
 		}
 		// The text of each plan this change writes or changes.
 		const written = plans
@@ -420,9 +452,9 @@ export function check(input) {
 			: [];
 		findings.push(...run(before, after, options?.today, written).map((found) => ({ entry, ...found })));
 		} catch (e) {
-			if (!(e instanceof NotJudged)) throw e;
-			skip(e.message);
+			// One entry's error does not take the others' answers with it.
+			skip(e instanceof NotJudged ? e.message : `the entry could not read a file: ${e.message}`);
 		}
 	}
-	return { findings, notJudged };
+	return { findings, notJudged, ...(notes.length ? { notes } : {}) };
 }

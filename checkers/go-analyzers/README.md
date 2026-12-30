@@ -32,10 +32,16 @@ it, carries `//rulebook:allow <rule> <reason>`; a marker with no reason does not
 `manageddouble` with no `-manageddouble.managed` reports nothing: the row that binds it fills the flag, and waits until it can. Not seen:
 a double in a shared package that is no test file, and a name in the flag that the package does not reach.
 An empty `-fixedfake.fakes` or a space in it is an error, and so is an item of `-manageddouble.managed` that is no
-`import/path.Name`.
+`import/path.Name`, or one that names anything but an interface with a method.
 
 `fixedfake` takes a type for a fake, of a store or of anything else, by its name alone. It does not see a method of more
 than one statement, a conversion such as `[]byte("x")`, or a package variable.
+
+`fixedport` does not see `crypto/tls.Listen`, `net.ListenMulticastUDP`, `srv.Addr = ":8080"` set after the literal, an
+`http.Server` with no `Addr` that is then served (port 80), or a listener in a package-level function literal.
+`testenv` does not see `os.StartProcess` or `syscall.Exec`, and any call that takes the `Cmd` settles it,
+`t.Log(cmd)` too. `selfexpect` reads the equality functions it lists: `assert.Equal(t, F(2), F(2))` passes. A marker
+at the end of a code line also frees the line below it.
 
 `registrycall` does not see that a name clash refuses at start, that the command layer never imports a plug-in, a
 registration made through an interface or a function of another name, or one inside the package that declares the
@@ -52,7 +58,7 @@ a form of another library, or a prompt taken as a function value. With `-promptf
 `statewriter` takes each `-statewriter.writers` item as `import/path.Func@import/path`, the constructor and the package
 that writes the file. It follows the path through variables of one file, `filepath.Join`, `Clean` and `+`, and
 through `Dir` where the whole folder is removed or renamed. It does not see a path kept in a struct's field (the usual
-`store{path: ...}`, then `s.path`), the methods of `os.Root`, a path handed to another function or package, a writer of the project's own, a second process, the folder's
+`store{path: ...}`, then `s.path`), `os.Mkdir`, `os.CreateTemp`, `os.CopyFS`, the methods of `os.Root`, a path handed to another function or package, a writer of the project's own, a second process, the folder's
 permissions, or what a daemon passes on for its callers. With the flag unset it judges nothing.
 
 `selectinsert` reads the constant SQL handed to calls in one function, function literals included. SQL built at run
@@ -88,7 +94,9 @@ waits for its goroutine or stops it, or a function started by `time.AfterFunc` o
 All of these from `eventfamily` on, but `moveflush`, `selectinsert`, `leakcheck` and `bodycap`, judge a project's own
 names, which come by flag; with their flags unset they report nothing. A function is written `import/path.Func` or
 `import/path.Type.Method`, with the argument's position, where the flag takes one, counted from 1, after `#`; where
-that is the variadic parameter, every argument from there on is judged. A malformed flag is an error, and so is one of
+that is the variadic parameter, every argument from there on is judged. A position past the parameters is an error where
+a call of the function is read, and a call whose arguments are one call of several values is reported as not judged.
+A malformed flag is an error, and so is one of
 `-publish` and `-families`, `-checks` and `-registry`, `-write` and `-contract`, `-reports` and `-deciding`, or
 `-handle` and `-writers` set without the other. Test files are not read, but for `sharedexport`'s package clause and
 `leakcheck`'s search for a check. Not seen: a name built at run time; a permission held by a slice literal; a payload
@@ -115,6 +123,22 @@ or not, and sees no handler or cap of another module, and no body read by a help
 A cap anywhere in a handler counts for all its reads, and a request copied first (`r.WithContext`, `r.Clone`) is
 not followed. Some capped reads are reported: a cap set by another module's middleware, or by a helper given
 `r.Body`, or an `io.LimitedReader` literal; `http.MaxBytesHandler` round the server settles each.
+
+## Take it in a project
+
+A release holds the module's source. Where the analyzers changed, the release's commit is also tagged
+`checkers/go-analyzers/v<version>`, the tag Go takes a module of a subfolder by: take the newest one, a version of its
+own and not the rulebook's. In the project, with its tools in a module file of their own:
+
+```sh
+go get -tool -modfile=tools/go.mod github.com/birdtable/rulebook/checkers/go-analyzers/v3/cmd/go-analyzers@v<version>
+go vet -vettool="$(go tool -modfile=tools/go.mod -n go-analyzers)" ./...
+```
+
+`go get -tool` raises the `go` line of `tools/go.mod` to the module's. Give `go vet` the flags of the rules that need
+one.
+
+## Build it here
 
 Run it, from this folder:
 

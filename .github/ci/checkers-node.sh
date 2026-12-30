@@ -37,9 +37,10 @@ node --test checkers/web-source/test/check.test.mjs
 node --test checkers/lint-reports/test/check.test.mjs
 # What every checker's folder imports, held over all of them at once.
 node --test checkers/imports.test.mjs
+node --test checkers/moved-places.test.mjs
 # The program that runs the check(input) checkers, on made-up releases and projects.
 node --test checkers/rulebook-checks/test/run.test.mjs
-# What a config and a waivers file say of a finding, by the rows gragas holds its own code to.
+# What a config and the pin's skips say of a finding, by the rows gragas holds its own code to.
 node --test checkers/rulebook-checks/test/rules.test.mjs
 # Which entries it can judge from a project's files alone, held to each entry's own good and bad project.
 node --test checkers/rulebook-checks/test/files-alone.test.mjs

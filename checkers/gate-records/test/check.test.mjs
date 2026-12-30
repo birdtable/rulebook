@@ -6,6 +6,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
 import { check as checkInput, ENTRIES } from "../check.mjs";
+import { check as judged } from "../check.mjs";
+import { asRunner as runnerInput } from "../../runner-input.mjs";
 
 const check = (input) => checkInput(asRunner(input));
 
@@ -64,7 +66,8 @@ const against = (entry, path, now, was) => one(entry, { [path]: now }, places, {
 
 test("an exemption narrowed to less than it held passes both entries, and a path that climbs does not", () => {
 	for (const entry of ["new-exemption", "widened-exemption"]) {
-		assert.deepEqual(against(entry, "e.json", exempt("src/client.ts"), exempt("src/")), { findings: [], notJudged: [] });
+		const { notes, ...narrowed } = against(entry, "e.json", exempt("src/client.ts"), exempt("src/"));
+		assert.deepEqual(narrowed, { findings: [], notJudged: [] });
 		assert.equal(against(entry, "e.json", exempt("src/a/../x"), exempt("src/a/")).findings.length, 1);
 	}
 });
@@ -95,4 +98,63 @@ test("an entry with no merge base, an unfilled place or a form not read is not j
 			{ entry: "parked-fields", reason: "w.json is not JSON" },
 		],
 	});
+});
+
+// What an entry cannot judge is said, not passed.
+{
+	const run = (entry, places, files, before, options) => judged(runnerInput({ entries: [{ entry, places, options }], files, before }));
+	const unjudged = (got, reason) => assert.ok(got.notJudged.some((n) => reason.test(n.reason)), JSON.stringify(got));
+	const found = (got, message) => assert.ok(got.findings.some((f) => message.test(f.message)), JSON.stringify(got));
+	const j = JSON.stringify;
+
+	const places = { exemptions: "e.json", changes: "c.json", budgets: "b.json", ceilings: "s.json" };
+	const budget = (...rows) => j({ budgets: rows });
+	const row = { id: "t", limit: 8, floor: 8, floor_by: "a run" };
+	const ceiling = (path) => j({ shared: [{ path, max_files: 0 }] });
+	const exempt = j({ exemptions: [{ id: "a", rule: "r", path: "src/a.ts" }] });
+	const none = j({ changes: [] });
+
+	test("a list that moved is not compared with nothing", () => {
+		const moved = (entry, key, files, before) => unjudged(run(entry, { ...places, [key]: "new.json" }, files, before), /^new\.json is not at the merge base$/);
+		moved("budget-raise", "budgets", { "new.json": budget({ ...row, limit: 20 }) }, { "b.json": budget(row) });
+		moved("shared-ceiling-raise", "ceilings", { "new.json": ceiling("shared") }, { "s.json": ceiling("shared") });
+		moved("new-exemption", "changes", { "e.json": exempt, "new.json": none }, { "e.json": exempt, "c.json": none });
+		moved("widened-exemption", "exemptions", { "new.json": exempt }, { "e.json": exempt });
+	});
+
+	test("a floor that is taken away lets no limit rise", () => {
+		const got = run("budget-raise", places, { "b.json": budget({ id: "t", limit: 20, floor: "unmeasured" }) }, { "b.json": budget(row) });
+		found(got, /rose from 8 to 20/);
+	});
+
+	test("two budget rows with one id are not judged", () => {
+		unjudged(run("budget-raise", places, { "b.json": budget(row, { ...row, limit: 20 }) }, { "b.json": budget(row) }), /two rows with one id/);
+	});
+
+	test("an unmeasured budget beside a measured one is named", () => {
+		unjudged(run("budget-margin", places, { "b.json": budget(row, { id: "u", limit: 1, floor: "unmeasured" }) }, undefined, { margin: 2 }), /^u has no measured floor$/);
+	});
+
+	test("a ceiling's folder is read however it is written, and one that holds nothing is named", () => {
+		found(run("shared-over-ceiling", places, { "s.json": ceiling("./shared/"), "shared/a.ts": "" }), /1 files, ceiling 0/);
+		unjudged(run("shared-over-ceiling", places, { "s.json": ceiling("common"), "shared/a.ts": "" }), /common names no tracked file/);
+	});
+}
+
+test("widened-exemption: base settings that name another exemptions, or can't be read, leave it not judged", () => {
+	const row = pairs.find((p) => p.entry === "widened-exemption" && p.pair === "gates.exemptions.6/2");
+	const dir = join(here, "pairs", ...row.pair.split("/"), "good");
+	const files = { ...read(dir), ...read(join(dir, "after")) };
+	const before = read(join(dir, "before"));
+	const named = { ...row.places };
+	const run = (basePlaces, was = before) =>
+		judged(runnerInput({ entries: [{ entry: row.entry, places: named, options: row.options, basePlaces }], files, before: was }));
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run({ ...named, "exemptions": "elsewhere/x" }), "name elsewhere/x for exemptions");
+	unjudged(run(null), "settings at the merge base can't be read");
+	// A first adoption: the base holds neither the settings nor the file, and one line says so.
+	const was = { ...before };
+	for (const path of [named["exemptions"]].flat()) delete was[path];
+	const got = run({}, was);
+	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
 });

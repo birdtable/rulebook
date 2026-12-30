@@ -7,6 +7,9 @@ const never = [{ messageId: "never", data: { field: "contract" } }];
 
 tester.run("compares-contract", comparesContract, {
   valid: [
+    { code: `if (answer?.contract !== CONTRACT) reload();`, filename, options },
+    { code: `async function f(r) { if ((await r.json()).contract !== CONTRACT) reload(); }`, filename, options },
+    { code: `if (read().contract !== CONTRACT) reload();`, filename, options },
     { code: `if (answer.contract !== CONTRACT) reload();`, filename, options },
     { code: `const same = contract === answer.number;`, filename, options },
     { code: `pair(answer.contract);`, filename, options },
@@ -16,6 +19,7 @@ tester.run("compares-contract", comparesContract, {
     { code: `draw(answer);`, filename },
   ],
   invalid: [
+    { code: `if (answer?.other !== CONTRACT) reload();`, filename, options, errors: never },
     { code: `draw(answer);`, filename, options, errors: never },
     { code: `const seen = answer.contract; if (answer.contract > 1) draw(answer);`, filename, options, errors: never },
   ],

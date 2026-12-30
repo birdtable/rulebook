@@ -13,7 +13,7 @@ Against the merge base:
 - `numbers`: a new migration has the number another of its folder has.
 - `on-delete`: a new migration has `REFERENCES` with no `ON DELETE`.
 - `down`: a new migration is a down migration.
-- `planned`: a new migration drops a table, column, schema or database, truncates, or gives a column a new type, and
+- `planned`: a new migration drops a table, column, schema or database, truncates, or gives a column a new type (with MySQL's `MODIFY` or `CHANGE` too, whatever else they change), and
   no file at the place `plans` that this change writes or changes names the migration's file. That the plan says how to
   recover is not read. The plan is matched by the file's name anywhere in its text: `12_drop.sql` also covers
   `2_drop.sql`, and where every migration is named `migration.sql`, one plan naming it covers all of the change. A `DELETE` of rows passes, and a drop of a table the same migration made is reported.

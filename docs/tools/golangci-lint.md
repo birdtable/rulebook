@@ -12,7 +12,7 @@ project adds it in its own file beside the placed one.
 
 Every ban here names a rule in force at the head of its text, and `checkers/bans.test.mjs` holds that. No test in this repository holds the settings to the rules on libraries or on exclusions.
 
-The bans of the libraries are not in the settings: the rules that would explain them, go.libraries, are proposed until a rule can say that it applies only where a project uses the library.
+The bans of the libraries are not in the settings: each stands as an option of its go.libraries rule, and gragas writes it into the config.
 
 ## Limits in the bindings
 

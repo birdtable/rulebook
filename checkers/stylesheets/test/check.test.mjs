@@ -116,3 +116,31 @@ test("web-tokens-19: a constant of one mode is not judged, and so are two files 
 		assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
 	}
 });
+
+test("an option of the wrong type is not judged, and named", () => {
+	for (const [option, value] of [["attribute", 5], ["essential", []], ["defined", "--ab"], ["styles", "a.css"]]) {
+		const got = check({ entries: [{ entry: "web-tokens-17-undefined", options: { [option]: value } }], files: { "a.css": ".p { color: var(--a) }" } });
+		assert.deepEqual(got.findings, []);
+		assert.match(got.notJudged[0]?.reason ?? "", new RegExp(`the option ${option} `));
+	}
+});
+
+test("web-tokens-13: a scoping mechanism that is no text is not judged", () => {
+	const got = check({ entries: [{ entry: "web-tokens-13", places: PLACES }], files: { "ui.json": '{"styles":{"scope":5}}', "a.css": ".p {}" } });
+	assert.match(got.notJudged[0]?.reason ?? "", /ui\.json/);
+});
+
+test("web-tokens-13: with module sheets alone nothing is judged", () => {
+	const got = check({ entries: [{ entry: "web-tokens-13", places: PLACES }], files: { "ui.json": '{"styles":{"scope":"prefix","prefix":"x-"}}', "a.module.css": ".p {}" } });
+	assert.equal(got.notJudged.length, 1);
+});
+
+test("a misspelled scoping mechanism is not judged", () => {
+	const got = check({ entries: [{ entry: "web-tokens-13", places: PLACES }], files: { "ui.json": '{"styles":{"scope":"prefx","prefix":"a-"}}', "a.css": ".p {}" } });
+	assert.match(got.notJudged[0]?.reason ?? "", /prefx/);
+});
+
+test("a styles pattern that matches nothing is named", () => {
+	const got = check({ entries: [{ entry: "web-accessibility-5", options: { styles: ["a.css", "gone/*.css"] } }], files: { "a.css": ".p {}" } });
+	assert.deepEqual(got.notJudged.map((n) => n.reason), ["the styles pattern gone/*.css matches nothing"]);
+});

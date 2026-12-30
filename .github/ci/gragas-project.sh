@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # A project set up as a user would, on a gragas and a rulebook the caller chose. The caller sets work, root,
-# gragas (the binary), from (the rulebook's repository) and version. Sourced after gragas-tries-lib.sh.
+# gragas (the binary), source (the checkout it was built from), from (the rulebook's repository) and version.
+# Sourced after gragas-tries-lib.sh.
 
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
@@ -58,25 +59,76 @@ fetch_tools() {
 	export PATH="$work/bin:$work/bin/npm/bin:$PATH" GOBIN="$work/bin"
 }
 
+# reads_tags, checks_ci, records_weaker: what the gragas under test takes and keeps. Its own source tells: init
+# takes --tags in place of --parts and --kinds, check takes --ci and init prints a whole workflow, and weaker lines
+# of a tool's config are held against a record.
+reads_tags() { grep -q -F 'StringSliceVar(&f.tags, "tags"' "${source:?the checkout of the gragas under test}/internal/cli/root/init.go"; }
+checks_ci() { grep -q -F 'const ciFlag = "ci"' "${source:?the checkout of the gragas under test}/internal/cli/cmd/check/project.go"; }
+records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkout of the gragas under test}/internal/core/api"; }
+# ends_unjudged: a must rule whose own check could not run ends check not ready, with the cause in the row.
+ends_unjudged() { grep -q -F 'CauseFolders GateCause = "check-folders"' "${source:?the checkout of the gragas under test}/internal/model/gate.go"; }
+
+# name_places <folder>: names in a new project's pin the two places React's ast-grep rules wait for, and places the files
+# again. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
+name_places() {
+	reads_tags || return 0
+	jq '.rulebooks[0].places = {views: ["src/views/**"], routes: ["src/routes/**"]}' "$1/.gragas/pin.json" >"$work/named.json"
+	cp "$work/named.json" "$1/.gragas/pin.json"
+	gg "$1" preset --apply
+}
+
+# follow_words <parts> <kinds>: the words that tell init what the project follows; each list is comma separated.
+follow_words() {
+	if reads_tags; then
+		echo "--tags part:${1//,/,part:},kind:${2//,/,kind:}"
+	else
+		echo "--parts $1 --kinds $2"
+	fi
+}
+
+# check_line: the line of the project's CI that runs check.
+check_line() {
+	if checks_ci; then echo "gragas check --ci"; else echo "gragas check"; fi
+}
+
+# screen_workflow <file of init's screen>: the workflow init printed to be saved whole as gragas.yml, and after its
+# last step, which runs check, one step for each tool's line it printed. Nothing where it printed no whole workflow.
+screen_workflow() {
+	awk '
+		/^  ci [a-z0-9-]+  +/ { line = $0; sub(/^  ci [a-z0-9-]+  +/, "", line); tool[++tools] = line }
+		/^(Or s|S)ave \.github\/workflows\/gragas\.yml whole( too)?:$/ { at = 1; next }
+		at == 1 && /^  \|/ { at = 2 }
+		at == 2 && !/^  \|/ { at = 3 }
+		at == 2 { sub(/^  \| ?/, ""); print; whole = 1 }
+		END { if (whole) for (i = 1; i <= tools; i++) print "      - run: " tool[i] }' "$1"
+}
+
 # machine <home>: what the gragas under test asks of a machine, written once: the network block on, which
 # eslint and tsc are read behind, and each tool's program outside the project, since none is started below it.
 machine() {
-	local dir=$1/.config/gragas
-	[ ! -f "$dir/settings.yaml" ] || return 0
+	local dir=$1/.config/gragas tools
+	[ ! -f "$dir/settings.json" ] || return 0
 	mkdir -p "$dir"
-	printf 'version: 1\nsandbox: netblock\n' >"$dir/settings.yaml"
-	printf 'version: 1\ntools:\n  actionlint@1.7.12: %s\n  zizmor@1.32.0: %s\n  ast-grep@0.51.0: %s\n  eslint@10.16.0: %s\n  golangci-lint@%s: %s\n  markdownlint-cli2@0.24.0: %s\n  tsc@6.0.3: %s\n' \
-		"$work/bin/actionlint" "$work/bin/zizmor" "$work/bin/ast-grep" "$work/bin/npm/bin/eslint" "${lint_version:?}" "$work/bin/golangci-lint" \
-		"$work/bin/npm/bin/markdownlint-cli2" "$work/bin/npm/bin/tsc" >"$dir/tools.yaml"
+	tools=$(jq -n --arg bin "$work/bin" --arg npm "$work/bin/npm/bin" --arg lint "${lint_version:?}" '{version: 1, tools: {
+		"actionlint@1.7.12": "\($bin)/actionlint",
+		"zizmor@1.32.0": "\($bin)/zizmor",
+		"ast-grep@0.51.0": "\($bin)/ast-grep",
+		"eslint@10.16.0": "\($npm)/eslint",
+		"golangci-lint@\($lint)": "\($bin)/golangci-lint",
+		"markdownlint-cli2@0.24.0": "\($npm)/markdownlint-cli2",
+		"tsc@6.0.3": "\($npm)/tsc"}}') || return 1
+	printf '%s\n' "$tools" >"$dir/tools.json"
+	printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
 }
 
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
+# names_file, where set, is the list of names it is given.
 gg() {
 	local folder=$1
 	shift
 	machine "$work/home-$(basename "$folder")"
 	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF=base \
-		"$gragas" "$@" </dev/null
+		${names_file:+"GRAGAS_NAMES_FILE=$names_file"} "$gragas" "$@" </dev/null
 }
 
 # add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
@@ -165,13 +217,15 @@ approve_release() {
 	gg "$folder" "${words[@]:1}" --digest "$one" --apply
 }
 
-# set_up <folder> <ts|go|react> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
+# set_up <folder> <ts|go|react|gates> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
 # tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
 # TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
-# hold for that kind alone. ts and go are of the kind cli.
+# hold for that kind alone. gates is a Go project that follows the parts go, gates and supply. All but react are of
+# the kind cli.
 set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
 	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
+	if [ "$part" = gates ]; then part=go parts=go,gates,supply; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
@@ -183,19 +237,22 @@ set_up() {
 		printf 'package main\n\nfunc main() {}\n' >"$folder/main.go"
 	fi
 	committed "$folder" empty
+	local follows
+	read -r -a follows <<<"$(follow_words "$parts" "$kinds")"
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --parts "$parts" --kinds "$kinds")
+		${hash:+--content-hash} ${hash:+"$hash"} "${follows[@]}" --publisher birdtable)
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	# the screen is kept: one try takes its workflow from it.
+	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen"
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
-	if [ "$parts" != "$2" ]; then react_package "$folder"; fi
+	if [ "$2" = react ]; then react_package "$folder"; fi
 	[ "$which" != all ] || which=$locked
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $which
 	configure "$folder" "$part"
 	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
-	if [ "$parts" != "$2" ]; then
+	if [ "$2" = react ]; then
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
 	fi
 	[ "$part" != go ] || exempt_tiers "$folder"
@@ -206,10 +263,12 @@ set_up() {
 # exempt_tiers <folder>: a new Go project has no Taskfile, so it takes the exception the finding's own words
 # offer, as a person would: the rule, why, an owner and an end day.
 exempt_tiers() {
+	local row
 	mkdir -p "$1/gate"
-	printf '%s\n' 'exemptions:' '  - id: gates-command-1' '    rule: gates.command.1' '    path: .' \
-		'    reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile"' \
-		'    exit: go.mod' '    owner: try' '    expires: "2027-06-30"' >"$1/gate/exemptions.yaml"
+	row=$(jq -n '{id: "gates-command-1", rule: "gates.command.1", path: ".",
+		reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile",
+		exit: "go.mod", owner: "try", expires: "2027-06-30"}') || return 1
+	jq '{exemptions: [.]}' <<<"$row" >"$1/gate/exemptions.json"
 }
 
 # eslint_package <folder>: the ESLint page's own npm command.
@@ -232,7 +291,7 @@ configure() {
 	local folder=$1 part=$2 name ref line
 	mkdir -p "$folder/.github/workflows"
 	{
-		printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gragas check\n'
+		printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: %s\n' "$(check_line)"
 		for name in $locked; do
 			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
 			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
@@ -263,17 +322,28 @@ unchecked() {
 # judged <folder> [<tool of other parts>]: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
 # nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
 # only printed. Sets took too,
-# the milliseconds of that check. run_point, where set, is the run point the check is run at.
+# the milliseconds of that check. run_point, where set, is the run point the check is run at; ci, where set, is
+# the word --ci.
 judged() {
 	local began
 	code=0
 	began=$(date +%s%N)
-	gg "$1" check ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
+	gg "$1" check ${ci:+"$ci"} ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
 	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
+}
+
+# ended_by <tool> <cause> <words>: the words, where the last answer has a row of that tool and cause that ends the
+# run not ready and says them, and - where it has none.
+ended_by() {
+	local said
+	said=$(jq -r --arg tool "$1" --arg cause "$2" --arg words "$3" 'first(.not_checked[]
+		| select(.tool == $tool and .cause == $cause and (.bindings // 0) > 0 and (.msg | contains($words))) | $words) // "-"' \
+		"$work/check.json" 2>/dev/null) || said=-
+	echo "${said:--}"
 }
 
 # good <step> <folder> [<tool of other parts>]: the good state, judged.
