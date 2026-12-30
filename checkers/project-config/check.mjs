@@ -815,7 +815,7 @@ function connectionBudget(x) {
 	let sum = 0;
 	for (const word of words(x, "connection-users")) {
 		// A place takes no *, so @ before the second file does the same.
-		const factors = word.split(/\*|(?<=[#:]\/[^@]*)@/);
+		const factors = word.split(word.includes("*") ? "*" : /(?<=[#:]\/[^@]*)@/);
 		if (factors.length !== 2) throw new NotJudged(`the word ${word} is not concurrency*pool`);
 		sum += stated(x, factors[0]).value * stated(x, factors[1]).value;
 	}

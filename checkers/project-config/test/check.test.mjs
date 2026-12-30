@@ -156,6 +156,9 @@ test("the words a place takes, without # * and =, say the same", () => {
 
 test("a path with a scope folder is not cut at its @", () => {
 	const files = { "packages/@acme/api/budget.json": '{"concurrency":20}', "infra/db.json": '{"limit":100,"pool":10}' };
+	const keyed = { "s.json": '{"@acme":{"concurrency":20},"pool":10}', "infra/db.json": '{"limit":100}' };
+	const at = { "connection-limit": "infra/db.json#/limit", "connection-users": ["s.json#/@acme/concurrency*s.json#/pool"] };
+	assert.equal(check({ entries: [{ entry: "postgres-client-3-budget", places: at }], files: keyed }).findings.length, 1);
 	for (const users of ["packages/@acme/api/budget.json#/concurrency*infra/db.json#/pool", "packages/@acme/api/budget.json:/concurrency@infra/db.json:/pool"]) {
 		const places = { "connection-limit": "infra/db.json#/limit", "connection-users": [users] };
 		const got = check({ entries: [{ entry: "postgres-client-3-budget", places }], files });
