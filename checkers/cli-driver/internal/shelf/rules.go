@@ -147,7 +147,12 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 	case "cli.exit.3":
 		say(`{"version":"1.0.0","commit":"0123456","toolchain":"go1.27.5"}`+"\n", `{"version":"1.0.0"}`+"\n")
 	case "cli.look.6":
-		say("would write shelf.txt\nnothing written; --apply writes it\ndone\n", "would write shelf.txt\ndone\n")
+		if !apply {
+			say("would write shelf.txt\nnothing written; --apply writes it\ndone\n", "would write shelf.txt\ndone\n")
+			return 0, nil
+		}
+		fmt.Print("wrote shelf.txt\ndone\n")
+		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
 	case "cli.look.7":
 		say("name   size\nnote   7\n", "name | size\n-----+-----\nnote | 7\n")
 	case "cli.output.1":
@@ -174,8 +179,8 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 			say("would write shelf.txt\n", "would write 1 file\n")
 			return 0, nil
 		}
-		say("wrote shelf.txt\n", "wrote 1 file\n")
-		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
+		say("wrote work/shelf.txt\n", "wrote 1 file\n")
+		return 0, os.WriteFile("shelf.txt", []byte("a note\nread\n"), 0o600)
 	default:
 		return 0, fmt.Errorf("no behaviour %q", rule)
 	}

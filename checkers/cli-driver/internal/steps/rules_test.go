@@ -92,7 +92,7 @@ var keptBy = map[string]func(at []steps.Step) bool{
 		return hasKeys(at[2].Stdout, "version", "word", "planned", "next") && hasKeys(at[4].Stdout, "version", "word", "made", "next")
 	},
 	"cli.output.7": func(at []steps.Step) bool {
-		return string(at[4].Stdout) == "wrote shelf.txt\n" && len(at[4].Stderr) > 0
+		return string(at[4].Stdout) == "wrote work/shelf.txt\n" && len(at[4].Stderr) > 0
 	},
 }
 
