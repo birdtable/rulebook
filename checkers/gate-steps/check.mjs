@@ -938,7 +938,7 @@ function scans(x, stage) {
 
 // Whether --log-opts hands git anything but every commit. A word that narrows may stand after --all, and the
 // words of a quoted value come apart, so it is looked for among all of them.
-const NARROWS = /^(-\d+|-n\d*|--(since|until|after|before|max-count|not|first-parent)(=.*)?|\^.*|.*[^./]\.\.\.?[^./].*)$/;
+const NARROWS = /^(-\d+|-n\d*|--(since|until|after|before|max-count|not|first-parent|no-merges|merges|skip|author|committer|grep)(=.*)?|--|\^.*|.*[^./]\.\.\.?[^./].*)$/;
 const partOfHistory = (args) =>
 	args.some((w, i) => {
 		if (!/^--log-opts(=|$)/.test(w)) return false;
