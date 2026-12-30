@@ -11,5 +11,9 @@
 	{"entry":"quarantine-fields","pair":"tests.flakes.2/1","path":"tests/quarantine.json","places":{"quarantine":"tests/quarantine.json"}},
 	{"entry":"quarantine-expired","pair":"tests.flakes.2/2","path":"tests/quarantine.json","places":{"quarantine":"tests/quarantine.json"},"options":{"today":"2026-12-23"}},
 	{"entry":"budget-raise","pair":"tests.measures.2/1","path":"gate/budgets.json","places":{"budgets":"gate/budgets.json"}},
-	{"entry":"budget-margin","pair":"tests.measures.2/2","path":"gate/budgets.json","places":{"budgets":"gate/budgets.json"},"options":{"margin":1.5}}
+	{"entry":"budget-margin","pair":"tests.measures.2/2","path":"gate/budgets.json","places":{"budgets":"gate/budgets.json"},"options":{"margin":1.5}},
+	{"entry":"registry-check","pair":"gates.registry.1/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
+	{"entry":"registry-tier","pair":"gates.command.3/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
+	{"entry":"registry-plants","pair":"gates.plants.1/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
+	{"entry":"registry-sides","pair":"gates.plants.4/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}}
 ]

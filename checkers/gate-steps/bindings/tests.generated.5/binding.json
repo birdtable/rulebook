@@ -1,0 +1,13 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-steps/golden-written",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "lefthook.yml",
+    "misses": "A part of the rule, that no test a gate runs writes its golden files by a flag or a variable set before it: a variable set by an env: mapping, a runner that writes a new golden by default, a program other than a test runner that writes them, whether output a person reads has a golden at all, and a person's approval are not seen."
+  }
+]

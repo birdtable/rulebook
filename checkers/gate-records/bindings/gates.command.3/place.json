@@ -1,0 +1,7 @@
+{
+  "example": "gate/registry.json",
+  "line": "The project's registry of its rules, as JSON.",
+  "one": true,
+  "place_id": "registry-file",
+  "shape": "paths"
+}

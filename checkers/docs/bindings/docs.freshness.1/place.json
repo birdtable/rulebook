@@ -1,0 +1,17 @@
+[
+  {
+    "example": [
+      "docs/**"
+    ],
+    "line": "The files of the documentation folder.",
+    "place_id": "docs-folder",
+    "shape": "paths"
+  },
+  {
+    "example": "docs/README.md",
+    "line": "The index of the documents.",
+    "one": true,
+    "place_id": "docs-index",
+    "shape": "paths"
+  }
+]

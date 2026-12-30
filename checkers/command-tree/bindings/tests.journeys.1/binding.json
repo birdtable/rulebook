@@ -1,0 +1,44 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/tests-journeys-1-1",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null,
+        "journeys": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree",
+      "/places/journeys": "journeys-file"
+    },
+    "unbound": "Needs the places tree, journeys, which the rulebook-checks plugin does not write yet.",
+    "misses": "That a journey names each leaf command; routes, pages and the choice of journeys for a change are not checked."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/tests-journeys-1-2",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "journeys.json",
+    "options": {
+      "places": {
+        "journeys": null
+      }
+    },
+    "fills": {
+      "/places/journeys": "journeys-file"
+    },
+    "unbound": "Needs the place journeys, which the rulebook-checks plugin does not write yet.",
+    "misses": "That each journey declares inputs that match a tracked file; that they are the right inputs is not checked."
+  }
+]

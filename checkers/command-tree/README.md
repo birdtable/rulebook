@@ -37,6 +37,8 @@ are not looked for. Flags every command shares are not read. A removed --json fi
 The change against what was released is taken against the merge base, not the last tag. The conformance call is found
 by its name, in a comment too.
 
+`docs-glossary-3` reads only the tree's exit words and codes: other word sets two programs share are not looked at.
+
 The test runs every entry over its own pair in `test/pairs/`: the bad side is found, the good side gives nothing.
 
 A stored tree the base lacks is not judged where the change also takes away a file of the same ending; one kept

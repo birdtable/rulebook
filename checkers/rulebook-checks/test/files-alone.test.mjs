@@ -2,10 +2,11 @@
 // by their own good and bad projects, both ways. The runner fills no place, no made file and no base.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
+import { read } from "./pairs-run.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const listed = JSON.parse(readFileSync(new URL("files-alone.json", import.meta.url), "utf8"));
@@ -20,6 +21,7 @@ const licences = { "package.json": "{}\n", "licence-exceptions.json": "[]\n" };
 const PLANTED = {
 	"fuzz-targets/tests-generated-1": [{ "p/p_test.go": "package p\n" }, { "p/p.go": "package p\n" }],
 	"gate-records/exit-fields": [{ "calls.json": '{"allow":[]}\n' }, { "calls.json": '{"allow":[{"path":"a.go"}]}\n' }],
+	"gate-steps/softened-gate": [hook("golangci-lint run"), hook("golangci-lint run --issues-exit-code=0")],
 	"gate-steps/shell-linted": [
 		{ ...hook("shellcheck scripts/a.sh"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },
 		{ ...hook("echo ok"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },
@@ -27,6 +29,8 @@ const PLANTED = {
 	"gate-steps/line-ends": [{ ".gitattributes": "* text=auto eol=lf\n" }, { ".gitattributes": "* text=auto\n" }],
 	"gate-steps/module-sums": [hook("go mod verify"), hook("go mod download")],
 	"gate-steps/vet-32-bit": [hook("GOARCH=386 go build ./...", "GOARCH=386 go vet ./..."), hook("GOARCH=386 go build ./...", "go vet ./...")],
+	"gate-steps/golden-written": [hook("go test ./..."), hook("go test ./... -update")],
+	"gate-steps/cached-test-run": [hook("go test -count=1 ./..."), hook("go test ./...")],
 	"gate-steps/go-race-release": [
 		{ ...hook("go test -race ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
 		{ ...hook("go test ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
@@ -35,17 +39,6 @@ const PLANTED = {
 	"licence-exceptions/spdx": [licences, licences],
 	"licence-exceptions/exceptions": [licences, licences],
 };
-
-// A release takes no node_modules folder, so a pair keeps those files under installed/.
-function read(dir) {
-	const files = {};
-	for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-		if (!e.isFile()) continue;
-		const at = join(e.parentPath, e.name);
-		files[relative(dir, at).split(sep).join("/").replace(/^installed\//, "node_modules/")] = readFileSync(at, "utf8");
-	}
-	return files;
-}
 
 // A side with before/ and after/ is a change against its base, which the runner does not give.
 const side = (dir) => read(existsSync(join(dir, "after")) ? join(dir, "after") : dir);

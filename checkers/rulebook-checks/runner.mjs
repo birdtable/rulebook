@@ -12,11 +12,14 @@ import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkd
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Stop, inside, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs";
+import { Stop, inside, madeFault, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs";
 
 const FILE_BYTES = 32 * 1024 * 1024;
 const ALL_BYTES = 512 * 1024 * 1024;
 const MOST_FILES = 200000;
+// All the made files of a run together.
+const MADE_FILES = MOST_FILES;
+const MADE_BYTES = ALL_BYTES;
 const PART_BYTES = 1024 * 1024;
 const MESSAGE = 2000;
 const ANSWER_BYTES = 16 * 1024 * 1024;
@@ -40,7 +43,7 @@ const KEPT = ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "SYSTEMROOT", "WINDIR", "
 // The variables by which node takes in code before the first line of this program.
 const BEFORE_US = ["NODE_OPTIONS", "NODE_COMPILE_CACHE"];
 // What an entry may hold beside its options in a later form. A config that needs one is not for this program.
-const NOT_YET = ["made", "made_by", "one"];
+const NOT_YET = ["one"];
 
 // One file can't be read as it has to be. `missing` says that nothing is there.
 class Unread extends Error {
@@ -207,8 +210,9 @@ function readLink(root, path, id) {
 	return { sha256: hexOf(data), blob: blobHash(id, data.length).update(data).digest("hex"), text: null, link: textOf(data) };
 }
 
-// Every file below a folder, by its path from root, sorted. Anything but a plain file or folder is refused.
-function filesBelow(root, folder) {
+// Every file below a folder, by its path from root, sorted. Anything but a plain file or folder is refused. over
+// is what more than most files are.
+function filesBelow(root, folder, most = MOST_FILES, over = Unread) {
 	const steps = way(root, folder);
 	const out = [];
 	const walk = (at) => {
@@ -217,12 +221,108 @@ function filesBelow(root, folder) {
 			if (entry.isDirectory()) walk(path);
 			else if (entry.isFile()) out.push(path);
 			else throw new Unread(`${path} is not a plain file`);
-			if (out.length > MOST_FILES) throw new Unread(`${folder} holds more than ${MOST_FILES} files`);
+			if (out.length > most) throw new over(`${folder} holds more than ${most} files`);
 		}
 	};
 	walk(folder);
 	held(steps, folder);
 	return out.sort(byBytes);
+}
+
+// ---- what the CI made
+
+// A path as a file system that tells no large letter from a small one, or one form of a letter from another, may
+// take it.
+const folded = (path) => path.normalize("NFD").toUpperCase().toLowerCase();
+
+// One made file, read once. A link is not followed, and one over the bound has no text.
+function readMade(root, path) {
+	try {
+		above(root, path);
+	} catch (e) {
+		if (!(e instanceof Unread)) throw e;
+		throw new Unread(e.missing ? `${path} is not there` : `${path} does not lie in plain folders`);
+	}
+	if (look(join(root, path), path).isSymbolicLink()) throw new Unread(`${path} is a link`);
+	const sum = createHash("sha256");
+	const parts = [];
+	let bytes;
+	readOnce(root, path, (size) => {
+		bytes = size;
+		return (part) => {
+			sum.update(part);
+			if (size <= FILE_BYTES) parts.push(Buffer.from(part));
+		};
+	});
+	return { path, sha256: sum.digest("hex"), bytes, text: bytes <= FILE_BYTES ? textOf(Buffer.concat(parts)) : null };
+}
+
+// What reads the made file or folder at a path. Each file is read once, however many entries name it, and all of
+// them together are held to the bounds: past one the run ends, and no check is given a shorter list. A made file is
+// none git tracks, by its own path, by one above it or by one below it.
+function madeReader(root, tracked) {
+	const known = new Set();
+	const folders = new Set();
+	for (const path of tracked.map(folded)) {
+		known.add(path);
+		for (let cut = path.lastIndexOf("/"); cut > 0; cut = path.lastIndexOf("/", cut - 1)) folders.add(path.slice(0, cut));
+	}
+	const files = new Map();
+	let bytes = 0;
+	const untracked = (path) => {
+		const parts = folded(path).split("/");
+		if (parts.some((_, i) => known.has(parts.slice(0, i + 1).join("/")))) throw new Unread(`${path} is tracked by git, and a made file is not`);
+	};
+	const file = (path) => {
+		if (files.has(path)) return files.get(path);
+		untracked(path);
+		const one = readMade(root, path);
+		bytes += one.text === null ? 0 : one.bytes;
+		files.set(path, one);
+		if (files.size > MADE_FILES) throw new Stop(`the made files are more than ${MADE_FILES}`);
+		if (bytes > MADE_BYTES) throw new Stop(`the made files hold more than ${MADE_BYTES} bytes of text`);
+		return one;
+	};
+	const folder = (path) => {
+		const name = path.slice(0, -1);
+		untracked(name);
+		if (folders.has(folded(name))) throw new Unread(`${path} holds what git tracks, and a made file is not tracked`);
+		const listed = () => filesBelow(root, name, MADE_FILES, Stop);
+		const paths = listed();
+		const read = paths.map(file);
+		if (listed().join("\0") !== paths.join("\0")) throw new Unread(`${path} changed while it was read`);
+		return { path, files: read };
+	};
+	return (path) => {
+		try {
+			return path.endsWith("/") ? folder(path) : file(path);
+		} catch (e) {
+			if (e instanceof Unread || e instanceof Stop || e.code === undefined) throw e;
+			throw new Unread(`${path} could not be read (${e.code})`);
+		}
+	};
+}
+
+// By entry the made files it names, as its check is given them, or why it is not judged. The files git tracks are
+// those of the commit and those of the index.
+function madeOf(git, project, tree, entries) {
+	const asking = entries.filter(({ made }) => Object.keys(made).length > 0);
+	if (asking.length === 0) return new Map();
+	const read = madeReader(project, [...Object.keys(tree.files), ...git("ls-files", "-z").split("\0").filter((path) => path !== "")]);
+	return new Map(
+		asking.map(({ id, made }) => {
+			const given = [];
+			for (const name of Object.keys(made).sort(byBytes)) {
+				try {
+					given.push([name, read(made[name])]);
+				} catch (e) {
+					if (!(e instanceof Unread)) throw e;
+					return [id, { why: `made.${name}: ${e.message}` }];
+				}
+			}
+			return [id, { made: Object.fromEntries(given) }];
+		}),
+	);
 }
 
 // ---- the command line, the config and the pin
@@ -264,19 +364,20 @@ function read(root, path, said = path) {
 	}
 }
 
-// One entry of the config: "<check>/<part>", its terms, which stay here, and the options and places its check is given.
+// One entry of the config: "<check>/<part>", its terms, which stay here, the options and places its check is given,
+// and the made files it names. made_by says to people what makes them, and no check is given it.
 // The day is the run's own, never the config's.
 function entryOf(id, held) {
 	const [checker, part, more] = id.split("/");
 	if (more !== undefined || !SLUG.test(checker) || !SLUG.test(part ?? "")) throw new Stop(`the config: ${id} is not <check>/<part>`);
 	if (!isObject(held)) throw new Stop(`the config: ${id} has no options`);
-	const { terms, options: { places = {}, ...options } } = termsOf(id, held);
-	const fault = placesFault(places);
+	const { terms, options: { places = {}, made = {}, made_by, ...options } } = termsOf(id, held);
+	const fault = placesFault(places) || madeFault(made);
 	if (fault !== "") throw new Stop(`the config: ${id} ${fault}`);
 	if (Object.hasOwn(options, "today")) throw new Stop(`the config: ${id} sets today, which is the day of the run`);
 	const unknown = NOT_YET.filter((name) => Object.hasOwn(options, name));
 	if (unknown.length > 0) throw new Stop(`the config: ${id} holds ${unknown.join(" and ")}, which this program does not know: it is an older one than the config, so install the release the pin names`);
-	return { id, checker, part, terms, options, places };
+	return { id, checker, part, terms, options, places, made };
 }
 
 function configured(data, said) {
@@ -635,7 +736,7 @@ function settingsAt(base, config, entries, tree) {
 			out.set(id, { baseOptions: null, basePlaces: null });
 			continue;
 		}
-		const { rules, level, files, exempt, places = {}, ...baseOptions } = held;
+		const { rules, level, files, exempt, places = {}, made, made_by, one, ...baseOptions } = held;
 		const fault = placesFault(places);
 		if (fault !== "") unread(`${said}: ${id} ${fault}`);
 		out.set(id, { baseOptions, basePlaces: fault === "" ? places : null });
@@ -685,21 +786,24 @@ function laid(folder, { code, asks, tree, base }) {
 	mkdirSync(join(folder, "texts"), { mode: 0o700 });
 	// Each text once, by its digest: most files are the merge base's too.
 	const numbers = new Map();
+	const numberOf = (sum, text) => {
+		if (text === null) return null;
+		if (!numbers.has(sum)) {
+			put(`texts/${numbers.size}`, text);
+			numbers.set(sum, numbers.size);
+		}
+		return numbers.get(sum);
+	};
 	const numbered = ({ files, sha256, links, submodules }) => ({
-		files: Object.entries(files).map(([path, text]) => {
-			if (text === null) return [path, null];
-			const sum = sha256[path];
-			if (!numbers.has(sum)) {
-				put(`texts/${numbers.size}`, text);
-				numbers.set(sum, numbers.size);
-			}
-			return [path, numbers.get(sum)];
-		}),
+		files: Object.entries(files).map(([path, text]) => [path, numberOf(sha256[path], text)]),
 		sha256: Object.entries(sha256),
 		links: Object.entries(links),
 		submodules,
 	});
-	const input = { entries: Object.fromEntries(asks), ...numbered(tree), ...(base === undefined ? {} : { base: numbered(base) }) };
+	const fileOf = ({ text, ...one }) => ({ ...one, text: numberOf(one.sha256, text) });
+	const madeFiles = (made) => Object.fromEntries(Object.entries(made).map(([name, one]) => [name, one.files === undefined ? fileOf(one) : { ...one, files: one.files.map(fileOf) }]));
+	const entries = asks.map(([name, its]) => [name, its.map((entry) => ({ ...entry, made: madeFiles(entry.made) }))]);
+	const input = { entries: Object.fromEntries(entries), ...numbered(tree), ...(base === undefined ? {} : { base: numbered(base) }) };
 	put("input.json", JSON.stringify(input));
 }
 
@@ -763,19 +867,27 @@ function judged(got, entries) {
 
 // Judges the entries of one check after another, and says what each check found when it ends, so that what one
 // does takes nothing from another. Gives back the counts and the first entry with a red finding.
-function judge({ folder, code, barred, entries, tree, base, baseSettings, skips, today }) {
+function judge({ folder, code, barred, entries, tree, base, baseSettings, made, skips, today }) {
 	const termsBy = new Map(entries.map(({ id, terms }) => [id, terms]));
 	const byCheck = new Map();
 	for (const entry of entries) byCheck.set(entry.checker, [...(byCheck.get(entry.checker) ?? []), entry]);
+	// An entry whose made files can't be given is not asked of its check.
+	const askable = (its) => its.filter(({ id }) => made.get(id)?.why === undefined);
 	const asks = [...byCheck]
-		.filter(([name]) => !barred.has(name))
-		.map(([name, its]) => [name, its.map(({ id, part, options, places }) => ({ entry: part, options: { ...options, today }, places, ...baseSettings.get(id), made: {} }))]);
+		.filter(([name, its]) => !barred.has(name) && askable(its).length > 0)
+		.map(([name, its]) => [name, askable(its).map(({ id, part, options, places }) => ({ entry: part, options: { ...options, today }, places, ...baseSettings.get(id), made: made.get(id)?.made ?? {} }))]);
 	laid(folder, { code, asks, tree, base });
 	const count = { findings: 0, listed: 0, skipped: 0, outside: 0, notJudged: 0, first: undefined };
 	for (const [name, its] of byCheck) {
 		const { findings, notes, notJudged } = barred.has(name)
 			? { findings: [], notes: [], notJudged: its.map(({ id }) => ({ id, reason: barred.get(name) })) }
-			: judged(asked(folder, name), its);
+			: askable(its).length === 0
+				? { findings: [], notes: [], notJudged: [] }
+				: judged(asked(folder, name), askable(its));
+		for (const { id } of its) {
+			const why = barred.has(name) ? undefined : made.get(id)?.why;
+			if (why !== undefined) notJudged.push({ id, reason: `${why}; next: gragas explain ${TOOL} ${id}` });
+		}
 		const outside = new Map();
 		for (const { id, path, line, message } of findings) {
 			const terms = termsBy.get(id);
@@ -843,10 +955,11 @@ function run(args, keep) {
 	const { code, barred } = heldChecks({ release, table, publishers: new Set(publishers), entries });
 	const base = baseOf(git, ref, commit, known, project === repository);
 	const baseSettings = settingsAt(base, config, entries, tree);
+	const made = madeOf(git, project, tree, entries.filter(({ checker }) => !barred.has(checker)));
 	const folder = privateFolder(repository);
 	keep(folder);
 	const today = new Date().toISOString().slice(0, 10);
-	const { findings, listed, skipped, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, base, baseSettings, skips, today });
+	const { findings, listed, skipped, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, base, baseSettings, made, skips, today });
 	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${skipped} skipped, ${outside} outside`);
 	if (first !== undefined) say(`gragas explain ${TOOL} ${first} says which rule asks for it`);
 	say(worktree ? "the working tree was judged, not a commit" : `judged: the commit ${commit}`);
