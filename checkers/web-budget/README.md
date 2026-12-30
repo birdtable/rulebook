@@ -1,8 +1,9 @@
 # web-budget
 
 The checks that a web program's budgets only shrink: the byte limits, the number of direct dependencies and the banned
-names among them, each against the merge base. It is **not in a release yet**, as the runner is not written, so no rule
-is enforced by it. `check(input)` is as in [gate-records](../gate-records/README.md).
+names among them, each against the merge base. A release holds it, and [rulebook-checks](../rulebook-checks/README.md)
+runs what a project's config names, but no rule binds it yet, so no rule is enforced by it. `check(input)` is as in
+[gate-records](../gate-records/README.md).
 
 | Entry | Places (each takes one) |
 |---|---|

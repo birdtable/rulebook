@@ -1,8 +1,8 @@
 # gate-records
 
 The checks of a project's gate records: allow lists, exemptions, parked items, quarantined tests, metrics, test
-budgets, shared ceilings and legacy files. It is **not in a release yet**, as the runner is not written, so no rule is
-enforced by it.
+budgets, shared ceilings and legacy files. A release holds it, and [rulebook-checks](../rulebook-checks/README.md)
+runs what a project's config names, but no rule binds it yet, so no rule is enforced by it.
 
 `check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs
 no git and starts no program. With no `base` there is no merge base; a path `base` lacks is a new file. An

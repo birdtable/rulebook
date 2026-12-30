@@ -1,6 +1,6 @@
 # package-pins
 
-The check of a pnpm repository's pins. It is **not in a release yet**, as no checker in this folder is, so no
+The check of a pnpm repository's pins. It is **not in a release**: it has no row in `rulebook/checkers.jsonl`, so no
 rule is enforced by it.
 
 It reads the manifests, the settings as `pnpm config list --json` prints them, the Node version file, the

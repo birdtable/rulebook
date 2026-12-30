@@ -1,7 +1,8 @@
 # gate-steps
 
-The checks of the steps a project's gate runs, and of its line ends. It is **not in a release yet**, as no checker in
-this folder is, and no runner calls it, so no rule is enforced by it.
+The checks of the steps a project's gate runs, and of its line ends. A release holds it, and two proposed rules,
+`go.cycle.5` and `supply.intake.12`, bind an entry of it each; [rulebook-checks](../rulebook-checks/README.md) runs
+what a project's config names.
 
 `check(input)` in `check.mjs` takes `{entries, files}` and gives `{findings, notJudged}`. It reads no disk, runs no git
 and starts no program. `files` maps a path to its text: the whole tree, since an entry also asks which files are there.

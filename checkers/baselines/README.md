@@ -1,7 +1,8 @@
 # baselines
 
-The checks of a project's registered baselines and the files they suppress. It is **not in a release yet**, as the
-runner is not written, so no rule is enforced by it. `check(input)` is as in [gate-records](../gate-records/README.md).
+The checks of a project's registered baselines and the files they suppress. A release holds it, and
+[rulebook-checks](../rulebook-checks/README.md) runs what a project's config names, but no rule binds it yet, so no
+rule is enforced by it. `check(input)` is as in [gate-records](../gate-records/README.md).
 
 The register is a JSON file of format 1 whose records name their `tool_file`; only the form of ESLint's bulk
 suppressions is read, and a record of another tool is in `notJudged`.

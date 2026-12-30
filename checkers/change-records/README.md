@@ -1,7 +1,8 @@
 # change-records
 
-The checks that a change brings its record along. It is **not in a release yet**, as the runner is not written, so
-no rule is enforced by it. Nothing here has run.
+The checks that a change brings its record along. A release holds it, and
+[rulebook-checks](../rulebook-checks/README.md) runs what a project's config names, but no rule binds it yet, so no
+rule is enforced by it.
 
 `check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs
 no git and starts no program. A change is read against `base`; with none, an entry that needs it is not judged. The

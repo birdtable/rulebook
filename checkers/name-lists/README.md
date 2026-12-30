@@ -1,6 +1,8 @@
 # name-lists
 
-A name or a list the project keeps, compared with its code. No runner calls it yet, so no rule is held by it.
+A name or a list the project keeps, compared with its code. A release holds it, and
+[rulebook-checks](../rulebook-checks/README.md) runs what a project's config names, but no rule binds it yet, so no
+rule is enforced by it.
 
 ## write-list (arch.measures.7)
 

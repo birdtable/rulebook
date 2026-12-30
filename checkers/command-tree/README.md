@@ -1,7 +1,8 @@
 # command-tree
 
-The checks of a program's stored command tree and the files beside it. It is **not in a release yet**, as no checker in
-this folder is, and the runner that would call it is not written, so no rule is enforced by it.
+The checks of a program's stored command tree and the files beside it. A release holds it, and
+[rulebook-checks](../rulebook-checks/README.md) runs what a project's config names, but no rule binds it yet, so no
+rule is enforced by it.
 
 `check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs no
 git and starts no program. With no `base` there is no merge base; a path `base` lacks is a new file.
