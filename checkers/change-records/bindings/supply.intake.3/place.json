@@ -1,0 +1,17 @@
+[
+  {
+    "example": [
+      "package.json"
+    ],
+    "line": "The manifests whose dependencies are judged.",
+    "place_id": "manifests",
+    "shape": "paths"
+  },
+  {
+    "example": "intake.json",
+    "line": "The record of the modules taken in.",
+    "place_id": "intake-record",
+    "shape": "path",
+    "one": true
+  }
+]
