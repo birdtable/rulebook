@@ -1,0 +1,18 @@
+version: '3'
+
+tasks:
+  push:
+    deps: [lint, gen:api:check]
+  land:
+    cmds:
+      - task: push
+      - task: gen:api
+  lint:
+    cmds:
+      - linter run
+  gen:api:
+    cmds:
+      - generator api
+  gen:api:check:
+    cmds:
+      - git diff --exit-code

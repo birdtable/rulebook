@@ -57,6 +57,10 @@
       "types": "./dist/runtime-globals/index.d.ts",
       "import": "./dist/runtime-globals/index.js"
     },
+    "./parsed-signatures": {
+      "types": "./dist/parsed-signatures/index.d.ts",
+      "import": "./dist/parsed-signatures/index.js"
+    },
     "./compares-contract": {
       "types": "./dist/compares-contract/index.d.ts",
       "import": "./dist/compares-contract/index.js"

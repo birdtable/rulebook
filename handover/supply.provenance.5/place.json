@@ -1,0 +1,2 @@
+[{"example":"tokens.json","line":"The token file.","one":true,"place_id":"tokens","shape":"paths"},
+ {"example":"vendor.json","line":"The record of vendored copies.","one":true,"place_id":"vendored-record","shape":"paths"}]

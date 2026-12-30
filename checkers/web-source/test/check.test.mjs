@@ -82,3 +82,16 @@ test("web-content-10: a base language with no message is not judged", () => {
 		assert.match(got.notJudged[0]?.reason ?? "", /locales\/en\.json/);
 	}
 });
+
+test("the astro entries name a file that has no text", () => {
+	for (const [entry, path] of [["astro-lint-1-inline", "a.astro"], ["astro-build-1-static", "a.astro"]]) {
+		const got = check({ entries: [{ entry }], files: { [path]: null, "astro.config.mjs": "export default {};" } });
+		assert.match(got.notJudged[0]?.reason ?? "", /a\.astro is there without text/);
+	}
+});
+
+test("astro-build-1-static: actions and an adapter are found beside their config, also in a folder", () => {
+	const files = { "web/astro.config.ts": "export default { adapter: x() };", "web/src/actions.ts": "", "web/a.astro": "", "other/src/actions/a.ts": "" };
+	const got = check({ entries: [{ entry: "astro-build-1-static" }], files });
+	assert.deepEqual(got.findings.map((f) => f.path).sort(), ["web/astro.config.ts", "web/src/actions.ts"]);
+});

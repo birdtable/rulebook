@@ -167,7 +167,83 @@ const missing = (base, other, above = "") =>
 		return own(other, key) ? [] : [`${above}${key}`];
 	});
 
+// A text with what `patterns` take turned to blanks, every line end kept, so that a line number still holds.
+const blanked = (text, patterns) => patterns.reduce((t, p) => t.replace(p, (hit) => hit.replace(/[^\n]/g, " ")), text);
+
+// A script without its comments. A string is passed over first, so a glob's "/*" opens none.
+const uncommented = (text) => text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g, (hit, string) => string ?? hit.replace(/[^\n]/g, " "));
+
+// The frontmatter and the comments of an .astro file are no markup.
+const MARKUP = [/^---\r?\n[\s\S]*?\n---/, /<!--[\s\S]*?-->/g, /\{\s*\/\*[\s\S]*?\*\/\s*\}/g];
+// A tag's name and attributes up to the one named: a quoted value and a braced one may hold a ">".
+const attribute = (name) => new RegExp(`<[A-Za-z](?:"[^"]*"|'[^']*'|\\{(?:[^{}]|\\{[^{}]*\\})*\\}|[^'"{}<>])*?\\s(${name})(?=[\\s=/>])`, "g");
+
+function astroFiles(x) {
+	const paths = matching(x.files, ["**/*.astro"]);
+	if (paths.length === 0) throw new NotJudged("there is no .astro file");
+	return paths;
+}
+
+function attributeFound(x, paths, name, message) {
+	for (const path of paths) {
+		const text = blanked(x.files[path], MARKUP);
+		for (const hit of text.matchAll(attribute(name))) x.at(path, text.slice(0, hit.index + hit[0].length).split("\n").length, message);
+	}
+}
+
+// A static project: no server island, no actions folder, no adapter and no server output in its config.
+function staticSite(x) {
+	const configs = Object.keys(x.files).filter((p) => /(^|\/)astro\.config\.[cm]?[jt]s$/.test(p)).sort();
+	attributeFound(x, astroFiles(x), "server:defer", "a server island needs on-demand rendering");
+	if (configs.length === 0) x.skip("there is no astro.config file");
+	for (const path of configs) {
+		const root = path.slice(0, path.lastIndexOf("/") + 1);
+		const actions = Object.keys(x.files).filter((p) => p.startsWith(`${root}src/actions/`) || new RegExp(`^${root}src/actions\\.[cm]?[jt]s$`).test(p));
+		for (const action of actions.sort()) x.at(action, 1, "actions need on-demand rendering and an adapter");
+		const text = uncommented(x.files[path]);
+		for (const hit of text.matchAll(/\badapter\s*:|\boutput\s*:\s*["'`](?:server|hybrid)["'`]/g)) {
+			x.at(path, text.slice(0, hit.index).split("\n").length, "a static project sets no adapter and no server output");
+		}
+	}
+}
+
+// A viewport tag that stops a reader from zooming, as axe's meta-viewport reads it.
+function zoom(x) {
+	const paths = matching(x.files, ["**/*.html", "**/*.astro"]);
+	if (paths.length === 0) throw new NotJudged("there is no .html or .astro file");
+	for (const path of paths) {
+		const text = blanked(x.files[path], MARKUP);
+		for (const tag of text.matchAll(/<meta\b(?:"[^"]*"|'[^']*'|[^'"<>])*>/gi)) {
+			if (!/\bname\s*=\s*["']viewport["']/i.test(tag[0])) continue;
+			const content = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag[0]);
+			if (!content) continue;
+			const set = new Map((content[1] ?? content[2]).split(/[,;]/).map((part) => part.split("=").map((s) => s.trim().toLowerCase())));
+			const scalable = set.get("user-scalable");
+			const most = Number(set.get("maximum-scale"));
+			if (scalable === "no" || scalable === "0" || (set.has("maximum-scale") && most >= 0 && most < 2)) {
+				x.at(path, text.slice(0, tag.index).split("\n").length, "the viewport tag stops the reader from zooming");
+			}
+		}
+	}
+}
+
+// react.components.2: the roles of the widgets a primitive library draws.
+const WIDGET = /(?<![-\w])(?<!\b(?:const|let|var)\s+)role\s*=\s*\{?\s*(["'`])(combobox|menu|menuitem|listbox|option|tablist|tab|dialog|tooltip)\1/g;
+
+function handWidgets(x) {
+	const paths = matching(x.files, ["**/*.tsx", "**/*.jsx"]).filter((p) => !/\.(test|spec|stories)\.[jt]sx$/.test(p));
+	if (paths.length === 0) throw new NotJudged("there is no .tsx or .jsx file");
+	for (const path of paths) {
+		const text = uncommented(x.files[path]);
+		for (const hit of text.matchAll(WIDGET)) x.at(path, text.slice(0, hit.index).split("\n").length, `a ${hit[2]} is written by hand: take it from the shared parts`);
+	}
+}
+
 export const ENTRIES = {
+	"react-components-2-widgets": handWidgets,
+	"web-accessibility-6-zoom": zoom,
+	"astro-build-1-static": staticSite,
+	"astro-lint-1-inline": (x) => attributeFound(x, astroFiles(x), "is:inline", "an inline script or style stands only in a file the entry exempts"),
 	"web-parts-20": componentFolders,
 	"web-testing-8-file": storyFiles,
 	"web-content-10-keys": (x) => {
