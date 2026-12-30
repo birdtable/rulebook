@@ -294,6 +294,51 @@ function routeCallers(x) {
 	if (!operations) throw new NotJudged("no operation is declared");
 }
 
+// A heading of a released version, as git-cliff and Keep a Changelog write it.
+const RELEASE = /^##[ \t]+\[?v?(\d+)\.\d+\.\d+/;
+
+// The released versions of a changelog: each with its number, its major, the line of its heading and the lines below.
+function releases(text) {
+	const out = [];
+	let open;
+	text.split("\n").forEach((l, i) => {
+		if (/^#{1,2}[ \t]/.test(l)) {
+			const at = RELEASE.exec(l);
+			open = at ? { version: at[0].replace(/^##[ \t]+\[?v?/, ""), major: Number(at[1]), line: i + 1, body: [] } : undefined;
+			if (open) out.push(open);
+		} else open?.body.push(l);
+	});
+	return out;
+}
+
+// Whether the section under this heading, however deep below the version, says something.
+function says(body, heading) {
+	let depth = 0;
+	for (const l of body.join("\n").replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+		const at = /^(#{3,6})[ \t]+(.*?)[ \t#]*$/.exec(l);
+		if (at && at[2].toLowerCase() === heading.toLowerCase()) depth = at[1].length;
+		else if (at && at[1].length <= depth) depth = 0;
+		else if (!at && depth && l.trim()) return true;
+	}
+	return false;
+}
+
+function bumpNotes(x) {
+	const [path] = x.place("changelog");
+	const before = x.base("changelog");
+	const heading = x.options?.heading ?? "What consumers change";
+	if (typeof heading !== "string" || !heading.trim()) throw new NotJudged("the option heading is not a heading");
+	if (!own(x.files, path)) throw new NotJudged(`${path} is not there`);
+	const old = own(before, path) ? releases(before[path]) : [];
+	if (!old.length) throw new NotJudged(`${path} has no released version at the merge base`);
+	const had = new Set(old.map((r) => r.version));
+	const highest = Math.max(...old.map((r) => r.major));
+	for (const { version, major, line, body } of releases(x.files[path])) {
+		if (had.has(version) || major <= highest || says(body, heading)) continue;
+		x.at(path, line, `${version} raises the major and lists nothing under "${heading}"`);
+	}
+}
+
 export const ENTRIES = {
 	"event-envelope": eventEnvelope,
 	"event-one-definition": eventOneDefinition,
@@ -303,6 +348,7 @@ export const ENTRIES = {
 	"event-break": (x) => compatibility(x, "event-schemas", true),
 	"example-pins": examplePins,
 	"route-callers": routeCallers,
+	"supply-bumps-4": bumpNotes,
 };
 
 /**

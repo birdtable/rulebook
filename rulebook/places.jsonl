@@ -15,6 +15,7 @@
 {"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}
 {"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"}
 {"example":["src/**"],"line":"The files that must not write a brand literal.","place_id":"branded-sources","shape":"paths"}
+{"example":"CHANGELOG.md","line":"The changelog of the releases.","one":true,"place_id":"changelog","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
 {"example":"commands.json","line":"The table of commands, each with whether it runs several steps.","one":true,"place_id":"command-table","shape":"paths"}

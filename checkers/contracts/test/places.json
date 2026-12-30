@@ -1,4 +1,5 @@
 {
+  "changelog": "CHANGELOG.md",
   "event-schemas": [
     "events/*.json"
   ],

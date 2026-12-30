@@ -14,6 +14,7 @@ from other programs. YAML is not read: a contract kept as YAML is not judged.
 | `event-break` | service.evolution.2 | the same over the event schemas |
 | `example-pins` | service.contract.15 | a pin that names no full commit, or whose example folder is empty |
 | `route-callers` | daemon.access.1 | an operation with neither `security` nor `x-callers` naming somebody |
+| `supply-bumps-4` | supply.bumps.4 | a released version new against the merge base that raises the major and has no line under the heading for consumers (option `heading`, else `What consumers change`) |
 
 With `owned` readers a break passes when `x-contract-number` rises: of the contract for the API, of the schema's
 own file for an event. A `deprecated` mark excuses nothing there. With `owned` readers a whole event family, one
@@ -26,6 +27,7 @@ With `independent` readers only what was marked `deprecated` at the merge base m
 
 | place | what it names |
 |---|---|
+| `changelog` | the changelog of the releases |
 | `event-schemas` | the schema files of the event payloads |
 | `answer-schemas` | the API contract and the schema files of its answers |
 | `contract-readers` | the one file that says `owned` or `independent` |

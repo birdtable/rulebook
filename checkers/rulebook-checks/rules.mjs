@@ -295,6 +295,7 @@ export const STRICT = ["baselines/*", "gate-records/*", "gate-steps/*", "lint-re
 	"contracts/example-pins",
 	"contracts/place-words",
 	"contracts/route-callers",
+	"contracts/supply-bumps-4",
 	"contracts/unit-names",
 	"copied-files/arch-shared-5-1",
 	"copied-files/arch-shared-5-2",
