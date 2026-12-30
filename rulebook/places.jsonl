@@ -33,6 +33,7 @@
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
 {"example":["parts/*"],"line":"The folders that are each one part that can be added.","place_id":"extension-parts","shape":"paths"}
+{"example":["contract/reads"],"line":"The lists of the fields each consumer reads from a shape another side sends.","place_id":"field-lists","shape":"paths"}
 {"example":"filler.json","line":"The list of the filler words refused in docs.","one":true,"place_id":"filler-list","shape":"paths"}
 {"example":"foreign.txt","line":"The file of other products' names, one a line.","one":true,"place_id":"foreign-names","shape":"paths"}
 {"example":["push","land"],"line":"The tasks that are the tiers of the gate.","place_id":"gate-tiers","shape":"words"}
