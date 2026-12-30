@@ -19,5 +19,5 @@
    "misses": "TypeScript and JavaScript only: no Go layer is held. That what a lint rule forbids matters for the layer is not read, and a repository test that holds a layer is not seen."
   }
  ],
- "holds": "NOT TO BE LAID IN YET: rulebook-checks reads no made file (runner.mjs NOT_YET holds `made`), so this entry is 'not judged' in every project until the runner hands it the boundary report."
+ "holds": "NOT TO BE LAID IN YET: this entry reads the whole of the place `layers`, which is a set of groups, and a fill hands over one group at a time."
 }
