@@ -8,25 +8,15 @@
  ],
  "bindings": [
   {
-   "tool": "ast-grep",
+   "tool": "rulebook-checks",
    "target": "source",
-   "entry": "go-layout-1-pkg-folder",
-   "value": {
-    "kind": "package_clause"
-   },
+   "entry": "structure/go-layout-1",
    "severity": "error",
-   "rung": 2,
+   "rung": 3,
    "run_point": "commit",
    "pair": 1,
    "pair_path": "pkg/store/store.go",
-   "misses": "A Go file under a pkg/ folder. Adapters' folders, the layer of each package and the rest of the template are not checked.",
-   "options": {
-    "files": [
-     "pkg/**/*.go"
-    ],
-    "language": "go",
-    "message": "go.layout.1: there is no pkg/ folder: programs live under cmd/, everything else under internal/ (rulebook lang/go, layout)"
-   }
+   "misses": "A Go file under the root's pkg/ folder. Adapters' folders, the layer of each package and the rest of the template are not checked."
   }
  ]
 }
