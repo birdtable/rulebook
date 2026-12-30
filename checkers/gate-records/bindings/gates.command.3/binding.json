@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-tier",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/registry.json",
+    "options": {
+      "places": {
+        "registry": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file"
+    },
+    "unbound": "Needs the place registry, which the rulebook-checks plugin does not write yet.",
+    "misses": "Holds the registry file in the form the check reads, a list rules of rows. Whether the measured time is inside the budget, and whether the tier a row names is one the gate has; a check that waits on a timer is not seen."
+  }
+]

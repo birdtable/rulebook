@@ -300,3 +300,82 @@ test("a package.json script counts where a gate calls it, and its GOARCH is seen
 	const mod = { "go.mod": "module example.com/m\n", "lefthook.yml": hook("go vet ./...") };
 	open("vet-32-bit", { ...mod, "package.json": JSON.stringify({ scripts: { b: "GOARCH=386 go build" } }) });
 });
+
+test("a gate switches off none of its own failures", () => {
+	const flow = (step) => ({ ".github/workflows/c.yml": `jobs:\n  c:\n    steps:\n      - run: go test ./x\n${step}` });
+	green("softened-gate", flow(""));
+	green("softened-gate", flow("        continue-on-error: false\n      - run: git diff --exit-code\n      - run: echo --exit-zero\n      # continue-on-error: true\n"));
+	green("softened-gate", { "lefthook.yml": hook("rm -f out || true"), "testdata/lefthook.yml": hook("ruff check --exit-zero .") });
+	red("softened-gate", flow("        continue-on-error: true\n"), ".github/workflows/c.yml");
+	red("softened-gate", { "Taskfile.yml": "tasks:\n  lint:\n    cmds:\n      - cmd: ruff check .\n        ignore_error: true\n" }, "Taskfile.yml");
+	for (const command of [
+		"ruff check --exit-zero .",
+		"golangci-lint run --issues-exit-code=0",
+		"golangci-lint run --issues-exit-code 0",
+		"trivy fs --exit-code 0 .",
+		"vitest run --passWithNoTests",
+		"eslint --no-error-on-unmatched-pattern src",
+		"npm run --if-present lint",
+	]) {
+		red("softened-gate", { "lefthook.yml": hook(command) }, "lefthook.yml");
+	}
+	red("softened-gate", { "package.json": '{"scripts":{"test":"jest --passWithNoTests"}}', "lefthook.yml": hook("npm test") }, "package.json");
+	red("softened-gate", { Makefile: "lint:\n\t-golangci-lint run\n" }, "Makefile");
+	red("softened-gate", { Makefile: "lint:\n\truff check --exit-zero .\n" }, "Makefile");
+	open("softened-gate", flow("        continue-on-error: ${{ matrix.soft }}\n"));
+	open("softened-gate", { "a.go": "package a\n" });
+});
+
+test("housekeeping and a run that has nothing to read by design are no softened gate", () => {
+	const make = (recipe) => ({ Makefile: `clean:\n\t${recipe}\n` });
+	for (const good of ["-rm -rf dist", "-@rm -f out", "-rmdir build", "-mkdir bin", "-kill $$(cat pid)", "-docker rm -f db", "-rm -f a && rm -f b"]) green("softened-gate", make(good));
+	for (const bad of ["-go vet ./x", "-docker build .", "-rm -f out && go vet ./x", "-rm -f out; ruff check ."]) red("softened-gate", make(bad), "Makefile");
+	for (const good of ["eslint --no-error-on-unmatched-pattern {staged_files}", "pnpm -r run --if-present lint", "npm run lint --workspaces --if-present"]) {
+		green("softened-gate", { "lefthook.yml": hook(good) });
+	}
+});
+
+const push = (command) => ({ "lefthook.yml": hook(command) });
+
+test("the gate compares its goldens and writes none", () => {
+	for (const good of ["go test -count=1 ./...", "vitest run", "playwright test --update-snapshots=none", "mocha -u tdd"]) green("golden-written", push(good));
+	red("golden-written", push("mocha --update"), "lefthook.yml");
+	const beside = (step) => ({ ...push("go test ./..."), ".github/workflows/c.yml": "jobs:\n  c:\n    steps:\n      - run: " + step + "\n" });
+	for (const good of ["git diff --exit-code -u", "pip install -U pytest", "echo go test -update"]) green("golden-written", beside(good));
+	for (const bad of ["go test ./... -update", "go test ./... --update-golden", "UPDATE_GOLDEN=1 go test ./...", "vitest run -u", "npx jest --ci=false --updateSnapshot", "playwright test --update-snapshots"]) {
+		red("golden-written", push(bad), "lefthook.yml");
+	}
+	red("golden-written", { ...push("make test"), Makefile: "test: unit\nunit:\n\tgo test ./... -update\n" }, "lefthook.yml");
+	red("golden-written", { ...push("task test"), "Taskfile.yml": "tasks:\n  test:\n    cmds:\n      - go test ./... -update\n" }, "lefthook.yml");
+	red("golden-written", { ...push("npm test"), "package.json": '{"scripts":{"test":"vitest run -u"}}' }, "lefthook.yml");
+	red("golden-written", { ...push("./t.sh"), "t.sh": "#!/bin/sh\ngo test ./... -update\n" }, "lefthook.yml");
+	green("golden-written", { ...push("go test ./..."), Makefile: "golden:\n\tgo test ./... -update\n" });
+	open("golden-written", push("golangci-lint run"));
+	open("golden-written", push("./missing-tool"));
+	open("golden-written", { "a.go": "package a\n" });
+});
+
+test("the tests at a push are run whole and uncached", () => {
+	for (const good of ["go test -count=1 ./...", "go test -count 3 ./...", "go test -fuzz=FuzzX ./p", "vitest run", "turbo run test --force", "nx run-many -t test --skip-nx-cache"]) {
+		green("cached-test-run", push(good));
+	}
+	for (const good of ["turbo run test --force=true", "TURBO_FORCE=true turbo run test", "nx run-many -t test --skipNxCache", "NX_SKIP_NX_CACHE=true nx test app"]) {
+		green("cached-test-run", push(good));
+	}
+	for (const bad of ["turbo run test --force=false", "TURBO_FORCE=false turbo run test", "nx run-many --target=build,test", "nx e2e app", "nx run app:test"]) {
+		red("cached-test-run", push(bad), "lefthook.yml");
+	}
+	const beside = (step) => ({ ...push("go test -count=1 ./..."), ".github/workflows/c.yml": "jobs:\n  c:\n    steps:\n      - run: " + step + "\n" });
+	for (const good of ["go test -c ./p", "turbo run build --filter=e2e", "turbo run build --filter e2e", "nx build e2e"]) green("cached-test-run", beside(good));
+	green("cached-test-run", { ".github/workflows/c.yml": "env:\n  TURBO_FORCE: true\njobs:\n  c:\n    steps:\n      - run: turbo run test\n" });
+	open("cached-test-run", push("go test -c ./p"));
+	for (const bad of ["go test ./...", "go test -count=0 ./...", "vitest run --changed", "jest --onlyChanged", "jest -o", "playwright test --only-changed", "turbo run test", "nx affected -t test", "nx run-many -t test"]) {
+		red("cached-test-run", push(bad), "lefthook.yml");
+	}
+	red("cached-test-run", { ...push("make test"), Makefile: "test:\n\tgo test ./...\n" }, "lefthook.yml");
+	green("cached-test-run", { ...push("make test"), Makefile: "test:\n\tGOFLAGS=-count=1 go test ./...\n" });
+	const staged = (first, then) => ({ "lefthook.yml": "pre-commit:\n  jobs:\n    - run: " + first + "\npre-push:\n  jobs:\n    - run: " + then + "\n" });
+	green("cached-test-run", staged("go test ./...", "go test -count=1 ./..."));
+	red("cached-test-run", staged("echo", "go test ./..."), "lefthook.yml");
+	open("cached-test-run", push("golangci-lint run"));
+});

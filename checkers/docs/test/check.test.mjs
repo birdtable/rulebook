@@ -216,3 +216,26 @@ test("docs-freshness-5-edited: base settings that name another decisions, or can
 	unjudged(run({ ...named, "decisions": "elsewhere/x" }), "name elsewhere/x for decisions");
 	unjudged(run(null), "settings at the merge base can't be read");
 });
+
+test("a built or installed path and a changelog are not held to the tree", () => {
+	const files = { "README.md": "Run `dist/cli.js`, see `node_modules/x/index.js`, then `src/gone.ts`.\n", "CHANGELOG.md": "Moved `src/old.ts`.\n" };
+	assert.deepEqual(paths("docs-links-3-path", {}, files), ["README.md"]);
+	assert.deepEqual(paths("docs-links-3-version", {}, { "pnpm-lock.yaml": "packages:\n  zod@4.1.0:\n", "CHANGELOG.md": "zod 3.2.0 was added.\n" }), []);
+});
+
+test("a contrast with its own clause is not the not-X-but-Y form", () => {
+	const said = (line) => paths("docs-voice-2-not-but", {}, { "a.md": `${line}\n` });
+	for (const line of ["The file is not tracked, but it is ignored.", "The key is not set, but the run is green.", "This is not new, but we keep it."]) assert.deepEqual(said(line), [], line);
+	for (const line of ["It is not a bug, but a feature.", "The cache is not a store but a copy.", "It is not a bug, but the feature."]) assert.deepEqual(said(line), ["a.md"], line);
+});
+
+test("a product README is held to the rule's parts in their order", () => {
+	const parts = ["What it is", "Install", "Getting started", "Commands", "Limits", "Where things live", "Documentation", "Contributing"];
+	const files = (list) => ({ "cmd/shop/main.go": "package main\n", "README.md": `# Shop\n\n${list.map((p) => `## ${p}\n\nText.\n`).join("\n")}` });
+	assert.deepEqual(paths("docs-samples-2-product-order", {}, files(parts)), []);
+	assert.deepEqual(paths("docs-samples-2-product-order", {}, files(parts.filter((p) => p !== "Getting started"))), ["README.md"]);
+	// A project's own list, read from its place, replaces the default.
+	const short = { ...files(["What it is", "Use"]), "kinds.json": '{"product":["What it is","Use"]}\n' };
+	assert.deepEqual(paths("docs-samples-2-product-order", { "readme-kinds": "kinds.json" }, short), []);
+	assert.deepEqual(paths("docs-samples-2-product-order", {}, short), ["README.md"]);
+});

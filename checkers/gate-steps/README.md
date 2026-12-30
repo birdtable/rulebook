@@ -9,11 +9,14 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 
 | Entry | A finding where |
 |---|---|
+| `softened-gate` | a gate file, a `package.json` script or a Makefile switches off a failure of its own: `continue-on-error` or `ignore_error` set true, a recipe line that starts with `-` and does more than clear up, or a flag such as `--exit-zero`, `--issues-exit-code=0`, `--passWithNoTests` or `--if-present` |
 | `shell-linted` | a shell script is linted by no shellcheck step |
 | `line-ends` | the root `.gitattributes` fixes the line ends of no path `*` |
 | `module-sums` | a Go project's gate never runs `go mod verify` |
 | `vet-32-bit` | a 32-bit target is built and not vetted |
 | `go-race-release` | the project starts goroutines and the release gate runs no `go test -race` |
+| `golden-written` | a test a gate runs writes its golden files: `-update`, `-u`, `--update-snapshots` and the like, or `UPDATE_GOLDEN` set before it |
+| `cached-test-run` | a test run at a push may be answered from a cache (`go test` without `-count=1`, `turbo` without `--force`, `nx` without `--skip-nx-cache` or `--skipNxCache`), or takes only the tests of what changed |
 
 What an entry cannot read is in `notJudged` with the reason, and is never a pass: a shellcheck step fed by a pipe,
 `xargs`, a substitution or a variable; a gate that calls a shared workflow, a Makefile or a script for its module sums;
@@ -25,7 +28,7 @@ one. A command whose failure is lost (a `||` with no `exit`, `return` or `false`
 `continue-on-error` or `ignore_error` in its file) cannot stop a gate, and is in `notJudged` unless another one covers
 the same.
 
-What it does not see: gate files are read line by line and not as YAML, a Makefile's recipes are read by `go-race-release` alone, a flow
+What it does not see: gate files are read line by line and not as YAML, a Makefile's recipes are read by `go-race-release` and `softened-gate` alone, a flow
 mapping is read only as an `env:`, and nor are shellcheck's own findings, files already committed with CRLF, or
 `.git/info/attributes`.
 
@@ -37,8 +40,25 @@ script called with `|| true`, or from a file with `continue-on-error`, still cou
 
 `test/check.test.mjs` runs every entry over made-up trees.
 
+`golden-written` and `cached-test-run` read the hooks and workflows, and follow a command into the root's Makefile or
+Taskfile, a script of the root's `package.json` or a shell script; `cached-test-run` leaves out the hooks of a commit.
+They hold a part of `tests.generated.5` and `tests.selection.1`. Where no gate is seen to run a test, or something is
+run that is not read and nothing is found, the entry is in `notJudged`.
+A `go test -c` runs nothing and is no test run. `TURBO_FORCE` and `NX_SKIP_NX_CACHE` set to `true` count as the flag,
+before the command or on a line of their own in its file, whichever step that line is for.
+They do not see any other variable set by an `env:` mapping, a runner that writes a new golden by default, a program
+other than a test runner that writes golden files, a person's approval, selection a repo has declared, a run narrowed by
+`-run`, `-short` or a path, or a cache set up outside the command.
+
 `go-race-release` takes the place `releaseGate`, the path patterns of the release gate's files. A comment, a step's name
 and an `echo` are no command. A call of `make` or `task` by a plain target name is followed into the root's own Makefile or
 Taskfile, and one step further where a target only needs or calls another. A variable as the name, an include, another
 folder, a script or a shared workflow is in `notJudged`, by name.
 It does not see which packages the run covers, whether it passed, the run after a local change, or the pre-push budget.
+
+`softened-gate` holds a part of `gates.plants.5`, the flag that softens a finding or an exit. It does not see a missing
+tool or an empty input that a check passes over by itself, a `|| true`, a flag not on its list, or the same setting in a
+tool's own config file. It cannot tell a workflow that gates from one that does not, so every workflow is read: an upload
+step that may fail, and a report step beside a gating one, are findings. A recipe line that only removes, makes a folder
+or stops a process or a container may start with `-`; `--if-present` over many packages and
+`--no-error-on-unmatched-pattern` on the files a hook hands over are passed.

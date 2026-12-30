@@ -195,7 +195,7 @@ export function mayHaveRun(text) {
 	return named ? "names a publisher of checks" : "";
 }
 
-// ---- places, the base ref and what a check answers
+// ---- places, made files, the base ref and what a check answers
 
 const MOST_PLACES = 64;
 const MOST_ITEMS = 128;
@@ -211,6 +211,16 @@ export function placesFault(places) {
 	const groups = (v) => isObject(v) && Object.keys(v).length > 0 && Object.keys(v).length <= MOST_ITEMS && Object.values(v).every(isTexts);
 	const wrong = names.find((name) => !(isText(places[name]) || isTexts(places[name]) || groups(places[name])));
 	return wrong === undefined ? "" : `has a place ${wrong} that is no text, no list of texts and no lists by group`;
+}
+
+// What is wrong with the made files one entry names, "" for nothing: by name one path inside the project, which
+// ends in / where it is a folder's.
+export function madeFault(made) {
+	if (!isObject(made)) return "has made files that are no object";
+	const names = Object.keys(made);
+	if (names.length > MOST_PLACES) return `has more than ${MOST_PLACES} made files`;
+	const wrong = names.find((name) => !(isText(made[name]) && inside(made[name].replace(/\/$/, ""))));
+	return wrong === undefined ? "" : `has a made file ${wrong} that is no path inside the project`;
 }
 
 // What is wrong with the name of a revision, "" for nothing: what git could read as an option, a range or more than one

@@ -1,0 +1,13 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-voice-1-dash",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "README.md",
+    "misses": "Holds only the em dash part: every tracked text file, by the character itself. Not read: a semicolon in text a program prints; the case of headings; an em dash written as an entity or an escape; binary files and submodules."
+  }
+]

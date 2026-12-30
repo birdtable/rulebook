@@ -652,12 +652,239 @@ function raceRelease(x) {
 	x.at(files[0] ?? patterns[0], 1, "go.concurrency.6: the project starts goroutines and the release gate runs no go test -race");
 }
 
+// The flags that make a program pass over what it found, or over having had nothing to read.
+const SOFTENS = /^(--exit-zero|--issues-exit-code=0|--exit-code=0|--passWithNoTests|--pass-with-no-tests|--no-error-on-unmatched-pattern|--if-present)$/;
+const SOFTENS_NEXT = /^--(issues-)?exit-code$/;
+const FORGIVES = /^\s*(?:-\s+)?(continue-on-error|ignore_error):\s*["']?([^"'\s]+)/;
+
+// A command a recipe may let fail without a gate passing over anything: one that only clears up.
+const tidies = (words) =>
+	/^(rm|rmdir|mkdir|kill|pkill|killall)$/.test(program(words)) ||
+	/^(docker|podman)$/.test(program(words)) && /^(rm|rmi|stop|kill)$/.test(words[programAt(words) + 1] ?? "");
+
+// Whether a flag has nothing to read by design where it stands: the files a hook hands over, or one of many packages.
+const expected = (flag, words) =>
+	flag === "--no-error-on-unmatched-pattern"
+		? words.some((w) => /^\{(staged_|push_|all_)?files\}$/.test(w))
+		: flag === "--if-present" && words.some((w) => /^(-r|--recursive|-ws|--workspaces)$/.test(w));
+
+// softenedGate holds that no gate file switches off a failure of its own.
+function softenedGate(x) {
+	const files = x.scanned
+		.filter((p) => gateFile(p) || !passed(p) && /^(package\.json|Makefile|GNUmakefile|[^/]*\.mk)$/.test(basename(p)))
+		.sort();
+	if (!files.length) throw new NotJudged("there is no gate file to read");
+	let unsure;
+	let found = false;
+	const red = (path, line, what) => {
+		found = true;
+		x.at(path, line, `gates.plants.5: ${what} lets the gate pass over a failure`);
+	};
+	for (const path of files) {
+		const text = x.files[path];
+		const make = /(^|\/)(Makefile|GNUmakefile|[^/]*\.mk)$/.test(path);
+		if (/\.ya?ml$/.test(path)) {
+			for (const [number, line] of joined(text)) {
+				const [, key, value] = FORGIVES.exec(line) ?? [];
+				if (value === "true") red(path, number, `${key}: true`);
+				else if (value !== undefined && value !== "false") unsure = `${key} in ${path} is ${value}, which is not read`;
+			}
+		}
+		const list = make
+			? joined(text).flatMap(([number, line]) => {
+					const parts = segments(line.trim().replace(/^[@+-]+/, ""), number);
+					if (/^\t[@+]*-/.test(line) && !parts.every((p, i) => parts[i - 1]?.substituted || tidies(p.words))) red(path, number, "a recipe line that starts with -");
+					return parts;
+				})
+			: commands(path, text);
+		for (const { words, line } of list) {
+			if (printed(words)) continue;
+			const flag = words.find((w, i) => SOFTENS.test(w) || SOFTENS_NEXT.test(w) && words[i + 1] === "0");
+			if (flag && !expected(flag, words)) red(path, line, flag);
+		}
+	}
+	if (!found && unsure) throw new NotJudged(unsure);
+}
+
+// The words that stand before a tool a package manager starts.
+const LAUNCHERS = new Set(["npm", "npx", "pnpm", "yarn", "bunx", "exec", "dlx", "--"]);
+function launched(words) {
+	let at = programAt(words);
+	while (LAUNCHERS.has(basename(words[at] ?? "")) || words[at]?.startsWith("-")) at++;
+	return { name: basename(words[at] ?? "").replace(/@.*$/, ""), args: words.slice(at + 1) };
+}
+
+const TASK = /(^|[,:])(test|e2e)($|,)/;
+const PICKS = /^(--filter|-F|--projects|-p|--exclude)$/;
+
+// namesTest answers whether a turbo or nx command names a test task. A filter or a project of that name is no task,
+// and nx without run or run-many takes its task first.
+function namesTest(name, args) {
+	const flagged = args.some((w, i) => /^(--targets?|-t)$/.test(w) && TASK.test(args[i + 1] ?? "") || /^(--targets?|-t)=/.test(w) && TASK.test(w.slice(w.indexOf("=") + 1)));
+	if (flagged) return true;
+	if (name === "nx" && !/^(run|run-many|affected)$/.test(args[0] ?? "")) return TASK.test(args[0] ?? "");
+	return args.some((w, i) => !w.startsWith("-") && !PICKS.test(args[i - 1] ?? "") && TASK.test(w));
+}
+
+// testRun answers the runner a command runs tests with, and its arguments.
+function testRun(words) {
+	if (goCommand(words, ["test"])) {
+		const args = words.slice(words.indexOf("test", programAt(words)) + 1);
+		// -c builds the test binary and runs no test.
+		return args.some((w) => /^-c(=true)?$/.test(w)) ? undefined : { name: "go", args };
+	}
+	const { name, args } = launched(words);
+	if (/^(jest|vitest|ava|mocha)$/.test(name) && !/^(install|add)$/.test(args[0] ?? "")) return { name, args };
+	if (name === "playwright" && args[0] === "test") return { name, args };
+	if ((name === "turbo" || name === "nx") && namesTest(name, args)) return { name, args };
+}
+
+// followed answers what a command hands on to: targets of the root's Makefile or Taskfile, a script of the root's
+// package.json, or a shell script of the tree. undefined where there is nothing of these.
+function followed(x, words) {
+	const tool = program(words);
+	if (tool === "make" || tool === "task") {
+		const path = FILES[tool].find((p) => own(x.files, p));
+		const names = words.slice(programAt(words) + 1).filter((w) => !w.startsWith("-") && !w.includes("="));
+		if (!path || !names.length) return;
+		const targets = names.map((name) => ({ name, target: (tool === "make" ? makeTarget : taskTarget)(x.files[path], name) }));
+		if (targets.some(({ target }) => !target.there || target.unsure)) return;
+		return targets.map(({ name, target }) => ({ from: path, key: `${tool} ${name}`, commands: [...target.needs.map((need) => ({ words: [tool, need] })), ...target.commands] }));
+	}
+	const script = scriptRun(words);
+	if (script !== undefined && own(x.files, "package.json")) {
+		let scripts;
+		try {
+			scripts = JSON.parse(x.files["package.json"]).scripts ?? {};
+		} catch {
+			throw new NotJudged("package.json is not JSON");
+		}
+		if (own(scripts, script)) return [{ from: "package.json", key: script, commands: segments(String(scripts[script]), 1) }];
+	}
+	const { file, shell } = started(words);
+	if (own(x.files, file) && (shell || shellFirstLine(x.files[file]))) return [{ from: file, key: file, commands: commands(file, x.files[file]) }];
+}
+
+// The hooks that run at a commit and not at a push.
+const AT_COMMIT = /^(pre-commit|prepare-commit-msg|commit-msg)$/;
+
+// atPush answers a gate file's text without the hooks of a commit, the line numbers kept.
+function atPush(path, text) {
+	if (AT_COMMIT.test(basename(path))) return "";
+	if (!/^\.?lefthook/i.test(basename(path))) return text;
+	let commit = false;
+	return text
+		.split("\n")
+		.map((line) => {
+			const key = /^([^\s#][^:]*):/.exec(line);
+			if (key) commit = AT_COMMIT.test(key[1]);
+			return commit ? "" : line;
+		})
+		.join("\n");
+}
+
+// gateTests answers each test run the gate reaches, under the gate file's line, and whether something is run that is
+// not read. A Taskfile is read where it is called, and not by itself.
+function gateTests(x, cut) {
+	const gates = x.scanned.filter((p) => gateFile(p) && !/^Taskfile/i.test(basename(p))).sort();
+	if (!gates.length) throw new NotJudged("there is no gate file to read");
+	const tests = [];
+	const seen = new Set();
+	let opaque = false;
+	const walk = (list, from, at) => {
+		for (const { words, line } of list) {
+			if (printed(words)) continue;
+			const where = at ?? { path: from, line };
+			const test = testRun(words);
+			if (test) {
+				tests.push({ ...where, ...test, words, text: x.files[from] });
+				continue;
+			}
+			const next = followed(x, words);
+			if (!next) opaque ||= unfollowed(x.files, words) || /^(make|task|just)$/.test(program(words));
+			for (const handed of next ?? []) {
+				const key = `${where.path}:${where.line} ${handed.key}`;
+				if (seen.has(key)) continue;
+				seen.add(key);
+				walk(handed.commands, handed.from, where);
+			}
+		}
+	};
+	for (const path of gates) {
+		const text = cut(path, x.files[path]);
+		if (SHARED.test(text)) opaque = true;
+		walk(commands(path, text), path);
+	}
+	return { tests, opaque };
+}
+
+// judged reports each line once, and is not a pass where no run was seen or one was not read.
+function judged(x, { tests, opaque }, fault) {
+	const found = new Set();
+	for (const test of tests) {
+		const what = fault(test);
+		const key = `${test.path}:${test.line}`;
+		if (!what || found.has(key)) continue;
+		found.add(key);
+		x.at(test.path, test.line, what);
+	}
+	if (found.size) return;
+	if (opaque) throw new NotJudged("the gate runs a program, a script, a target or a shared workflow this check does not follow");
+	if (!tests.length) throw new NotJudged("no gate is seen to run tests");
+}
+
+const UPDATES_GO = /^--?update([-_]?goldens?)?(=(?!false$).*)?$/;
+const UPDATES_JS = /^(-u|--update|--updateSnapshot|--update-snapshots)(=(?!(false|none)$).*)?$/;
+const UPDATES_ENV = /^UPDATE_(GOLDENS?|SNAPSHOTS)=(?!(0|false)?$)/i;
+
+// goldenWritten holds that no test a gate runs writes the file it should compare with.
+function goldenWritten(x) {
+	judged(x, gateTests(x, (path, text) => text), ({ name, args, words }) => {
+		const flag = words.find((w) => UPDATES_ENV.test(w)) ?? args.find((w) => (name === "go" ? UPDATES_GO : UPDATES_JS).test(w) && !(name === "mocha" && /^-u(=|$)/.test(w)));
+		if (flag) return `tests.generated.5: ${flag} makes the gate write the golden files it should compare with`;
+	});
+}
+
+const SELECTS = /^(--changed|--onlyChanged|--only-changed|--findRelatedTests)(=.*)?$/;
+
+// The flag and the variable that make turbo or nx run a task anew.
+const UNCACHED = {
+	turbo: { flag: /^--force(=true)?$/, variable: "TURBO_FORCE" },
+	nx: { flag: /^--(skip-nx-cache|skipNxCache)(=true)?$/, variable: "NX_SKIP_NX_CACHE" },
+};
+const uncached = ({ flag, variable }, { args, words, text }) =>
+	args.some((w) => flag.test(w)) ||
+	words.some((w) => w === `${variable}=true`) ||
+	new RegExp(`^\\s*(export\\s+)?${variable}\\s*(:|=)\\s*["']?true\\b`, "m").test(text);
+
+// cachedTestRun holds that the tests a push runs are all run, and none is answered from a cache.
+function cachedTestRun(x) {
+	judged(x, gateTests(x, atPush), (test) => {
+		const { name, args, words, text } = test;
+		if (name === "go") {
+			if (args.some((w) => /^-(test\.)?(fuzz|bench|list)\b/.test(w))) return;
+			const counted = args.some((w, i) => /^--?count=[1-9]/.test(w) || /^--?count$/.test(w) && /^[1-9]/.test(args[i + 1] ?? ""));
+			if (counted || words.some((w) => /^GOFLAGS=.*-count=[1-9]/.test(w)) || /GOFLAGS\s*[:?]?=?\s*["']?[^\n]*-count=[1-9]/.test(text)) return;
+			return "tests.selection.1: go test without -count=1 may pass from the cache, for a run that did not happen";
+		}
+		if (args.some((w) => SELECTS.test(w)) || name === "jest" && args.includes("-o") || name === "nx" && args.includes("affected")) {
+			return "tests.selection.1: the run takes only the tests of what changed";
+		}
+		if (own(UNCACHED, name) && !uncached(UNCACHED[name], test)) {
+			return `tests.selection.1: ${name} may answer a test run from its cache`;
+		}
+	});
+}
+
 export const ENTRIES = {
+	"softened-gate": softenedGate,
 	"shell-linted": shellLinted,
 	"line-ends": lineEnds,
 	"module-sums": moduleSums,
 	"vet-32-bit": vet32,
 	"go-race-release": raceRelease,
+	"golden-written": goldenWritten,
+	"cached-test-run": cachedTestRun,
 };
 
 /** input: {entries: [{entry, places?}], files: {path: text}}. */

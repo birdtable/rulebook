@@ -1,0 +1,43 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/budget-raise",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/budgets.json",
+    "options": {
+      "places": {
+        "budgets": null
+      }
+    },
+    "fills": {
+      "/places/budgets": "budgets-file"
+    },
+    "unbound": "Needs the place budgets, which the rulebook-checks plugin does not write yet.",
+    "misses": "A raised or removed limit against the merge base; a package whose time rises tree after tree is not seen."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/budget-margin",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "gate/budgets.json",
+    "options": {
+      "places": {
+        "budgets": null
+      },
+      "margin": 1.5
+    },
+    "fills": {
+      "/places/budgets": "budgets-file"
+    },
+    "unbound": "Needs the place budgets, which the rulebook-checks plugin does not write yet.",
+    "misses": "A limit far above its floor; that a run stayed within its budget is not checked."
+  }
+]

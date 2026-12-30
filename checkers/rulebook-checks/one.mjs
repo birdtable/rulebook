@@ -42,6 +42,10 @@ function treeOf({ files, sha256, links, submodules }) {
 	};
 }
 
+// The made files of one entry, each with its text in the place of the number.
+const fileOf = (one) => ({ ...one, text: text(one.text) });
+const madeOf = (made) => Object.fromEntries(Object.entries(made).map(([name, one]) => [name, one.files === undefined ? fileOf(one) : { ...one, files: one.files.map(fileOf) }]));
+
 async function ask(name) {
 	if (!held()) return { unloaded: "node does not hold its process, so it was not loaded" };
 	let module;
@@ -60,7 +64,7 @@ async function ask(name) {
 	for (const entry of input.entries[name]) {
 		const part = entry.entry;
 		try {
-			answers.push({ part, answer: await module.check({ entries: [entry], ...tree }) });
+			answers.push({ part, answer: await module.check({ entries: [{ ...entry, made: madeOf(entry.made) }], ...tree }) });
 		} catch (e) {
 			answers.push({ part, broke: String(e?.message) });
 		}

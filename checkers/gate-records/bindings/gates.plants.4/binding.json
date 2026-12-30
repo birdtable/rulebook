@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-sides",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/registry.json",
+    "options": {
+      "places": {
+        "registry": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file"
+    },
+    "unbound": "Needs the place registry, which the rulebook-checks plugin does not write yet.",
+    "misses": "Holds the registry file in the form the check reads, a list rules of rows. Which rules can fail in two directions: only a row marked two_sided is held. That either plant was run is not seen."
+  }
+]
