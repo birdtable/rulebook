@@ -30,7 +30,7 @@ jobs:
       links: false
       secrets-range: false
       extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
-  # The folder examples prove does not run: pairs-tools.sh runs them through golangci-lint itself.
+  # The folder examples through golangci-lint itself too, each with the message its rule writes.
   folders:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
