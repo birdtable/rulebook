@@ -1,14 +1,28 @@
 {"example":["brand.json"],"line":"The brand record.","place_id":"brand","shape":"paths"}
+{"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
 {"example":["parts"],"line":"The folders that hold one folder for each component.","place_id":"component-folders","shape":"paths"}
+{"example":["docs/decisions/**"],"line":"The files that hold the decision records.","place_id":"decisions","shape":"paths"}
+{"example":["docs/**"],"line":"The files of the documentation folder.","place_id":"docs-folder","shape":"paths"}
+{"example":"docs/README.md","line":"The index of the documents.","one":true,"place_id":"docs-index","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
+{"example":"filler.json","line":"The list of the filler words refused in docs.","one":true,"place_id":"filler-list","shape":"paths"}
 {"example":["push","land"],"line":"The tasks that are the tiers of the gate.","place_id":"gate-tiers","shape":"words"}
 {"example":["1.25","1.26"],"line":"The Go versions the project supports.","place_id":"go-versions","shape":"words"}
+{"example":["docs/how-to/**"],"line":"The how-to guides.","place_id":"howto","shape":"paths"}
+{"example":["guides/install.md"],"line":"The install and upgrade guides.","place_id":"install-guides","shape":"paths"}
+{"example":"jargon.json","line":"The list of the words of the project's own that a reader does not know.","one":true,"place_id":"jargon-list","shape":"paths"}
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
+{"example":"names.json","line":"The list of the names a heading may write with a capital.","one":true,"place_id":"name-list","shape":"paths"}
 {"example":["@acme/ui-"],"line":"The names of each family of packages that moves as one.","place_id":"package-families","shape":"words"}
+{"example":"profile-headings.json","line":"The fixed headings of a profile page.","one":true,"place_id":"profile-headings","shape":"paths"}
+{"example":["profiles/*.md"],"line":"The profile pages of the projects.","place_id":"profiles","shape":"paths"}
+{"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
+{"example":"rules.jsonl","line":"The list of the rule ids the project cites.","one":true,"place_id":"rule-list","shape":"paths"}
 {"example":["scripts/**"],"exempts":true,"line":"The migrations and exports that may scan a table.","place_id":"scan-allowed","shape":"paths"}
 {"example":["src/env.ts"],"exempts":true,"line":"The typed schema module that reads the environment.","place_id":"schema-files","shape":"paths"}
+{"example":"docs/register.md","line":"The register of bugs and gaps.","one":true,"place_id":"tickets","shape":"paths"}
 {"example":["tokens.css"],"line":"The stylesheet generated from the tokens.","place_id":"tokens-css","shape":"paths"}
 {"example":["tokens.go"],"line":"The Go file generated from the tokens.","place_id":"tokens-go","shape":"paths"}
 {"example":["ui.json"],"line":"The file that holds the parameters of the interface.","place_id":"ui-parameters","shape":"paths"}
