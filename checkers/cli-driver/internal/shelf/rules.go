@@ -44,6 +44,30 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 			return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
 		}
 		fmt.Print("would write shelf.txt\nrun: shelf keep --apply\n")
+	case "cli.commands.3":
+		if !apply {
+			fmt.Print("would delete shelf.txt\nrun: shelf drop --apply --confirm shelf.txt\n")
+			return 0, nil
+		}
+		if !bad {
+			fmt.Fprintln(os.Stderr, "refused: give --confirm shelf.txt")
+			return 5, nil
+		}
+		return 0, os.Remove("shelf.txt")
+	case "cli.commands.4":
+		if !apply {
+			fmt.Print("would write shelf.txt\n")
+			return 0, nil
+		}
+		if bad {
+			if err := os.WriteFile(filepath.Join(os.Getenv("HOME"), "shelf.log"), []byte("kept\n"), 0o600); err != nil {
+				return 0, err
+			}
+		}
+		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
+	case "cli.commands.8":
+		say("shelf keep writes the note\n\nusage: shelf keep [flags]\n\nflags:\n  --apply  write it\n\nexamples:\n  shelf keep\n  shelf keep --apply\n\nwrites: shelf.txt\n",
+			"usage: shelf keep [flags]\n")
 	case "cli.commands.10":
 		if bad {
 			fmt.Println("no such command")
@@ -59,6 +83,24 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		return 2, nil
 	case "cli.commands.14":
 		say("shelf keep\nreading shelf.txt\nwould write shelf.txt\nnothing written\ndone\n", "would write shelf.txt\n")
+	case "cli.commands.18":
+		if !apply {
+			say("why: a note is kept where there is none\nmore: shelf help keep\nwould write shelf.txt\n", "would write shelf.txt\n")
+			return 0, nil
+		}
+		say("wrote shelf.txt\ncheck it yourself: cat shelf.txt\ndone\n", "wrote shelf.txt\ndone\n")
+		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
+	case "cli.config.6":
+		text, err := os.ReadFile(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "shelf", "config"))
+		if err != nil {
+			return 0, err
+		}
+		key, _, _ := strings.Cut(string(text), " = ")
+		if !bad && key != "colour" && strings.EqualFold(key, "colour") {
+			fmt.Fprintf(os.Stderr, "refused: key %q is spelled colour\n", key)
+			return 3, nil
+		}
+		fmt.Println("colour: auto")
 	case "cli.environment.1":
 		if bad && os.Getenv("CLICOLOR_FORCE") != "" {
 			fmt.Print(red)
@@ -81,6 +123,8 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		} else {
 			fmt.Println("ready")
 		}
+	case "cli.environment.7":
+		say("ready\n", red)
 	case "cli.environment.8":
 		if bad {
 			fmt.Print("name of the note? ")
@@ -94,6 +138,14 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		fmt.Fprint(os.Stderr, "no command \"satus\", did you mean status?\n")
 		say("", help)
 		return 2, nil
+	case "cli.exit.1":
+		fmt.Fprintln(os.Stderr, "refused: the note is pinned")
+		if bad {
+			return 1, nil
+		}
+		return 5, nil
+	case "cli.exit.3":
+		say(`{"version":"1.0.0","commit":"0123456","toolchain":"go1.27.5"}`+"\n", `{"version":"1.0.0"}`+"\n")
 	case "cli.look.6":
 		say("would write shelf.txt\nnothing written; --apply writes it\ndone\n", "would write shelf.txt\ndone\n")
 	case "cli.look.7":
@@ -105,6 +157,13 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 			fmt.Fprintln(os.Stderr, "reading the shelf")
 		}
 		fmt.Println(`{"version":1,"notes":["shelf.txt"]}`)
+	case "cli.output.6":
+		if !apply {
+			say(`{"version":1,"word":"done","planned":["shelf.txt"],"next":"shelf keep --apply"}`+"\n", "would write shelf.txt\n")
+			return 0, nil
+		}
+		say(`{"version":1,"word":"done","made":["shelf.txt"],"next":"shelf list"}`+"\n", "wrote shelf.txt\n")
+		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
 	case "cli.output.7":
 		if bad {
 			fmt.Println("reading the shelf")

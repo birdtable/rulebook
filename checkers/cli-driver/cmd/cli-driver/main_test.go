@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -209,5 +210,32 @@ func TestARecordedCaseHoldsTogether(t *testing.T) {
 
 	if err := drive(t.Context(), args); err == nil || !strings.Contains(err.Error(), "not empty") {
 		t.Errorf("a second run into the same folder = %v, want a refusal", err)
+	}
+}
+
+// The planted command of cli.commands.2 adds to its note at each --apply. The record of the built driver shows it: the
+// listing after the second --apply is not the one after the first. The command that keeps the rule leaves them equal.
+func TestARecordedRunTellsACommandThatIsNotSafeToRunTwice(t *testing.T) {
+	shelf, driver := testkit.Build("internal/shelf"), testkit.Build("cmd/cli-driver")
+	if shelf.Path() == "" || driver.Path() == "" {
+		t.Fatal(shelf.Run().Stderr, driver.Run().Stderr)
+	}
+	for side, again := range map[string]bool{"holds": false, "breaks": true} {
+		out := filepath.Join(t.TempDir(), side)
+		casePath := filepath.Join("..", "..", "testdata", "cases", "cli.commands.2", side+".json")
+		if r := driver.Run("apply", "--case", casePath, "--program", shelf.Path(), "--out", out); r.Code != 0 {
+			t.Fatalf("%s: the driver ended with exit %d and %q", side, r.Code, r.Stderr)
+		}
+		var listed [2][]string
+		for i, name := range []string{"5.out", "7.out"} {
+			text, err := os.ReadFile(filepath.Join(out, name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			listed[i] = slices.Sorted(strings.Lines(string(text)))
+		}
+		if got := !slices.Equal(listed[0], listed[1]); got != again {
+			t.Errorf("%s: the second --apply changed the files: %v, want %v\n%q\n%q", side, got, again, listed[0], listed[1])
+		}
 	}
 }
