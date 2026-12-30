@@ -2,52 +2,52 @@
   "contract": 4,
   "plugins": [
     {
-      "digest": "sha256:5f6488f3fd976c7e29beb9e8bb44ff467960d3365e24502b769f632162d47ed4",
+      "digest": "sha256:0f5e7f553124ec2af131fc0055eb8afd378bb40ad26bf3dd1ebc3c6467b03c1c",
       "name": "actionlint",
       "source": "local",
-      "version": "6.0.0"
+      "version": "6.1.0"
     },
     {
-      "digest": "sha256:38db17cca166744afd5e6d2d209b21a13664a892d16b7e44c72c654daa5a9960",
+      "digest": "sha256:6fa9a31c76f1933a3d32a6be8336ed172a43f8308d10cbe6c687de2bde716f54",
       "name": "agnix",
+      "source": "local",
+      "version": "5.0.2"
+    },
+    {
+      "digest": "sha256:410641c3eabd80dc2cb86a07c8cf1dd47dfed9a89065739bbfc7630bb5b482e7",
+      "name": "ast-grep",
       "source": "local",
       "version": "5.0.1"
     },
     {
-      "digest": "sha256:cbaacb92f72e020f265732281b6b88416303d9bd6f892590debcca1a080a7557",
-      "name": "ast-grep",
-      "source": "local",
-      "version": "5.0.0"
-    },
-    {
-      "digest": "sha256:d9f1df2a8eb8026171d22dda5569513b204402c6e09e093ab1f9bb3e6a428581",
+      "digest": "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83",
       "name": "eslint",
       "source": "local",
-      "version": "5.1.3"
+      "version": "5.2.0"
     },
     {
-      "digest": "sha256:c323b44dfc3744785e035cc40ea4a9c302e0eafb46f4aa76ca53ac4dcea66a11",
+      "digest": "sha256:f2cda4a08141a836925edb30f0ca0b4aaccb3710f270ddfc8e8a7e7cd2f074aa",
       "name": "golangci-lint",
       "source": "local",
-      "version": "7.0.4"
+      "version": "8.0.0"
     },
     {
-      "digest": "sha256:b70805057f691dca91856309e387e8f0bb23960b4e1614936f30acdf3b91136b",
+      "digest": "sha256:180c43923e928ebcb19955664ee91e22f2475cc681708dc0ec55b6b9ba63b119",
       "name": "markdownlint-cli2",
       "source": "local",
-      "version": "4.0.0"
+      "version": "4.0.1"
     },
     {
-      "digest": "sha256:fc99f1fea3c056b791559ba155a09433fd0d5eb804bfcc645bd911d2cf446cf0",
+      "digest": "sha256:5d8ca10d2119383d1b638d58707aef57c44f889344965325f48aed6d87c9e815",
       "name": "tsc",
       "source": "local",
-      "version": "5.0.0"
+      "version": "5.0.1"
     },
     {
-      "digest": "sha256:7878095b33bdb59307df219774f40f60a42d648a3c97c878269385028da72ed5",
+      "digest": "sha256:df644f6f1916a99b73938169fce0486fd5052eed6f4e560c5b7ade6d935576c9",
       "name": "zizmor",
       "source": "local",
-      "version": "5.0.0"
+      "version": "5.1.0"
     }
   ]
 }
