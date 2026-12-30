@@ -66,6 +66,9 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
   a new member is then a new line in the table.
 - arch.layers.3: only the file kinds of the `sources` option are source, and nothing under a folder of the
   `skipped` option (`generated`, `node_modules`, `testdata`, `vendor`) is placed in a layer.
+- arch.ports.6, arch.ports.15: a row of `library-adapters` that takes in more than at the merge base is said as not
+  judged. Only the same pattern, or one under a `folder/**` the old row had, is told as no more: another narrowing
+  written as a new pattern is said too.
 - arch.ports.15: that the port an adapter is on exists is not held: a row in `library-adapters` is enough. A
   library added to `devDependencies`, or only as an indirect requirement of `go.mod`, is not seen.
 - arch.ports.15: a port is new where its file is; a port added to an old file is not seen. A section is a
