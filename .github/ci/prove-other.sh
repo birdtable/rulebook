@@ -159,7 +159,7 @@ done 3<<<"$list"
 # Every bound tool is run by some job: a new one with no runner is red here.
 for tool in $tools; do
 	case $tool in
-	ast-grep | eslint | golangci-lint | tsc | review | gragas | actionlint | agnix | zizmor | rulebook-checks) ;;
+	ast-grep | eslint | golangci-lint | tsc | review | gragas | actionlint | agnix | zizmor | rulebook-checks | dependency-cruiser) ;;
 	knip | jscpd | syncpack | stylelint | commitlint | squawk | lychee | goreleaser | changie) ;;
 	*) echo "NOT PROVEN: no job runs the pairs of $tool"; failed=1 ;;
 	esac

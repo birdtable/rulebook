@@ -1,7 +1,7 @@
 # Every example pair of every tool a binding names, in one run: gragas prove for golangci-lint and ast-grep, the
 # tools themselves for the rest. The job record then names the tools, one artifact each, and release.sh refuses a
 # must rule whose tool's pairs did not run at the release's commit. By dispatch alone, on main, once at a release
-# head. prove-golangci-lint.sh, prove-ast-grep.sh, prove-tsc.sh, prove-lint.sh, prove-gragas.sh, prove-record.sh, prove-other.sh
+# head. prove-golangci-lint.sh, prove-ast-grep.sh, prove-tsc.sh, prove-lint.sh, prove-cruiser.sh, prove-gragas.sh, prove-record.sh, prove-other.sh
 # and pairs-tools.sh say what they do.
 name: pairs
 on:
@@ -27,7 +27,7 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}]'
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}, {"run":".github/ci/prove-cruiser.sh"}]'
   # gragas check over the pairs of its own checks. It approves plugins.
   gragas-pairs:
     uses: birdtable/ci/.github/workflows/content.yml@main
@@ -113,7 +113,7 @@ jobs:
       needs.rulebook-checks-pairs.result == 'success'
     strategy:
       matrix:
-        tool: [actionlint, agnix, ast-grep, changie, commitlint, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
+        tool: [actionlint, agnix, ast-grep, changie, commitlint, dependency-cruiser, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
