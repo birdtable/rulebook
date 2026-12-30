@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "service.authz.8",
-      "command": "unvouched-refused unvouched.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "unvouched"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"unvouched-refused unvouched.json","rule":"service.authz.8","wired":{"file":".github/workflows/ci.yml","name":"unvouched"}}],"format":1}

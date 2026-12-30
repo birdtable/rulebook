@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "daemon.lifecycle.6",
-      "command": "orphans orphans.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "orphans"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"orphans orphans.json","rule":"daemon.lifecycle.6","wired":{"file":".github/workflows/ci.yml","name":"orphans"}}],"format":1}

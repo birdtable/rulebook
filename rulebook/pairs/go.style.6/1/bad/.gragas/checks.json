@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "go.style.6",
-      "command": "module-suite modules.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "module-suite"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"module-suite modules.json","rule":"go.style.6","wired":{"file":".github/workflows/ci.yml","name":"module-suite"}}],"format":1}

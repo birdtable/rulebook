@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "tests.selection.12",
-      "command": "release-full releases.jsonl",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "releases"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"release-full releases.jsonl","rule":"tests.selection.12","wired":{"file":".github/workflows/ci.yml","name":"releases"}}],"format":1}

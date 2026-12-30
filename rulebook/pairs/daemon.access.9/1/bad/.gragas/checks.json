@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "daemon.access.9",
-      "command": "believes-nobody trust.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "trust"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"believes-nobody trust.json","rule":"daemon.access.9","wired":{"file":".github/workflows/ci.yml","name":"trust"}}],"format":1}
