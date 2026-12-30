@@ -16,7 +16,7 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 | `vet-32-bit` | a 32-bit target is built and not vetted |
 | `go-race-release` | the project starts goroutines and the release gate runs no `go test -race` |
 | `golden-written` | a test a gate runs writes its golden files: `-update`, `-u`, `--update-snapshots` and the like, or `UPDATE_GOLDEN` set before it |
-| `cached-test-run` | a test run at a push may be answered from a cache (`go test` without `-count=1`, `turbo` without `--force`, `nx` without `--skip-nx-cache`), or takes only the tests of what changed |
+| `cached-test-run` | a test run at a push may be answered from a cache (`go test` without `-count=1`, `turbo` without `--force`, `nx` without `--skip-nx-cache` or `--skipNxCache`), or takes only the tests of what changed |
 
 What an entry cannot read is in `notJudged` with the reason, and is never a pass: a shellcheck step fed by a pipe,
 `xargs`, a substitution or a variable; a gate that calls a shared workflow, a Makefile or a script for its module sums;
@@ -44,9 +44,11 @@ script called with `|| true`, or from a file with `continue-on-error`, still cou
 Taskfile, a script of the root's `package.json` or a shell script; `cached-test-run` leaves out the hooks of a commit.
 They hold a part of `tests.generated.5` and `tests.selection.1`. Where no gate is seen to run a test, or something is
 run that is not read and nothing is found, the entry is in `notJudged`.
-They do not see a variable set by an `env:` mapping, a runner that writes a new golden by default, a program other than
-a test runner that writes golden files, a person's approval, selection a repo has declared, a run narrowed by `-run`,
-`-short` or a path, or a cache set up outside the command.
+A `go test -c` runs nothing and is no test run. `TURBO_FORCE` and `NX_SKIP_NX_CACHE` set to `true` count as the flag,
+before the command or on a line of their own in its file, whichever step that line is for.
+They do not see any other variable set by an `env:` mapping, a runner that writes a new golden by default, a program
+other than a test runner that writes golden files, a person's approval, selection a repo has declared, a run narrowed by
+`-run`, `-short` or a path, or a cache set up outside the command.
 
 `go-race-release` takes the place `releaseGate`, the path patterns of the release gate's files. A comment, a step's name
 and an `echo` are no command. A call of `make` or `task` by a plain target name is followed into the root's own Makefile or

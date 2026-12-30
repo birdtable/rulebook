@@ -338,7 +338,8 @@ test("housekeeping and a run that has nothing to read by design are no softened 
 const push = (command) => ({ "lefthook.yml": hook(command) });
 
 test("the gate compares its goldens and writes none", () => {
-	for (const good of ["go test -count=1 ./...", "vitest run", "playwright test --update-snapshots=none"]) green("golden-written", push(good));
+	for (const good of ["go test -count=1 ./...", "vitest run", "playwright test --update-snapshots=none", "mocha -u tdd"]) green("golden-written", push(good));
+	red("golden-written", push("mocha --update"), "lefthook.yml");
 	const beside = (step) => ({ ...push("go test ./..."), ".github/workflows/c.yml": "jobs:\n  c:\n    steps:\n      - run: " + step + "\n" });
 	for (const good of ["git diff --exit-code -u", "pip install -U pytest", "echo go test -update"]) green("golden-written", beside(good));
 	for (const bad of ["go test ./... -update", "go test ./... --update-golden", "UPDATE_GOLDEN=1 go test ./...", "vitest run -u", "npx jest --ci=false --updateSnapshot", "playwright test --update-snapshots"]) {
@@ -358,6 +359,16 @@ test("the tests at a push are run whole and uncached", () => {
 	for (const good of ["go test -count=1 ./...", "go test -count 3 ./...", "go test -fuzz=FuzzX ./p", "vitest run", "turbo run test --force", "nx run-many -t test --skip-nx-cache"]) {
 		green("cached-test-run", push(good));
 	}
+	for (const good of ["turbo run test --force=true", "TURBO_FORCE=true turbo run test", "nx run-many -t test --skipNxCache", "NX_SKIP_NX_CACHE=true nx test app"]) {
+		green("cached-test-run", push(good));
+	}
+	for (const bad of ["turbo run test --force=false", "TURBO_FORCE=false turbo run test", "nx run-many --target=build,test", "nx e2e app", "nx run app:test"]) {
+		red("cached-test-run", push(bad), "lefthook.yml");
+	}
+	const beside = (step) => ({ ...push("go test -count=1 ./..."), ".github/workflows/c.yml": "jobs:\n  c:\n    steps:\n      - run: " + step + "\n" });
+	for (const good of ["go test -c ./p", "turbo run build --filter=e2e", "turbo run build --filter e2e", "nx build e2e"]) green("cached-test-run", beside(good));
+	green("cached-test-run", { ".github/workflows/c.yml": "env:\n  TURBO_FORCE: true\njobs:\n  c:\n    steps:\n      - run: turbo run test\n" });
+	open("cached-test-run", push("go test -c ./p"));
 	for (const bad of ["go test ./...", "go test -count=0 ./...", "vitest run --changed", "jest --onlyChanged", "jest -o", "playwright test --only-changed", "turbo run test", "nx affected -t test", "nx run-many -t test"]) {
 		red("cached-test-run", push(bad), "lefthook.yml");
 	}

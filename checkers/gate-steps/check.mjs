@@ -714,15 +714,29 @@ function launched(words) {
 	return { name: basename(words[at] ?? "").replace(/@.*$/, ""), args: words.slice(at + 1) };
 }
 
-const namesTest = (args) => args.some((w) => /(^|[=,:])(test|e2e)$/.test(w));
+const TASK = /(^|[,:])(test|e2e)($|,)/;
+const PICKS = /^(--filter|-F|--projects|-p|--exclude)$/;
+
+// namesTest answers whether a turbo or nx command names a test task. A filter or a project of that name is no task,
+// and nx without run or run-many takes its task first.
+function namesTest(name, args) {
+	const flagged = args.some((w, i) => /^(--targets?|-t)$/.test(w) && TASK.test(args[i + 1] ?? "") || /^(--targets?|-t)=/.test(w) && TASK.test(w.slice(w.indexOf("=") + 1)));
+	if (flagged) return true;
+	if (name === "nx" && !/^(run|run-many|affected)$/.test(args[0] ?? "")) return TASK.test(args[0] ?? "");
+	return args.some((w, i) => !w.startsWith("-") && !PICKS.test(args[i - 1] ?? "") && TASK.test(w));
+}
 
 // testRun answers the runner a command runs tests with, and its arguments.
 function testRun(words) {
-	if (goCommand(words, ["test"])) return { name: "go", args: words.slice(words.indexOf("test", programAt(words)) + 1) };
+	if (goCommand(words, ["test"])) {
+		const args = words.slice(words.indexOf("test", programAt(words)) + 1);
+		// -c builds the test binary and runs no test.
+		return args.some((w) => /^-c(=true)?$/.test(w)) ? undefined : { name: "go", args };
+	}
 	const { name, args } = launched(words);
 	if (/^(jest|vitest|ava|mocha)$/.test(name) && !/^(install|add)$/.test(args[0] ?? "")) return { name, args };
 	if (name === "playwright" && args[0] === "test") return { name, args };
-	if ((name === "turbo" || name === "nx") && namesTest(args)) return { name, args };
+	if ((name === "turbo" || name === "nx") && namesTest(name, args)) return { name, args };
 }
 
 // followed answers what a command hands on to: targets of the root's Makefile or Taskfile, a script of the root's
@@ -826,16 +840,27 @@ const UPDATES_ENV = /^UPDATE_(GOLDENS?|SNAPSHOTS)=(?!(0|false)?$)/i;
 // goldenWritten holds that no test a gate runs writes the file it should compare with.
 function goldenWritten(x) {
 	judged(x, gateTests(x, (path, text) => text), ({ name, args, words }) => {
-		const flag = words.find((w) => UPDATES_ENV.test(w)) ?? args.find((w) => (name === "go" ? UPDATES_GO : UPDATES_JS).test(w));
+		const flag = words.find((w) => UPDATES_ENV.test(w)) ?? args.find((w) => (name === "go" ? UPDATES_GO : UPDATES_JS).test(w) && !(name === "mocha" && /^-u(=|$)/.test(w)));
 		if (flag) return `tests.generated.5: ${flag} makes the gate write the golden files it should compare with`;
 	});
 }
 
 const SELECTS = /^(--changed|--onlyChanged|--only-changed|--findRelatedTests)(=.*)?$/;
 
+// The flag and the variable that make turbo or nx run a task anew.
+const UNCACHED = {
+	turbo: { flag: /^--force(=true)?$/, variable: "TURBO_FORCE" },
+	nx: { flag: /^--(skip-nx-cache|skipNxCache)(=true)?$/, variable: "NX_SKIP_NX_CACHE" },
+};
+const uncached = ({ flag, variable }, { args, words, text }) =>
+	args.some((w) => flag.test(w)) ||
+	words.some((w) => w === `${variable}=true`) ||
+	new RegExp(`^\\s*(export\\s+)?${variable}\\s*(:|=)\\s*["']?true\\b`, "m").test(text);
+
 // cachedTestRun holds that the tests a push runs are all run, and none is answered from a cache.
 function cachedTestRun(x) {
-	judged(x, gateTests(x, atPush), ({ name, args, words, text }) => {
+	judged(x, gateTests(x, atPush), (test) => {
+		const { name, args, words, text } = test;
 		if (name === "go") {
 			if (args.some((w) => /^-(test\.)?(fuzz|bench|list)\b/.test(w))) return;
 			const counted = args.some((w, i) => /^--?count=[1-9]/.test(w) || /^--?count$/.test(w) && /^[1-9]/.test(args[i + 1] ?? ""));
@@ -845,7 +870,7 @@ function cachedTestRun(x) {
 		if (args.some((w) => SELECTS.test(w)) || name === "jest" && args.includes("-o") || name === "nx" && args.includes("affected")) {
 			return "tests.selection.1: the run takes only the tests of what changed";
 		}
-		if (name === "turbo" && !args.includes("--force") || name === "nx" && !args.includes("--skip-nx-cache")) {
+		if (own(UNCACHED, name) && !uncached(UNCACHED[name], test)) {
 			return `tests.selection.1: ${name} may answer a test run from its cache`;
 		}
 	});
