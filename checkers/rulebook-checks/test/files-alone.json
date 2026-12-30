@@ -12,8 +12,6 @@
 	"docs/docs-voice-1-dash",
 	"docs/docs-voice-1-heading-case",
 	"docs/docs-voice-2-not-but",
-	"gate-steps/cached-test-run",
-	"gate-steps/golden-written",
 	"gate-steps/line-ends",
 	"gate-steps/module-sums",
 	"gate-steps/shell-linted",
