@@ -16,6 +16,7 @@ import (
 	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -83,6 +84,9 @@ func write(ctx context.Context, args []string) error {
 		var items []any
 		for _, name := range slices.Sorted(maps.Keys(c.Tiers)) {
 			t := c.Tiers[name]
+			if !filepath.IsLocal(t.Ran) {
+				return nil, fmt.Errorf("%s: ran %q is not a path below this folder", name, t.Ran)
+			}
 			chosen, err := names(ctx, t.Choose)
 			if err != nil {
 				return nil, fmt.Errorf("%s: %w", name, err)

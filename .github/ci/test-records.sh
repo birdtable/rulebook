@@ -15,7 +15,10 @@ for side in checkers/test-records/testdata/rules/*/pairs/1/{good,bad}; do
   to=${side#checkers/test-records/testdata/rules/}
   work=$(mktemp -d "$RUNNER_TEMP/side.XXXXXX")
   cp -R "$root/$side/." "$work"
-  if ! (
+  # Not tested by the if itself: that would switch set -e off inside the brackets.
+  set +e
+  (
+    set -e
     cd "$work"
     if [ -f history.sh ]; then
       sh history.sh
@@ -26,7 +29,10 @@ for side in checkers/test-records/testdata/rules/*/pairs/1/{good,bad}; do
     fi
     read -r -a command < <(jq -r '.checks[0].command' .gragas/checks.json)
     "${command[@]}"
-  ); then
+  )
+  status=$?
+  set -e
+  if [ "$status" -ne 0 ]; then
     echo "::error::$to: its writer made no record"
     failed=1
     continue
