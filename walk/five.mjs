@@ -13,10 +13,19 @@ const released = "https://github.com/birdtable/gragas/releases/download/v$versio
 // the plan printed, and a step whose command init left as a <named place>.
 export function personEdits(printed, digest) {
   const changed = [];
-  let text = printed.replace("sha256:<the digest the plan printed>", () => {
-    changed.push("the approval's digest written into its place");
-    return digest;
-  });
+  let text = printed;
+  if (digest) {
+    text = printed.replace("sha256:<the digest the plan printed>", () => {
+      changed.push("the approval's digest written into its place");
+      return digest;
+    });
+  }
+  const notPlayed = [];
+  for (const step of stepsOf(printed).filter((s) => s.uses)) {
+    notPlayed.push(`uses ${step.uses}`);
+    const named = step.from.filter((l) => !/^\s*#/.test(l)).join("\n").match(/<[^<>\n]+>/g) ?? [];
+    for (const place of named) changed.push(`a person writes ${place} in the step uses ${step.uses}`);
+  }
   const places = stepsOf(text).filter((s) => s.run.some((l) => /<[^<>]+>/.test(l)));
   const lines = text.split("\n");
   for (const step of places.toReversed()) {
@@ -24,8 +33,14 @@ export function personEdits(printed, digest) {
     lines.splice(step.at, step.from.length);
   }
   text = lines.join("\n");
-  return { text, changed };
+  return { text, changed, notPlayed };
 }
+
+// a line of gragas check --list: the rule, then its state
+export const listsChecked = (out, id) =>
+  new RegExp(`(^|\\n)\\W*${id.replaceAll(".", "\\.")} \\([^)\\n]*\\): checked($|[ ;,\\r\\n])`).test(out);
+
+export const refused = (seen) => !seen.ok && seen.out.includes("is not the tree the lock accepted");
 
 // The one change the walk makes to what it plays and never commits: the archive
 // is read from a folder, since no release of this gragas is published.
@@ -52,7 +67,7 @@ function changeAByte(cache) {
   return `${file} (sha256 now ${createHash("sha256").update(bytes).digest("hex")})`;
 }
 
-export function fiveRuns({ dir, work, text, plant, names, red }) {
+export function fiveRuns({ dir, work, text, plant, names, lists, red }) {
   const git = (cwd, ...words) => {
     const got = spawnSync("git", ["-c", "user.name=walk", "-c", "user.email=walk@example.com", ...words], { cwd, encoding: "utf8" });
     if (got.status !== 0) throw new Error(`git ${words.join(" ")}: ${got.stderr}`);
@@ -81,6 +96,7 @@ export function fiveRuns({ dir, work, text, plant, names, red }) {
 
   {
     const { clone, runner } = fresh();
+    console.log(`the played runner's PATH: ${runner.env.PATH}`);
     const seen = runSteps(steps, clone, runner);
     const first = seen.find((s) => !s.ok);
     if (first) row("1 as printed", first, false, "green");
@@ -90,7 +106,7 @@ export function fiveRuns({ dir, work, text, plant, names, red }) {
       // at least one rule judged: the list names each rule with how it is checked
       console.log("\n$ gragas check --list");
       const listed = checkAs(clone, runner, "gragas check --list");
-      row("1 rules listed", listed, listed.ok && names(listed.out), "listing the planted rule as checked");
+      row("1 rules listed", listed, listed.ok && lists(listed.out), "listing the planted rule as checked");
     }
   }
   {
@@ -121,7 +137,7 @@ export function fiveRuns({ dir, work, text, plant, names, red }) {
     console.log(`\nchanged one byte: ${changeAByte(join(runner.env.XDG_CACHE_HOME, "gragas", "releases"))}`);
     for (const line of ["gragas check --ci", "gragas check"]) {
       const seen = checkAs(clone, runner, line);
-      row(`5 changed release, ${line}`, seen, !seen.ok, "refused");
+      row(`5 changed release, ${line}`, seen, refused(seen), "refused as not the tree the lock accepted");
     }
   }
 }

@@ -80,6 +80,8 @@ export function without(text, name) {
 // not pass on the walk's own binaries.
 export function runnerAt(work, branch) {
   const walks = [join(process.env.HOME, ".local", "bin"), join(process.env.HOME, "go", "bin")];
+  const job = process.env.RUNNER_TEMP;
+  const made = (p) => walks.includes(p.replace(/\/$/, "")) || Boolean(job && p.startsWith(`${job}/`));
   const root = mkdtempSync(join(work, "runner-"));
   const under = (name) => {
     const path = join(root, name);
@@ -87,7 +89,7 @@ export function runnerAt(work, branch) {
     return path;
   };
   const env = {
-    PATH: process.env.PATH.split(":").filter((p) => !walks.includes(p.replace(/\/$/, ""))).join(":"),
+    PATH: process.env.PATH.split(":").filter((p) => !made(p)).join(":"),
     LANG: "C.UTF-8",
     CI: "true",
     GITHUB_ACTIONS: "true",

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { checkStep, runnerAt, runSteps, stepsOf, without } from "./ci.mjs";
-import { fromFolder, personEdits } from "./five.mjs";
+import { fromFolder, listsChecked, personEdits, refused } from "./five.mjs";
 
 const printed = readFileSync(new URL("testdata/printed.yml", import.meta.url), "utf8");
 const names = (steps) => steps.map((s) => s.name ?? "uses");
@@ -55,6 +55,48 @@ test("a person writes the digest in and leaves a step with a named place out", (
   assert.deepEqual(got.changed, ["the approval's digest written into its place", "a step left out: <the install of the project's packages>"]);
   assert.equal(names(stepsOf(got.text)).at(-1), "run: golangci-lint run ./...");
   assert.equal(names(stepsOf(got.text)).length, names(stepsOf(filled)).length - 1);
+});
+
+test("a uses step's places are named, and every step the walk does not play", () => {
+  const text = printed.replace("    steps:\n", "    steps:\n      - uses: actions/setup-node@abc # v7\n        with:\n          node-version: <the version of node>\n");
+  const got = personEdits(text, null);
+  assert.equal(got.changed[0], "a person writes <the version of node> in the step uses actions/setup-node@abc");
+  // with no digest known nothing is written, and the step that wants it is left out
+  assert.match(got.changed[1], /^a step left out: /);
+  assert.equal(got.changed.length, 2);
+  assert.equal(got.notPlayed[0], "uses actions/setup-node@abc");
+  assert.equal(got.notPlayed.length, 2);
+});
+
+test("a listed rule counts only as checked", () => {
+  assert.ok(listsChecked("  - go.errors.1 (must, active): checked in part\n", "go.errors.1"));
+  assert.ok(listsChecked("go.errors.1 (must, active): checked; skipped in a", "go.errors.1"));
+  for (const state of ["waiting, x", "not checked, y", "text only", "left out", "not taken"]) {
+    assert.ok(!listsChecked(`go.errors.1 (must, active): ${state}\n`, "go.errors.1"), state);
+  }
+  assert.ok(!listsChecked("go.errors.10 (must, active): checked", "go.errors.1"));
+});
+
+test("a red run is a refusal only in the refusal's words", () => {
+  assert.ok(refused({ ok: false, out: "the release is not the tree the lock accepted" }));
+  assert.ok(!refused({ ok: false, out: "gragas: command not found" }));
+  assert.ok(!refused({ ok: true, out: "is not the tree the lock accepted" }));
+});
+
+test("the played runner holds no folder the job made", () => {
+  const work = mkdtempSync(join(tmpdir(), "ci-"));
+  const { PATH, RUNNER_TEMP } = process.env;
+  try {
+    process.env.RUNNER_TEMP = join(work, "job");
+    process.env.PATH = [join(work, "job", "tools"), join(work, "job", "tools", "npm", "bin"), join(work, "job", "walk-node"), PATH].join(":");
+    const got = runnerAt(work, "main").env.PATH.split(":");
+    assert.deepEqual(got.filter((p) => p.startsWith(join(work, "job"))), []);
+  } finally {
+    process.env.PATH = PATH;
+    if (RUNNER_TEMP === undefined) delete process.env.RUNNER_TEMP;
+    else process.env.RUNNER_TEMP = RUNNER_TEMP;
+    rmSync(work, { recursive: true, force: true });
+  }
 });
 
 test("only the download's address is read from a folder", () => {

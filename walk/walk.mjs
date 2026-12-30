@@ -5,10 +5,10 @@
 // GRAGAS_BUILT is the gragas to walk, WALK_ARCHIVES the folder that holds its
 // archive and checksums.txt, WALK_RELEASE the rulebook's release.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { workflowFile } from "./ci.mjs";
-import { fiveRuns, fromFolder, personEdits } from "./five.mjs";
+import { fiveRuns, fromFolder, listsChecked, personEdits } from "./five.mjs";
 
 if (process.env.GITHUB_ACTIONS !== "true") {
   console.error("walk: hosted runs only, it approves plugins");
@@ -40,13 +40,15 @@ const samples = {
   // a project with neither go.mod nor package.json
   plain: {
     make: [],
-    source: [["README.md", "README.md"], ["Taskfile.yml", "Taskfile.yml"], ["hooks", "hooks"]],
+    source: [["README.md", "README.md"], ["Taskfile.yml", "Taskfile.yml"], ["hooks", "hooks"], ["scripts", "scripts"]],
     hooks: "hooks",
     kinds: "cli",
     parts: "gates",
-    rule: "gates.tracked.1",
-    entry: "link",
-    plant: (folder) => symlinkSync("README.md", join(folder, "also.md")),
+    rule: "gates.shared.8",
+    entry: "uncalled-scripts",
+    // a script is asked for a caller only in the folders the checks file names
+    folders: ["scripts"],
+    plant: (folder) => writeFileSync(join(folder, "scripts", "unused.sh"), "#!/bin/sh\nexit 0\n"),
   },
 };
 
@@ -121,7 +123,7 @@ const end = () => {
 };
 
 step("step 1: make the project");
-must(["git", "init", "--quiet"]);
+must(["git", "init", "--quiet", "-b", "main"]);
 for (const command of sample.make) must(command);
 const here = join(import.meta.dirname, "samples", which);
 for (const [src, dst] of sample.source) cpSync(join(here, src), join(dir, dst), { recursive: true });
@@ -400,9 +402,17 @@ if (!printed?.text) {
 }
 console.log(`--- as init printed it\n${printed.text}`);
 const digest = existsSync(join(work, "digest")) ? readFileSync(join(work, "digest"), "utf8") : null;
-const edited = personEdits(readFileSync(join(dir, printed.file), "utf8"), digest ?? "sha256:<the digest the plan printed>");
+const edited = personEdits(readFileSync(join(dir, printed.file), "utf8"), digest);
 writeFileSync(join(dir, printed.file), edited.text);
 for (const what of edited.changed) console.log(`CHANGED ${which} | ${what}`);
+for (const what of edited.notPlayed) console.log(`NOT PLAYED ${which} | ${what}`);
+if (sample.folders) {
+  const at = join(dir, ".gragas", "checks.json");
+  const had = existsSync(at) ? JSON.parse(readFileSync(at, "utf8")) : { checks: [], format: 1 };
+  const doc = Object.fromEntries(Object.entries({ ...had, check_folders: sample.folders }).toSorted());
+  writeFileSync(at, `${JSON.stringify(doc)}\n`);
+  console.log(`CHANGED ${which} | check_folders written into .gragas/checks.json: ${sample.folders.join(", ")}`);
+}
 must(["gragas", "check"]);
 if (!commit("wired").ok) red("the commit of the wired project is refused");
 
@@ -410,7 +420,7 @@ step("step 7: five runs of the printed file");
 const played = fromFolder(edited.text, process.env.WALK_ARCHIVES);
 console.log(`CHANGED ${which} | played only, never committed: the download's address is the folder of the built archive`);
 try {
-  fiveRuns({ dir, work, text: played, plant: sample.plant, names: namesRule, red });
+  fiveRuns({ dir, work, text: played, plant: sample.plant, names: namesRule, lists: (out) => listsChecked(out, sample.rule), red });
 } catch (e) {
   red(`the walk can't run the file: ${e.message}`, e.stack);
 }

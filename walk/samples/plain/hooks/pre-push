@@ -1,3 +1,4 @@
 #!/bin/sh
 set -e
+sh scripts/spaces.sh
 task pre-push
