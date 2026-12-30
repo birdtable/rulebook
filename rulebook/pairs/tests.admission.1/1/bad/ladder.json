@@ -1,0 +1,44 @@
+{
+  "seeds": [
+    1,
+    2
+  ],
+  "steps": {
+    "build": [
+      "sh",
+      "-n",
+      "test/{test}.sh"
+    ],
+    "file-order": [
+      "sh",
+      "test/{test}.sh",
+      "add.sh"
+    ],
+    "shuffle": [
+      "sh",
+      "test/{test}.sh",
+      "add.sh",
+      "{seed}"
+    ],
+    "budget": [
+      "sh",
+      "test/{test}.sh",
+      "add.sh"
+    ],
+    "repeat": [
+      "sh",
+      "test/{test}.sh",
+      "add.sh"
+    ]
+  },
+  "tests": [
+    {
+      "test": "adds",
+      "break": [
+        "sh",
+        "test/adds.sh",
+        "broken.sh"
+      ]
+    }
+  ]
+}

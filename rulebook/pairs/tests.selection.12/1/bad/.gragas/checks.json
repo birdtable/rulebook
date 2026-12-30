@@ -1,0 +1,1 @@
+{"checks":[{"command":"release-full releases.jsonl","rule":"tests.selection.12","wired":{"file":".github/workflows/ci.yml","name":"releases"}}],"format":1}

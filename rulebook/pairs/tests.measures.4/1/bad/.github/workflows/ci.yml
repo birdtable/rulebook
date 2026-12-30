@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  test-report:
+    runs-on: ubuntu-latest
+    steps:
+      - run: test-report test-report.json

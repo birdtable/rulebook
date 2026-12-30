@@ -1,0 +1,105 @@
+{
+  "kinds": [
+    "lock",
+    "unit",
+    "id",
+    "socket",
+    "temp"
+  ],
+  "start": [
+    "sh",
+    "start.sh"
+  ],
+  "orphans": [
+    {
+      "kind": "lock",
+      "id": "run/lock.orphan",
+      "owned": false,
+      "plant": [
+        "sh",
+        "plant.sh",
+        "run/lock.orphan"
+      ],
+      "there": [
+        "test",
+        "-e",
+        "run/lock.orphan"
+      ]
+    },
+    {
+      "kind": "unit",
+      "id": "run/unit.orphan",
+      "owned": false,
+      "plant": [
+        "sh",
+        "plant.sh",
+        "run/unit.orphan"
+      ],
+      "there": [
+        "test",
+        "-e",
+        "run/unit.orphan"
+      ]
+    },
+    {
+      "kind": "id",
+      "id": "run/id.orphan",
+      "owned": false,
+      "plant": [
+        "sh",
+        "plant.sh",
+        "run/id.orphan"
+      ],
+      "there": [
+        "test",
+        "-e",
+        "run/id.orphan"
+      ]
+    },
+    {
+      "kind": "socket",
+      "id": "run/socket.orphan",
+      "owned": false,
+      "plant": [
+        "sh",
+        "plant.sh",
+        "run/socket.orphan"
+      ],
+      "there": [
+        "test",
+        "-e",
+        "run/socket.orphan"
+      ]
+    },
+    {
+      "kind": "temp",
+      "id": "run/temp.orphan",
+      "owned": false,
+      "plant": [
+        "sh",
+        "plant.sh",
+        "run/temp.orphan"
+      ],
+      "there": [
+        "test",
+        "-e",
+        "run/temp.orphan"
+      ]
+    },
+    {
+      "kind": "lock",
+      "id": "run/lock.owned",
+      "owned": true,
+      "plant": [
+        "sh",
+        "plant.sh",
+        "run/lock.owned"
+      ],
+      "there": [
+        "test",
+        "-e",
+        "run/lock.owned"
+      ]
+    }
+  ]
+}

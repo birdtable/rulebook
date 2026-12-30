@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  journal:
+    runs-on: ubuntu-latest
+    steps:
+      - run: journal-prefix sh say.sh

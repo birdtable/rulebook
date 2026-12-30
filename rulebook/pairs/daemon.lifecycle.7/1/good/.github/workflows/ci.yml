@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  provider:
+    runs-on: ubuntu-latest
+    steps:
+      - run: provider-number provider.json

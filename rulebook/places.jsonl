@@ -1,6 +1,8 @@
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
 {"example":["api/*.json"],"line":"The API contract and the schema files of its answers, as JSON.","place_id":"answer-schemas","shape":"paths"}
 {"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network.","place_id":"api-client","shape":"paths"}
+{"example":["oasdiff:breaking"],"line":"The command that compares the public API with the last release, as one word with a colon for each space (oasdiff:breaking); a second word is another command, and an npm script with a colon in its name can't be named.","place_id":"api-compare","shape":"words"}
+{"example":"api/openapi.json","line":"The API contract as one JSON file, which carries the contract's number.","one":true,"place_id":"api-contract","shape":"paths"}
 {"example":"lists/append-only.txt","line":"The file of append-only tables, one a line.","one":true,"place_id":"append-only-tables","shape":"paths"}
 {"example":["internal/backends"],"line":"The folders that hold the slots a backend fills.","place_id":"backend-slots","shape":"paths"}
 {"example":"banned.json","line":"The list of the banned and watched libraries.","one":true,"place_id":"banned-libraries","shape":"paths"}
@@ -29,10 +31,14 @@
 {"example":["docs/**"],"line":"The files of the documentation folder.","place_id":"docs-folder","shape":"paths"}
 {"example":"docs/README.md","line":"The index of the documents.","one":true,"place_id":"docs-index","shape":"paths"}
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
+{"example":["web/dist"],"line":"The folders a built page is embedded from.","place_id":"embedded-pages","shape":"paths"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
+{"example":"events/catalogue.json","line":"The catalogue of event families.","one":true,"place_id":"event-catalogue","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
+{"example":"events/subscriptions.json","line":"The list of which domain subscribes to which event family.","one":true,"place_id":"event-subscriptions","shape":"paths"}
 {"example":["parts/*"],"line":"The folders that are each one part that can be added.","place_id":"extension-parts","shape":"paths"}
+{"example":["contract/reads"],"line":"The lists of the fields each consumer reads from a shape another side sends.","place_id":"field-lists","shape":"paths"}
 {"example":"filler.json","line":"The list of the filler words refused in docs.","one":true,"place_id":"filler-list","shape":"paths"}
 {"example":"foreign.txt","line":"The file of other products' names, one a line.","one":true,"place_id":"foreign-names","shape":"paths"}
 {"example":["push","land"],"line":"The tasks that are the tiers of the gate.","place_id":"gate-tiers","shape":"words"}
@@ -63,12 +69,15 @@
 {"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
+{"example":"events/examples.json","line":"The example file with a sample of each outward event.","one":true,"place_id":"outward-event-examples","shape":"paths"}
+{"example":"events/types.json","line":"The closed list of a daemon's outward events, each with its version.","one":true,"place_id":"outward-events","shape":"paths"}
 {"example":"owners.json","line":"The table of path patterns and their owners.","one":true,"place_id":"owners-table","shape":"paths"}
 {"example":["@acme/ui-"],"line":"The names of each family of packages that moves as one.","place_id":"package-families","shape":"words"}
 {"example":["layers.json"],"line":"The tables that hold a row for every package.","place_id":"package-tables","shape":"paths"}
 {"example":["internal/p"],"line":"The folders of the parser packages.","place_id":"parser-packages","shape":"paths"}
 {"example":"catalogue.md","line":"The file that lists the parts.","one":true,"place_id":"part-catalogue","shape":"paths"}
 {"example":["internal/paths/**"],"exempts":true,"line":"The package that makes every state path.","place_id":"paths-package","shape":"paths"}
+{"example":"authz/permissions.json","line":"The permission definitions and the roles that map them.","one":true,"place_id":"permissions","shape":"paths"}
 {"example":"platform.txt","line":"The file of platform words, one a line.","one":true,"place_id":"platform-words","shape":"paths"}
 {"example":["internal/port/fake/**"],"line":"The files of the fakes of the ports.","place_id":"port-fakes","shape":"paths"}
 {"example":"product.txt","line":"The file of product words, one a line.","one":true,"place_id":"product-words","shape":"paths"}
@@ -84,6 +93,7 @@
 {"example":["Run"],"line":"The record types that hold the shared header.","place_id":"record-types","shape":"words"}
 {"example":["units/*.timer"],"line":"The files that declare the recurring runs.","place_id":"recurring-runs","shape":"paths"}
 {"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
+{"example":[".github/workflows/release.yml"],"line":"The workflows that push the release tag.","place_id":"release-workflows","shape":"paths"}
 {"example":["docs/decisions/resident.md"],"line":"The decisions that keep a daemon resident.","place_id":"resident-decisions","shape":"paths"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
