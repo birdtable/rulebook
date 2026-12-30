@@ -24,6 +24,12 @@ golangci-lint: {version: 2.15.0, linux_amd64: "sha256:9b7fe6a6bf6334b98decf8d86b
 actionlint: {version: 1.7.12, linux_amd64: "sha256:8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"}
 agnix: {version: 0.62.0, linux_amd64: "sha256:3dd37c350cfc211e50ba17718894ed2d62f05d88038fd8cef236aa082a4a0e75"}
 zizmor: {version: 1.32.0, linux_amd64: "sha256:bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b"}
+# squawk, lychee, goreleaser, changie: the releases .github/ci/prove-other.sh runs their pairs with, and the sha256
+#   of the linux_amd64 download.
+squawk: {version: 2.75.0, linux_amd64: "sha256:def514307e277cb4cd3a9de2c5c7b8eb1b600d02466afe45266b55737a2d6cc0"}
+lychee: {version: 0.24.2, linux_amd64: "sha256:1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"}
+goreleaser: {version: 2.20.7, linux_amd64: "sha256:64e922d54505a8ac65e01b8d494833092c28310c49f4601a41a9d5bc7cda8553"}
+changie: {version: 1.27.0, linux_amd64: "sha256:c913a4147606a1a4e692ae232b99af5b8c539416f5110d7e94cff431d0b3d685"}
 gragas: {commit: 2c40d2be77581e1605a01aa072f49a1f88f64933}
 
 # The plugins plugins/lock.json holds. Each pin is a release of

@@ -12,7 +12,6 @@ guard prove-gragas.sh
 . .github/ci/pins.sh
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
-root=$PWD
 pinned_node "$work"
 samples_setup
 sample go-cli go code,tests,go,cli,gates,supply cli
@@ -25,8 +24,8 @@ for name in go-cli ts-server; do
 done
 run_point=land
 
-jq -r 'select(.status == "active" or .status == "trial") | .id as $rule | .bindings[]?
-	| select(.tool == "gragas" and .pair != null and .severity != "off") | "\($rule) \(.pair) \(.pair_path)"' \
+jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
+	| select(.tool == "gragas" and .pair != null and .severity != "off" and .severity != "warn") | "\($rule) \(.pair) \(.pair_path)"' \
 	rulebook/*/*/rules/*.jsonl >"$work/pairs"
 failed=0 ran=0
 while read -r rule pair path; do

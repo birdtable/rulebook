@@ -8,23 +8,29 @@ name_tool() {
   printf '%s\n' "$named" >"$file"
 }
 
-# release_tool <folder> <tool> <url with {v} for the version>: the tool from its release archive, held to the
-# sha256 its line in tools.yaml gives, and named to prove.
-release_tool() {
-  local dir=$1/$2 tool=$2 line version sha found
+# release_fetch <folder> <tool> <url with {v} for the version>: the tool from its release, a tar.gz archive or the
+# program itself, held to the sha256 its line in tools.yaml gives. Sets fetched, its path, and version.
+release_fetch() {
+  local dir=$1/$2 tool=$2 line sha url
   line=$(sed -n -E "s#^$tool: \{version: ([0-9]+\.[0-9]+\.[0-9]+), linux_amd64: \"sha256:([0-9a-f]{64})\"\}\$#\1 \2#p" tools.yaml)
   read -r version sha <<<"$line" || true
   if [ -z "$sha" ]; then
     echo "::error file=tools.yaml::no $tool line of the shape the job reads"; return 1
   fi
+  url=${3//\{v\}/$version}
   mkdir "$dir"
-  curl --fail --silent --show-error --location --retry 3 --output "$dir/archive.tar.gz" "${3//\{v\}/$version}"
-  echo "$sha  $dir/archive.tar.gz" | sha256sum --check --quiet
-  tar -xzf "$dir/archive.tar.gz" -C "$dir"
-  found=$(find "$dir" -type f -name "$tool")
-  if [ ! -x "$found" ]; then echo "::error::the $tool archive holds no one program of that name"; return 1; fi
+  curl --fail --silent --show-error --location --retry 3 --output "$dir/download" "$url"
+  echo "$sha  $dir/download" | sha256sum --check --quiet
+  if [[ $url == *.tar.gz ]]; then tar -xzf "$dir/download" -C "$dir"; else mv "$dir/download" "$dir/$tool" && chmod +x "$dir/$tool"; fi
+  fetched=$(find "$dir" -type f -name "$tool")
+  if [ ! -x "$fetched" ]; then echo "::error::the $tool release holds no one program of that name"; return 1; fi
   echo "$tool $version"
-  name_tool "$tool" "$version" "$found"
+}
+# release_tool <folder> <tool> <url>: release_fetch, and the program named to prove.
+release_tool() {
+  local version fetched
+  release_fetch "$@"
+  name_tool "$2" "$version" "$fetched"
 }
 
 # prove_tool <tool>: gragas prove over every rule that has a binding of <tool> with a pair, read from the
