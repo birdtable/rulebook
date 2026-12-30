@@ -2,7 +2,7 @@
 // project. Each run is read by step name and words.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { chmodSync, lstatSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkStep, runnerAt, runSteps, stepsOf, without } from "./ci.mjs";
 
@@ -44,8 +44,11 @@ function changeAByte(cache) {
   const path = join(cache, file);
   const bytes = readFileSync(path);
   const at = bytes.indexOf(" ");
+  if (at < 0) throw new Error(`no space in ${file} to change`);
   bytes[at] = 9;
-  writeFileSync(path, bytes, { mode: lstatSync(path).mode });
+  // the cache may hold its files read-only
+  chmodSync(path, 0o644);
+  writeFileSync(path, bytes);
   return `${file} (sha256 now ${createHash("sha256").update(bytes).digest("hex")})`;
 }
 
