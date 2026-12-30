@@ -1,0 +1,46 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/shared-over-ceiling",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/shared-ceilings.json",
+    "options": {
+      "places": {
+        "ceilings": null,
+        "changes": null
+      }
+    },
+    "fills": {
+      "/places/ceilings": "shared-ceilings-file",
+      "/places/changes": "gate-changes-file"
+    },
+    "unbound": "Needs the places ceilings, changes, which the rulebook-checks plugin does not write yet.",
+    "misses": "The count of tracked files under each shared folder the file names; a shared package it leaves out is not seen."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/shared-ceiling-raise",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "gate/shared-ceilings.json",
+    "options": {
+      "places": {
+        "ceilings": null,
+        "changes": null
+      }
+    },
+    "fills": {
+      "/places/ceilings": "shared-ceilings-file",
+      "/places/changes": "gate-changes-file"
+    },
+    "unbound": "Needs the places ceilings, changes, which the rulebook-checks plugin does not write yet.",
+    "misses": "A raised ceiling without a gate-change record, against the merge base."
+  }
+]

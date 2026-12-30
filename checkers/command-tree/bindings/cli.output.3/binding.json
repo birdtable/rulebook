@@ -8,6 +8,16 @@
     "run_point": "commit",
     "pair": 1,
     "pair_path": "cmd/add/testdata/help.golden",
+    "options": {
+      "places": {
+        "tree": null,
+        "golden": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree",
+      "/places/golden": "golden-files"
+    },
     "unbound": "Needs the places tree, golden, which the rulebook-checks plugin does not write yet.",
     "misses": "That a help golden exists; not its content, the root help, the update flag or the protected paths."
   },
@@ -20,6 +30,16 @@
     "run_point": "commit",
     "pair": 2,
     "pair_path": "cmd/add/testdata/json.golden",
+    "options": {
+      "places": {
+        "tree": null,
+        "golden": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree",
+      "/places/golden": "golden-files"
+    },
     "unbound": "Needs the places tree, golden, which the rulebook-checks plugin does not write yet.",
     "misses": "That a JSON golden exists where the tree gives a JSON kind; not its content or the update flag."
   }

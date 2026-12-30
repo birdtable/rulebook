@@ -8,6 +8,14 @@
     "run_point": "commit",
     "pair": 1,
     "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
     "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
     "misses": "Flag types of built, shown commands only; short forms are not in the tree, so one name with two short forms passes."
   },
@@ -20,6 +28,14 @@
     "run_point": "commit",
     "pair": 2,
     "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
     "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
     "misses": "Only flags named in the quantities list with a bare number type; config keys and JSON fields are not read."
   },
@@ -32,6 +48,14 @@
     "run_point": "commit",
     "pair": 3,
     "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
     "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
     "misses": "Flag name form and the listed spelling pairs; closed sets, their help and the short-form list are not checked."
   }

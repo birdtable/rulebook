@@ -8,6 +8,14 @@
     "run_point": "commit",
     "pair": 1,
     "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
     "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
     "misses": "Only a command whose JSON kind is plan and that takes a dry-run flag; that both plans are one text, and write routes, are not checked."
   },
@@ -20,6 +28,14 @@
     "run_point": "commit",
     "pair": 2,
     "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
     "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
     "misses": "The same entry over its second case."
   }

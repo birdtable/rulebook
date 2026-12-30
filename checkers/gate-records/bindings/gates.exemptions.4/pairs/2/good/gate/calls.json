@@ -1,0 +1,11 @@
+{
+  "allow": [
+    {
+      "entry": "client.go:os.Remove",
+      "reason": "the client removes its own temporary file",
+      "exit": "docs/client.md",
+      "owner": "web-team",
+      "expires": "2027-06-30"
+    }
+  ]
+}

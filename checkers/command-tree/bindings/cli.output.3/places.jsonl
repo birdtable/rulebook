@@ -1,0 +1,2 @@
+{"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
+{"example":"cmd/{command}/testdata/{kind}.golden","line":"Where the golden output of a command is kept.","one":true,"place_id":"golden-files","shape":"paths"}

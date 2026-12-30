@@ -8,6 +8,16 @@
     "run_point": "commit",
     "pair": 1,
     "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null,
+        "verbs": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree",
+      "/places/verbs": "command-verbs"
+    },
     "unbound": "Needs the places tree, verbs, which the rulebook-checks plugin does not write yet.",
     "misses": "Refused names and a verb from the two lists, on built, shown commands; one meaning for a verb is not checked."
   },
@@ -20,6 +30,15 @@
     "run_point": "commit",
     "pair": 2,
     "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null,
+        "positional-words": []
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
     "unbound": "Needs the places tree, positional-words, which the rulebook-checks plugin does not write yet.",
     "misses": "Only the words between angle brackets of the positionals the tree writes; flags are not judged."
   }

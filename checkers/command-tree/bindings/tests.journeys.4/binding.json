@@ -8,6 +8,14 @@
     "run_point": "commit",
     "pair": 1,
     "pair_path": "journeys.json",
+    "options": {
+      "places": {
+        "journeys": null
+      }
+    },
+    "fills": {
+      "/places/journeys": "journeys-file"
+    },
     "unbound": "Needs the place journeys, which the rulebook-checks plugin does not write yet.",
     "misses": "That risk, owner and the cheaper-test reason are filled; not their truth, the cap or two risks in the same words."
   },
@@ -20,6 +28,14 @@
     "run_point": "commit",
     "pair": 2,
     "pair_path": "journeys.json",
+    "options": {
+      "places": {
+        "journeys": null
+      }
+    },
+    "fills": {
+      "/places/journeys": "journeys-file"
+    },
     "unbound": "Needs the place journeys, which the rulebook-checks plugin does not write yet.",
     "misses": "The same entry over its second case."
   }
