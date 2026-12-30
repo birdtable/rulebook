@@ -2,7 +2,7 @@
 // then five runs of the printed file (five.mjs), or with SETUP=true a check by
 // the walked gragas beside a build of main (beside.mjs). HOSTED ONLY: it
 // approves plugins. Linux only.
-//   node walk.mjs <cli|plain|web|goparts|sub|nolint> <gragas version> <release source> <rulebook> <empty folder>
+//   node walk.mjs <cli|plain|web|goparts|nolint> <gragas version> <release source> <rulebook> <empty folder>
 // GRAGAS_BUILT is the gragas to walk, WALK_MAIN the build of main, WALK_ARCHIVES
 // the folder that holds the walked archive and checksums.txt, WALK_RELEASE the
 // rulebook's release.
@@ -80,15 +80,6 @@ samples.goparts = {
   tags: "part:go,part:code,part:gates,part:supply,part:tests,kind:cli",
   rule: "go.errors.1",
 };
-// pinned in app/, set up by main's build: an old comment in that folder and one beside it
-samples.sub = {
-  ...samples.cli,
-  folder: "cli",
-  at: "app",
-  // ast-grep is served in no folder of a repository, by neither build
-  tools: "golangci-lint",
-  old: [["app/old.go", used("drop", "//nolint:errcheck // old code")], ["beside/old.go", dropped("beside", "Clean", "//nolint:errcheck // old code")]],
-};
 // set up by main's build with a comment that names no linter; a second one is added after the upgrade
 samples.nolint = {
   ...samples.cli,
@@ -104,7 +95,7 @@ const [which, version, from, rulebook, target] = process.argv.slice(2);
 const sample = samples[which];
 const asked = setup ? Boolean(process.env.WALK_MAIN) : ["cli", "plain"].includes(which);
 if (!sample || !asked || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rulebook || !target) {
-  console.error("usage: walk.mjs <cli|plain|web|goparts|sub|nolint> <version> <release source> <rulebook> <folder>");
+  console.error("usage: walk.mjs <cli|plain|web|goparts|nolint> <version> <release source> <rulebook> <folder>");
   process.exit(2);
 }
 
@@ -112,9 +103,9 @@ if (!sample || !asked || !/^\d+\.\d+\.\d+$/.test(version ?? "") || !from || !rul
 // A workflow that builds the branch's own release names its version.
 const wanted = process.env.WALK_RELEASE || "7.0.0";
 console.log(`walk of ${rulebook} ${wanted} with gragas ${version}`);
-// root is the git repository, dir the folder the pin is in: the same one but for one sample
+// root is the git repository, and dir the folder the pin is in
 const root = resolve(target);
-const dir = join(root, sample.at ?? "");
+const dir = root;
 const work = `${root}-work`;
 const report = `${root}-findings.md`;
 mkdirSync(root, { recursive: true });
@@ -230,7 +221,6 @@ console.log(`added by hand: ${settings} names git as ${git}`);
 step("step 3: follow the rulebook");
 // --kind answers the question a person at a terminal is asked first.
 const init = ["gragas", "init", "--kind", "project", "--from", from, "--rulebook", rulebook, "--version", wanted, "--tags", sample.tags];
-if (sample.tools) init.push("--tools", sample.tools);
 if (sample.places) {
   const places = join(work, "places.json");
   writeObject(places, { places: sample.places });
@@ -350,11 +340,6 @@ const exported = {};
 // the files init prints whole are saved as printed, and their lines not added twice
 const saved = new Set();
 for (const f of whole) {
-  // below the repository's root a person writes the CI file, at the step that reads the printed one
-  if (!f.text && sample.at && f.file.endsWith(workflowFile)) {
-    console.log(`no whole ${f.file} below the root: ${f.unknown ?? "no reason given"}`);
-    continue;
-  }
   if (!f.text) {
     // no whole file is fine where lines with a place make it
     if (!wiring.some((l) => l.place?.file === f.file)) red(`no whole ${f.file}`, f.unknown ?? "no reason given");
@@ -368,7 +353,6 @@ for (const f of whole) {
   saved.add(f.file);
   console.log(`saved whole: ${f.file}${f.note ? ` (${f.note})` : ""}`);
 }
-const ciLines = [];
 for (const line of wiring) {
   const { kind, text, where, place } = line;
   if (saved.has(place?.file)) continue;
@@ -387,10 +371,7 @@ for (const line of wiring) {
     continue;
   }
   // the printed workflow holds the CI's lines
-  if (kind === "ci") {
-    ciLines.push(text);
-    continue;
-  }
+  if (kind === "ci") continue;
   if (!place || place.unknown || (!place.file && place.how !== "command" && place.how !== "words")) {
     unnamed += 1;
     red(`no place for the ${named}`, place?.unknown ?? "the line holds no place");
@@ -486,33 +467,7 @@ const printed = whole.find((f) => f.file.endsWith(workflowFile));
 // a pin in a subfolder may name the file from the repository's root
 const printedAt = printed && [dir, root].map((folder) => join(folder, printed.file)).find(existsSync);
 let edited;
-if (sample.at) {
-  // GitHub reads workflows at the root alone, so init gives no whole one here: a person writes its lines
-  // there, each step run in the pinned folder
-  console.log(`no whole CI file below the root: ${printed?.unknown ?? "no reason given"}`);
-  const approved = existsSync(join(work, "digest")) ? readFileSync(join(work, "digest"), "utf8") : "";
-  const steps = [...new Set([...ciLines, "gragas check --ci"])].map((text) =>
-    `      - run: ${JSON.stringify(text.replace("sha256:<the digest the plan printed>", approved))}\n        working-directory: ${sample.at}\n`);
-  console.log(`CI lines written in ${which}: ${ciLines.length}`);
-  if (!ciLines.length) red("init names no CI line for the folder", plan.out);
-  writeFileSync(join(root, ".github", "workflows", "pinned.yml"), [
-    "on: [push, pull_request]",
-    "permissions:",
-    "  contents: read",
-    "jobs:",
-    "  pinned:",
-    "    runs-on: ubuntu-24.04",
-    "    env:",
-    "      GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}",
-    "    steps:",
-    "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
-    "        with:",
-    "          fetch-depth: 0",
-    "          persist-credentials: false",
-    steps.join(""),
-  ].join("\n"));
-  console.log(`CHANGED ${which} | ${ciLines.length} CI lines written into .github/workflows/pinned.yml at the root`);
-} else if (!printed?.text || !printedAt) {
+if (!printed?.text || !printedAt) {
   red("init prints no whole CI file", printed?.unknown ?? "");
   if (!setup) end();
 } else {

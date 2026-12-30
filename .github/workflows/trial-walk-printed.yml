@@ -32,7 +32,6 @@ jobs:
           - { project: web, setup: true }
           - { project: cli, setup: true }
           - { project: goparts, setup: true }
-          - { project: sub, setup: true }
           - { project: nolint, setup: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
