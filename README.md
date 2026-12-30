@@ -161,6 +161,8 @@ Release 7.0.0 locks these plugins from
 | knip | 4.0.0 |
 | prettier | 4.0.0 |
 | syncpack | 4.0.1 |
+| dependency-cruiser | 5.0.0 |
+| jscpd | 4.0.0 |
 
 ## What it holds
 

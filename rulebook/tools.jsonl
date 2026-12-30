@@ -67,7 +67,7 @@
 {"description":"Category of commands run on an agent's write, commit or push, and rules that forbid bypass commands, written as deny rules and not as hooks.","hand_written_presets":false,"tool_id":"hooks-and-deny-rules-that-refuse-a-bypass"}
 {"description":"A tool server that serves current, version-specific documentation of third-party libraries to an agent.","hand_written_presets":false,"tool_id":"hosted-library-docs-service"}
 {"description":"Prints one explicit rebuild line per allowlisted package for use after an install with scripts off; never fails. Reference command name: rebuild-commands.","hand_written_presets":false,"tool_id":"install-script-rebuild-command"}
-{"description":"Finds duplicated token sequences across packages; the count only falls, with a second pass that ignores identifiers.","hand_written_presets":true,"tool_id":"jscpd"}
+{"description":"Finds duplicated token sequences across packages; the count only falls, with a second pass that ignores identifiers.","hand_written_presets":false,"tool_id":"jscpd"}
 {"description":"A kernel lock serialises the container-backed tier across sessions; the kernel releases the lock when the holder dies.","hand_written_presets":false,"tool_id":"kernel-advisory-lock"}
 {"description":"Follows the project's entry points and lists unused files, exports and dependencies; the Go counterpart is the dead-code tool with a tidy module file.","hand_written_presets":false,"parts":["ts"],"tool_id":"knip"}
 {"description":"Builds SQL in TypeScript with a type for every table and column, so a query is checked by tsc.","hand_written_presets":false,"parts":["postgres"],"tool_id":"kysely"}

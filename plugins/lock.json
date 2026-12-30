@@ -26,6 +26,12 @@
       "version": "4.0.0"
     },
     {
+      "digest": "sha256:686cdc7678427dcc479eb07894b0f1489bd4f1491c2e551716413a5f2faa24b1",
+      "name": "dependency-cruiser",
+      "source": "local",
+      "version": "5.0.0"
+    },
+    {
       "digest": "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83",
       "name": "eslint",
       "source": "local",
@@ -36,6 +42,12 @@
       "name": "golangci-lint",
       "source": "local",
       "version": "8.0.0"
+    },
+    {
+      "digest": "sha256:a6385a15029b16eabb22a3a7ef5b7c9aeb8748df10260364231f6808be273aaa",
+      "name": "jscpd",
+      "source": "local",
+      "version": "4.0.0"
     },
     {
       "digest": "sha256:f0ccc11df849584928d5859fddd9c9cdec2a8d78ce7f52c3bb8a97bb6c753ceb",
