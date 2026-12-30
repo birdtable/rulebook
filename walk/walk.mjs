@@ -187,8 +187,15 @@ if (hash) {
   plan = run(init);
 }
 else console.log("init printed no approval line");
+// A release with checks by publishers the project has not said yes to is declined; a person names them.
+const unsaid = /by publishers this project has not said yes to: ([a-z0-9 ,.-]+)$/m.exec(plan.out)?.[1];
+if (unsaid) {
+  for (const publisher of unsaid.split(/, | and /)) init.push("--publisher", publisher);
+  console.log(`added by hand: a yes to the publishers ${unsaid}`);
+  plan = run(init);
+}
 // The person takes the line the plan prints with --apply.
-const taken = /^\s+(gragas init [A-Za-z0-9 ._:,\/=-]+ --apply)$/m.exec(plan.out)?.[1];
+const taken = /^\s+(gragas init [A-Za-z0-9 ._:,\/=-]+ --apply(?: --publisher [A-Za-z0-9.-]+)*)$/m.exec(plan.out)?.[1];
 if (!dryRun(plan) || !taken) {
   red(`init shows no whole plan with its apply line (exit ${plan.status}): ${init.join(" ")}`, plan.out);
   end();
