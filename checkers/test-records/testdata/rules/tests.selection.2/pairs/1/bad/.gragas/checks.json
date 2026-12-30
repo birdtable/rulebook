@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "tests.selection.2",
-      "command": "selection selection.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "selection"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"selection selection.json","rule":"tests.selection.2","wired":{"file":".github/workflows/ci.yml","name":"selection"}}],"format":1}

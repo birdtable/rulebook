@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "tests.measures.4",
-      "command": "test-report test-report.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "test-report"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"test-report test-report.json","rule":"tests.measures.4","wired":{"file":".github/workflows/ci.yml","name":"test-report"}}],"format":1}

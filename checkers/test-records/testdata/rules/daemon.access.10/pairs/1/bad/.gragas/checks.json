@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "daemon.access.10",
-      "command": "unserved-route routes.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "routes"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"unserved-route routes.json","rule":"daemon.access.10","wired":{"file":".github/workflows/ci.yml","name":"routes"}}],"format":1}

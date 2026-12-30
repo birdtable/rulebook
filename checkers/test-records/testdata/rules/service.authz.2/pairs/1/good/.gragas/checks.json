@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "service.authz.2",
-      "command": "catalogue-regenerated catalogue.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "catalogue"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"catalogue-regenerated catalogue.json","rule":"service.authz.2","wired":{"file":".github/workflows/ci.yml","name":"catalogue"}}],"format":1}
