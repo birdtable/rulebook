@@ -1,0 +1,2 @@
+{"example":"Header","line":"The one header type that every record type holds.","one":true,"place_id":"record-header","shape":"words"}
+{"example":["Run"],"line":"The record types the program answers with.","place_id":"record-types","shape":"words"}
