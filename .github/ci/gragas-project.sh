@@ -169,7 +169,9 @@ base_ref_rows() {
 	return "$code"
 }
 
-# base_ref_row <go|ts>: the two rows of one such project. No ref but the printed one reaches gragas.
+# base_ref_row <go|ts>: the rows of one such project. No ref but the printed one reaches gragas. The line is left
+# out in the Go project alone: package.json is one of the files check looks in, so a TypeScript project ends 0
+# without a base ref too.
 base_ref_row() (
 	unset GRAGAS_BASE_REF
 	gg_base=""
@@ -184,16 +186,23 @@ base_ref_row() (
 
 	gg_base="GRAGAS_BASE_REF=$ref"
 	judged "$folder"
+	# with no workflow, actionlint and zizmor have nothing to judge, and their rows are let through: no other is.
+	red="check printed nothing"
+	if grep -q . "$work/check.json"; then
+		jq '.not_checked |= map(select(((.tool == "actionlint" or .tool == "zizmor")
+			and (.msg | contains("it has nothing to judge here"))) | not))' "$work/check.json" >"$work/check.rows.json" &&
+			red=$(unchecked "$work/check.rows.json" "" "$folder") || red="check printed no JSON"
+	fi
 	echo "base ref, $1, the printed line run: ended $code${red:+, not judged: $red}"
 	[ "$code" = 0 ] && [ -z "$red" ] || red_rows=1
+	[ "$1" = go ] || exit "$red_rows"
 
 	gg_base=""
 	judged "$folder"
-	named=no
-	# the row of a placed config that no file names, which says the same line.
-	! jq -e --arg line "export GRAGAS_BASE_REF=$ref" \
-		'any(.not_checked[]; (.msg | contains($line)) and (.msg | contains(".gragas/")))' "$work/check.json" >/dev/null || named=yes
-	echo "base ref, $1, the line left out: ended $code, the config's row names the step: $named"
+	# the row that ends the run, of the placed config no file names.
+	named=yes
+	[ "$(ended_by golangci-lint placed "export GRAGAS_BASE_REF=$ref")" != - ] || named=no
+	echo "base ref, $1, the line left out: ended $code, golangci-lint's row names the step: $named"
 	[ "$code" = 4 ] && [ "$named" = yes ] || red_rows=1
 	exit "$red_rows"
 )
