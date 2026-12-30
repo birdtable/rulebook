@@ -41,7 +41,31 @@ type Case struct {
 	Seconds int `json:"seconds"`
 	// Files is what is written beneath the case's folder before the first step.
 	Files []File `json:"files"`
+	// Steps names the sequence of commands, one of Sequences; absent means the seven steps.
+	Steps string `json:"steps"`
+	// Name is the one word a sequence adds that the case chooses: the name that confirms, or the path of the config
+	// file from the folder the program starts in.
+	Name string `json:"name"`
 }
+
+// The sequences a case may name beside the seven steps, each called as the judge that reads it.
+const (
+	ConfirmByName  = "confirm-by-name"
+	DoneTwice      = "done-twice"
+	ExplainOnly    = "explain-only"
+	UnknownKey     = "unknown-key"
+	UnreadConfig   = "unread-config"
+	WritableConfig = "writable-config"
+	AsksForYes     = "asks-for-yes"
+)
+
+// Sequences is the closed list a case's steps are named from.
+func Sequences() []string {
+	return []string{ConfirmByName, DoneTwice, ExplainOnly, UnknownKey, UnreadConfig, WritableConfig, AsksForYes}
+}
+
+// ConfigPath is the path of the config file that name names, from the case's top folder.
+func ConfigPath(name string) string { return path.Join("work", name) }
 
 // File is one file a case starts with.
 type File struct {
@@ -111,7 +135,43 @@ func (c Case) check() error {
 			return fmt.Errorf("env: %q with the value %q has no place in a recorded run", name, value)
 		}
 	}
-	return checkFiles(c.Files)
+	if err := checkFiles(c.Files); err != nil {
+		return err
+	}
+	return c.checkSteps()
+}
+
+// checkSteps refuses a sequence that is not on the list, a name it does not take, and files under which its steps
+// could not show what they are for.
+func (c Case) checkSteps() error {
+	named := slices.Contains([]string{ConfirmByName, UnknownKey, UnreadConfig, WritableConfig}, c.Steps)
+	switch {
+	case c.Steps != "" && !slices.Contains(Sequences(), c.Steps):
+		return fmt.Errorf("steps is %q, not one of %s", c.Steps, strings.Join(Sequences(), ", "))
+	case !named && c.Name != "":
+		return errors.New("name is taken by no step of this sequence")
+	case !named:
+		return nil
+	case c.Name == "" || strings.HasPrefix(c.Name, "-") || len(c.Name) > maxText || strings.ContainsFunc(c.Name, unicode.IsControl):
+		return fmt.Errorf("%s needs a name: one word of at most 1 KiB that does not begin with a dash", c.Steps)
+	case c.Steps == ConfirmByName:
+		return nil
+	}
+	at := ConfigPath(c.Name)
+	first, rest, _ := strings.Cut(at, "/")
+	if _, err := confine.Local(at); err != nil || path.Clean(c.Name) != c.Name || !slices.Contains(Folders(), first) || rest == "" {
+		return fmt.Errorf("name %q is not a clean path, from the folder work, to a file in one of %s", c.Name, strings.Join(Folders(), ", "))
+	}
+	held := slices.ContainsFunc(c.Files, func(f File) bool { return f.Path == at })
+	switch {
+	case c.Steps != UnreadConfig && !held:
+		return fmt.Errorf("%s: name %q is none of the case's files", c.Steps, c.Name)
+	case c.Steps == UnreadConfig && slices.ContainsFunc(c.Files, func(f File) bool {
+		return f.Path == at || strings.HasPrefix(f.Path, at+"/") || strings.HasPrefix(at, f.Path+"/")
+	}):
+		return fmt.Errorf("%s: name %q has to be free: the first steps are made with no file there", c.Steps, c.Name)
+	}
+	return nil
 }
 
 // checkFiles refuses a file that could not be written where it is named, or that another one stands in the way of.

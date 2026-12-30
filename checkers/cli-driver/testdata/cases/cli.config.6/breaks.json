@@ -3,17 +3,15 @@
   "tool": "shelf",
   "version": "1.0.0",
   "args": [
-    "settings"
+    "settings-ignore-unknown"
   ],
   "seconds": 60,
+  "steps": "unknown-key",
+  "name": "../config/shelf/config",
   "files": [
     {
-      "path": "home/behaviour",
-      "content": "cli.config.6 breaks\n"
-    },
-    {
       "path": "config/shelf/config",
-      "content": "Colour = never\n"
+      "content": "colour = never\nplanted_unknown = 3\n"
     }
   ]
 }
