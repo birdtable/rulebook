@@ -8,7 +8,7 @@
     "run_point": "commit",
     "pair": 1,
     "pair_path": "README.md",
-    "misses": "Only Markdown: a path in a code comment is not read, nor one with no slash. A sentence with a word for gone passes unread."
+    "misses": "Only Markdown: a path in a code comment is not read, nor one with no slash, nor one into a built or installed folder or in CHANGELOG.md. A sentence with a word for gone passes unread; a moved path told in other history files is reported."
   },
   {
     "tool": "rulebook-checks",
@@ -30,6 +30,6 @@
     "run_point": "commit",
     "pair": 3,
     "pair_path": "README.md",
-    "misses": "Only a name followed by a three-part version in Markdown, held to pnpm-lock.yaml and go.mod; other lockfiles and comments are not read."
+    "misses": "Only a name followed by a three-part version in Markdown other than CHANGELOG.md, held to pnpm-lock.yaml and go.mod; an older version told in another history file is reported."
   }
 ]
