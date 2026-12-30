@@ -14,6 +14,7 @@
 {"licence":"Apache-2.0","name":"gate-records","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"gate-steps","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"go-analyzers","publisher":"birdtable","tests":"test","tool":"golangci-lint"}
+{"licence":"Apache-2.0","name":"infra-plan","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"layers","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"licence-exceptions","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"lint-reports","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
