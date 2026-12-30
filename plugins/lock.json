@@ -62,12 +62,6 @@
       "version": "4.0.1"
     },
     {
-      "digest": "sha256:23d70e8b8151214e2a475952dad011b20e24ceb8203b438e4d145b422632af5c",
-      "name": "prettier",
-      "source": "local",
-      "version": "4.0.0"
-    },
-    {
       "digest": "sha256:dc245c7640b3374a1fd5ac366133b84003d21a42893000f4abcd95c40696e7c5",
       "name": "syncpack",
       "source": "local",

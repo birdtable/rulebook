@@ -6,7 +6,7 @@
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
-# The plugins whose tool a sample project runs. agnix, commitlint, dependency-cruiser and prettier are locked too,
+# The plugins whose tool a sample project runs. agnix, commitlint and dependency-cruiser are locked too,
 # and none of them is run here: no sample's parts bind an active or trial rule of one.
 locked="actionlint ast-grep eslint golangci-lint jscpd knip markdownlint-cli2 syncpack tsc zizmor"
 # Those of them that are of TypeScript alone: in a Go project check says they are of other parts, which is right.
