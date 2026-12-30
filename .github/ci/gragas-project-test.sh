@@ -61,17 +61,22 @@ done
 echo 'fl.StringSliceVar(&f.tags, "tags", nil, "")' >"$work/new/source/internal/cli/root/init.go"
 echo 'const ciFlag = "ci"' >"$work/new/source/internal/cli/cmd/check/project.go"
 echo 'const weakerRecordPath = ".gragas/baseline.jsonl"' >"$work/new/source/internal/core/api/weaker.go"
+mkdir -p "$work/old/source/internal/model" "$work/new/source/internal/model"
+: >"$work/old/source/internal/model/gate.go"
+echo '	CauseFolders GateCause = "check-folders"' >"$work/new/source/internal/model/gate.go"
 
 source=$work/old/source
 same "what an older init is told" '--parts ts,react --kinds web-app' "$(follow_words ts,react web-app)"
 same "the older CI line" 'gragas check' "$(check_line)"
 if records_weaker; then same "an older gragas keeps no record" no yes; fi
+if ends_unjudged; then same "an older gragas gives no cause for a check that could not run" no yes; fi
 
 source=$work/new/source
 same "what init is told in tags" '--tags part:ts,part:react,kind:web-app' "$(follow_words ts,react web-app)"
 same "one part and one kind in tags" '--tags part:go,kind:cli' "$(follow_words go cli)"
 same "the CI line" 'gragas check --ci' "$(check_line)"
 records_weaker || same "a record of weaker lines is kept" yes no
+ends_unjudged || same "a check that could not run has its cause" yes no
 
 printf '%s\n' 'Add these to the project, which init prints and does not write:' \
 	'  ci                gragas check --ci' '    goes in a step' '  ci golangci-lint  golangci-lint run' '    goes in a step' \
@@ -83,6 +88,23 @@ same "the workflow of the screen" 'name: gragas
       - run: golangci-lint run' "$(screen_workflow "$work/screen")"
 printf '%s\n' '  ci golangci-lint  golangci-lint run' >"$work/screen"
 same "no whole workflow printed" '' "$(screen_workflow "$work/screen")"
+
+# Only a row that ends the run, of that tool and cause, answers with its words.
+echo '{"not_checked":[{"msg":"gragas names: a.txt is larger than 8 MiB"},{"tool":"gragas names","bindings":1,"cause":"file","msg":"b.txt is larger than 8 MiB"},{"tool":"eslint","cause":"tool","msg":"packages not installed"}]}' >"$work/check.json"
+same "the words of the row that ends the run" 'larger than 8 MiB' "$(ended_by "gragas names" file "larger than 8 MiB")"
+same "another cause" '-' "$(ended_by "gragas names" names-list "larger than 8 MiB")"
+same "other words" '-' "$(ended_by "gragas names" file "was not read")"
+same "a row that ends nothing" '-' "$(ended_by eslint tool "packages not installed")"
+echo '{"error":"x"}' >"$work/check.json"
+same "an answer with no rows" '-' "$(ended_by eslint tool "packages not installed")"
+: >"$work/check.json"
+same "an empty answer" '-' "$(ended_by eslint tool "packages not installed")"
+
+# The list of names is given where the caller names one, and only there.
+in_project() { printf '%s\n' "${*:3}"; }
+gragas=gragas
+same "no list of names" 'env GRAGAS_BASE_REF=base gragas check' "$(gg "$work/json/project" check)"
+same "a list of names" 'env GRAGAS_BASE_REF=base GRAGAS_NAMES_FILE=/a list gragas check' "$(names_file='/a list'; gg "$work/json/project" check)"
 
 # The places are named in the pin of a gragas that takes tags, and in no other.
 gg() { printf '%s\n' "${*:2}" >>"$work/gg.log"; }

@@ -65,6 +65,8 @@ fetch_tools() {
 reads_tags() { grep -q -F 'StringSliceVar(&f.tags, "tags"' "${source:?the checkout of the gragas under test}/internal/cli/root/init.go"; }
 checks_ci() { grep -q -F 'const ciFlag = "ci"' "${source:?the checkout of the gragas under test}/internal/cli/cmd/check/project.go"; }
 records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkout of the gragas under test}/internal/core/api"; }
+# ends_unjudged: a must rule whose own check could not run ends check not ready, with the cause in the row.
+ends_unjudged() { grep -q -F 'CauseFolders GateCause = "check-folders"' "${source:?the checkout of the gragas under test}/internal/model/gate.go"; }
 
 # name_places <folder>: names in a new project's pin the two places React's ast-grep rules wait for, and places the files
 # again. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
@@ -120,12 +122,13 @@ machine() {
 }
 
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
+# names_file, where set, is the list of names it is given.
 gg() {
 	local folder=$1
 	shift
 	machine "$work/home-$(basename "$folder")"
 	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF=base \
-		"$gragas" "$@" </dev/null
+		${names_file:+"GRAGAS_NAMES_FILE=$names_file"} "$gragas" "$@" </dev/null
 }
 
 # add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
@@ -214,13 +217,15 @@ approve_release() {
 	gg "$folder" "${words[@]:1}" --digest "$one" --apply
 }
 
-# set_up <folder> <ts|go|react> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
+# set_up <folder> <ts|go|react|gates> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
 # tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
 # TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
-# hold for that kind alone. ts and go are of the kind cli.
+# hold for that kind alone. gates is a Go project that follows the parts go, gates and supply. All but react are of
+# the kind cli.
 set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
 	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
+	if [ "$part" = gates ]; then part=go parts=go,gates,supply; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
@@ -241,13 +246,13 @@ set_up() {
 	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen"
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
-	if [ "$parts" != "$2" ]; then react_package "$folder"; fi
+	if [ "$2" = react ]; then react_package "$folder"; fi
 	[ "$which" != all ] || which=$locked
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $which
 	configure "$folder" "$part"
 	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
-	if [ "$parts" != "$2" ]; then
+	if [ "$2" = react ]; then
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
 	fi
 	[ "$part" != go ] || exempt_tiers "$folder"
@@ -329,6 +334,16 @@ judged() {
 	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
+}
+
+# ended_by <tool> <cause> <words>: the words, where the last answer has a row of that tool and cause that ends the
+# run not ready and says them, and - where it has none.
+ended_by() {
+	local said
+	said=$(jq -r --arg tool "$1" --arg cause "$2" --arg words "$3" 'first(.not_checked[]
+		| select(.tool == $tool and .cause == $cause and (.bindings // 0) > 0 and (.msg | contains($words))) | $words) // "-"' \
+		"$work/check.json" 2>/dev/null) || said=-
+	echo "${said:--}"
 }
 
 # good <step> <folder> [<tool of other parts>]: the good state, judged.
