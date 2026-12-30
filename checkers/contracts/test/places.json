@@ -1,0 +1,12 @@
+{
+  "event-schemas": [
+    "events/*.json"
+  ],
+  "answer-schemas": [
+    "api/*.json"
+  ],
+  "contract-readers": "api/readers.txt",
+  "consumer-pins": [
+    "pins/*.json"
+  ]
+}

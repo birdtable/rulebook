@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "contracts/contract-break",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "api/openapi.json",
+    "options": {
+      "places": {
+        "answer-schemas": null,
+        "contract-readers": null
+      }
+    },
+    "fills": {
+      "/places/answer-schemas": "answer-schemas",
+      "/places/contract-readers": "contract-readers"
+    },
+    "unbound": "Needs the places answer-schemas, contract-readers, which the rulebook-checks plugin does not write yet.",
+    "misses": "Removed operations, fields and files and changed types against the merge base. A new required request field, a changed meaning, the deprecation window and whether every known reader changed are not checked."
+  }
+]

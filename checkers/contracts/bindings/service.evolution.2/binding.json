@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "contracts/event-break",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "events/placed.json",
+    "options": {
+      "places": {
+        "event-schemas": null,
+        "contract-readers": null
+      }
+    },
+    "fills": {
+      "/places/event-schemas": "event-schemas",
+      "/places/contract-readers": "contract-readers"
+    },
+    "unbound": "Needs the places event-schemas, contract-readers, which the rulebook-checks plugin does not write yet.",
+    "misses": "Removed fields and files and changed types against the merge base; with owned readers the schema's x-contract-number must rise. Compatibility modes, consumer tests and moved consumers are not checked."
+  }
+]

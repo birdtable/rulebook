@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "contracts/route-callers",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "api/openapi.json",
+    "options": {
+      "places": {
+        "answer-schemas": null
+      }
+    },
+    "fills": {
+      "/places/answer-schemas": "answer-schemas"
+    },
+    "unbound": "Needs the place answer-schemas, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only that each operation of the contract declares who may call it. Peer credentials, the one admission check and commands outside the contract are not checked."
+  }
+]

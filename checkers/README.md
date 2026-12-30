@@ -26,6 +26,7 @@ row in `rulebook/checkers.jsonl`.
 | `change-records` | the checks that a change brings its record: intake, signatures, documents, contract tests, ids, budgets |
 | `command-tree` | the checks of a program's stored command tree and the files beside it |
 | `copied-files` | the checks of copied and generated files |
+| `contracts` | the checks of a program's committed API and event contract: its schemas, its readers and its pins |
 | `fuzz-targets` | tests.generated.1: a parser package has a fuzz target with seeds checked in |
 | `rulebook-checks` | the program that runs the `check(input)` checkers in a project's CI |
 | `structure` | the checks of a project's folders, owners, lists and dependencies |
