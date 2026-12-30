@@ -57,9 +57,10 @@ start() {
 	printf '{"stores":["orders"],"events":[],"flows":{}}\n' >"$1/services/shop/writes.json"
 	committed "$1" empty
 }
-# words <kind>: what init is told of a new Go project of that kind, the publisher's yes aside.
+# words <kind> [part]: what init is told of a new Go project of that kind, the publisher's yes aside. A rule reaches
+# a project only where the project has the rule's part, and a kind brings none.
 words() {
-	new=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --tags "part:go,kind:$1")
+	new=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --tags "part:go${2:+,part:$2},kind:$1")
 }
 
 # runner <folder>: the release's own program, over the project's commit, as the step of a CI job would run it.
@@ -190,7 +191,7 @@ work=$ab
 # The service: the rule reaches it.
 c=$work/c
 start "$c"
-words service
+words service arch
 yes=("${new[@]}" --publisher "$PUBLISHER")
 approve_release "$c" "${yes[@]}"
 want 0 - "C: init of a service, with the publisher's yes" gg "$c" init "${yes[@]}" --apply
@@ -218,7 +219,7 @@ want 1 "finding $entry services/shop/drop.go:3" "C: the printed line, on the pla
 # A command line program from the same release: the rule does not reach it.
 d=$work/d
 start "$d"
-words cli
+words cli arch
 yes=("${new[@]}" --publisher "$PUBLISHER")
 approve_release "$d" "${yes[@]}"
 want 0 - "C: init of a command line program, from the same release" gg "$d" init "${yes[@]}" --apply
@@ -236,7 +237,7 @@ e=$work/e
 start "$e"
 printf '# A try\n' >"$e/README.md"
 committed "$e" readme
-new=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --tags "part:code,part:go,part:docs,kind:cli")
+new=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --tags "part:code,part:go,part:docs,part:cli,kind:cli")
 yes=("${new[@]}" --publisher "$PUBLISHER")
 approve_release "$e" "${yes[@]}"
 want 0 - "D: init, from the same release" gg "$e" init "${yes[@]}" --apply
