@@ -1,0 +1,206 @@
+{
+ "id": "tests.isolation.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-2-direct-store",
+   "value": {
+    "any": [
+     {
+      "pattern": {
+       "context": "func f() { sql.Open($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { sql.OpenDB($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { pgx.Connect($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { pgxpool.New($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { pgxpool.NewWithConfig($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { dynamodb.NewFromConfig($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { redis.NewClient($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { bolt.Open($$$) }",
+       "selector": "call_expression"
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/list_test.go",
+   "misses": "A test file outside the named helpers that opens a store with one of the listed constructors. Another client or constructor, a store opened through the program's own code, and that the helper gives each spec its own empty store are not checked. A class of your own named Client or Pool is reported too.",
+   "options": {
+    "files": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "tests.isolation.2: get the store from the helper that asserts isolation (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "store-helpers"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-2-direct-store-ts",
+   "value": {
+    "kind": "new_expression",
+    "has": {
+     "field": "constructor",
+     "regex": "^(Pool|Client|PrismaClient|Database|DynamoDBClient|MongoClient|Redis|S3Client)$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "src/list.test.ts",
+   "misses": "A test file outside the named helpers that opens a store with one of the listed constructors. Another client or constructor, a store opened through the program's own code, and that the helper gives each spec its own empty store are not checked. A class of your own named Client or Pool is reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{ts,mts,cts}",
+     "**/{test,tests}/**/*.{ts,mts,cts}"
+    ],
+    "language": "typescript",
+    "message": "tests.isolation.2: get the store from the helper that asserts isolation (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "store-helpers"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-2-direct-store-tsx",
+   "value": {
+    "kind": "new_expression",
+    "has": {
+     "field": "constructor",
+     "regex": "^(Pool|Client|PrismaClient|Database|DynamoDBClient|MongoClient|Redis|S3Client)$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "src/list.test.tsx",
+   "misses": "A test file outside the named helpers that opens a store with one of the listed constructors. Another client or constructor, a store opened through the program's own code, and that the helper gives each spec its own empty store are not checked. A class of your own named Client or Pool is reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.tsx",
+     "**/{test,tests}/**/*.tsx"
+    ],
+    "language": "tsx",
+    "message": "tests.isolation.2: get the store from the helper that asserts isolation (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "store-helpers"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-2-direct-store-js",
+   "value": {
+    "kind": "new_expression",
+    "has": {
+     "field": "constructor",
+     "regex": "^(Pool|Client|PrismaClient|Database|DynamoDBClient|MongoClient|Redis|S3Client)$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "src/list.test.js",
+   "misses": "A test file outside the named helpers that opens a store with one of the listed constructors. Another client or constructor, a store opened through the program's own code, and that the helper gives each spec its own empty store are not checked. A class of your own named Client or Pool is reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+    ],
+    "language": "javascript",
+    "message": "tests.isolation.2: get the store from the helper that asserts isolation (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "store-helpers"
+   }
+  }
+ ],
+ "places": [
+  {
+   "place_id": "store-helpers",
+   "line": "The test helpers that hand each spec its own store.",
+   "shape": "paths",
+   "exempts": true,
+   "example": [
+    "internal/testenv/**",
+    "test/helpers/**"
+   ]
+  }
+ ]
+}

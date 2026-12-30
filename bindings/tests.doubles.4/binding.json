@@ -1,0 +1,342 @@
+{
+ "id": "tests.doubles.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-4-fixed-fake",
+   "value": {
+    "kind": "method_declaration",
+    "all": [
+     {
+      "has": {
+       "field": "receiver",
+       "has": {
+        "kind": "parameter_declaration",
+        "has": {
+         "field": "type",
+         "regex": "^\\*?([Ff]ake\\w*|\\w+Fake)(\\[|$)"
+        }
+       }
+      }
+     },
+     {
+      "has": {
+       "field": "body",
+       "regex": "^\\{\\s*return [^\\n]*\\s*\\}$",
+       "has": {
+        "kind": "return_statement",
+        "stopBy": "end",
+        "has": {
+         "any": [
+          {
+           "kind": "int_literal",
+           "regex": "^[1-9]"
+          },
+          {
+           "kind": "interpreted_string_literal",
+           "regex": "^\".+\"$"
+          },
+          {
+           "kind": "true"
+          },
+          {
+           "kind": "composite_literal",
+           "has": {
+            "field": "body",
+            "has": {
+             "kind": "literal_element"
+            },
+            "stopBy": "end"
+           }
+          }
+         ],
+         "stopBy": "end"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/fake_test.go",
+   "misses": "A method, in a test file, of a type or class named Fake... or ...Fake whose whole body returns a literal that is not zero or empty. A fake under another name or in a file that is no test file, a constant reached through a variable or a longer body, that the fake throws on an unseeded call, and its contract test are not checked.",
+   "options": {
+    "files": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "tests.doubles.4: a fake answers from the rows the test seeded, never a constant (rulebook base/tests, doubles)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-4-fixed-fake-ts",
+   "value": {
+    "kind": "method_definition",
+    "inside": {
+     "kind": "class_body",
+     "inside": {
+      "any": [
+       {
+        "kind": "class_declaration"
+       },
+       {
+        "kind": "class"
+       }
+      ],
+      "has": {
+       "field": "name",
+       "regex": "^Fake|Fake$"
+      }
+     }
+    },
+    "has": {
+     "field": "body",
+     "regex": "^\\{\\s*return [^\\n]*\\s*\\}$",
+     "has": {
+      "kind": "return_statement",
+      "has": {
+       "any": [
+        {
+         "kind": "number",
+         "regex": "^[1-9]"
+        },
+        {
+         "kind": "string",
+         "regex": "^.{3,}$"
+        },
+        {
+         "kind": "true"
+        },
+        {
+         "kind": "array",
+         "has": {
+          "any": [
+           {
+            "kind": "object"
+           },
+           {
+            "kind": "string"
+           },
+           {
+            "kind": "number"
+           }
+          ]
+         }
+        },
+        {
+         "kind": "object",
+         "has": {
+          "kind": "pair"
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "src/store.test.ts",
+   "misses": "A method, in a test file, of a type or class named Fake... or ...Fake whose whole body returns a literal that is not zero or empty. A fake under another name or in a file that is no test file, a constant reached through a variable or a longer body, that the fake throws on an unseeded call, and its contract test are not checked.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{ts,mts,cts}",
+     "**/{test,tests}/**/*.{ts,mts,cts}"
+    ],
+    "language": "typescript",
+    "message": "tests.doubles.4: a fake answers from the rows the test seeded, never a constant (rulebook base/tests, doubles)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-4-fixed-fake-tsx",
+   "value": {
+    "kind": "method_definition",
+    "inside": {
+     "kind": "class_body",
+     "inside": {
+      "any": [
+       {
+        "kind": "class_declaration"
+       },
+       {
+        "kind": "class"
+       }
+      ],
+      "has": {
+       "field": "name",
+       "regex": "^Fake|Fake$"
+      }
+     }
+    },
+    "has": {
+     "field": "body",
+     "regex": "^\\{\\s*return [^\\n]*\\s*\\}$",
+     "has": {
+      "kind": "return_statement",
+      "has": {
+       "any": [
+        {
+         "kind": "number",
+         "regex": "^[1-9]"
+        },
+        {
+         "kind": "string",
+         "regex": "^.{3,}$"
+        },
+        {
+         "kind": "true"
+        },
+        {
+         "kind": "array",
+         "has": {
+          "any": [
+           {
+            "kind": "object"
+           },
+           {
+            "kind": "string"
+           },
+           {
+            "kind": "number"
+           }
+          ]
+         }
+        },
+        {
+         "kind": "object",
+         "has": {
+          "kind": "pair"
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "src/store.test.tsx",
+   "misses": "A method, in a test file, of a type or class named Fake... or ...Fake whose whole body returns a literal that is not zero or empty. A fake under another name or in a file that is no test file, a constant reached through a variable or a longer body, that the fake throws on an unseeded call, and its contract test are not checked.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.tsx",
+     "**/{test,tests}/**/*.tsx"
+    ],
+    "language": "tsx",
+    "message": "tests.doubles.4: a fake answers from the rows the test seeded, never a constant (rulebook base/tests, doubles)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-4-fixed-fake-js",
+   "value": {
+    "kind": "method_definition",
+    "inside": {
+     "kind": "class_body",
+     "inside": {
+      "any": [
+       {
+        "kind": "class_declaration"
+       },
+       {
+        "kind": "class"
+       }
+      ],
+      "has": {
+       "field": "name",
+       "regex": "^Fake|Fake$"
+      }
+     }
+    },
+    "has": {
+     "field": "body",
+     "regex": "^\\{\\s*return [^\\n]*\\s*\\}$",
+     "has": {
+      "kind": "return_statement",
+      "has": {
+       "any": [
+        {
+         "kind": "number",
+         "regex": "^[1-9]"
+        },
+        {
+         "kind": "string",
+         "regex": "^.{3,}$"
+        },
+        {
+         "kind": "true"
+        },
+        {
+         "kind": "array",
+         "has": {
+          "any": [
+           {
+            "kind": "object"
+           },
+           {
+            "kind": "string"
+           },
+           {
+            "kind": "number"
+           }
+          ]
+         }
+        },
+        {
+         "kind": "object",
+         "has": {
+          "kind": "pair"
+         }
+        }
+       ]
+      }
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "src/store.test.js",
+   "misses": "A method, in a test file, of a type or class named Fake... or ...Fake whose whole body returns a literal that is not zero or empty. A fake under another name or in a file that is no test file, a constant reached through a variable or a longer body, that the fake throws on an unseeded call, and its contract test are not checked.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+    ],
+    "language": "javascript",
+    "message": "tests.doubles.4: a fake answers from the rows the test seeded, never a constant (rulebook base/tests, doubles)"
+   }
+  }
+ ]
+}

@@ -1,0 +1,125 @@
+{
+ "id": "tests.doubles.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-3-store-mock",
+   "value": {
+    "kind": "import_spec",
+    "has": {
+     "field": "path",
+     "regex": "^\"(github\\.com/DATA-DOG/go-sqlmock|github\\.com/pashagolub/pgxmock(/v\\d+)?|github\\.com/go-redis/redismock(/v\\d+)?)\"$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/list_test.go",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "options": {
+    "files": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "tests.doubles.3: a database or queue our own services own is run for real, not doubled (rulebook base/tests, doubles)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-3-store-mock-ts",
+   "value": {
+    "kind": "import_statement",
+    "has": {
+     "field": "source",
+     "regex": "^[\"'](aws-sdk-client-mock|pg-mem|ioredis-mock|redis-mock|mongo-mock|prisma-mock)[\"']$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "src/list.test.ts",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{ts,mts,cts}",
+     "**/{test,tests}/**/*.{ts,mts,cts}"
+    ],
+    "language": "typescript",
+    "message": "tests.doubles.3: a database or queue our own services own is run for real, not doubled (rulebook base/tests, doubles)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-3-store-mock-tsx",
+   "value": {
+    "kind": "import_statement",
+    "has": {
+     "field": "source",
+     "regex": "^[\"'](aws-sdk-client-mock|pg-mem|ioredis-mock|redis-mock|mongo-mock|prisma-mock)[\"']$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "src/list.test.tsx",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.tsx",
+     "**/{test,tests}/**/*.tsx"
+    ],
+    "language": "tsx",
+    "message": "tests.doubles.3: a database or queue our own services own is run for real, not doubled (rulebook base/tests, doubles)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-doubles-3-store-mock-js",
+   "value": {
+    "kind": "import_statement",
+    "has": {
+     "field": "source",
+     "regex": "^[\"'](aws-sdk-client-mock|pg-mem|ioredis-mock|redis-mock|mongo-mock|prisma-mock)[\"']$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "src/list.test.js",
+   "misses": "In test files, the import of a library that doubles a database, queue or table (sqlmock, pgxmock, redismock, aws-sdk-client-mock and the like). A hand-written double of a managed store, another such library, a double of an unmanaged service made with the AWS client mock is reported too, and the size of a double, its recorded bytes and a call assertion on a query are not checked.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+    ],
+    "language": "javascript",
+    "message": "tests.doubles.3: a database or queue our own services own is run for real, not doubled (rulebook base/tests, doubles)"
+   }
+  }
+ ]
+}
