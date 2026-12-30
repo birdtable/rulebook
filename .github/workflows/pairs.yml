@@ -94,8 +94,10 @@ jobs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: .github/ci/checkers-go.sh
+      validate: 'true'
       tools-file: tools.yaml
+      # An extra-check, since the content workflow installs the pinned Go for those jobs alone.
+      extra-checks: '[{"run":".github/ci/checkers-go.sh"}]'
       links: false
       secrets-range: false
   # One artifact a tool, pairs-ran-<tool>, only where every job above ended success. release.sh reads them.
