@@ -11,6 +11,10 @@ set -euo pipefail
 pages=(README.md docs/tools/eslint.md)
 v='[0-9]+\.[0-9]+\.[0-9]+'
 
+# released: a page on standard input without its note that it is ahead of the last release, which stands between
+# the two marks. A release's own pages are not ahead of it.
+released() { sed '/^<!-- ahead-of-release -->$/,/^<!-- \/ahead-of-release -->$/d'; }
+
 # rewrite <book> <page>: that page, on standard output, as the book's release names itself.
 rewrite() {
 	local version engine lock install raise=()
@@ -82,7 +86,7 @@ if [ "${1:-}" = write ]; then
 	[ "$#" = 3 ] || { echo "::error::give write a book's folder and an output folder"; exit 1; }
 	for page in "${pages[@]}"; do
 		mkdir -p "$3/$(dirname "$page")"
-		rewrite "$2" "$page" >"$3/$page"
+		rewrite "$2" "$page" | released >"$3/$page"
 	done
 	exit 0
 fi
@@ -121,5 +125,22 @@ plant README.md "s#^\| eslint \| $v \|#| eslint | 0.0.1 |#"
 plant README.md "/^\| zizmor \|/d"
 plant docs/tools/eslint.md "s#^(This release needs gragas )$v#\10.0.1#"
 plant docs/tools/eslint.md "s#(--version )$v( \\\\)\$#\10.0.1\2#"
+
+
+# A page ahead of the last release says so between the two marks, and what write gives holds none of that.
+ahead=$(mktemp -d "$work/ahead.XXXXXX")
+mkdir -p "$ahead/docs/tools" "$ahead/rulebook" "$ahead/plugins"
+cp rulebook/rulebook.json "$ahead/rulebook/"
+cp plugins/lock.json "$ahead/plugins/"
+for page in "${pages[@]}"; do
+	{ printf '%s\n' '<!-- ahead-of-release -->' 'planted-note' '<!-- /ahead-of-release -->'; cat "$page"; } >"$ahead/$page"
+done
+bash .github/ci/release-pages.sh write "$ahead" "$ahead/out"
+for page in "${pages[@]}"; do
+	if grep -q -e 'ahead-of-release' -e 'planted-note' "$ahead/out/$page"; then
+		echo "::error file=$page::what write gives holds the note that the page is ahead of the release"
+		exit 1
+	fi
+done
 
 agree . "$work/pages"

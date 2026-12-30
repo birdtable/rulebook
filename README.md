@@ -14,6 +14,12 @@ The rules a project's code, tests and delivery are held to, written once and che
 
 ## Set up a project
 
+<!-- ahead-of-release -->
+> This page is ahead of the last release: it describes the next one, which needs gragas 0.13.0, and neither is
+> released yet. To set up release 7.0.0, follow
+> [the page as it was for that release](https://github.com/birdtable/rulebook/blob/e1e8394fb42b0db7479528e7c52c939b003b1f4e/README.md).
+
+<!-- /ahead-of-release -->
 On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
 program off from the network there; `gragas check` lists them as not checked.
 
