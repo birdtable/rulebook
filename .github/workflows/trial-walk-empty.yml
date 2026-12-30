@@ -26,6 +26,8 @@ jobs:
         with:
           node-version: 24.23.0
           package-manager-cache: false
+      - name: the test of the try's own functions
+        run: bash .github/ci/gragas-project-test.sh
       - name: the try, with the base ref rows
         env:
           BASE_REF_ROWS: 'on'
