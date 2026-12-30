@@ -19,6 +19,9 @@ GRAGAS_NAMES_FILE="$base/names.txt"
 export GRAGAS_NAMES_FILE
 unset HATCH_HOOK_REFS HATCH_ALLOW_HOOKS HATCH_ALLOW_LEAK_RULES PREPUSH_HOOKS_SHA
 n=nobody-planted
+# An account that the hook's hatch passes and gate/home-paths.sh refuses.
+u=us
+u="${u}er"
 h=/home
 zero=0000000000000000000000000000000000000000
 bad=0
@@ -68,21 +71,26 @@ commit add
 try path 'public-text refused'
 
 start ends-at-name
-echo "HOME=$h/$n" >"$repo/f.txt"
+echo "HOME=$h/$u" >"$repo/f.txt"
 commit add
 try ends-at-name 'home-paths: f.txt:1'
 
-start removed
+start ends-at-a-made-up-name
 echo "HOME=$h/$n" >"$repo/f.txt"
+commit add
+try ends-at-a-made-up-name 'public-text refused'
+
+start removed
+echo "HOME=$h/$u" >"$repo/f.txt"
 commit add
 echo clean >"$repo/f.txt"
 commit remove
 try removed 'home-paths: f.txt:1'
 
 start uncommitted-list
-echo "HOME=$h/$n" >"$repo/f.txt"
+echo "HOME=$h/$u" >"$repo/f.txt"
 commit add
-echo "$n" >>"$repo/gate/home-paths.allow"
+echo "$u" >>"$repo/gate/home-paths.allow"
 try uncommitted-list 'home-paths: f.txt:1'
 
 start tag
@@ -232,10 +240,10 @@ entry presets/a.json "cd $h/$n/src"
 tag v1.0.1 "$(built release main)"
 rel release-path 'public-text refused' v1.0.1
 reset_tree
-entry presets/a.json "HOME=$h/$n"
+entry presets/a.json "HOME=$h/$u"
 tag v1.0.2 "$(built release main)"
 rel release-ends-at-name 'home-paths: built/presets/a.json:1' v1.0.2
-echo "$n" >>"$repo/gate/home-paths.allow"
+echo "$u" >>"$repo/gate/home-paths.allow"
 rel release-uncommitted-list 'home-paths: built/presets/a.json:1' v1.0.2
 g checkout -q -f main
 reset_tree
