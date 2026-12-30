@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # A trial, read by a person and never merged. It builds, from this commit, the release the rulebook would
-# publish, and shows three things on it: A, a project runs one of the rulebook's own checks from the installed
+# publish, and shows four things on it: A, a project runs one of the rulebook's own checks from the installed
 # release, green on right code and red on a planted fault; B, a check by a publisher the project has not said
 # yes to is asked about first, and is not run before the answer; C, a check that a rule binds, where init writes
-# its config itself in a project the rule reaches, and writes none in a project it does not reach. It approves
-# plugins, so it runs on a hosted runner alone.
+# its config itself in a project the rule reaches, and writes none in a project it does not reach; D, a project
+# that opts in to claude-review gets the review file. It approves plugins, so it runs on a hosted runner alone.
 set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
 guard walk/checks.sh
@@ -143,16 +143,22 @@ PLUGIN=26203324f39c0b350728fc79550e4ea6bb0f43c3
 rule=arch.measures.7
 entry='name-lists/write-list'
 config=.gragas/presets/rulebook-checks/checks.json
-git init -q "$work/bundles/rulebook-checks"
-git -C "$work/bundles/rulebook-checks" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$PLUGIN"
-git -C "$work/bundles/rulebook-checks" checkout -q --detach "$PLUGIN"
+# trial_plugin <name>: that plugin of gragas-plugins' main, added to this checkout's lock and pinned.
+trial_plugin() {
+	local name=$1 digest
+	git init -q "$work/bundles/$name"
+	git -C "$work/bundles/$name" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$PLUGIN"
+	git -C "$work/bundles/$name" checkout -q --detach "$PLUGIN"
+	prepare plugin add "$work/bundles/$name/plugins/$name/1.0.0" --apply
+	digest=$(jq -er --arg n "$name" '.plugins[] | select(.name == $n) | .digest' plugins/lock.json)
+	awk -v line="  $name@1.0.0: {tag: $name/v1.0.0, object: untagged, commit: $PLUGIN, digest: \"$digest\"}" \
+		'{print} /^  ast-grep@/ {print line}' tools.yaml >"$work/tools.yaml"
+	cp "$work/tools.yaml" tools.yaml
+}
 # The pinned gragas, the one that builds the release, writes the addition.
 prepare() { env -i HOME="$work/home-prepare" PATH=/usr/bin:/bin GRAGAS_GIT="$(command -v git)" "$work/build/gragas" "$@"; }
-prepare plugin add "$work/bundles/rulebook-checks/plugins/rulebook-checks/1.0.0" --apply
-digest=$(jq -er '.plugins[] | select(.name == "rulebook-checks") | .digest' plugins/lock.json)
-awk -v line="  rulebook-checks@1.0.0: {tag: rulebook-checks/v1.0.0, object: untagged, commit: $PLUGIN, digest: \"$digest\"}" \
-	'{print} /^  ast-grep@/ {print line}' tools.yaml >"$work/tools.yaml"
-cp "$work/tools.yaml" tools.yaml
+trial_plugin rulebook-checks
+trial_plugin claude-review
 binding='{tool: "rulebook-checks", target: "config", entry: $entry, severity: "error", rung: 1, run_point: "commit", pair: 1,
 	pair_path: "services/shop/shop.go", misses: "This trial binds it, to run one check."}'
 jq -c --arg rule "$rule" --arg entry "$entry" \
@@ -223,4 +229,44 @@ set_to_go "$d"
 committed "$d" set-up
 git -C "$d" branch -f base
 want 0 - "C: check ends 0 there" gg "$d" check
+
+# D: a project that opts in to claude-review gets the review file, and for a Go file the query lists the reader's
+# rules about Go files alone. It has the docs part too, so that there is a reader's rule of another kind of file.
+e=$work/e
+start "$e"
+printf '# A try\n' >"$e/README.md"
+committed "$e" readme
+new=(--kind project --rulebook gragas-rules --from "$from" --version "$version" --tags "part:code,part:go,part:docs,kind:cli")
+yes=("${new[@]}" --publisher "$PUBLISHER")
+approve_release "$e" "${yes[@]}"
+want 0 - "D: init, from the same release" gg "$e" init "${yes[@]}" --apply
+add_plugins "$e"
+committed "$e" set-up
+review=.claude/skills/gragas-review/SKILL.md
+want 1 - "D: before the opt-in there is no review file" test -e "$e/$review"
+want 0 - "D: the opt-in" gg "$e" init --agents claude-review --apply
+want 0 - "D: the review file is written" grep -c '^## For files ' "$e/$review"
+want 1 - "D: and no REVIEW.md of gragas's own" test -e "$e/REVIEW.md"
+committed "$e" opted-in
+# The reader's rules that the rulebook gives to Go files: what the list for a Go file may hold.
+find rulebook -path '*/rules/*.jsonl' -exec cat {} + |
+	jq -r 'select(any(.bindings[]?; .rung == 6) and any(.files[]?; . == "**/*.go")) | .id' | sort -u >"$work/go-rules"
+# reader <file> <out>: the ids of the reader's rules the query lists for that file, one to a line.
+reader() {
+	gg "$e" query review-rules-for-files --json --size-guard 1000000 --file "$1" >"$2.json" || { cat "$2.json"; return 1; }
+	jq -r '[.. | strings | select(test("^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+\\.[0-9]+$"))] | unique[]' "$2.json" | sort -u >"$2"
+	echo "reader rules for $1:" && cat "$2"
+	[ -s "$2" ] || { cat "$2.json"; return 1; }
+}
+# others <list>: fails, naming them, where the list holds a rule that is not the rulebook's for Go files.
+others() {
+	local left
+	left=$(comm -23 "$1" "$work/go-rules") || return 1
+	echo "$left"
+	[ -z "$left" ]
+}
+want 0 - "D: the query lists reader rules for a Go file" reader main.go "$work/for-go"
+want 0 - "D: and every one of them is about Go files" others "$work/for-go"
+want 0 docs.freshness.4 "D: the docs rule is listed for a Markdown file" reader README.md "$work/for-md"
+want 1 - "D: and not for the Go file" grep -x -F docs.freshness.4 "$work/for-go"
 exit "$red"
