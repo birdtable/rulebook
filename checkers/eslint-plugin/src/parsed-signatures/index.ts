@@ -18,6 +18,8 @@ const enumLike = 8 | 256 | 128;
 const valueSymbol = 1 | 2 | 16 | 32 | 512 | enumLike;
 const typeSymbol = 32 | 64 | 524288;
 const alias = 2097152;
+// A class's built-in prototype, typed Box<any> for a generic Box.
+const prototype = 4194304;
 
 interface Found {
   where: string;
@@ -107,7 +109,7 @@ function judge(checker: ts.TypeChecker, program: ts.Program) {
       }
     }
     return first(checker.getPropertiesOfType(type), (member) =>
-      theirs(member.declarations) || hidden(member)
+      member.flags & prototype || theirs(member.declarations) || hidden(member)
         ? undefined
         : walk(checker.getTypeOfSymbolAtLocation(member, at), `${where}.${member.getName()}`, at),
     );

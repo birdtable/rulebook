@@ -31,6 +31,7 @@ tester.run("parsed-signatures", parsedSignatures, {
     clean(`export type Colour = "red" | (string & {});`),
     clean(`export { type User } from "./adapter.js";`),
     clean(`const loose: any = 1; loose;`),
+    clean(`export class Box<T> { static empty = 0; constructor(public value: T) {} }`),
     // A package's generic, as a schema or a mock is: its arguments are its own.
     clean(`import type { Mock } from "vitest"; export declare const spy: Mock<() => any>;`),
   ],
