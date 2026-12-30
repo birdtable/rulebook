@@ -18,9 +18,12 @@ const UNNAMED = ["coverage-floor", "name-lists", "package-pins", "tsconfig-overl
 const go = { "go.mod": "module example.com/m\n" };
 const hook = (...commands) => ({ ...go, "lefthook.yml": commands.map((run, n) => `j${n}:\n  run: ${run}\n`).join("") });
 const licences = { "package.json": "{}\n", "licence-exceptions.json": "[]\n" };
+const released = (...commands) => ({ ".github/workflows/release.yml": `on: [workflow_dispatch]\njobs:\n  release:\n    steps:\n${commands.map((run) => `      - run: ${run}\n`).join("")}` });
+const embedding = (pattern) => ({ ...go, "web/embed.go": `package web\n\n//go:embed ${pattern}\nvar page embed.FS\n`, "web/dist/.gitkeep": "" });
 const PLANTED = {
 	"fuzz-targets/tests-generated-1": [{ "p/p_test.go": "package p\n" }, { "p/p.go": "package p\n" }],
 	"gate-records/exit-fields": [{ "calls.json": '{"allow":[]}\n' }, { "calls.json": '{"allow":[{"path":"a.go"}]}\n' }],
+	"structure/daemon-lifecycle-4": [embedding("dist"), embedding("all:dist")],
 	"gate-steps/softened-gate": [hook("golangci-lint run"), hook("golangci-lint run --issues-exit-code=0")],
 	"gate-steps/shell-linted": [
 		{ ...hook("shellcheck scripts/a.sh"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },
@@ -47,6 +50,7 @@ const PLANTED = {
 		{ "hooks/pre-push": "#!/bin/sh\ngo test -race ./a\n", ".github/workflows/t.yml": "jobs:\n  t:\n    steps:\n      - run: go test ./...\n" },
 		{ "hooks/pre-push": "#!/bin/sh\ngo test -race ./a\n", ".github/workflows/t.yml": "jobs:\n  t:\n    steps:\n      - run: go test -race ./a\n" },
 	],
+	"gate-steps/supply-release-2": [released("oasdiff breaking a b", "git push origin v2.0.0"), released("git push origin v2.0.0", "oasdiff breaking a b")],
 	"licence-exceptions/allowlist": [licences, licences],
 	"licence-exceptions/spdx": [licences, licences],
 	"licence-exceptions/exceptions": [licences, licences],
