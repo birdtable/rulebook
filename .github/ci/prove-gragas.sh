@@ -63,6 +63,8 @@ while read -r rule part pair path <&3; do
 		if [ -f "$src/$side/.gragas/checks.json" ]; then
 			jq -cS . "$src/$side/.gragas/checks.json" >"$folder/.gragas/checks.json"
 		fi
+		# The Go sample's exception for this rule would hide the finding; the reset below brings it back.
+		[ "$rule" != gates.command.1 ] || rm "$folder/gate/exemptions.json"
 		committed "$folder" "$rule-$side"
 		judged "$folder" "$other"
 		# A finding of a tool's config names its rule in its words alone.

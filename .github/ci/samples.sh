@@ -30,7 +30,7 @@ pinned_node "$work"
 # The pairs of the rules gragas's own checks hold, each in the sample of its language: check names the rule over
 # the bad side and not over the good one. The end code only records, since the pair's files stand in a project
 # that was not written around them.
-pairs="ts-server:gates.shared.8 ts-server:supply.secrets.4 ts-server:ts.runtime.1 go-cli:gates.ratchets.1 go-cli:gates.hooks.4"
+pairs="ts-server:gates.shared.8 ts-server:supply.secrets.4 ts-server:ts.runtime.1 go-cli:gates.ratchets.1 go-cli:gates.hooks.4 go-cli:gates.command.1"
 # pair_steps <sample>: declares the two rows of each of its pairs.
 pair_steps() {
 	local entry rule
@@ -110,6 +110,8 @@ paired() {
 			if [ -f "rulebook/pairs/$rule/1/$side/.gragas/checks.json" ]; then
 				jq -cS . "rulebook/pairs/$rule/1/$side/.gragas/checks.json" >"$folder/.gragas/checks.json"
 			fi
+			# The Go sample's exception for this rule would hide the finding; the reset below brings it back.
+			[ "$rule" != gates.command.1 ] || rm "$folder/gate/exemptions.json"
 			committed "$folder" "$rule-$side"
 			judged "$folder" "${2:-}"
 			# A finding of a tool's config names its rule in its words alone.
