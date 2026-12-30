@@ -182,6 +182,25 @@ state >"$base/after"
 cmp -s "$base/before" "$base/after" || { echo "pre-push-test: release-green changed the repository" >&2; bad=1; }
 rel release-moved 'origin already holds the tag' v1.0.0 "$(g rev-parse main)"
 
+# One push with a commit let through and a built release: the switch reaches the run over that commit and no
+# other. The release's tree gives the switch nothing to allow, so a go on the path says what each run is handed.
+mkdir "$base/bin"
+cat >"$base/bin/go" <<'END'
+#!/bin/sh
+echo "go: in $(basename "$PWD"): switch=${HATCH_ALLOW_HOOKS:-unset} sha=${PREPUSH_HOOKS_SHA:-unset}"
+END
+chmod +x "$base/bin/go"
+g switch -q changed-hook
+(cd "$repo" && {
+	echo "refs/heads/changed-hook $(g rev-parse HEAD) refs/heads/changed-hook $zero"
+	echo "refs/tags/v1.0.0 $(g rev-parse refs/tags/v1.0.0) refs/tags/v1.0.0 $zero"
+} | PATH="$base/bin:$PATH" HATCH_ALLOW_HOOKS=1 PREPUSH_HOOKS_SHA="$(g rev-parse HEAD)" sh hooks/pre-push origin none) >"$base/out" 2>&1 ||
+	{ echo "pre-push-test: switch-and-a-release: want green" >&2; bad=1; }
+for want in 'go: in repo: switch=1 ' 'go: in tree: switch=unset sha=unset'; do
+	grep -q -F "$want" "$base/out" || { echo "pre-push-test: switch-and-a-release: want the line: $want" >&2; bad=1; }
+done
+g switch -q main
+
 # The tree, the file modes and the messages of a tag gragas made. Its parent is this repository's main, as
 # the hook asks for one on origin/main.
 if [ "$#" -eq 2 ]; then

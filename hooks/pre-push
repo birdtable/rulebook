@@ -162,6 +162,8 @@ if [ -n "$refs" ]; then
 		sh "$own/home-paths.sh" . "$own/home-paths.allow"
 	)
 fi
+# The switch was for the commit above alone: no release's run is handed it.
+unset HATCH_ALLOW_HOOKS PREPUSH_HOOKS_SHA
 # A ref name holds no colon, no blank and no glob character.
 for r in $releases; do
 	sha=${r#*:}
