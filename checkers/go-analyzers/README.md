@@ -147,13 +147,20 @@ go build -o go-analyzers ./cmd/go-analyzers
 ./go-analyzers ./...
 ```
 
-Called with package patterns, the program runs `go vet` with itself as the tool and the flags of `go-analyzers.json`,
-beside the `go.mod` of the folder it is run from. A project writes that file itself; a nested module has its own. No
-folder above is searched, a link is not followed and a file over 64 KiB is not read. The file holds `flags`, each
-`<analyzer>.<flag>` with its value, and may hold `build`, which the program does not use. A key or a flag it does not
-know, a key twice or anything after the value is an error, and so is no file: nothing is vetted without its flags.
-The run does not pass while a rule that needs a flag has none, nor with no package to vet or one that does not load.
-It starts no package driver.
+Called with package patterns, the program runs `go vet` with itself as the tool and what `go-analyzers.json` asks. The
+file is the one beside the `go.mod` of the folder it is run from, or the one `--config <file>` names before the
+patterns. A project writes it itself; a nested module has its own. No folder above is searched, a link is not followed
+and a file over 64 KiB is not read.
+
+```json
+{"on": ["noassert", "manageddouble"], "flags": {"manageddouble.managed": "example.com/project/store.Store"}}
+```
+
+`on` names the analyzers that run, and no other does: at least one, each once. `flags` holds each `<analyzer>.<flag>`
+of an analyzer in `on` with its value, and may be empty. The file may hold `build`, which the program does not use. A
+key, an analyzer or a flag it does not know, a name that is a flag of `go vet` itself, a key or a name twice, or anything
+after the value is an error, and so is no file: nothing is vetted without it. The run does not pass while an analyzer in
+`on` that needs a flag has none, nor with no package to vet or one that does not load. It starts no package driver.
 `go vet -vettool="$PWD/go-analyzers" ./...` runs it too, with the flags you give.
 
 As `go vet`'s tool it reads the package go vet hands it and nothing else: no network, no file outside that package (`leakcheck` reads
