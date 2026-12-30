@@ -359,3 +359,29 @@ test("a family is named by a prefix or by names joined by a colon", () => {
 		assert.equal(got.findings.length, 1, word);
 	}
 });
+
+test("tests-isolation-3-once: a Go package is one place, and an import of types alone starts nothing", () => {
+	const go = 'package db\n\nimport (\n\t"github.com/testcontainers/testcontainers-go/modules/postgres"\n)\n';
+	assert.deepEqual(run1("tests-isolation-3-once", { "testdb/a.go": go, "testdb/b.go": go }).findings, []);
+	assert.equal(run1("tests-isolation-3-once", { "testdb/a.go": go, "orders/b_test.go": go }).findings.length, 2);
+	const helper = 'import { GenericContainer } from "testcontainers";\n';
+	assert.deepEqual(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": 'import type { StartedTestContainer } from "testcontainers";\n' }).findings, []);
+	assert.deepEqual(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": '// import { GenericContainer } from "testcontainers";\n' }).findings, []);
+	assert.equal(run1("tests-isolation-3-once", { "h.py": "from testcontainers.postgres import PostgresContainer\n", "test_a.py": "import testcontainers\n" }).findings.length, 2);
+	assert.equal(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": 'const t = await import("@testcontainers/redis");\n' }).findings.length, 2);
+});
+
+test("service-outbox-1: one folder may hold several importers, and a name that only begins the same is another", () => {
+	const bus = 'import { Kafka } from "kafkajs";\n';
+	assert.deepEqual(run1("service-outbox-1", { "src/outbox/a.ts": bus, "src/outbox/b.ts": bus, "src/x.ts": 'import x from "nats-hemera";\n' }).findings, []);
+	const go = 'package x\n\nimport sns "github.com/aws/aws-sdk-go-v2/service/sns"\n';
+	assert.deepEqual(run1("service-outbox-1", { "outbox/a.go": go, "orders/b.go": go }).findings.map((f) => f.line), [3, 3]);
+});
+
+test("web-parts-18: each stack's check is looked for where a command stands", () => {
+	const got = (files) => run1("web-parts-18", files).findings.map((f) => f.path);
+	assert.deepEqual(got({ "a.astro": "", "b.tsx": "", "Makefile": "check:\n\tastro check\n" }), []);
+	assert.deepEqual(got({ "b.tsx": "", "Makefile": "check:\n\ttsc -b\n" }), []);
+	assert.deepEqual(got({ "b.tsx": "", "package.json": '{"devDependencies":{"tsc-alias":"1.0.0"}}' }), ["b.tsx"]);
+	assert.deepEqual(got({ "a.astro": "", "Makefile": "# astro check\n" }), ["a.astro"]);
+});
