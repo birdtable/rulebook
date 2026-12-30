@@ -349,3 +349,19 @@ test("a family is named by a prefix or by names joined by a colon", () => {
 		assert.equal(got.findings.length, 1, word);
 	}
 });
+
+test("gates-own-rules-6-imports: a package's subpath is reached only when the gate exports declare it", () => {
+	const files = {
+		"packages/core/package.json": '{ "name": "@acme/core" }\n',
+		"gate/check.mjs": [
+			'import "@acme/core/internal/facts";',
+			'import "@acme/core/reports";',
+			'import "@acme/core/internal/other";',
+			'import "@acme/core/internal-anything";',
+			'import "@acme/core";',
+		].join("\n"),
+	};
+	const places = { gate: ["gate/**"], "gate-exports": ["packages/core/internal/facts.ts", "@acme/core/reports"] };
+	const got = check({ entries: [{ entry: "gates-own-rules-6-imports", places }], files });
+	assert.deepEqual(got.findings.map((f) => f.line), [3, 4, 5]);
+});
