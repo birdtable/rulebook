@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "tests.measures.1",
-      "command": "tier-times tiers.json",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "times"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"tier-times tiers.json","rule":"tests.measures.1","wired":{"file":".github/workflows/ci.yml","name":"times"}}],"format":1}

@@ -1,13 +1,1 @@
-{
-  "format": 1,
-  "checks": [
-    {
-      "rule": "tests.selection.7",
-      "command": "run-once runs.jsonl",
-      "wired": {
-        "file": ".github/workflows/ci.yml",
-        "name": "once"
-      }
-    }
-  ]
-}
+{"checks":[{"command":"run-once runs.jsonl","rule":"tests.selection.7","wired":{"file":".github/workflows/ci.yml","name":"once"}}],"format":1}
