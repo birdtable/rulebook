@@ -53,17 +53,31 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/health/doc.go",
-   "misses": "A Go struct with a ready field and without version, commit or start time. A daemon with no health document, the one shared handler, what liveness and readiness call and the alert are not checked.",
+   "misses": "A struct with a ready field and without version, commit or start time, in the files of the health document. A daemon with no health document, the one shared handler, what liveness and readiness call and the alert are not checked.",
    "options": {
     "files": [
-     "**/*.go"
+     null
     ],
     "ignores": [
      "**/*_test.go"
     ],
     "language": "go",
     "message": "daemon.health.1: the health document holds ready, version, commit and start time (rulebook program/daemon, health)"
+   },
+   "fills": {
+    "/files/0": "health-document"
    }
+  }
+ ],
+ "places": [
+  {
+   "place_id": "health-document",
+   "line": "The Go files that hold the daemon's health document.",
+   "shape": "paths",
+   "exempts": false,
+   "example": [
+    "internal/health/**"
+   ]
   }
  ]
 }

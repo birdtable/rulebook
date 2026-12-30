@@ -20,7 +20,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/core/act.go",
-   "misses": "A request, header or URL type named in a core file. Believing the peer only from the connection, ignoring spoofed headers and building the identity only in the doors are not checked.",
+   "misses": "A request, header or URL type named in a core file. Believing the peer only from the connection, ignoring spoofed headers and building the identity only in the doors are not checked. A url.URL in the core that holds a configured address is reported too.",
    "options": {
     "files": [
      null

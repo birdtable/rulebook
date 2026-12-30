@@ -13,7 +13,7 @@
    "entry": "daemon-resilience-1-uncapped-body",
    "value": {
     "kind": "call_expression",
-    "regex": "^(io\\.ReadAll|json\\.NewDecoder)\\(\\w+\\.Body\\)",
+    "regex": "^(io\\.ReadAll|json\\.NewDecoder)\\((r|req|request)\\.Body\\)",
     "not": {
      "inside": {
       "kind": "source_file",
@@ -25,12 +25,22 @@
      }
     },
     "inside": {
-     "kind": "function_declaration",
      "stopBy": "end",
      "has": {
       "field": "parameters",
       "regex": "\\*http\\.Request"
-     }
+     },
+     "any": [
+      {
+       "kind": "function_declaration"
+      },
+      {
+       "kind": "method_declaration"
+      },
+      {
+       "kind": "func_literal"
+      }
+     ]
     }
    },
    "severity": "error",
@@ -38,7 +48,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/door/post.go",
-   "misses": "A handler that reads r.Body in a file with no MaxBytesReader. A cap in middleware is reported. The cap on concurrent requests and the bounds of queues are not checked.",
+   "misses": "A handler that reads r.Body, req.Body or request.Body in a file with no MaxBytesReader. A request under another name is not seen and a cap in middleware is reported. The cap on concurrent requests and the bounds of queues are not checked.",
    "options": {
     "files": [
      "**/*.go"
