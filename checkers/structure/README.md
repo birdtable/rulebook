@@ -31,6 +31,7 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `raceRuns` | the patterns of the files that hold the race run: a Makefile, a workflow |
 | `slots`, `entryPoints` | the patterns of the registry packages' folders, and of the files that may register |
 | `brandNames`, `brandedSources`, `brandConfig` | the file of brand literals, the sources to read, the one file that holds them |
+| `programNames`, `infraSources`, `programNameHome` | the file of the program's name, the infrastructure sources, the one file that writes it |
 | `binaries`, `closures` | the patterns of the binaries' main folders, and JSON: folder to its allow file |
 
 `arch-decisions-2`, `arch-structure-1` and `arch-structure-2` are not judged where a source file is passed over now,

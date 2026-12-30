@@ -300,6 +300,7 @@ export const ENTRIES = {
 	"arch-ports-17": wordList("platformWords", "fakes", "the fake of the ports holds no word of one platform"),
 	"arch-shared-2": wordList("productWords", "sharedSources", "a shared module holds no product word"),
 	"web-content-7": wordList("brandNames", "brandedSources", "a brand literal is written once, in the brand config", "brandConfig"),
+	"sst-constructs-2": wordList("programNames", "infraSources", "the program name is written in one place of the infrastructure code", "programNameHome"),
 	"arch-shared-10": (x) => {
 		x.moved("sharedParts", "listing");
 		const listing = read(x.files, x.set.listing).split("\n");

@@ -1,0 +1,38 @@
+{
+ "id": "sst.constructs.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/sst-constructs-2",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "infra/api.ts",
+   "misses": "The listed program name as a whole word in the infrastructure sources outside its one file. A second writing inside that file, and Go's state paths, are not checked."
+  }
+ ],
+ "places": {
+  "programNames": {
+   "shape": "a file, one name a line",
+   "example": "infra/program.txt"
+  },
+  "infraSources": {
+   "shape": "paths",
+   "example": [
+    "infra/**"
+   ]
+  },
+  "programNameHome": {
+   "shape": "a file",
+   "example": "infra/app.ts"
+  }
+ }
+}
