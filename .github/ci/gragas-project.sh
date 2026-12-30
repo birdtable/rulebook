@@ -6,8 +6,11 @@
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
-# The plugins whose tool a sample project runs. agnix is locked too, and no sample's parts bind a rule of it.
-locked="actionlint ast-grep eslint golangci-lint markdownlint-cli2 tsc zizmor"
+# The plugins whose tool a sample project runs. agnix, commitlint, dependency-cruiser and prettier are locked too,
+# and none of them is run here: no sample's parts bind an active or trial rule of one.
+locked="actionlint ast-grep eslint golangci-lint jscpd knip markdownlint-cli2 syncpack tsc zizmor"
+# Those of them that are of TypeScript alone: in a Go project check says they are of other parts, which is right.
+ts_only="jscpd knip syncpack"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
 # pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
@@ -116,7 +119,10 @@ machine() {
 		"eslint@10.16.0": "\($npm)/eslint",
 		"golangci-lint@\($lint)": "\($bin)/golangci-lint",
 		"markdownlint-cli2@0.24.0": "\($npm)/markdownlint-cli2",
-		"tsc@6.0.3": "\($npm)/tsc"}}') || return 1
+		"tsc@6.0.3": "\($npm)/tsc",
+		"jscpd@5.4.4": "\($npm)/jscpd",
+		"knip@6.56.0": "\($npm)/knip",
+		"syncpack@15.5.0": "\($npm)/syncpack"}}') || return 1
 	printf '%s\n' "$tools" >"$dir/tools.json"
 	printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
 }
@@ -296,7 +302,7 @@ configure() {
 			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
 			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 			case $part:$name in
-			*:actionlint | *:zizmor | ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
+			*:actionlint | *:zizmor | ts:eslint | ts:tsc | ts:jscpd | ts:knip | ts:syncpack | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
 		printf '      - run: node_modules/.bin/ast-grep scan\n'
@@ -310,12 +316,16 @@ configure() {
 	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 }
 
-# unchecked <answer> <tool>: the words of each tool not checked that count. The one row let through is that of
-# <tool>, "" for none, where check says that the tool is of other parts than the project's.
+# unchecked <answer> <tool> [<folder>]: the words of each tool not checked that count. The rows let through are
+# those where check says that a tool is of other parts than the project's: the row of <tool>, "" for none, and,
+# where the folder is a Go project, the rows of the tools of TypeScript alone.
 unchecked() {
-	jq -r --arg locked "$locked" --arg other "$2" '($locked | split(" ")) as $held | [.not_checked[]
+	local other=$2
+	[ -z "${3:-}" ] || [ ! -f "$3/go.mod" ] || other="$other $ts_only"
+	jq -r --arg locked "$locked" --arg other "$other" '($locked | split(" ")) as $held | ($other | split(" ")) as $away
+		| [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
-		| select((.tool == $other and .left.other_parts == true) | not)
+		| select((.left.other_parts == true and ((.tool // "") as $t | $away | index($t) != null)) | not)
 		| .msg] | join("; ")' "$1"
 }
 
@@ -331,7 +341,7 @@ judged() {
 	gg "$1" check ${ci:+"$ci"} ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
-	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
+	red=$(unchecked "$work/check.json" "${2:-}" "$1" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }
