@@ -91,6 +91,17 @@ function budgets(x, files) {
 	return list;
 }
 
+// A source file that the endings at the merge base took and these do not is not judged.
+function unsourced(x) {
+	if (x.had === null || x.was === null) throw new NotJudged("the settings at the merge base can't be read");
+	if (x.had === undefined && x.was === undefined) return;
+	const old = x.was?.sources ?? DEFAULTS.sources;
+	const takes = (ends, path) => ends.some((end) => path.endsWith(end));
+	for (const path of Object.keys(x.files).sort()) {
+		if (takes(old, path) && !takes(x.set.sources, path)) x.skip(`${path} is not read now and was by the settings at the merge base`);
+	}
+}
+
 export const ENTRIES = {
 	"exit-fields": (x) => {
 		for (const row of allowed(x)) {
@@ -113,6 +124,7 @@ export const ENTRIES = {
 	},
 	"new-exemption": (x) => {
 		const { path, now, old } = exemptions(x);
+		stayed(x, "exemptions");
 		const records = added(x);
 		for (const row of now) {
 			// A row narrowed to less than it held is not new.
@@ -252,6 +264,7 @@ export const ENTRIES = {
 			return layers;
 		};
 		const layers = x.some(layersOf(x.files), x.set.layout);
+		unsourced(x);
 		const legacy = (path, among) => x.set.sources.some((end) => path.endsWith(end)) && !among.some((layer) => within(path, layer));
 		// Legacy files that are gone: one of them with the same text is a rename.
 		const old = own(before, x.set.layout) ? layersOf(before) : layers;

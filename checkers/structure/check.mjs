@@ -107,7 +107,7 @@ function required(files, path) {
 	let block = false;
 	for (const line of read(files, path).split("\n").map((l) => l.trim())) {
 		if (line === ")") block = false;
-		else if (/^require \($/.test(line)) block = true;
+		else if (/^require\s*\($/.test(line)) block = true;
 		else {
 			const found = block ? /^(\S+)\s+v\S+/.exec(line) : /^require\s+(\S+)\s+v\S+/.exec(line);
 			if (found && !line.endsWith("// indirect")) out.push(found[1]);
@@ -116,10 +116,26 @@ function required(files, path) {
 	return out;
 }
 
+// A source file that the settings at the merge base read and these pass over, or a folder whose name they
+// forbade and these do not, is not judged.
+function loosened(x) {
+	if (x.had === null || x.was === null) return x.skip("the settings at the merge base can't be read");
+	if (x.had === undefined && x.was === undefined) return;
+	const old = { ...DEFAULTS, ...x.was };
+	const read = (set, p) => set.sources.some((e) => p.endsWith(e)) && !dirname(p).split("/").some((part) => set.skipped.includes(part));
+	const passed = Object.keys(x.files).sort().find((p) => read(old, p) && !read(x.set, p));
+	if (passed) x.skip(`${passed} is passed over now and was not by the settings at the merge base`);
+	const folderNames = new Set([...folders(x, x.files).keys()].map((folder) => folder.split("/").at(-1)));
+	for (const name of old.forbidden) {
+		if (!x.set.forbidden.includes(name) && folderNames.has(name)) x.skip(`forbidden names ${name} no more, and a folder bears it`);
+	}
+}
+
 export const ENTRIES = {
 	"arch-decisions-2": (x) => {
 		x.moved("manifests", "modules");
 		const old = base(x);
+		loosened(x);
 		const like = list(x.set.modules).map(glob);
 		const had = folders(x, old);
 		unmatched(x, list(x.set.modules), [...had.keys(), ...folders(x, x.files).keys()], "modules place");
@@ -170,6 +186,7 @@ export const ENTRIES = {
 	},
 	"arch-structure-1": (x) => {
 		const had = folders(x, base(x));
+		loosened(x);
 		some(kept(x, x.files).filter((p) => source(x, p)), "the tree");
 		const now = folders(x, x.files);
 		for (const [folder, at] of now) {
@@ -279,7 +296,7 @@ export const ENTRIES = {
 	},
 };
 
-function context(input, options, places, made, found, unjudged, notes, entry, had) {
+function context(input, options, places, made, found, unjudged, notes, entry, had, was) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
@@ -296,6 +313,8 @@ function context(input, options, places, made, found, unjudged, notes, entry, ha
 		files: input.files,
 		before: input.before,
 		made: made ?? {},
+		had,
+		was,
 		filled: (name) => places?.[name] !== undefined,
 		skip: (reason) => unjudged.push({ entry, reason }),
 		// Places the settings at the merge base name and these do not, or settings there that can't be read.
@@ -318,14 +337,14 @@ export function check(input) {
 	const findings = [];
 	const notJudged = [];
 	const notes = [];
-	for (const { entry, options, places, basePlaces, made } of input.entries) {
+	for (const { entry, options, places, basePlaces, baseOptions, made } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
 		}
 		const found = [];
 		try {
-			ENTRIES[entry](context(input, options, places, made, found, notJudged, notes, entry, basePlaces));
+			ENTRIES[entry](context(input, options, places, made, found, notJudged, notes, entry, basePlaces, baseOptions));
 			findings.push(...found);
 		} catch (e) {
 			// One entry's broken file does not take the others' findings with it.

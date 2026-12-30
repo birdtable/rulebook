@@ -4,6 +4,7 @@ import { matching, placed } from "./shared.mjs";
 
 export function contractFirst(x) {
 	const old = x.base();
+	x.moved("live-paths");
 	const gone = placed(x, old, x.set["live-paths"], "live-paths").filter((path) => !Object.hasOwn(x.files, path));
 	if (!gone.length) return;
 	const path = x.set["refactor-records"];

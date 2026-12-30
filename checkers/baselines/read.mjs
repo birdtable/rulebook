@@ -1,7 +1,7 @@
 // What the checks over a project's own files share: how an entry is run, and how its files are read.
 // Nothing here reads a disk or starts a program.
 
-import { NotJudged, openInput, unlike } from "./input.mjs";
+import { NotJudged, openInput, renamed, unlike } from "./input.mjs";
 
 export { NotJudged };
 
@@ -35,7 +35,7 @@ export function isDate(value) {
 }
 
 // A run of one entry: its places and options, the files, and a way to report.
-function context(input, options, places, defaults, entry, found, skipped, had, notes) {
+function context(input, options, places, defaults, entry, found, skipped, had, was, notes) {
 	// A place or an option the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...defaults, ...options, ...places }, {
 		get(all, key) {
@@ -75,6 +75,16 @@ function context(input, options, places, defaults, entry, found, skipped, had, n
 		set,
 		files: input.files,
 		base,
+		// The entry's places and options at the merge base: null where they can't be known.
+		had,
+		was,
+		// Says each of these places that the settings at the merge base name and these name no more.
+		moved: (...keys) => {
+			for (const key of keys) {
+				const reason = renamed(had, key, set[key]);
+				if (reason) skipped.push({ entry, reason });
+			}
+		},
 		// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
 		compare: (key, path = set[key]) => {
 			const { why, note } = unlike(input.files, base(), had, key, set[key], path);
@@ -115,7 +125,7 @@ export function run(entries, input, defaults = {}) {
 	const findings = [];
 	const notJudged = [];
 	const notes = [];
-	for (const { entry, options, places, basePlaces } of input.entries) {
+	for (const { entry, options, places, basePlaces, baseOptions } of input.entries) {
 		if (!own(entries, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
@@ -123,7 +133,7 @@ export function run(entries, input, defaults = {}) {
 		const found = [];
 		const skipped = [];
 		try {
-			entries[entry](context(input, options, places, defaults, entry, found, skipped, basePlaces, notes));
+			entries[entry](context(input, options, places, defaults, entry, found, skipped, basePlaces, baseOptions, notes));
 			findings.push(...found);
 			notJudged.push(...skipped);
 		} catch (error) {

@@ -319,11 +319,25 @@ function destroys(words) {
 		read.take("if", "exists");
 		read.take("only");
 		const table = read.name();
+		let depth = 0;
+		let starts = true;
 		while (read.peek() !== undefined) {
-			if (!read.take("alter")) {
-				read.skip();
+			// MySQL's two forms give a column a new type, each at the start of a part.
+			if (starts && depth === 0 && (read.take("modify") || read.take("change"))) {
+				read.take("column");
+				read.take("if", "exists");
+				read.take("(");
+				found.push(`the type of ${table}.${read.name()}`);
+				starts = false;
 				continue;
 			}
+			if (!read.take("alter")) {
+				const word = read.skip();
+				depth += is(word, "(") ? 1 : is(word, ")") ? -1 : 0;
+				starts = depth === 0 && is(word, ",");
+				continue;
+			}
+			starts = false;
 			read.take("column");
 			const column = read.name();
 			// Whether a new type keeps every value can't be told from the statement.

@@ -1,7 +1,7 @@
 // The rulebook's checks over a project's documents and the files they name.
 // check(input) reads nothing but input: the runner reads the files and fills `before`.
 import { posix } from "node:path";
-import { blobs, maybeMoved, NotJudged, openInput, scanned, unlike } from "./input.mjs";
+import { blobs, maybeMoved, NotJudged, openInput, renamed, scanned, unlike } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -157,6 +157,11 @@ function context(input, options, places, found, entry, skipped, had, notes) {
 		markdown: () => some(markdownPaths, "no Markdown file is there"),
 		markdownPaths,
 		skip, compare,
+		// Says where the settings at the merge base name more for this place than these do.
+		moved: (name) => {
+			const why = renamed(had, name, place(name));
+			if (why) skip(why);
+		},
 		at: (path, line, message) => found.push({ entry, path, line, message }),
 		base: () => {
 			if (input.before === undefined) throw new NotJudged("there is no merge base");
@@ -351,6 +356,7 @@ export const ENTRIES = {
 	},
 	"docs-freshness-3-date-only": (x) => {
 		const before = x.base();
+		x.moved("docs-folder");
 		const without = (t) => t.replace(/^as_of:.*$/m, "").replace(/^(Status:.*?)(?:As of|Date):? [^.\n]+(?:\.|$)/m, "$1");
 		// A doc the base lacks may be one that left it under another name.
 		const gone = Object.keys(before).filter((p) => p.endsWith(".md") && !own(x.files, p));

@@ -4,6 +4,7 @@ import { filled, matching, placed } from "./shared.mjs";
 
 export function touched(x) {
 	const old = x.base();
+	x.moved("behaviour-records", "documents");
 	const differs = (path) => !Object.hasOwn(x.files, path) || !Object.hasOwn(old, path) || x.digest(path) !== x.baseDigest(path);
 	const behaviour = placed(x, old, x.set["behaviour-records"], "behaviour-records");
 	const surface = behaviour.filter(differs);
@@ -11,7 +12,12 @@ export function touched(x) {
 	const path = x.set["no-docs"];
 	// Neither a behaviour record nor the record of no document is a document, whatever pattern takes it.
 	const documents = [...matching(x.files, x.set.documents), ...matching(old, x.set.documents)];
-	if (documents.some((file) => file !== path && !behaviour.includes(file) && differs(file))) return;
+	const touchedNow = documents.filter((file) => file !== path && !behaviour.includes(file) && differs(file));
+	// A document that only a pattern added by this change takes does not stand for one the base's took.
+	const held = x.had?.documents;
+	const before = held === undefined ? undefined : [...matching(x.files, held), ...matching(old, held)];
+	if (touchedNow.some((file) => before === undefined || before.includes(file))) return;
+	if (touchedNow.length) throw new NotJudged(`${touchedNow[0]} is a document now and was not by the settings at the merge base`);
 	const why = x.compare("no-docs");
 	if (why) throw new NotJudged(why);
 	const records = (files) => (Object.hasOwn(files, path) ? x.rows(path, "none", files) : []);

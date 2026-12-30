@@ -18,8 +18,13 @@ input holds no commit and no history. `read.mjs` and `input.mjs` are the shared 
 | `arch-decisions-5` | `id-files` | `heading` |
 | `daemon-resilience-7` | `recurring-runs`, `run-budgets` | |
 
+A change that loosens a place is not judged: a pattern the merge base's settings named for `manifests`, `surfaces`,
+`behaviour-records`, `documents`, `live-paths`, `id-files` or `recurring-runs` that is named no more, or a document
+that only a pattern added to `documents` takes.
+
 ## Misses
 
+- `heading`, `licences` and `releaseDays` are not compared with the merge base's.
 - A record or a list the base lacks is not judged where the change also takes away a file of the same ending; one kept beside a place pointed elsewhere is read as new.
 - supply.intake.3 reads the fields a record states, not whether they are true; a licence written as an expression is not one of the list; a module only the lock file names is not seen.
 - supply.intake.8 does not know whether a family is complete, and a row taken out whole is not seen.

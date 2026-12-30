@@ -1,17 +1,22 @@
 // A place narrowed in the change that loses what it judged: what the base's places or options took is not judged.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { check as baselines } from "./baselines/check.mjs";
 import { check as builtWeb } from "./built-web/check.mjs";
+import { check as changeRecords } from "./change-records/check.mjs";
 import { check as docs } from "./docs/check.mjs";
+import { check as gateRecords } from "./gate-records/check.mjs";
 import { check as nameLists } from "./name-lists/check.mjs";
 import { check as layers } from "./layers/check.mjs";
 import { places as layerPlaces } from "./layers/test/run.mjs";
 import { check as lintReports } from "./lint-reports/check.mjs";
 import { check as projectConfig } from "./project-config/check.mjs";
 import { asRunner } from "./runner-input.mjs";
+import { check as sqlFiles } from "./sql-files/check.mjs";
 import { check as structure } from "./structure/check.mjs";
 import { check as stylesheets } from "./stylesheets/check.mjs";
 import { check as unitFiles } from "./unit-files/check.mjs";
+import { check as webBudget } from "./web-budget/check.mjs";
 import { check as webSource } from "./web-source/check.mjs";
 
 const judge = (check, entry, files, before, rest = {}) => check(asRunner({ entries: [{ entry, ...rest }], files, before }));
@@ -159,4 +164,118 @@ test("a place that takes no file is named beside one that does", () => {
 	}
 	gone(judge(webSource, "web-testing-8-file", { "p/a.tsx": "" }, undefined, { places: { pages: ["p/*", "typo/*"] } }), "the pages pattern typo/* matches nothing");
 	gone(judge(webSource, "web-content-10-keys", { "m/en.json": '{"a":"x"}' }, undefined, { places: { messages: ["m/*.json", "typo/*"], base: "en" } }), "the messages pattern typo/* matches nothing");
+});
+
+// A change that loosens the setting that judges it, and forms an entry passed in silence.
+const has = (got, part) => assert.ok(why(got).some((r) => r.includes(part)), `${part}: ${JSON.stringify(got)}`);
+const red = (got, count = 1) => assert.equal(got.findings.length, count, JSON.stringify(got));
+
+test("oversize-count does not judge a change that raises max or widens excluded", () => {
+	const before = { "a.js": "1\n", "gen/b.js": "1\n" };
+	const files = { "a.js": "1\n2\n3\n", "gen/b.js": "1\n2\n3\n" };
+	const got = (options, baseOptions) => judge(baselines, "oversize-count", files, before, { options, baseOptions, basePlaces: {} });
+	has(got({ max: 5 }, { max: 2 }), "max rose from 2 to 5");
+	has(got({ max: 2, excluded: ["gen/**"] }, { max: 2 }), "gen/b.js is excluded now");
+	has(judge(baselines, "oversize-count", files, before, { options: { max: 2 }, baseOptions: null, basePlaces: null }), "can't be read");
+});
+
+test("suppressed-file-lines does not judge a suppressions place pointed elsewhere", () => {
+	const files = { "a.json": '{"x.js":{}}', "b.json": '{"y.js":{}}', "x.js": "1\n2\n", "y.js": "1\n" };
+	const got = judge(baselines, "suppressed-file-lines", files, { ...files, "x.js": "1\n" }, { places: { suppressions: "b.json" }, basePlaces: { suppressions: "a.json" } });
+	has(got, named("suppressions", "a.json"));
+});
+
+test("change-records does not judge a pattern place narrowed or pointed elsewhere", () => {
+	const files = { "a.md": "# a-b\n", "README.md": "", "package.json": "{}", "u.timer": "", "b.json": '{"runs":[]}' };
+	const cases = [
+		["arch-structure-8", "live-paths", { "refactor-records": "r.json" }],
+		["supply-intake-3", "manifests", { "intake-record": "i.json" }],
+		["web-delivery-5", "surfaces", { "surface-signatures": "s.json" }],
+		["docs-samples-3", "behaviour-records", { documents: ["README.md"], "no-docs": "n.json" }],
+		["docs-samples-3", "documents", { "behaviour-records": ["u.timer"], "no-docs": "n.json" }],
+		["arch-decisions-5", "id-files", {}],
+		["daemon-resilience-7", "recurring-runs", { "run-budgets": "b.json" }],
+	];
+	for (const [entry, key, rest] of cases) {
+		const held = key === "manifests" ? "package.json" : "a.md";
+		const got = judge(changeRecords, entry, files, files, { places: { ...rest, [key]: [held] }, basePlaces: { ...rest, [key]: [held, "gone.md"] } });
+		has(got, named(key, "gone.md"));
+	}
+});
+
+test("a document the change adds to the documents place does not stand for the change's document", () => {
+	const before = { "c.json": "1", "README.md": "", "x.ts": "1" };
+	const files = { "c.json": "2", "README.md": "", "x.ts": "2", "n.json": '{"none":[]}' };
+	const places = { "behaviour-records": ["c.json"], "no-docs": "n.json" };
+	const got = judge(changeRecords, "docs-samples-3", files, before, { places: { ...places, documents: ["README.md", "x.ts"] }, basePlaces: { ...places, documents: ["README.md"] } });
+	has(got, "x.ts is a document now");
+});
+
+test("docs-freshness-3-date-only does not judge a narrowed docs folder", () => {
+	const files = { "docs/a.md": "Status: open. As of 2026-01-02.\n", "notes/b.md": "x\n" };
+	const got = judge(docs, "docs-freshness-3-date-only", files, files, { places: { "docs-folder": "notes/**" }, basePlaces: { "docs-folder": "docs/**" } });
+	has(got, named("docs-folder", "docs/**"));
+});
+
+test("new-exemption does not judge an exemptions place pointed elsewhere", () => {
+	const file = '{"exemptions":[{"id":"a","rule":"r","path":"x"}]}';
+	const files = { "narrow.json": file, "wide.json": file, "changes.json": '{"changes":[]}' };
+	const places = { changes: "changes.json" };
+	const got = judge(gateRecords, "new-exemption", files, files, { places: { ...places, exemptions: "wide.json" }, basePlaces: { ...places, exemptions: "narrow.json" } });
+	has(got, "narrow.json for exemptions");
+});
+
+test("legacy-files does not judge narrowed sources", () => {
+	const before = { "l.json": '{"layers":["src"]}', "old/a.go": "1" };
+	const files = { ...before, "old/b.ts": "2" };
+	const got = judge(gateRecords, "legacy-files", files, before, { places: { layout: "l.json" }, basePlaces: { layout: "l.json" }, options: { sources: [".go"] }, baseOptions: {} });
+	has(got, "old/b.ts is not read now");
+});
+
+test("a column a MySQL form retypes is destroyed", () => {
+	for (const sql of ["ALTER TABLE a MODIFY COLUMN b int;", "ALTER TABLE a MODIFY b int;", "ALTER TABLE a ADD c int, CHANGE COLUMN b d int;"]) {
+		const got = judge(sqlFiles, "planned", { "m/2.sql": sql, "plans/p.md": "x\n" }, {}, { places: { files: "m/**", plans: "plans/**" }, basePlaces: {} });
+		assert.ok(got.findings.some((f) => f.message.includes("the type of a.b")), `${sql}: ${JSON.stringify(got)}`);
+	}
+});
+
+test("structure does not judge a folder the change adds to skipped, or a forbidden name it drops", () => {
+	const before = { "a/x.go": "" };
+	const files = { ...before, "util/y.go": "" };
+	for (const entry of ["arch-decisions-2", "arch-structure-1"]) {
+		const got = judge(structure, entry, files, before, { places: { modules: ["*"], records: "d/", manifests: ["go.mod"], doors: "doors.json" }, options: { skipped: ["util"] }, baseOptions: {}, basePlaces: {} });
+		has(got, "util/y.go is passed over now");
+	}
+	const got = judge(structure, "arch-structure-1", { ...before, "util/y.go": "" }, before, { places: { doors: "doors.json" }, options: { forbidden: [] }, baseOptions: {}, basePlaces: {} });
+	has(got, "forbidden names util no more");
+});
+
+test("a require block with no space is read", () => {
+	const places = { modules: ["*"], records: "d/", manifests: ["go.mod"] };
+	const got = judge(structure, "arch-decisions-2", { "go.mod": "module m\nrequire(\n\tx.test/a v1.0.0\n)\n" }, { "go.mod": "module m\n" }, { places });
+	red(got);
+});
+
+test("declarations straight inside an at-rule inside a rule are read", () => {
+	const css = ":root { --a: 1; @media (prefers-color-scheme: dark) { --a: 2; --b: 3 } }";
+	for (const entry of ["web-tokens-11-override", "web-tokens-11-mode"]) assert.ok(judge(stylesheets, entry, { "a.css": css }).findings.length > 0, entry);
+	red(judge(stylesheets, "web-accessibility-5", { "a.css": ".p { @media (min-width: 1px) { animation: x 1s } }" }));
+});
+
+test("keep-alive finds every condition that restarts after a clean exit", () => {
+	const plist = (alive) => `<plist version="1.0"><dict><key>KeepAlive</key><dict>${alive}</dict></dict></plist>`;
+	const found = (alive) => judge(unitFiles, "keep-alive", { "d/a.plist": plist(alive) }, undefined, { places: { files: "d" } }).findings.length;
+	assert.equal(found("<key>Crashed</key><false/>"), 1);
+	assert.equal(found("<key>OtherJobEnabled</key><dict><key>b</key><true/></dict>"), 1);
+	assert.equal(found("<key>PathState</key><dict><key>/a</key><true/></dict>"), 1);
+	assert.equal(found("<key>Crashed</key><true/><key>SuccessfulExit</key><false/>"), 0);
+});
+
+test("banned-present-shrinks finds a name unbanned by the change, and an optional dependency", () => {
+	const places = { manifest: "package.json", banned: "banned.json" };
+	const base = { "package.json": '{"dependencies":{"a":"1"}}', "banned.json": '["x","y"]' };
+	const got = (files, rest = {}) => judge(webBudget, "banned-present-shrinks", { ...base, ...files }, base, { places, basePlaces: places, ...rest });
+	has(got({ "package.json": '{"dependencies":{"a":"1","x":"1"}}', "banned.json": '["y"]' }), "names it no more");
+	red(got({ "package.json": '{"dependencies":{"a":"1"},"optionalDependencies":{"x":"1"}}' }));
+	has(got({ "other.json": '["y"]' }, { places: { ...places, banned: "other.json" } }), named("banned", "banned.json"));
 });

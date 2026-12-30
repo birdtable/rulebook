@@ -89,6 +89,8 @@ const at = (x, path, key, message) => x.at(path, x.line(path, key), message);
 
 const lines = (text) => text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 
+const DEFAULTS = { max: 1000, excluded: [] };
+
 const CODE = /\.(go|py|astro|liquid|ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 
 function glob(pattern) {
@@ -97,6 +99,20 @@ function glob(pattern) {
 		.map((p) => (p === "**/" ? "(?:.*/)?" : p === "**" ? ".*" : p === "*" ? "[^/]*" : p.replace(/[.+?^${}()|[\]\\]/g, "\\$&")))
 		.join("");
 	return new RegExp(`^${body}$`);
+}
+
+// A limit raised, or a code file excluded that the settings at the merge base counted, is not judged.
+function loosened(x, excluded) {
+	if (x.had === null || x.was === null) throw new NotJudged("the settings at the merge base can't be read");
+	if (x.had === undefined && x.was === undefined) return;
+	const old = { max: DEFAULTS.max, excluded: DEFAULTS.excluded, ...x.was, ...x.had };
+	if (x.set.max > old.max) x.skip(`max rose from ${old.max} to ${x.set.max} since the merge base`);
+	const before = [old.excluded].flat().map(glob);
+	for (const path of Object.keys(x.files).sort()) {
+		if (CODE.test(path) && excluded.some((e) => e.test(path)) && !before.some((e) => e.test(path))) {
+			x.skip(`${path} is excluded now and not by the settings at the merge base`);
+		}
+	}
 }
 
 export const ENTRIES = {
@@ -164,6 +180,8 @@ export const ENTRIES = {
 		const before = x.base();
 		const moved = renames(x, before);
 		const path = x.set.suppressions;
+		const why = x.compare("suppressions");
+		if (why) throw new NotJudged(why);
 		const listed = x.json(path);
 		if (!isMap(listed)) throw new NotJudged(`${path} is not a suppressions file`);
 		for (const file of x.some(Object.keys(listed), path).sort()) {
@@ -203,6 +221,7 @@ export const ENTRIES = {
 		if (!Number.isInteger(max) || max < 1) throw new NotJudged("max is not a number of lines");
 		const excluded = x.set.excluded.map(glob);
 		const code = (files) => Object.keys(files).filter((path) => CODE.test(path) && !excluded.some((e) => e.test(path))).sort();
+		loosened(x, excluded);
 		const over = (files, paths) => paths.filter((path) => lines(files[path]) > max);
 		const now = over(x.files, x.some(code(x.files), "the tree's code"));
 		const was = over(before, code(before));
@@ -224,4 +243,4 @@ const ESCAPES = [
 	"no-unsafe-type-assertion",
 ].map((name) => `@typescript-eslint/${name}`);
 
-export const check = (input) => run(ENTRIES, input, { max: 1000, excluded: [], escapes: ESCAPES });
+export const check = (input) => run(ENTRIES, input, { ...DEFAULTS, escapes: ESCAPES });

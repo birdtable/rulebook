@@ -5,7 +5,8 @@ names.
 
 - `restart`: a systemd restart after a clean exit, or one with no `RestartSec=`, `StartLimitBurst=` or
   `StartLimitIntervalSec=`.
-- `keep-alive`: a launchd `KeepAlive` that restarts after a clean exit.
+- `keep-alive`: a launchd `KeepAlive` that restarts after a clean exit: `true`, or a dictionary with
+  `SuccessfulExit` true, `Crashed` false, `OtherJobEnabled` or `PathState`.
 - `ready` (a warning): a systemd service of `Type=simple`, `exec` or `idle`. A unit may start a program that cannot
   notify.
 

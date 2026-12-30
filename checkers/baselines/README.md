@@ -19,7 +19,9 @@ counts. `read.mjs` and `options.one` are as in [gate-records](../gate-records/RE
 | `oversize-count` | `excluded` (a list of patterns; none when unfilled) | `max` (1000) |
 
 `oversize-count` reads the tree and the merge base alone: the number of code files with more than `max` lines may not
-rise. It sees the number, so one file falling under the limit while another passes it goes unseen.
+rise. It sees the number, so one file falling under the limit while another passes it goes unseen. It is not judged where
+`max` rose since the merge base, or where a code file is excluded now that the settings there counted.
+`suppressed-file-lines` is not judged where `suppressions` names another file than at the merge base.
 
 A rename is a file gone from the base and new in the tree with the same text. A tool file under a new name is
 compared with the one the record of the same `id`, else the same `rule`, named at the base, so a record that

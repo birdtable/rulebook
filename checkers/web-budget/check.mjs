@@ -19,12 +19,17 @@ function limits(x, path, files) {
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-function dependencies(x, files) {
+function dependencies(x, files, parts = ["dependencies"]) {
 	const manifest = x.json(x.set.manifest, files);
-	const held = manifest?.dependencies ?? {};
-	if (!isObject(manifest) || !isObject(held)) throw new NotJudged(`${x.set.manifest} holds no object of dependencies`);
-	return Object.keys(held);
+	return parts.flatMap((part) => {
+		const held = manifest?.[part] ?? {};
+		if (!isObject(manifest) || !isObject(held)) throw new NotJudged(`${x.set.manifest} holds no object of ${part}`);
+		return Object.keys(held);
+	});
 }
+
+// An optional dependency is installed too.
+const SHIPPED = ["dependencies", "optionalDependencies"];
 
 
 // A list of allowed texts. An empty text is in every message, so it is refused.
@@ -91,9 +96,18 @@ export const ENTRIES = {
 		const path = x.set.manifest;
 		const banned = x.json(x.set.banned);
 		if (!Array.isArray(banned) || !banned.every((name) => typeof name === "string" && name !== "")) throw new NotJudged(`${x.set.banned} is not a list of names`);
+		const now = dependencies(x, x.files, SHIPPED);
+		const had = new Set(own(before, path) ? dependencies(x, before, SHIPPED) : []);
+		// A name this change takes off the list, as it brings the package in, is not judged.
+		x.moved("banned");
+		if (own(before, x.set.banned)) {
+			const listed = x.json(x.set.banned, before);
+			if (!Array.isArray(listed)) throw new NotJudged(`${x.set.banned} at the merge base is not a list of names`);
+			for (const name of now) {
+				if (listed.includes(name) && !banned.includes(name) && !had.has(name)) x.skip(`${name} is newly present, and ${x.set.banned} names it no more`);
+			}
+		}
 		x.some(banned, x.set.banned);
-		const now = dependencies(x);
-		const had = new Set(own(before, path) ? dependencies(x, before) : []);
 		if (!had.size && !now.length) throw new NotJudged(`${path} holds no dependency, before or now`);
 		// Without the base's manifest every dependency is new; a moved one is still not judged.
 		atBase(x, before, "manifest", path);

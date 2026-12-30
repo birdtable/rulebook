@@ -5,6 +5,8 @@ The rulebook's checks of a project's documents and the files they name. `check(i
 reason, never a pass, and so is a pattern of a place that matches nothing, a register row or a status that cannot
 be read, and a decision that may have moved. No rule is held by it yet.
 
+`docs-freshness-3-date-only` is not judged where a pattern the merge base's `docs-folder` named is named no more.
+
 A doc is a Markdown file under the place `docs-folder`. Its header is its front matter, or a line that starts
 `Status:`. `decisions` is the place of the decision records, whose ids stand in their headings; to
 `docs-freshness-5-unmarked` a record with no numbered heading is known by its file's name. A file that holds several

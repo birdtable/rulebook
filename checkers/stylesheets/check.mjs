@@ -101,8 +101,14 @@ function rules(css) {
 		else if (depth > 0) continue;
 		else if (c === "{") {
 			const prelude = take(i).replace(/\s+/g, " ");
-			const at = stack.filter((s) => s.at).map((s) => s.at);
-			if (prelude.startsWith("@")) stack.push({ at: prelude, decls: null });
+			const at = stack.filter((s) => typeof s.at === "string").map((s) => s.at);
+			if (prelude.startsWith("@")) {
+				// An at-rule inside a rule holds declarations of that rule's selectors.
+				const held = stack.findLast((s) => s.selectors);
+				const inner = held && !prelude.startsWith("@keyframes") ? { selectors: held.selectors, at: [...at, prelude], decls: [], line: start } : undefined;
+				if (inner && !at.some((a) => a.startsWith("@keyframes"))) out.push(inner);
+				stack.push({ at: prelude, selectors: inner?.selectors, decls: inner?.decls ?? null });
+			}
 			else {
 				const parent = stack.findLast((s) => s.selectors);
 				const own = split(prelude, ",");
@@ -118,7 +124,8 @@ function rules(css) {
 			stack.pop();
 		} else if (c === ";") declare(take(i));
 	}
-	return out;
+	// An at-rule inside a rule with no declaration of its own is no rule.
+	return out.filter((r) => r.decls.length || !r.at.length);
 }
 
 function sheets(x) {

@@ -10,6 +10,7 @@ export const DEFAULTS = {
 // Each module a manifest requires that no manifest at the base did, with the first manifest naming it.
 function added(x) {
 	const old = x.base();
+	x.moved("manifests");
 	const manifests = placed(x, old, x.set.manifests, "manifests");
 	const had = new Set(manifests.filter((m) => Object.hasOwn(old, m)).flatMap((m) => required(x, m, old)));
 	const out = new Map();

@@ -12,9 +12,13 @@ runs what a project's config names, but no rule binds it yet, so no rule is enfo
 | `dependency-count-shrinks` | `manifest` |
 | `banned-present-shrinks` | `manifest`, `banned` |
 
-`read.mjs` and `options.one` are as in gate-records.
+`read.mjs` is as in gate-records.
 
-A file the merge base lacks, a renamed one included, is not judged: so is the change that adds one.
+A file the merge base lacks has nothing to compare with, and a note says so; where it may be a renamed one it is not
+judged.
+
+`banned-present-shrinks` reads `dependencies` and `optionalDependencies`. It is not judged where `banned` names another
+file than at the merge base, or where a name is newly present that the list held there and holds no more.
 
 Not found: a dependency swapped for another does not raise the count, since the entry holds the number, not the names.
 

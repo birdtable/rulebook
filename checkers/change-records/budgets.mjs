@@ -6,6 +6,7 @@ const KINDS = [["cpu", "budget_cpu", "measured_cpu"], ["memory", "budget_memory"
 
 export function measured(x) {
 	const old = x.base();
+	x.moved("recurring-runs");
 	placed(x, old, x.set["recurring-runs"], "recurring-runs");
 	const runs = matching(x.files, x.set["recurring-runs"]);
 	if (!runs.length) return;

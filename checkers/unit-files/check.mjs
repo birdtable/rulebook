@@ -114,7 +114,10 @@ function keepAlive(path, text) {
 		throw new NotJudged(`${path}: line ${e.line} is not a property list this reads`);
 	}
 	const alive = held.KeepAlive;
-	if (alive?.value !== true && alive?.value?.SuccessfulExit?.value !== true) return [];
+	// launchd ORs the conditions of a dictionary, so any one of these restarts a job that exited cleanly.
+	const on = alive?.value;
+	const restarts = on === true || on?.SuccessfulExit?.value === true || on?.Crashed?.value === false || on?.OtherJobEnabled !== undefined || on?.PathState !== undefined;
+	if (!restarts) return [];
 	return [[alive.line, "KeepAlive restarts it after a clean exit; set KeepAlive to { SuccessfulExit: false }"]];
 }
 

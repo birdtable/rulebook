@@ -22,6 +22,9 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `tables` | the tables with a row per package (a list) |
 | `generatedFiles` | the list of generated files |
 
+`arch-decisions-2` and `arch-structure-1` are not judged where a source file is passed over now, by `skipped` or
+`sources`, that the settings at the merge base read; nor where `forbidden` lost a name that a folder bears.
+
 ## Misses
 
 - Any decision record with status ruled that the change adds or edits passes it, whether or not it names the new module.

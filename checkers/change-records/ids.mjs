@@ -24,6 +24,8 @@ function ids(x, files) {
 }
 
 export function slugs(x) {
+	x.base();
+	x.moved("id-files");
 	const had = new Set(ids(x, x.base()).map((row) => row.id));
 	const seen = new Set();
 	for (const row of x.some(ids(x, x.files), "the id files")) {
