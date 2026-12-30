@@ -19,6 +19,10 @@ func side(t *testing.T, name string) {
 		t.Fatal(err)
 	}
 	t.Chdir(dir)
+	// The side carries the recorded run the rule is judged by; the writer here has to make its own.
+	if err := os.RemoveAll(".gragas/runs"); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("GITHUB_ACTIONS", "")
 	t.Setenv("RECORD_COMMIT", strings.Repeat("a", 40))
 }
