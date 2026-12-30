@@ -35,7 +35,8 @@ it shows nothing about the second one, and a judge has to call it not checked.
 ## The other sequences
 
 A case names one of these as its `steps`, and the driver runs that judge's commands, one for one. `<command>` is the
-case's `args`, `<name>` its `name`. `cat` and `stat` are GNU's and start in `work`.
+case's `args`, `<name>` its `name`. `cat` and `stat` are GNU's and start in `work`; where those names are another
+program's, as on Ubuntu 26.04, GNU's are taken as `gnucat` and `gnustat`.
 
 | `steps` | What is run, in order |
 |---|---|

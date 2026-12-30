@@ -71,20 +71,19 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	limit := time.Duration(c.Seconds) * time.Second
 
 	// system is one of the listing's and the config steps' programs, asked its version the first time.
-	versions := map[string]string{}
+	found := map[string]gnuFound{}
 	system := func(name, pkg, dir string, args []string) (Step, proc.Cmd, error) {
-		at, err := exec.LookPath(name)
-		if err != nil {
-			return Step{}, proc.Cmd{}, err
-		}
-		cmd := proc.Cmd{Path: at, Dir: dir, Env: []string{path}, Timeout: limit, MaxOutput: MaxOutput}
-		if versions[name] == "" {
-			if versions[name], err = gnuVersion(ctx, cmd, name, pkg); err != nil {
+		cmd := proc.Cmd{Dir: dir, Env: []string{path}, Timeout: limit, MaxOutput: MaxOutput}
+		if found[name].path == "" {
+			f, err := findGNU(ctx, cmd, name, pkg)
+			if err != nil {
 				return Step{}, proc.Cmd{}, err
 			}
+			found[name] = f
 		}
+		cmd.Path = found[name].path
 		s, err := once(ctx, cmd, args)
-		s.Tool, s.Version = name, versions[name]
+		s.Tool, s.Version = name, found[name].version
 		return s, cmd, err
 	}
 	command := proc.Cmd{Path: program, Dir: work, Env: env, Timeout: limit, MaxOutput: MaxOutput}
@@ -215,6 +214,29 @@ func remove(top string) error {
 		return nil
 	})
 	return errors.Join(failed, err, root.Close(), os.RemoveAll(top))
+}
+
+// gnuFound is where a GNU program is, and its version.
+type gnuFound struct{ path, version string }
+
+// findGNU finds GNU's program name on PATH: under its own name, or as gnu<name> where another program has that name,
+// as uutils has cat and stat on Ubuntu 26.04. Where neither is GNU's, the error is about the one of its own name.
+func findGNU(ctx context.Context, program proc.Cmd, name, pkg string) (gnuFound, error) {
+	var first error
+	for _, file := range []string{name, "gnu" + name} {
+		at, err := exec.LookPath(file)
+		if err == nil {
+			program.Path = at
+			var version string
+			if version, err = gnuVersion(ctx, program, name, pkg); err == nil {
+				return gnuFound{at, version}, nil
+			}
+		}
+		if first == nil {
+			first = err
+		}
+	}
+	return gnuFound{}, first
 }
 
 // gnuVersion is the version the GNU program name, of the package pkg, prints of itself: find names its package in
