@@ -239,3 +239,39 @@ test("go-concurrency-6: the leak check and the race run are each asked for", () 
 	const { findings } = check({ entries: [{ entry: "go-concurrency-6", places }], files });
 	assert.deepEqual(findings.map((f) => f.path), ["Makefile"]);
 });
+
+const embed = (pattern, more, pages = ["web/dist"]) =>
+	check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": pages } }], files: { "web/embed.go": `package web\n\n//go:embed ${pattern}\nvar Page embed.FS\n`, ...more } });
+
+test("an all: embed of a page folder that holds a placeholder is red", () => {
+	for (const pattern of ["all:dist", 'other "all:dist"', "all:dist/assets"]) {
+		const file = pattern.endsWith("assets") ? "web/dist/assets/.gitkeep" : "web/dist/.gitkeep";
+		assert.deepEqual(embed(pattern, { [file]: "" }).findings.map((f) => f.path), [file], pattern);
+	}
+	const above = check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }], files: { "embed.go": "//go:embed all:web\n", "web/dist/_keep": "" } });
+	assert.equal(above.findings.length, 1);
+});
+
+test("an embed that takes no placeholder, or is no page, is clean", () => {
+	const clean = { findings: [], notJudged: [] };
+	assert.deepEqual(embed("dist", { "web/dist/.gitkeep": "" }), clean);
+	assert.deepEqual(embed("all:dist", { "web/dist/index.html": "" }), clean);
+	assert.deepEqual(embed("dist\n//go:embed all:sql", { "web/sql/.keep": "" }), clean);
+});
+
+test("a pattern that matches the placeholder itself is red without all:", () => {
+	for (const pattern of ["dist/*", "dist/.gitkeep"]) assert.deepEqual(embed(pattern, { "web/dist/.gitkeep": "" }).findings.map((f) => f.path), ["web/dist/.gitkeep"], pattern);
+	assert.deepEqual(embed("dist/*", { "web/dist/assets/.gitkeep": "" }), { findings: [], notJudged: [] });
+});
+
+test("a page folder that no go:embed line covers is not judged by its name", () => {
+	const got = embed("dist", {}, ["web/dsit"]);
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	assert.match(got.notJudged[0].reason, /web\/dsit/);
+});
+
+test("a wildcard over a page folder, no Go file and no place are not judged", () => {
+	for (const got of [embed("all:dist/*", { "web/dist/.gitkeep": "" }), check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }], files: { "web/dist/.gitkeep": "" } }), check({ entries: [{ entry: "daemon-lifecycle-4", places: {} }], files: { "a.go": "package a\n" } })]) {
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	}
+});

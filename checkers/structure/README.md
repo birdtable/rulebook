@@ -6,6 +6,7 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 
 | Place | Is |
 | --- | --- |
+| `embedded-pages` | the folders a built page is embedded from (a list) |
 | `modules` | the patterns of the module folders (a list) |
 | `manifests` | the manifests: `go.mod` or `package.json` (a list) |
 | `records` | the folder of decision records |
@@ -40,6 +41,18 @@ name that a folder bears.
 Nor where a place the settings at the merge base named is named no more: `modules`, `manifests`, `records` or
 `generatedFiles` for `arch-decisions-2`, `doors` for `arch-structure-1`, `parts`, `registries` or `catalogue` for
 `arch-structure-2`, `lists` for `arch-structure-9`; nor, for `arch-structure-2`, where `rowParts` lost a part.
+
+## daemon-lifecycle-4
+
+Red: a tracked file whose own name starts with `.` or `_`, in a folder of place `embedded-pages`, that a `go:embed` line
+takes: with `all:` over the folder or one that holds it, or without it by a pattern that matches the file itself
+(`dist/*`, `dist/.gitkeep`). No `go:embed` line at all, with no place named, is clean once a Go file was read. Not
+judged: no place named, no Go file, an `all:` pattern with a wildcard over a page folder, and a named folder that no
+`go:embed` line covers.
+
+A page is told by the place alone: an embed of a folder the place does not name is never red. It also misses a
+placeholder whose name starts with neither `.` nor `_` (it compiles without `all:`), and it flags a built file of
+such a name that the tree tracks.
 
 ## Misses
 

@@ -141,7 +141,59 @@ function wordList(listed, where, message, home) {
 	};
 }
 
+// The patterns of a Go file's go:embed lines.
+const embedded = (text) =>
+	[...text.matchAll(/^[ \t]*\/\/go:embed[ \t]+(.+)$/gm)].flatMap((line) => (line[1].match(/"[^"]*"|`[^`]*`|\S+/g) ?? []).map((p) => p.replace(/^["`]|["`]$/g, "")));
+
+// Whether one of two folders holds the other, or they are the same ("" is the root).
+const overlap = (a, b) => a === "" || b === "" || `${a}/`.startsWith(`${b}/`) || `${b}/`.startsWith(`${a}/`);
+
 export const ENTRIES = {
+	// An "all:" pattern takes the dot and underscore files too, so over a page folder that keeps a placeholder of
+	// that kind in the tree it compiles with no built page.
+	"daemon-lifecycle-4": (x) => {
+		const pages = some(list(x.set["embedded-pages"]), "embedded-pages").map((p) => p.replace(/\/+$/, ""));
+		const tracked = Object.keys(x.files);
+		const covered = new Set();
+		const red = (folder, file) => x.at(file, "", `${folder} compiles without a page: it holds ${file}`);
+		let read = 0;
+		for (const path of kept(x, x.files).filter((p) => p.endsWith(".go"))) {
+			let text;
+			try {
+				text = x.files[path];
+			} catch (error) {
+				if (!(error instanceof NotJudged)) throw error;
+				x.skip(error.message);
+				continue;
+			}
+			read++;
+			for (const pattern of embedded(text)) {
+				const all = pattern.startsWith("all:");
+				const parts = [dirname(path), ...(all ? pattern.slice(4) : pattern).split("/")].filter(Boolean);
+				const wild = parts.findIndex((part) => /[*?[]/.test(part));
+				const target = parts.slice(0, wild < 0 ? parts.length : wild).join("/");
+				for (const page of pages.filter((page) => overlap(page, target))) {
+					covered.add(page);
+					if (!all) {
+						// A file the pattern matches itself is taken whatever its name.
+						const named = parts.join("/").replace(/\[[^\]]*\]|[.+^${}()|\\]|\*|\?/g, (m) => (m.length > 1 ? m : m === "*" ? "[^/]*" : m === "?" ? "[^/]" : `\\${m}`));
+						const taken = new RegExp(`^${named}$`);
+						for (const file of tracked.filter((p) => p.startsWith(`${page}/`) && /^[._]/.test(p.split("/").at(-1)) && taken.test(p))) red(page, file);
+						continue;
+					}
+					if (wild >= 0) {
+						x.skip(`${path}: an all: pattern with a wildcard over ${page} is not followed: name the folder in it`);
+						continue;
+					}
+					const folder = `${page}/`.startsWith(`${target}/`) ? page : target;
+					const held = tracked.filter((p) => p.startsWith(`${folder}/`) && /^[._]/.test(p.split("/").at(-1)));
+					for (const file of held) red(folder, file);
+				}
+			}
+		}
+		if (!read) throw new NotJudged("no Go file was read");
+		for (const page of pages.filter((page) => !covered.has(page))) x.skip(`place embedded-pages names ${page}, which no go:embed line covers`);
+	},
 	"arch-decisions-2": (x) => {
 		x.moved("manifests", "modules", "records", "generatedFiles");
 		const old = base(x);
