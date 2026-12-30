@@ -35,6 +35,8 @@ const ONE_LOADS = "module = await import(at);";
 const PROGRAM_MODULES = ["node:fs", "node:path", "node:url", "node:util"];
 // The ESLint plugin, and what it is built with.
 const PLUGIN_MODULES = ["eslint", "estree", "node:path"];
+// Types alone, which the build erases: `import type` loads nothing.
+const PLUGIN_TYPES = /^\s*import\s+type\s+ts\s+from\s*["']typescript["']$/;
 // The only things a check(input) checker takes from Node, each by the whole statement: one name, no `as`,
 // no default or namespace import.
 const TAKEN = [
@@ -83,6 +85,7 @@ function refused(name, path, { statement, spec }) {
 	}
 	if (PROGRAMS.includes(`${name}/${path}`) && PROGRAM_MODULES.includes(spec)) return undefined;
 	if (name === "eslint-plugin" && PLUGIN_MODULES.includes(spec)) return undefined;
+	if (name === "eslint-plugin" && PLUGIN_TYPES.test(statement)) return undefined;
 	if (TAKEN.some((form) => form.test(statement))) return undefined;
 	return spec;
 }

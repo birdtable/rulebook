@@ -28,6 +28,7 @@ node --test checkers/layers/test/family.test.mjs
 node --test checkers/layers/test/imported.test.mjs
 node --test checkers/layers/test/new-ways.test.mjs
 node --test checkers/layers/test/report.test.mjs
+node --test checkers/layers/test/widened.test.mjs
 node --test checkers/change-records/test/check.test.mjs
 node --test checkers/project-config/test/check.test.mjs
 node --test checkers/stylesheets/test/check.test.mjs
