@@ -10,6 +10,10 @@
     {
       "path": "home/behaviour",
       "content": "cli.output.7 breaks\n"
+    },
+    {
+      "path": "work/shelf.txt",
+      "content": "a note\n"
     }
   ]
 }
