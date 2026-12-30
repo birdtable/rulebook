@@ -63,6 +63,39 @@ fetch_tools() {
 # exceptions in the form it reads, so that file tells. One form is written, never both.
 reads_yaml() { [ -f "${source:?the checkout of the gragas under test}/gate/exemptions.yaml" ]; }
 
+# reads_tags, checks_ci, records_weaker: what the gragas under test takes and keeps. Its own source tells, as for
+# the form of its files: init takes --tags in place of --parts and --kinds, check takes --ci and init prints a
+# whole workflow, and weaker lines of a tool's config are held against a record.
+reads_tags() { grep -q -F 'StringSliceVar(&f.tags, "tags"' "${source:?the checkout of the gragas under test}/internal/cli/root/init.go"; }
+checks_ci() { grep -q -F 'const ciFlag = "ci"' "${source:?the checkout of the gragas under test}/internal/cli/cmd/check/project.go"; }
+records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkout of the gragas under test}/internal/core/api"; }
+
+# follow_words <parts> <kinds>: the words that tell init what the project follows; each list is comma separated.
+follow_words() {
+	if reads_tags; then
+		echo "--tags part:${1//,/,part:},kind:${2//,/,kind:}"
+	else
+		echo "--parts $1 --kinds $2"
+	fi
+}
+
+# check_line: the line of the project's CI that runs check.
+check_line() {
+	if checks_ci; then echo "gragas check --ci"; else echo "gragas check"; fi
+}
+
+# screen_workflow <file of init's screen>: the workflow init printed to be saved whole as gragas.yml, and after its
+# last step, which runs check, one step for each tool's line it printed. Nothing where it printed no whole workflow.
+screen_workflow() {
+	awk '
+		/^  ci [a-z0-9-]+  +/ { line = $0; sub(/^  ci [a-z0-9-]+  +/, "", line); tool[++tools] = line }
+		/^(Or s|S)ave \.github\/workflows\/gragas\.yml whole( too)?:$/ { at = 1; next }
+		at == 1 && /^  \|/ { at = 2 }
+		at == 2 && !/^  \|/ { at = 3 }
+		at == 2 { sub(/^  \| ?/, ""); print; whole = 1 }
+		END { if (whole) for (i = 1; i <= tools; i++) print "      - run: " tool[i] }' "$1"
+}
+
 # machine <home>: what the gragas under test asks of a machine, written once: the network block on, which
 # eslint and tsc are read behind, and each tool's program outside the project, since none is started below it.
 machine() {
@@ -199,10 +232,13 @@ set_up() {
 		printf 'package main\n\nfunc main() {}\n' >"$folder/main.go"
 	fi
 	committed "$folder" empty
+	local follows
+	read -r -a follows <<<"$(follow_words "$parts" "$kinds")"
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --parts "$parts" --kinds "$kinds")
+		${hash:+--content-hash} ${hash:+"$hash"} "${follows[@]}")
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	# the screen is kept: one try takes its workflow from it.
+	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen"
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
 	if [ "$parts" != "$2" ]; then react_package "$folder"; fi
@@ -254,7 +290,7 @@ configure() {
 	local folder=$1 part=$2 name ref line
 	mkdir -p "$folder/.github/workflows"
 	{
-		printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: gragas check\n'
+		printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: %s\n' "$(check_line)"
 		for name in $locked; do
 			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
 			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
@@ -285,12 +321,13 @@ unchecked() {
 # judged <folder> [<tool of other parts>]: check, its whole answer printed. Sets code, and red: the words that make a judged run count for
 # nothing, "" for none. A locked plugin that was not checked is one, and so is an empty answer; another tool is
 # only printed. Sets took too,
-# the milliseconds of that check. run_point, where set, is the run point the check is run at.
+# the milliseconds of that check. run_point, where set, is the run point the check is run at; ci, where set, is
+# the word --ci.
 judged() {
 	local began
 	code=0
 	began=$(date +%s%N)
-	gg "$1" check ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
+	gg "$1" check ${ci:+"$ci"} ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
 	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"

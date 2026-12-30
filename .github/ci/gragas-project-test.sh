@@ -72,3 +72,35 @@ same "the exception in YAML" 'exemptions:
 echo '{"version": 1}' >"$work/json/$config/settings.json"
 machine "$work/json/home"
 same "settings that stand are left" '{"version": 1}' "$(cat "$work/json/$config/settings.json")"
+
+# What init and check are told and printed, by what the source of the gragas under test holds.
+for form in old new; do
+	mkdir -p "$work/$form/source/internal/cli/root" "$work/$form/source/internal/cli/cmd/check" "$work/$form/source/internal/core/api"
+	: >"$work/$form/source/internal/cli/root/init.go"
+	: >"$work/$form/source/internal/cli/cmd/check/project.go"
+done
+echo 'fl.StringSliceVar(&f.tags, "tags", nil, "")' >"$work/new/source/internal/cli/root/init.go"
+echo 'const ciFlag = "ci"' >"$work/new/source/internal/cli/cmd/check/project.go"
+echo 'const weakerRecordPath = ".gragas/baseline.jsonl"' >"$work/new/source/internal/core/api/weaker.go"
+
+source=$work/old/source
+same "what an older init is told" '--parts ts,react --kinds web-app' "$(follow_words ts,react web-app)"
+same "the older CI line" 'gragas check' "$(check_line)"
+if records_weaker; then same "an older gragas keeps no record" no yes; fi
+
+source=$work/new/source
+same "what init is told in tags" '--tags part:ts,part:react,kind:web-app' "$(follow_words ts,react web-app)"
+same "one part and one kind in tags" '--tags part:go,kind:cli' "$(follow_words go cli)"
+same "the CI line" 'gragas check --ci' "$(check_line)"
+records_weaker || same "a record of weaker lines is kept" yes no
+
+printf '%s\n' 'Add these to the project, which init prints and does not write:' \
+	'  ci                gragas check --ci' '    goes in a step' '  ci golangci-lint  golangci-lint run' '    goes in a step' \
+	'Or save .github/workflows/gragas.yml whole:' 'It approves the plugins of the lock.' '  | name: gragas' '  |     steps:' \
+	'  |       - run: gragas check --ci' 'Save other whole too:' '  | not this' >"$work/screen"
+same "the workflow of the screen" 'name: gragas
+    steps:
+      - run: gragas check --ci
+      - run: golangci-lint run' "$(screen_workflow "$work/screen")"
+printf '%s\n' '  ci golangci-lint  golangci-lint run' >"$work/screen"
+same "no whole workflow printed" '' "$(screen_workflow "$work/screen")"
