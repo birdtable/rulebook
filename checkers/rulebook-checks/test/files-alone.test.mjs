@@ -29,6 +29,8 @@ const PLANTED = {
 	"gate-steps/line-ends": [{ ".gitattributes": "* text=auto eol=lf\n" }, { ".gitattributes": "* text=auto\n" }],
 	"gate-steps/module-sums": [hook("go mod verify"), hook("go mod download")],
 	"gate-steps/vet-32-bit": [hook("GOARCH=386 go build ./...", "GOARCH=386 go vet ./..."), hook("GOARCH=386 go build ./...", "go vet ./...")],
+	"gate-steps/golden-written": [hook("go test ./..."), hook("go test ./... -update")],
+	"gate-steps/cached-test-run": [hook("go test -count=1 ./..."), hook("go test ./...")],
 	"gate-steps/go-race-release": [
 		{ ...hook("go test -race ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
 		{ ...hook("go test ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
