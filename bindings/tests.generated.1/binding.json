@@ -16,15 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/p/p_test.go",
-   "misses": "Only Go. Whether every parser package is on the list parsers, whether the target calls the parser, and the long fuzz runs are not checked."
+   "misses": "Only Go. Whether every parser package is on the list parsers, whether the target calls the parser, and the long fuzz runs are not checked.",
+   "options": {
+    "places": {
+     "parsers": null
+    }
+   },
+   "fills": {
+    "/places/parsers": "parser-packages"
+   }
   }
- ],
- "places": {
-  "parsers": {
-   "shape": "the folders of the parser packages",
-   "example": [
-    "internal/p"
-   ]
-  }
- }
+ ]
 }

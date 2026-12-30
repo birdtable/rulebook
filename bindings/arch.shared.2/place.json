@@ -1,0 +1,2 @@
+{"example":"product.txt","line":"The file of product words, one a line.","one":true,"place_id":"product-words","shape":"paths"}
+{"example":["shared/**"],"line":"The files of the shared code.","place_id":"shared-sources","shape":"paths"}

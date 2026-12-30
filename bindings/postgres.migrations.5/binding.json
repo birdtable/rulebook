@@ -24,7 +24,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "migrations/0002_ext.sql",
-   "misses": "CREATE EXTENSION, a foreign data wrapper or server and a dblink call. The class header, the notes for renames and removals, and the backup before a migration runs are not checked."
+   "misses": "CREATE EXTENSION, a foreign data wrapper or server and a dblink call. The class header, the notes for renames and removals, and the backup before a migration runs are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
   },
   {
    "tool": "rulebook-checks",
@@ -35,7 +43,15 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "migrations/0002_lines.sql",
-   "misses": "A new REFERENCES with no ON DELETE, against the merge base."
+   "misses": "A new REFERENCES with no ON DELETE, against the merge base.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
   },
   {
    "tool": "rulebook-checks",
@@ -46,16 +62,16 @@
    "run_point": "commit",
    "pair": 3,
    "pair_path": "migrations/0002_note.down.sql",
-   "misses": "A new down migration, against the merge base."
+   "misses": "A new down migration, against the merge base.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
   }
  ],
- "places": {
-  "files": {
-   "shape": "the folders of the migrations",
-   "example": [
-    "migrations"
-   ]
-  }
- },
  "holds": "Lay in extensions now. on-delete and down compare with the merge base, and an example pair carries none, so no proof run judges them."
 }

@@ -45,16 +45,5 @@
     "/ignores/2": "service-adapter"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "service-adapter",
-   "line": "The folder of the backend adapter.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "src/lib/source/**"
-   ]
-  }
  ]
 }

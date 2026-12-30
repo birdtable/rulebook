@@ -16,21 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "deploy/appd.service",
-   "misses": "A daemon with no socket unit and no recorded decision that names it. The idle exit, timers of its own and the measured idle cost are not checked."
+   "misses": "A daemon with no socket unit and no recorded decision that names it. The idle exit, timers of its own and the measured idle cost are not checked.",
+   "options": {
+    "places": {
+     "files": null,
+     "resident-decision": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders",
+    "/places/resident-decision": "resident-decisions"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the service-manager files",
-   "example": [
-    "deploy"
-   ]
-  },
-  "resident-decision": {
-   "shape": "the decisions that keep a daemon resident",
-   "example": [
-    "docs/decisions/resident.md"
-   ]
-  }
- }
+ ]
 }

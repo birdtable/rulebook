@@ -16,19 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/port/fake/fake.go",
-   "misses": "A platform word in the fake of the ports. The required set, that the fake fills every port and that tests run on each supported system are not checked."
+   "misses": "A platform word in the fake of the ports. The required set, that the fake fills every port and that tests run on each supported system are not checked.",
+   "options": {
+    "places": {
+     "platformWords": null,
+     "fakes": null
+    }
+   },
+   "fills": {
+    "/places/platformWords": "platform-words",
+    "/places/fakes": "port-fakes"
+   }
   }
- ],
- "places": {
-  "fakes": {
-   "shape": "paths",
-   "example": [
-    "internal/port/fake/**"
-   ]
-  },
-  "platformWords": {
-   "shape": "a file, one word a line",
-   "example": "test/platform-words.txt"
-  }
- }
+ ]
 }

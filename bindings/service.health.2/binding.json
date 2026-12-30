@@ -39,16 +39,5 @@
     "/ignores/2": "alarm-component"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "alarm-component",
-   "line": "The shared alarm component.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "infra/alarms.ts"
-   ]
-  }
  ]
 }

@@ -16,21 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/core/core.go",
-   "misses": "A Register call on a slot package the project names, outside the entry points and tests. An import under another name, a generic call with type arguments, a register function of another name, the refusal of a name clash and that commands reach a plug-in through its port are not checked."
+   "misses": "A Register call on a slot package the project names, outside the entry points and tests. An import under another name, a generic call with type arguments, a register function of another name, the refusal of a name clash and that commands reach a plug-in through its port are not checked.",
+   "options": {
+    "places": {
+     "slots": null,
+     "entryPoints": null
+    }
+   },
+   "fills": {
+    "/places/slots": "backend-slots",
+    "/places/entryPoints": "entry-points"
+   }
   }
- ],
- "places": {
-  "slots": {
-   "shape": "patterns of folders (a list)",
-   "example": [
-    "internal/backends"
-   ]
-  },
-  "entryPoints": {
-   "shape": "paths",
-   "example": [
-    "cmd/**"
-   ]
-  }
- }
+ ]
 }

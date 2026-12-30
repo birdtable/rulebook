@@ -36,16 +36,5 @@
     "/ignores/1": "write-helper"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "write-helper",
-   "line": "The package of the one file write helper.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "internal/fsio/**"
-   ]
-  }
  ]
 }

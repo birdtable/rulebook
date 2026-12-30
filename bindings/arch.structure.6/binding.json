@@ -16,13 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/helpers/b.go",
-   "misses": "A required folder that is missing and a folder the template does not name. Whether things belong together, and which file kinds sit beside which, are not judged."
+   "misses": "A required folder that is missing and a folder the template does not name. Whether things belong together, and which file kinds sit beside which, are not judged.",
+   "options": {
+    "places": {
+     "template": null
+    }
+   },
+   "fills": {
+    "/places/template": "tree-template"
+   }
   }
- ],
- "places": {
-  "template": {
-   "shape": "JSON: required folders, and the names a folder may hold",
-   "example": "template.json"
-  }
- }
+ ]
 }

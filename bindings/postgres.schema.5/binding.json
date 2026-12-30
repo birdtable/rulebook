@@ -16,19 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "migrations/0001_payments.sql",
-   "misses": "A table on the project's list with no trigger before UPDATE and before DELETE. A fact table left off the list, what the trigger does, TRUNCATE, a later DROP TRIGGER and the test that drives it are not checked."
+   "misses": "A table on the project's list with no trigger before UPDATE and before DELETE. A fact table left off the list, what the trigger does, TRUNCATE, a later DROP TRIGGER and the test that drives it are not checked.",
+   "options": {
+    "places": {
+     "files": null,
+     "appendOnly": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders",
+    "/places/appendOnly": "append-only-tables"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the migrations",
-   "example": [
-    "migrations"
-   ]
-  },
-  "appendOnly": {
-   "shape": "a file with one append-only table a line",
-   "example": "lists/append-only.txt"
-  }
- }
+ ]
 }

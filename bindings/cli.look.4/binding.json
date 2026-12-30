@@ -45,16 +45,5 @@
     "/ignores/2": "look-module"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "look-module",
-   "line": "The package of the terminal look and its generated file.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "internal/cli/ui/**"
-   ]
-  }
  ]
 }

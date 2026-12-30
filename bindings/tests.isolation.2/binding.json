@@ -191,17 +191,5 @@
     "/ignores/0": "store-helpers"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "store-helpers",
-   "line": "The test helpers that hand each spec its own store.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "internal/testenv/**",
-    "test/helpers/**"
-   ]
-  }
  ]
 }

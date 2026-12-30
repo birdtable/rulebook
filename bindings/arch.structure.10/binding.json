@@ -16,19 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/a/doc.go",
-   "misses": "A fact about a package written in a central table and not in the package's folder. Facts kept in other forms are not seen."
+   "misses": "A fact about a package written in a central table and not in the package's folder. Facts kept in other forms are not seen.",
+   "options": {
+    "places": {
+     "generatedFiles": null,
+     "tables": null
+    }
+   },
+   "fills": {
+    "/places/generatedFiles": "generated-list",
+    "/places/tables": "package-tables"
+   }
   }
- ],
- "places": {
-  "tables": {
-   "shape": "the tables with a row a package (a list)",
-   "example": [
-    "layers.json"
-   ]
-  },
-  "generatedFiles": {
-   "shape": "a file",
-   "example": "generated.json"
-  }
- }
+ ]
 }

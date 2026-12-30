@@ -37,16 +37,5 @@
     "/ignores/2": "config-module"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "config-module",
-   "line": "The module that parses the environment.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "src/config.ts"
-   ]
-  }
  ]
 }

@@ -16,13 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "src/loose.ts",
-   "misses": "A source file that no owner pattern takes, and an owner with no test or no story for its components. A module's declared dependencies are not compared with its imports."
+   "misses": "A source file that no owner pattern takes, and an owner with no test or no story for its components. A module's declared dependencies are not compared with its imports.",
+   "options": {
+    "places": {
+     "owners": null
+    }
+   },
+   "fills": {
+    "/places/owners": "owners-table"
+   }
   }
- ],
- "places": {
-  "owners": {
-   "shape": "JSON: pattern to owner",
-   "example": "owners.json"
-  }
- }
+ ]
 }

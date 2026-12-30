@@ -1,0 +1,7 @@
+{"example":["src/modules/*/manifest.ts"],"line":"The manifest file of each module of the app.","place_id":"module-manifests","shape":"paths"}
+{"example":"src/shell/compose.ts","line":"The one file that composes the modules.","one":true,"place_id":"composition-file","shape":"paths"}
+{"example":"graph.json","line":"The file that lists the modules of the app.","one":true,"place_id":"module-graph","shape":"paths"}
+{"example":["src/shell/**"],"line":"The files of the app shell.","place_id":"app-shell","shape":"paths"}
+{"example":["src/shell/router.ts"],"line":"The files of the app router.","place_id":"app-router","shape":"paths"}
+{"example":["src/modules/*/index.ts"],"line":"The public entry file of each module.","place_id":"module-entries","shape":"paths"}
+{"example":["src/modules/*/pages/**"],"line":"The page files of each module.","place_id":"module-pages","shape":"paths"}

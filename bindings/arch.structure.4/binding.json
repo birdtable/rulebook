@@ -16,23 +16,19 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "package.json",
-   "misses": "A second framework and a direct package outside the stack of the declared kind. Development and optional packages are not read."
+   "misses": "A second framework and a direct package outside the stack of the declared kind. Development and optional packages are not read.",
+   "options": {
+    "places": {
+     "manifests": null,
+     "parameters": null,
+     "stack": null
+    }
+   },
+   "fills": {
+    "/places/manifests": "dependency-manifests",
+    "/places/parameters": "project-parameters",
+    "/places/stack": "kind-stack"
+   }
   }
- ],
- "places": {
-  "parameters": {
-   "shape": "JSON: kind, framework, exceptions",
-   "example": "project.json"
-  },
-  "stack": {
-   "shape": "JSON: kind to the packages it may require",
-   "example": "stack.json"
-  },
-  "manifests": {
-   "shape": "the manifests: go.mod or package.json (a list)",
-   "example": [
-    "go.mod"
-   ]
-  }
- }
+ ]
 }

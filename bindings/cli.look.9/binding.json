@@ -15,11 +15,11 @@
     "any": [
      {
       "kind": "interpreted_string_literal",
-      "regex": "[\ud83c\udf00-\ud83e\udeff]"
+      "regex": "[🌀-🫿]"
      },
      {
       "kind": "raw_string_literal",
-      "regex": "[\ud83c\udf00-\ud83e\udeff]"
+      "regex": "[🌀-🫿]"
      }
     ]
    },

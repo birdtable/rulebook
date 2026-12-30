@@ -62,16 +62,5 @@
     "/files/0": "types-only"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "types-only",
-   "line": "The files of the types-only packages.",
-   "shape": "paths",
-   "exempts": false,
-   "example": [
-    "packages/types/**"
-   ]
-  }
  ]
 }

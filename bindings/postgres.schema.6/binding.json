@@ -16,19 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "migrations/0002_user.sql",
-   "misses": "A statement in the project's .sql files that names a table of a listed library schema. A write from the program's own code, a search_path that reaches the schema, and that each library has a schema of its own are not checked."
+   "misses": "A statement in the project's .sql files that names a table of a listed library schema. A write from the program's own code, a search_path that reaches the schema, and that each library has a schema of its own are not checked.",
+   "options": {
+    "places": {
+     "files": null,
+     "keptSchemas": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders",
+    "/places/keptSchemas": "kept-schemas"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the migrations",
-   "example": [
-    "migrations"
-   ]
-  },
-  "keptSchemas": {
-   "shape": "a file with one schema a line",
-   "example": "lists/kept.txt"
-  }
- }
+ ]
 }

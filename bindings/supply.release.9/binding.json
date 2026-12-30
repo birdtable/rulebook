@@ -16,15 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "Dockerfile",
-   "misses": "A base not pinned by digest and an image whose Dockerfile names no user but root; an image that takes its user from its base is reported too. The checksum file of a release, the read-only filesystem, and the SBOM, provenance and signature of a public repository are not checked."
+   "misses": "A base not pinned by digest and an image whose Dockerfile names no user but root; an image that takes its user from its base is reported too. The checksum file of a release, the read-only filesystem, and the SBOM, provenance and signature of a public repository are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "dockerfiles"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the Dockerfiles",
-   "example": [
-    "Dockerfile"
-   ]
-  }
- }
+ ]
 }

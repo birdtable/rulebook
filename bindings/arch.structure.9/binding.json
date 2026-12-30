@@ -16,13 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "commands.txt",
-   "misses": "A declared list that is not the files of its folder. A list that is not declared is not seen."
+   "misses": "A declared list that is not the files of its folder. A list that is not declared is not seen.",
+   "options": {
+    "places": {
+     "lists": null
+    }
+   },
+   "fills": {
+    "/places/lists": "list-records"
+   }
   }
- ],
- "places": {
-  "lists": {
-   "shape": "JSON: file, folder, generated of each list",
-   "example": "lists.json"
-  }
- }
+ ]
 }

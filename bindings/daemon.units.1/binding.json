@@ -20,7 +20,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "deploy/com.example.appd.plist",
-   "misses": "A unit line systemd would ignore or a property list that is not one. Drop-ins and a binary plist are not read."
+   "misses": "A unit line systemd would ignore or a property list that is not one. Drop-ins and a binary plist are not read.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders"
+   }
   },
   {
    "tool": "rulebook-checks",
@@ -31,21 +39,15 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "scripts/appd.service",
-   "misses": "A service-manager file outside the place unit-templates. A unit a program writes from its own code is not seen."
+   "misses": "A service-manager file outside the place unit-templates. A unit a program writes from its own code is not seen.",
+   "options": {
+    "places": {
+     "unit-templates": null
+    }
+   },
+   "fills": {
+    "/places/unit-templates": "unit-template-folders"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the service-manager files",
-   "example": [
-    "deploy"
-   ]
-  },
-  "unit-templates": {
-   "shape": "the folders of the unit templates",
-   "example": [
-    "deploy"
-   ]
-  }
- }
+ ]
 }

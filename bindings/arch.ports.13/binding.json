@@ -16,7 +16,27 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "src/shell/router.ts",
-   "misses": "That the shell holds no module logic is judged by its imports alone; in Go, that main wires every package by hand in one place is not seen."
+   "misses": "That the shell holds no module logic is judged by its imports alone; in Go, that main wires every package by hand in one place is not seen.",
+   "options": {
+    "places": {
+     "module-manifests": null,
+     "composition": null,
+     "module-graph": null,
+     "app-shell": null,
+     "app-router": null,
+     "module-entries": null,
+     "module-pages": null
+    }
+   },
+   "fills": {
+    "/places/module-manifests": "module-manifests",
+    "/places/composition": "composition-file",
+    "/places/module-graph": "module-graph",
+    "/places/app-shell": "app-shell",
+    "/places/app-router": "app-router",
+    "/places/module-entries": "module-entries",
+    "/places/module-pages": "module-pages"
+   }
   }
  ],
  "holds": "NOT TO BE LAID IN YET: rulebook-checks reads no made file (runner.mjs NOT_YET holds `made`), so this entry is 'not judged' in every project until the runner hands it the boundary report."

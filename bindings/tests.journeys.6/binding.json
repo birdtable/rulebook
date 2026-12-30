@@ -33,16 +33,5 @@
     "/files/0": "journey-tests"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "journey-tests",
-   "line": "The files of the journeys.",
-   "shape": "paths",
-   "exempts": false,
-   "example": [
-    "e2e/**/*.ts"
-   ]
-  }
  ]
 }

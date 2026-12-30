@@ -45,16 +45,5 @@
     "/files/0": "outbound-consumers"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "outbound-consumers",
-   "line": "The infrastructure files of the consumers that call an outside API.",
-   "shape": "paths",
-   "exempts": false,
-   "example": [
-    "infra/mail.ts"
-   ]
-  }
  ]
 }

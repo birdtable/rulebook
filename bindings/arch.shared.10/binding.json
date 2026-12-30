@@ -16,19 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "shared/clock/README.md",
-   "misses": "A shared part with no README or no line in the listing. Two live consumers, one concern, and that the README names an owner are not checked."
+   "misses": "A shared part with no README or no line in the listing. Two live consumers, one concern, and that the README names an owner are not checked.",
+   "options": {
+    "places": {
+     "sharedParts": null,
+     "listing": null
+    }
+   },
+   "fills": {
+    "/places/sharedParts": "shared-parts",
+    "/places/listing": "shared-listing"
+   }
   }
- ],
- "places": {
-  "sharedParts": {
-   "shape": "patterns of folders (a list)",
-   "example": [
-    "shared/*"
-   ]
-  },
-  "listing": {
-   "shape": "a file",
-   "example": "shared/README.md"
-  }
- }
+ ]
 }

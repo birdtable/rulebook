@@ -68,16 +68,5 @@
     "/files/0": "health-document"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "health-document",
-   "line": "The Go files that hold the daemon's health document.",
-   "shape": "paths",
-   "exempts": false,
-   "example": [
-    "internal/health/**"
-   ]
-  }
  ]
 }

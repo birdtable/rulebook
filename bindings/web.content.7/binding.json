@@ -16,23 +16,19 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "src/page.ts",
-   "misses": "A listed brand literal as a whole word outside the brand file. Imported logos, the generated manifest and page entry, and the docs are not checked."
+   "misses": "A listed brand literal as a whole word outside the brand file. Imported logos, the generated manifest and page entry, and the docs are not checked.",
+   "options": {
+    "places": {
+     "brandNames": null,
+     "brandedSources": null,
+     "brandConfig": null
+    }
+   },
+   "fills": {
+    "/places/brandNames": "brand-names",
+    "/places/brandedSources": "branded-sources",
+    "/places/brandConfig": "brand-config"
+   }
   }
- ],
- "places": {
-  "brandNames": {
-   "shape": "a file, one literal a line",
-   "example": "test/brand-names.txt"
-  },
-  "brandedSources": {
-   "shape": "paths",
-   "example": [
-    "src/**"
-   ]
-  },
-  "brandConfig": {
-   "shape": "a file",
-   "example": "src/brand.ts"
-  }
- }
+ ]
 }

@@ -16,23 +16,19 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "infra/api.ts",
-   "misses": "The listed program name as a whole word in the infrastructure sources outside its one file. A second writing inside that file, and Go's state paths, are not checked."
+   "misses": "The listed program name as a whole word in the infrastructure sources outside its one file. A second writing inside that file, and Go's state paths, are not checked.",
+   "options": {
+    "places": {
+     "programNames": null,
+     "infraSources": null,
+     "programNameHome": null
+    }
+   },
+   "fills": {
+    "/places/programNames": "program-names",
+    "/places/infraSources": "infra-sources",
+    "/places/programNameHome": "program-name-home"
+   }
   }
- ],
- "places": {
-  "programNames": {
-   "shape": "a file, one name a line",
-   "example": "infra/program.txt"
-  },
-  "infraSources": {
-   "shape": "paths",
-   "example": [
-    "infra/**"
-   ]
-  },
-  "programNameHome": {
-   "shape": "a file",
-   "example": "infra/app.ts"
-  }
- }
+ ]
 }

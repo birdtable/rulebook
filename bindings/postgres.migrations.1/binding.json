@@ -20,7 +20,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "migrations/0001_orders.sql",
-   "misses": "A landed migration changed or gone, against the merge base. The checksum the runner keeps and whether the replayed schema equals the model's DDL are not checked."
+   "misses": "A landed migration changed or gone, against the merge base. The checksum the runner keeps and whether the replayed schema equals the model's DDL are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
   },
   {
    "tool": "rulebook-checks",
@@ -31,16 +39,16 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "migrations/0002_note.sql",
-   "misses": "A new migration with a number another of its folder has. A gap or an order by another mark, such as a date, is not checked."
+   "misses": "A new migration with a number another of its folder has. A gap or an order by another mark, such as a date, is not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
   }
  ],
- "places": {
-  "files": {
-   "shape": "the folders of the migrations",
-   "example": [
-    "migrations"
-   ]
-  }
- },
  "holds": "Not to be laid in yet: the entry compares with the merge base, and an example pair carries none, so no proof run judges it."
 }

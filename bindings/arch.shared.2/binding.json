@@ -16,19 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "shared/table.go",
-   "misses": "A listed program or domain word in the shared module. A word not on the list and policy written in neutral words are not seen."
+   "misses": "A listed program or domain word in the shared module. A word not on the list and policy written in neutral words are not seen.",
+   "options": {
+    "places": {
+     "productWords": null,
+     "sharedSources": null
+    }
+   },
+   "fills": {
+    "/places/productWords": "product-words",
+    "/places/sharedSources": "shared-sources"
+   }
   }
- ],
- "places": {
-  "sharedSources": {
-   "shape": "paths",
-   "example": [
-    "shared/**"
-   ]
-  },
-  "productWords": {
-   "shape": "a file, one word a line",
-   "example": "test/product-words.txt"
-  }
- }
+ ]
 }

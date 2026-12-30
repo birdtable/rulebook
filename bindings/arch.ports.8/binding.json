@@ -16,7 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "src/domains/mail/send.ts",
-   "misses": "That the file under the ports folder declares an interface, and UI that reaches across through a slot, are not seen."
+   "misses": "That the file under the ports folder declares an interface, and UI that reaches across through a slot, are not seen.",
+   "options": {
+    "places": {
+     "domain-modules": null
+    }
+   },
+   "fills": {
+    "/places/domain-modules": "domain-modules"
+   }
   }
  ],
  "holds": "NOT TO BE LAID IN YET: rulebook-checks reads no made file (runner.mjs NOT_YET holds `made`), so this entry is 'not judged' in every project until the runner hands it the boundary report."

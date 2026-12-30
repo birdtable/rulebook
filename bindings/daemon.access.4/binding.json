@@ -35,16 +35,5 @@
     "/files/0": "core-sources"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "core-sources",
-   "line": "The Go files of the core.",
-   "shape": "paths",
-   "exempts": false,
-   "example": [
-    "internal/core/**"
-   ]
-  }
  ]
 }

@@ -16,15 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "deploy/appd.service",
-   "misses": "A systemd service of Type simple, exec or idle; one whose program cannot notify is reported too. The watchdog ping, launchd and the test that the signal follows the listen are not checked."
+   "misses": "A systemd service of Type simple, exec or idle; one whose program cannot notify is reported too. The watchdog ping, launchd and the test that the signal follows the listen are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the service-manager files",
-   "example": [
-    "deploy"
-   ]
-  }
- }
+ ]
 }

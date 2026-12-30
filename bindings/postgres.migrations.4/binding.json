@@ -16,15 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "migrations/0002_total.sql",
-   "misses": "A contract-by header with no readers line, in a wrong form, or past its date with no later drop. A migration that starts expand-and-contract and writes no contract-by is not seen."
+   "misses": "A contract-by header with no readers line, in a wrong form, or past its date with no later drop. A migration that starts expand-and-contract and writes no contract-by is not seen.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the migrations",
-   "example": [
-    "migrations"
-   ]
-  }
- }
+ ]
 }

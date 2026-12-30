@@ -16,20 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/core/run.go",
-   "misses": "A listed name as a whole word in the shipped files. A word not on the list, a name inside a longer word, and that a command imports no adapter are not checked."
+   "misses": "A listed name as a whole word in the shipped files. A word not on the list, a name inside a longer word, and that a command imports no adapter are not checked.",
+   "options": {
+    "places": {
+     "shipped": null,
+     "foreignNames": null
+    }
+   },
+   "fills": {
+    "/places/shipped": "shipped-code",
+    "/places/foreignNames": "foreign-names"
+   }
   }
- ],
- "places": {
-  "foreignNames": {
-   "shape": "a file, one word a line",
-   "example": "test/foreign-names.txt"
-  },
-  "shipped": {
-   "shape": "paths",
-   "example": [
-    "internal/core/**",
-    "cmd/**"
-   ]
-  }
- }
+ ]
 }

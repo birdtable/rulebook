@@ -20,7 +20,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "deploy/appd.service",
-   "misses": "A systemd restart after a clean exit, or without backoff, limit and window. A one-shot job's place and the restart count in the health document are not checked."
+   "misses": "A systemd restart after a clean exit, or without backoff, limit and window. A one-shot job's place and the restart count in the health document are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders"
+   }
   },
   {
    "tool": "rulebook-checks",
@@ -31,15 +39,15 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "deploy/com.example.appd.plist",
-   "misses": "A launchd KeepAlive that restarts after a clean exit. ThrottleInterval, a one-shot job's place and the restart count are not checked."
+   "misses": "A launchd KeepAlive that restarts after a clean exit. ThrottleInterval, a one-shot job's place and the restart count are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the service-manager files",
-   "example": [
-    "deploy"
-   ]
-  }
- }
+ ]
 }

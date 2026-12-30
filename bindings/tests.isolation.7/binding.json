@@ -292,16 +292,5 @@
     "/ignores/0": "machine-read-tests"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "machine-read-tests",
-   "line": "The test files that may read the machine; the list only shrinks.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "internal/adapter/**"
-   ]
-  }
  ]
 }

@@ -16,13 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "owner.json",
-   "misses": "A shared source's owner file that leaves out the owner, home, version, ask channel or response time. That each shared dependency has one at its pinned tag is not checked."
+   "misses": "A shared source's owner file that leaves out the owner, home, version, ask channel or response time. That each shared dependency has one at its pinned tag is not checked.",
+   "options": {
+    "places": {
+     "ownerFile": null
+    }
+   },
+   "fills": {
+    "/places/ownerFile": "shared-owner-record"
+   }
   }
- ],
- "places": {
-  "ownerFile": {
-   "shape": "JSON: owner, home, version, ask, response",
-   "example": "owner.json"
-  }
- }
+ ]
 }

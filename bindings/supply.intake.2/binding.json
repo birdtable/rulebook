@@ -16,19 +16,17 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "closures.json",
-   "misses": "A binary with no allow list, or an empty one. What a binary really links is not listed or compared, and the module count is not checked."
+   "misses": "A binary with no allow list, or an empty one. What a binary really links is not listed or compared, and the module count is not checked.",
+   "options": {
+    "places": {
+     "binaries": null,
+     "closures": null
+    }
+   },
+   "fills": {
+    "/places/binaries": "binary-folders",
+    "/places/closures": "closure-table"
+   }
   }
- ],
- "places": {
-  "binaries": {
-   "shape": "patterns of folders (a list)",
-   "example": [
-    "cmd/*"
-   ]
-  },
-  "closures": {
-   "shape": "JSON: binary folder to its allow file",
-   "example": "test/closures.json"
-  }
- }
+ ]
 }

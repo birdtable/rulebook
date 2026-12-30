@@ -16,15 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "deploy/appd.service",
-   "misses": "A systemd unit that restarts with no stated limit, window or backoff. That a goroutine recovers at its edge, and a launchd restart limit, are not checked."
+   "misses": "A systemd unit that restarts with no stated limit, window or backoff. That a goroutine recovers at its edge, and a launchd restart limit, are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders"
+   }
   }
- ],
- "places": {
-  "files": {
-   "shape": "the folders of the service-manager files",
-   "example": [
-    "deploy"
-   ]
-  }
- }
+ ]
 }

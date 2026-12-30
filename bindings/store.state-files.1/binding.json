@@ -45,16 +45,5 @@
     "/ignores/2": "paths-package"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "paths-package",
-   "line": "The package that makes every state path.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "internal/paths/**"
-   ]
-  }
  ]
 }

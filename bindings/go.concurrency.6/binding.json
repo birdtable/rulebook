@@ -16,16 +16,15 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/app/run.go",
-   "misses": "A package that starts a goroutine with no goleak call in its tests, and no -race in the files named. Where the race run is wired, the release gate and the measured budget are not checked."
+   "misses": "A package that starts a goroutine with no goleak call in its tests, and no -race in the files named. Where the race run is wired, the release gate and the measured budget are not checked.",
+   "options": {
+    "places": {
+     "raceRuns": null
+    }
+   },
+   "fills": {
+    "/places/raceRuns": "race-runs"
+   }
   }
- ],
- "places": {
-  "raceRuns": {
-   "shape": "paths",
-   "example": [
-    "Makefile",
-    ".github/workflows/release.yml"
-   ]
-  }
- }
+ ]
 }

@@ -45,16 +45,5 @@
     "/ignores/2": "outbox-package"
    }
   }
- ],
- "places": [
-  {
-   "place_id": "outbox-package",
-   "line": "The package that writes the outbox.",
-   "shape": "paths",
-   "exempts": true,
-   "example": [
-    "internal/outbox/**"
-   ]
-  }
  ]
 }
