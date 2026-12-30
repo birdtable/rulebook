@@ -91,7 +91,7 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
     jq -cS --slurpfile tags rulebook/tags.jsonl '.tags += [$tags[] | select(.tag_id | startswith("library.")) | "library:" + (.tag_id | ltrimstr("library."))]' \
       "$work/$1/.gragas/pin.json" >"$work/$1.pin"
     cp "$work/$1.pin" "$work/$1/.gragas/pin.json"
-    gg "$work/$1" fetch --apply
+    gg "$work/$1" preset --apply
   }
   # go-cli is the Go sample's source, so go-daemon is copied from it.
   if has golangci-lint; then

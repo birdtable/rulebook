@@ -144,7 +144,7 @@ Release 7.0.0 locks these plugins from
 |---|---|
 | eslint | 5.1.3 |
 | ast-grep | 5.0.0 |
-| golangci-lint | 7.0.3 |
+| golangci-lint | 7.0.4 |
 | markdownlint-cli2 | 4.0.0 |
 | tsc | 5.0.0 |
 | actionlint | 6.0.0 |

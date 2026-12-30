@@ -27,7 +27,7 @@ rewrite() {
 		-e "s#^(Release )$v( of this rulebook needs gragas )$v( or later\.)#\1$version\2$engine\3#" \
 		-e "s#^(This release needs gragas )$v( or later\.)#\1$engine\2#" \
 		-e "s#(--version )$v#\1$version#g" \
-		-e "s#(\"version\":\")$v(\")#\1$version\2#g" \
+		-e "s#(\"version\": ?\")$v(\")#\1$version\2#g" \
 		-e "s#(Parts of )$v#\1$version#g" \
 		-e "s#^(Release )$v( locks these plugins)#\1$version\2#" \
 		"$1/$2" |
@@ -51,7 +51,7 @@ agree() {
 	local page want name red=0
 	for want in "README.md:^Release $v of this rulebook needs gragas $v or later\." \
 		"README.md:^go install github\.com/birdtable/gragas/cmd/gragas@v$v\$" \
-		"README.md:--version $v" "README.md:\"version\":\"$v\"" "README.md:Parts of $v" \
+		"README.md:--version $v" "README.md:\"version\": ?\"$v\"" "README.md:Parts of $v" \
 		"README.md:^Release $v locks these plugins" \
 		"docs/tools/eslint.md:^This release needs gragas $v or later\." "docs/tools/eslint.md:--version $v"; do
 		if ! grep -q -E -e "${want#*:}" "$1/${want%%:*}"; then
@@ -114,7 +114,7 @@ plant README.md "s#^Release $v of this#Release 0.0.1 of this#"
 plant README.md "s#(or later\.)\$#or newer.#"
 plant README.md "s#(cmd/gragas@v)$v\$#\10.0.1#"
 plant README.md "s#(--version )$v( \\\\)\$#\10.0.1\2#"
-plant README.md "s#(\"version\":\")$v#\10.0.1#"
+plant README.md "s#(\"version\": ?\")$v#\10.0.1#"
 plant README.md "s#Parts of $v#Parts of 0.0.1#"
 plant README.md "s#^Release $v locks#Release 0.0.1 locks#"
 plant README.md "s#^\| eslint \| $v \|#| eslint | 0.0.1 |#"
