@@ -29,7 +29,7 @@ release_form() {
 	echo previous
 }
 
-# gragas unpacks a release from one tar of its tagged commit, as git archive writes it. At cbebaee2 it takes at
+# gragas unpacks a release from one tar of its tagged commit, as git archive writes it. At 2c40d2be it takes at
 # most 256 MiB of files (releaseBytes in internal/host/git/remote.go) and a tar of 64 MiB more (maxArchive in
 # archive.go). This bound is far below both, at the 64 MiB an older gragas read. A project cannot take a heavier
 # release than its gragas reads, though it can be published: raise it only with a min_engine that reads more.
