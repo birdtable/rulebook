@@ -2,7 +2,7 @@
 # The example pairs of the rules gragas's own checks hold, which gragas prove runs for no key of its own at the
 # pin. Each side is laid over a sample project set up on the rulebook this commit releases, committed and checked:
 # check must name the rule over the bad side and not over the good one. The pairs are read from the rulebook,
-# never listed here. It approves plugins, so it runs on a hosted runner alone. Run from the repository's root by
+# never listed here, but for those of a record- binding, which prove-record.sh proves. It approves plugins, so it runs on a hosted runner alone. Run from the repository's root by
 # ci.yml and pairs.yml. Nothing from the event reaches this script.
 set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
@@ -31,7 +31,7 @@ done
 run_point=land
 
 jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | (input_filename | split("/")[2]) as $part | .bindings[]?
-	| select(.tool == "gragas" and .pair != null and .severity != "off" and .severity != "warn") | "\($rule) \($part) \(.pair) \(.pair_path)"' \
+	| select(.tool == "gragas" and ((.entry // "") | startswith("record-") | not) and .pair != null and .severity != "off" and .severity != "warn") | "\($rule) \($part) \(.pair) \(.pair_path)"' \
 	rulebook/*/*/rules/*.jsonl >"$work/pairs"
 failed=0 ran=0
 # On a descriptor of its own, so that no tool reads the rest of the list as its input.
