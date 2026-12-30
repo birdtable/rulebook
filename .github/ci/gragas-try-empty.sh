@@ -47,7 +47,7 @@ step page-made 0 - "ESLint page, a folder of the project's own ignored by ESLint
 step page-src 1 src "ESLint page, src ignored by ESLint with a tracked source file in it"
 step page-docs 0 - "ESLint page, docs ignored by ESLint with Markdown alone in it"
 step page-pattern any judged "ESLint page, {src,lib}/** ignored: what check says of ESLint"
-step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX"
+step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX, the places views and routes named as init says"
 step page-react-bad 1 react.lint.3 "that React project, one a11y rule turned off (eslint)"
 step page-react-tool 0 test-file-linted "ESLint's own run over that React project"
 
