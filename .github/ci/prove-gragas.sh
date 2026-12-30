@@ -12,6 +12,8 @@ guard prove-gragas.sh
 . .github/ci/pins.sh
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
+# The libraries read the checkout's own files by this path.
+root=$PWD
 pinned_node "$work"
 samples_setup
 # Every place a sample's parts wait for is named: until then check ends not ready and judges nothing.

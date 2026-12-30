@@ -15,10 +15,11 @@ pinned_node "$work"
 go_version=$(pin go)
 export GOTOOLCHAIN="go$go_version" GOWORK=off
 
-mkdir "$work/node"
-cp .github/ci/other-tools/package.json .github/ci/other-tools/package-lock.json "$work/node/"
-npm ci --prefix "$work/node" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
-PATH=$work/node/node_modules/.bin:$PATH
+# Not $work/node, which holds the pinned Node where pinned_node had to fetch it.
+mkdir "$work/npm"
+cp .github/ci/other-tools/package.json .github/ci/other-tools/package-lock.json "$work/npm/"
+npm ci --prefix "$work/npm" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+PATH=$work/npm/node_modules/.bin:$PATH
 tools=$(jq -r 'select(.status == "active" and .strength == "must") | .bindings[]?
 	| select(.pair != null and .severity != "off" and .severity != "warn") | .tool' rulebook/*/*/rules/*.jsonl | sort -u)
 for tool in squawk lychee goreleaser changie; do
