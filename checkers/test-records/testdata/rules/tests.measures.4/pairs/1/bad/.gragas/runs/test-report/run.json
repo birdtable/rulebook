@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"test-report","version":"1.0.0","args":["test-report.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":695,"sha256":"54548b8dbfa38a9b96ec0a951fba6f6e2fbe96d3eb48a6ebc63ef1d5dcdb27ca"}]}]}

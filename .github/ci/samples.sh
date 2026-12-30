@@ -83,6 +83,8 @@ for name; do "steps_$name"; done
 trap 'table || exit 1' EXIT
 
 samples_setup
+# shellcheck disable=SC2034
+every_place=1
 
 # paired <sample> <tool of other parts>: each side of its pairs laid over the sample's good state, judged, and taken out again.
 # The pairs' rules are bound at the run point land. The names pair's list is the one made-up word its pages use.
@@ -180,7 +182,10 @@ try_go() (
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
 	paired go-cli eslint
-	eval "$go_pairs"
+	eval "$(grep -v '^go_pair go\.libraries\.' <<<"$go_pairs")"
+	# Last, since it changes the sample's pin and so its built config.
+	every_library go-cli
+	eval "$(grep '^go_pair go\.libraries\.' <<<"$go_pairs")"
 )
 try_ts() (
 	set -e
@@ -204,6 +209,7 @@ try_react() (
 	linted react-tool "$work/react-web" "$work/home-react-web" src/rows.tsx \
 		'export const Rows = ({ names }: { names: string[] }) => names.map((name, at) => <li key={at}>{name}</li>);' \
 		react/no-array-index-key npx --no-install eslint src/rows.tsx
+	every_library react-web
 	eslint_pairs react-web code,tests,ts,web,react,gates,supply react-pairs-eslint
 )
 try_astro() (

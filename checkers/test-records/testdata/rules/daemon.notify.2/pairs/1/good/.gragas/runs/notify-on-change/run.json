@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"notify-on-change","version":"1.0.0","args":["setting.json","passes.jsonl"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":1136,"sha256":"4147b0859b9008fba9863cc194bdb433551b6bd1c12b0d6c3006eef99faa8ce8"}]}]}

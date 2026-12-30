@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-release-verdict",
+  "value": "release-verdict",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/release-verdict/record.jsonl",
+  "misses": "The verdict file and the release's own word are taken as written. Whether the plan is the one since the last tag, and whether it is in the tag, are not seen."
+}

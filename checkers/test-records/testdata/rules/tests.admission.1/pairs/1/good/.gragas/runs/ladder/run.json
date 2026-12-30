@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"ladder","version":"1.0.0","args":["ladder.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":842,"sha256":"9ceb2e2049b89d817c56909e29a9a803d2c23894c5a1704e031e51a736d0f227"}]}]}

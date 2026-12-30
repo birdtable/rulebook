@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-selection",
+  "value": "selection",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/selection/record.jsonl",
+  "misses": "One planted path is one kind of change the selector cannot place; journeys are seen only where the selector lists them among all."
+}

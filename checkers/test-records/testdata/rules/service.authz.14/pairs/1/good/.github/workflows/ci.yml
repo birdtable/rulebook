@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  hidden:
+    runs-on: ubuntu-latest
+    steps:
+      - run: hidden-stays-hidden hidden.json

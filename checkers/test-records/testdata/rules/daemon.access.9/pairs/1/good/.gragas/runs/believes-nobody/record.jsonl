@@ -1,0 +1,4 @@
+{"form":1,"items":3,"kind":"test","id":"believes-nobody","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:26Z","ended":"2026-12-30T15:28:26Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"trust-start","setting":"trusted_proxy","given":"missing","listeners":0,"believed":0,"doctor_names":true}
+{"item":"trust-start","setting":"trusted_proxy","given":"set","listeners":1,"believed":1,"doctor_names":false}
+{"item":"trust-start","setting":"trusted_proxy","given":"unknown","listeners":0,"believed":0,"doctor_names":true}

@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-keyed-replay",
+  "value": "keyed-replay",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/keyed-replay/record.jsonl",
+  "misses": "Which routes are retried is the run's word, and that one helper makes the calls is not seen."
+}

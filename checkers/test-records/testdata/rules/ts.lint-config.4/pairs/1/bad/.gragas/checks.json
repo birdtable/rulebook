@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "ts.lint-config.4",
+      "command": "edit-lint edit-lint.json",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "edit-lint"
+      }
+    }
+  ]
+}

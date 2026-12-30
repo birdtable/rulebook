@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "tests.selection.9",
+      "command": "skips skips.jsonl",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "skips"
+      }
+    }
+  ]
+}

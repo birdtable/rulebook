@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-oracle",
+  "value": "oracle",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/oracle/record.jsonl",
+  "misses": "What the oracle deleted and counted is its word; which files make up the selector is the command line's. The judging on every third tag is not seen."
+}

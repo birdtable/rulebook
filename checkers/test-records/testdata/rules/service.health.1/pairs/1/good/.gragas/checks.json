@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "service.health.1",
+      "command": "liveness-apart health.json",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "health"
+      }
+    }
+  ]
+}

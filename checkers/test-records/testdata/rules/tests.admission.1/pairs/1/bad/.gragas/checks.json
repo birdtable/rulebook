@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "tests.admission.1",
+      "command": "ladder ladder.json",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "ladder"
+      }
+    }
+  ]
+}

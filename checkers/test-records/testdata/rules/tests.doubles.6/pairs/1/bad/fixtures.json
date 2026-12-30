@@ -1,0 +1,28 @@
+{
+  "tests": [
+    "sh",
+    "test.sh"
+  ],
+  "used": "used.txt",
+  "members": "members.json",
+  "regenerate": [
+    "sh",
+    "regenerate.sh"
+  ],
+  "goldens": [
+    "golden/total.txt"
+  ],
+  "platforms": {
+    "linux": {
+      "recorded": "platform/linux.txt",
+      "now": "golden/total.txt"
+    }
+  },
+  "answers": [
+    {
+      "answer": "refused",
+      "file": "answer.txt",
+      "with": "changed.txt"
+    }
+  ]
+}

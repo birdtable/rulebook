@@ -27,12 +27,14 @@ row in `rulebook/checkers.jsonl`.
 | `command-tree` | the checks of a program's stored command tree and the files beside it |
 | `copied-files` | the checks of copied and generated files |
 | `fuzz-targets` | tests.generated.1: a parser package has a fuzz target with seeds checked in |
+| `test-records` | the writers of the recorded runs gragas judges a project's tests, checks and lint by: they judge nothing |
 | `rulebook-checks` | the program that runs the `check(input)` checkers in a project's CI |
 | `structure` | the checks of a project's folders, owners, lists and dependencies |
 | `name-lists` | the checks of a name or a list a project keeps, compared with its code |
 | `layers` | the checks of a project's declared layers and modules against its paths and imports |
 | `sql-files` | the check of migrations and SQLite schema files |
 | `unit-files` | the check of systemd and launchd service files |
+| `schema-run` | the script that replays migrations in a project's CI and records what the live schema holds: it judges nothing |
 
 A checker's tests lie in its `test/` folder (`tsconfig-overlay` has `against-compiler/` too); `go-analyzers` keeps them beside its packages under `internal/` as well.
 
