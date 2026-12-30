@@ -4,4 +4,4 @@ go 1.27.4
 
 require github.com/google/safeopen v0.0.0
 
-replace github.com/google/safeopen => ./standin/safeopen
+replace github.com/google/safeopen => ./testdata/safeopen

@@ -113,6 +113,45 @@ jobs:
       links: false
       secrets-range: false
       extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
+  # gragas prove over every actionlint, agnix and zizmor example (.github/ci/prove-lint.sh).
+  lint:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 8m .github/ci/prove-lint.sh
+      validate-minutes: 10
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  # gragas check over every example pair of its own checks (.github/ci/prove-gragas.sh). It approves plugins.
+  gragas-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/prove-gragas.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  # gragas prove over the example pairs of recorded runs (.github/ci/prove-record.sh).
+  record-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 20m .github/ci/prove-record.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  # The pairs of the tools no plugin runs, each through the tool itself (.github/ci/prove-other.sh).
+  other-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/prove-other.sh
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs gragas builds
   # for sample projects on the release of this commit. It approves plugins, so it runs on a hosted runner alone.
   # It is a call of its own because it takes longer than an extra check may, and one for each part of the
@@ -131,7 +170,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, tsc, pairs-tools]
+    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

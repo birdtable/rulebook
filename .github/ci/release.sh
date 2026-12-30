@@ -62,11 +62,6 @@ if [ "$mode" = push ]; then
 	[ "${GITHUB_REF:-}" = refs/heads/main ] || fail "releases are made from main, not from ${GITHUB_REF:-an unnamed ref}"
 	[[ ${WANT_T2:-} =~ ^[0-9a-f]{64}$ ]] || fail "give WANT_T2 as 64 lowercase hex digits"
 	[[ ${WANT_TEXTS:-} =~ ^[0-9a-f]{64}$ ]] || fail "give WANT_TEXTS as 64 lowercase hex digits"
-	# Every golangci-lint and tsc example, run at this commit. The repository is public, so no token is read.
-	sha=$(git rev-parse HEAD)
-	runs=$(curl -fsS "https://api.github.com/repos/birdtable/rulebook/actions/workflows/pairs.yml/runs?head_sha=$sha&per_page=1") ||
-		fail "cannot read the runs of pairs.yml at $sha"
-	pairs_green "$sha" <<<"$runs" || fail "pairs.yml has no green run at $sha: dispatch it there and release once it is green"
 fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse
@@ -76,6 +71,18 @@ src=$PWD
 sha=$(source_of "$src" refs/remotes/origin/main "$off_main") || fail "found no source commit"
 [ -z "$(git status --porcelain)" ] || fail "commit or remove the local changes first"
 work=$(mktemp -d "${RUNNER_TEMP:?}/release.XXXXXX")
+# No release of a must rule that got worse than at the previous one: every pair run at this commit, by the record
+# of pairs.yml, then the count, by name, into the run's summary. The repository is public, so no token is read.
+if [ "$mode" = push ] || [ "$mode" = dry ]; then
+	api=https://api.github.com/repos/birdtable/rulebook/actions
+	runs=$(curl -fsS "$api/workflows/pairs.yml/runs?head_sha=$sha&per_page=100") || fail "cannot read the runs of pairs.yml at $sha"
+	run=$(pairs_record "$sha" <<<"$runs") ||
+		fail "pairs.yml has no green run at $sha: dispatch it on main there and release once it is green"
+	artifacts=$(curl -fsS "$api/runs/$run/artifacts?per_page=100") || fail "cannot read the record of pairs.yml run $run"
+	ran=$(pairs_names <<<"$artifacts") || fail "cannot read the tools of pairs.yml run $run"
+	rules_at_release "$src" "$sha" "$ran" "$work/rules" "$(date -u +%F)" | tee -a "${GITHUB_STEP_SUMMARY:?}" ||
+		fail "a must rule got worse than at the previous release, so nothing is released"
+fi
 bash .github/ci/gragas-build.sh "$work/build"
 git=$(command -v git)
 

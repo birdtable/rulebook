@@ -316,14 +316,6 @@ two_files_sum() {
 }
 expect 0 "a release's two files sum as gragas sums them" two_files_sum
 
-# pairs.yml's newest run at the commit has to be green.
-runs() { pairs_green abc <<<"{\"workflow_runs\":[$1]}"; }
-expect 0 "a green pairs run at the commit" runs '{"head_sha":"abc","conclusion":"success"}'
-expect 1 "a red pairs run" runs '{"head_sha":"abc","conclusion":"failure"}'
-expect 1 "a pairs run that has not ended" runs '{"head_sha":"abc","conclusion":null}'
-expect 1 "a green pairs run at another commit" runs '{"head_sha":"def","conclusion":"success"}'
-expect 1 "no pairs run" runs ''
-
 # rules_held is tried by a file of its own, and so are the files a project is set up with and the judgement of a
 # proof.
 bash .github/ci/rule-gate-test.sh

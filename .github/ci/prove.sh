@@ -8,6 +8,31 @@ name_tool() {
   printf '%s\n' "$named" >"$file"
 }
 
+# release_fetch <folder> <tool> <url with {v} for the version>: the tool from its release, a tar.gz archive or the
+# program itself, held to the sha256 its line in tools.yaml gives. Sets fetched, its path, and version.
+release_fetch() {
+  local dir=$1/$2 tool=$2 line sha url
+  line=$(sed -n -E "s#^$tool: \{version: ([0-9]+\.[0-9]+\.[0-9]+), linux_amd64: \"sha256:([0-9a-f]{64})\"\}\$#\1 \2#p" tools.yaml)
+  read -r version sha <<<"$line" || true
+  if [ -z "$sha" ]; then
+    echo "::error file=tools.yaml::no $tool line of the shape the job reads"; return 1
+  fi
+  url=${3//\{v\}/$version}
+  mkdir "$dir"
+  curl --fail --silent --show-error --location --retry 3 --output "$dir/download" "$url"
+  echo "$sha  $dir/download" | sha256sum --check --quiet
+  if [[ $url == *.tar.gz ]]; then tar -xzf "$dir/download" -C "$dir"; else mv "$dir/download" "$dir/$tool" && chmod +x "$dir/$tool"; fi
+  fetched=$(find "$dir" -type f -name "$tool")
+  if [ ! -x "$fetched" ]; then echo "::error::the $tool release holds no one program of that name"; return 1; fi
+  echo "$tool $version"
+}
+# release_tool <folder> <tool> <url>: release_fetch, and the program named to prove.
+release_tool() {
+  local version fetched
+  release_fetch "$@"
+  name_tool "$2" "$version" "$fetched"
+}
+
 # prove_tool <tool>: gragas prove over every rule that has a binding of <tool> with a pair, read from the
 # rulebook itself, its whole report and the grid it wrote in the log, then one judgement from the grid's
 # cells. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
@@ -48,10 +73,7 @@ casing_pair() {
   return 1
 }
 
-# elsewhere <tool>: for tsc, the casing pairs above. The golangci-lint plugin takes no pair of folders, so an example that is a folder, with its
-# go.mod and stand-ins, is run by pairs-tools.sh through golangci-lint itself, in the pairs-tools job that
-# verdict needs. Its binding loses its pair number in the job's checkout. Only a pair pairs-tools.sh names in a
-# go_pair line does: any other folder stays with prove and turns it red.
+# elsewhere <tool>: for tsc, the casing pairs above. Its binding leaves the job's checkout, and tsc-pairs.sh runs it.
 elsewhere() {
   local rule pair file
   if [ "$1" = tsc ]; then
@@ -66,20 +88,19 @@ elsewhere() {
         echo "run by tsc-pairs.sh, not by prove: $rule pair $pair"
       done
     done
-    return 0
   fi
-  [ "$1" = golangci-lint ] || return 0
-  while read -r _ rule pair _; do
-    [ -d "rulebook/pairs/$rule/$pair/bad" ] || continue
-    for file in rulebook/*/*/rules/*.jsonl; do
-      jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
-        .bindings |= map(if .tool == "golangci-lint" and .pair == $n then del(.pair) else . end) else . end' \
-        "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
-      cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
-      cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
-      echo "run by pairs-tools.sh, not by prove: $rule pair $pair"
-    done
-  done < <(grep -E '^go_pair ' .github/ci/pairs-tools.sh)
+}
+
+# only_records: every gragas binding but a record- one loses its pair number in the job's checkout, so that
+# prove_tool gragas judges the record- pairs alone. The other gragas pairs get no cell from prove
+# (prove-gragas.sh).
+only_records() {
+  local file
+  for file in rulebook/*/*/rules/*.jsonl; do
+    jq -c 'if has("bindings") then .bindings |= map(if .tool == "gragas" and ((.entry // "") | startswith("record-") | not)
+      then del(.pair) else . end) else . end' "$file" >"${RUNNER_TEMP:?}/records.jsonl"
+    cp "$RUNNER_TEMP/records.jsonl" "$file"
+  done
 }
 
 # whole_list <tool> <shards> <the shards' result> <workflow>: green only when the workflow runs the shards

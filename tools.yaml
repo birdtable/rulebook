@@ -19,6 +19,17 @@ node-linux-x64: "sha256:2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba459
 # golangci-lint: the release .github/ci/pairs-tools.sh runs, the version the golangci-lint preset names,
 #   and the sha256 of its linux_amd64 archive.
 golangci-lint: {version: 2.15.0, linux_amd64: "sha256:9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea"}
+# actionlint, agnix, zizmor: the releases .github/ci/prove-lint.sh proves their pairs with, each in the range its
+#   plugin takes, and the sha256 of its linux_amd64 archive.
+actionlint: {version: 1.7.12, linux_amd64: "sha256:8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"}
+agnix: {version: 0.62.0, linux_amd64: "sha256:3dd37c350cfc211e50ba17718894ed2d62f05d88038fd8cef236aa082a4a0e75"}
+zizmor: {version: 1.32.0, linux_amd64: "sha256:bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b"}
+# squawk, lychee, goreleaser, changie: the releases .github/ci/prove-other.sh runs their pairs with, and the sha256
+#   of the linux_amd64 download.
+squawk: {version: 2.75.0, linux_amd64: "sha256:def514307e277cb4cd3a9de2c5c7b8eb1b600d02466afe45266b55737a2d6cc0"}
+lychee: {version: 0.24.2, linux_amd64: "sha256:1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"}
+goreleaser: {version: 2.20.7, linux_amd64: "sha256:64e922d54505a8ac65e01b8d494833092c28310c49f4601a41a9d5bc7cda8553"}
+changie: {version: 1.27.0, linux_amd64: "sha256:c913a4147606a1a4e692ae232b99af5b8c539416f5110d7e94cff431d0b3d685"}
 gragas: {commit: 2c40d2be77581e1605a01aa072f49a1f88f64933}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
@@ -33,6 +44,7 @@ plugins:
   actionlint@6.1.0: {tag: actionlint/v6.1.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:0f5e7f553124ec2af131fc0055eb8afd378bb40ad26bf3dd1ebc3c6467b03c1c"}
   agnix@5.0.2: {tag: agnix/v5.0.2, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:6fa9a31c76f1933a3d32a6be8336ed172a43f8308d10cbe6c687de2bde716f54"}
   ast-grep@5.0.1: {tag: ast-grep/v5.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:410641c3eabd80dc2cb86a07c8cf1dd47dfed9a89065739bbfc7630bb5b482e7"}
+  claude-code@1.0.0: {tag: claude-code/v1.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:36f0a1291fc8ce02abb35945a03e3a57c7c9d8e31b2496ba16320b5974b45aed"}
   commitlint@4.0.0: {tag: commitlint/v4.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:a616e4c7afc592f45ed434019a0c800beeca4420e215d56d27f932fb2d63bd8b"}
   dependency-cruiser@5.0.0: {tag: dependency-cruiser/v5.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:686cdc7678427dcc479eb07894b0f1489bd4f1491c2e551716413a5f2faa24b1"}
   eslint@5.2.0: {tag: eslint/v5.2.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83"}
@@ -41,6 +53,7 @@ plugins:
   knip@4.0.0: {tag: knip/v4.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:f0ccc11df849584928d5859fddd9c9cdec2a8d78ce7f52c3bb8a97bb6c753ceb"}
   markdownlint-cli2@4.0.1: {tag: markdownlint-cli2/v4.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:180c43923e928ebcb19955664ee91e22f2475cc681708dc0ec55b6b9ba63b119"}
   prettier@4.0.0: {tag: prettier/v4.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:23d70e8b8151214e2a475952dad011b20e24ceb8203b438e4d145b422632af5c"}
+  rulebook-checks@1.0.0: {tag: rulebook-checks/v1.0.0, object: untagged, commit: 476c56cabb0b4498f0b2d52939abe1a7f7478c85, digest: "sha256:9bcee42e73b16e1d4580da1e126eb56669c63d3c649d586893c1191798d74c87"}
   syncpack@4.0.1: {tag: syncpack/v4.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:dc245c7640b3374a1fd5ac366133b84003d21a42893000f4abcd95c40696e7c5"}
   tsc@5.0.1: {tag: tsc/v5.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:5d8ca10d2119383d1b638d58707aef57c44f889344965325f48aed6d87c9e815"}
   zizmor@5.1.0: {tag: zizmor/v5.1.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:df644f6f1916a99b73938169fce0486fd5052eed6f4e560c5b7ade6d935576c9"}
