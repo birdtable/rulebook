@@ -18,6 +18,9 @@ import { check as stylesheets } from "./stylesheets/check.mjs";
 import { check as unitFiles } from "./unit-files/check.mjs";
 import { check as webBudget } from "./web-budget/check.mjs";
 import { check as webSource } from "./web-source/check.mjs";
+import { required as changeRequired } from "./change-records/shared.mjs";
+import { required as layersRequired } from "./layers/new-ways.mjs";
+import { required as structureRequired } from "./structure/check.mjs";
 
 const judge = (check, entry, files, before, rest = {}) => check(asRunner({ entries: [{ entry, ...rest }], files, before }));
 const why = (got) => got.notJudged.map((n) => n.reason);
@@ -327,4 +330,58 @@ test("only a whole indirect comment on a require line hides a module", () => {
 	red(got("replace x.test/b => x.test/c v1.0.0 // indirect\n"));
 	red(got("require x.test/a v1.0.0 // indirect\n"), 0);
 	red(got("require x.test/a v1.0.0 // indirect; kept\n"), 0);
+});
+
+// One table of go.mod texts, each with the modules it brings in, held against the three readers. A `replace` row
+// brings in nothing for layers on purpose: code imports the old name, so no adapter could be asked to import the
+// new one (layers/README.md, Misses).
+const A = "x.test/a";
+const GO_MOD = [
+	["require (\n\tx.test/a v1.0.0\n)", [A]],
+	["require(\n\tx.test/a v1.0.0\n)", [A]],
+	["require  (\n\tx.test/a v1.0.0\n)", [A]],
+	["require\t(\n\tx.test/a v1.0.0\n)", [A]],
+	["require ( // direct\n\tx.test/a v1.0.0\n)", [A]],
+	["require (\n)\nx.test/a v1.0.0", []],
+	["require (\n) // end\nx.test/a v1.0.0", []],
+	["require x.test/a v1.0.0", [A]],
+	["require x.test/a v1.0.0 // why", [A]],
+	["require (\n\tx.test/a v1.0.0 // why\n)", [A]],
+	['require "x.test/a" v1.0.0', [A]],
+	['require (\n\t"x.test/a" v1.0.0\n)', [A]],
+	["require x.test/a v1.0.0 // indirect", []],
+	["require (\n\tx.test/a v1.0.0 // indirect\n)", []],
+	["require x.test/a v1.0.0 //indirect; kept for b", []],
+	["require x.test/a v1.0.0 // indirect by way of b", [A]],
+	["require x.test/a v1.0.0 // was // indirect", [A]],
+	["replace x.test/b => x.test/a v1.0.0", [A], "replace"],
+	["replace x.test/b v1.0.0 => x.test/a v1.0.0", [A], "replace"],
+	["replace x.test/b => x.test/a v1.0.0 // indirect", [A], "replace"],
+	['replace x.test/b => "x.test/a" v1.0.0', [A], "replace"],
+	["replace (\n\tx.test/b => x.test/a v1.0.0\n)", [A], "replace"],
+	["replace( // forks\n\tx.test/b => x.test/a v1.0.0\n)", [A], "replace"],
+	["replace x.test/b => ./b", []],
+	["replace x.test/b => ../b", []],
+	["replace (\n\tx.test/b => /srv/b\n)", []],
+	["exclude x.test/a v1.0.0", []],
+	["exclude (\n\tx.test/a v1.0.0\n)", []],
+	["retract v1.0.0", []],
+	["retract (\n\tv1.0.0\n\t[v1.1.0, v1.2.0]\n)", []],
+];
+
+test("the three go.mod readers bring in the same modules", () => {
+	const readers = {
+		structure: (files) => structureRequired(files, "go.mod"),
+		"change-records": (files) => changeRequired({}, "go.mod", files),
+		layers: (files) => layersRequired(files, "go.mod"),
+	};
+	const wrong = [];
+	for (const [name, read] of Object.entries(readers)) {
+		for (const [text, brought, kind] of GO_MOD) {
+			const want = name === "layers" && kind === "replace" ? [] : brought;
+			const got = read({ "go.mod": `module m\n${text}\n` });
+			if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${name}: ${JSON.stringify(text)} gives ${JSON.stringify(got)}`);
+		}
+	}
+	assert.deepEqual(wrong, []);
 });

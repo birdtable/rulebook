@@ -1,5 +1,6 @@
 // The rulebook's checks of a project's structure: its folders, owners, lists and dependencies.
 // check(input) reads nothing but input: the runner reads the files and fills `before` and each entry's `made`.
+import { goModules } from "./go-mod.mjs";
 import { NotJudged, openInput, renamed } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
@@ -101,26 +102,9 @@ function folders(x, files) {
 const names = (text, folder) => new RegExp(`(?<![\\w.-])${folder.replace(/[.+*?^${}()|[\]\\]/g, "\\$&")}(?![\\w-]|[./]\\w)`).test(text);
 
 // The names a manifest requires.
-function required(files, path) {
+export function required(files, path) {
 	if (!path.endsWith("go.mod")) return Object.keys(json(files, path).dependencies ?? {});
-	const out = [];
-	let block = "";
-	for (const line of read(files, path).split("\n").map((l) => l.trim())) {
-		const code = line.replace(/\s*\/\/.*$/, "");
-		const opens = /^(require|replace)\s*\($/.exec(code);
-		if (code === ")") block = "";
-		else if (opens) block = opens[1];
-		else {
-			const directive = block || /^(require|replace)\s/.exec(code)?.[1];
-			const body = block ? code : code.replace(/^(require|replace)\s+/, "");
-			// A replacement by a module, not by a folder, brings that module in.
-			const found = directive === "require" ? /^(\S+)\s+v\S+/.exec(body) : directive === "replace" ? /=>\s*([^./\s]\S*)\s+v\S+$/.exec(body) : null;
-			// Go's own reading: the whole comment of a require line is "indirect", or "indirect;" and more.
-			const indirect = directive === "require" && /^\/\/\s*indirect(;\s+\S.*)?$/.test(/\/\/.*$/.exec(line)?.[0] ?? "");
-			if (found && !indirect) out.push(found[1]);
-		}
-	}
-	return out;
+	return goModules(read(files, path));
 }
 
 // A source file that the settings at the merge base read and these pass over, or a folder whose name they

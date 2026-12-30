@@ -1,5 +1,6 @@
 // arch.ports.15: a library new since the merge base is imported only by its adapter, and a new port has its
 // section in the target architecture document.
+import { goModules } from "./go-mod.mjs";
 import { NotJudged } from "./input.mjs";
 import { dirname, imports, json, libraryOf, list, matcher, place, sources } from "./modules.mjs";
 
@@ -9,17 +10,8 @@ export function required(files, path) {
 		const { dependencies, peerDependencies, optionalDependencies } = json(files, path);
 		return Object.keys({ ...dependencies, ...peerDependencies, ...optionalDependencies });
 	}
-	const out = [];
-	let block = false;
-	for (const line of files[path].split("\n").map((l) => l.trim())) {
-		if (line === ")") block = false;
-		else if (/^require \($/.test(line)) block = true;
-		else {
-			const found = block ? /^(\S+)\s+v\S+/.exec(line) : /^require\s+(\S+)\s+v\S+/.exec(line);
-			if (found && !line.endsWith("// indirect")) out.push(found[1]);
-		}
-	}
-	return out;
+	// Code imports the old name of a replaced module, so no adapter could be asked to import the new one.
+	return goModules(files[path], { replaces: false });
 }
 
 // The names the project's own manifests declare: a dependency on one of them is no outside library.
