@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "copied-files/supply-provenance-4",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": ".github/workflows/check.yml",
+    "options": {
+      "places": {
+        "generators": null,
+        "workflows": null
+      }
+    },
+    "fills": {
+      "/places/generators": "generators-file",
+      "/places/workflows": "workflows-folder"
+    },
+    "unbound": "Needs the places generators, workflows, which the rulebook-checks plugin does not write yet.",
+    "misses": "Holds that CI runs every command of the generators list and compares after it; a hand edit is found by that compare in CI and not before. A generator the list does not name is not seen. A workflow is read line by line, so a compare in another job of the same file passes, and a thrown away failure is seen only where true, :, exit 0 or an echo follows the compare on its line."
+  }
+]
