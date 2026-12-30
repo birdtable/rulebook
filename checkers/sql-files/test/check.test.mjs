@@ -19,6 +19,9 @@ const pairs = [
 	{ entry: "down", pair: "postgres.migrations.5/2", path: "migrations/0002_note.down.sql" },
 	{ entry: "schema", pair: "store.schemas.3/1", path: "db/schema.sql" },
 	{ entry: "planned", pair: "postgres.migrations.2/1", path: "migrations/0002_drop.sql" },
+	{ entry: "append-only", pair: "postgres.schema.5/1", path: "migrations/0001_payments.sql" },
+	{ entry: "kept-schemas", pair: "postgres.schema.6/1", path: "migrations/0002_user.sql" },
+	{ entry: "extensions", pair: "postgres.migrations.5/3", path: "migrations/0002_ext.sql" },
 ];
 
 function read(dir) {
@@ -38,7 +41,7 @@ const held = (files) => {
 	return there.length ? there : all;
 };
 const run = (entry, files, before, place = held(files)) =>
-	check({ entries: [{ entry, options: { today }, places: { files: place, plans: "plans" } }], files, before });
+	check({ entries: [{ entry, options: { today }, places: { files: place, plans: "plans", appendOnly: "lists/append-only.txt", keptSchemas: "lists/kept.txt" } }], files, before });
 
 // A pair with before/ and after/ is a change against its base.
 function side(entry, dir) {
@@ -278,4 +281,20 @@ test("base settings that name another folder are named, and a first adoption is 
 	assert.ok(run({ files: "old" }).notJudged.some((n) => n.reason.includes("name old for files")));
 	assert.ok(run(null).notJudged.some((n) => n.reason.includes("can't be read")));
 	assert.ok(run({}, {}).notes.some((n) => n.message.endsWith("nothing to compare with")));
+});
+
+test("append-only, kept-schemas and extensions: what each passes, and nothing to judge is not a pass", () => {
+	const made = "CREATE TABLE public.payments (id int);\n";
+	const list = { "lists/append-only.txt": "payments\n", "lists/kept.txt": "auth\n" };
+	const only = (entry, sql, more = list) => run(entry, { ...more, "migrations/1.sql": sql }, undefined, "migrations");
+	const two = "CREATE TRIGGER a BEFORE UPDATE ON payments BEGIN SELECT RAISE(ABORT, 'no'); END;\nCREATE TRIGGER b BEFORE DELETE ON payments BEGIN SELECT RAISE(ABORT, 'no'); END;";
+	assert.deepEqual(only("append-only", made + two).findings, []);
+	assert.equal(only("append-only", `${made}CREATE TRIGGER a AFTER UPDATE OR DELETE ON payments EXECUTE FUNCTION no();`).findings.length, 1);
+	assert.equal(only("append-only", "SELECT 1;").notJudged.length, 1);
+	assert.equal(only("append-only", made, {}).notJudged.length, 1);
+	assert.equal(only("kept-schemas", "SELECT 'auth.users'; -- auth.users\nSELECT auth FROM t;").findings.length, 0);
+	assert.equal(only("kept-schemas", 'SELECT * FROM "auth".users;').findings.length, 1);
+	assert.equal(only("kept-schemas", "SELECT 1;", { "lists/kept.txt": "# none\n" }).notJudged.length, 1);
+	assert.equal(only("extensions", "SELECT * FROM dblink('x', 'y');\nCREATE SERVER s FOREIGN DATA WRAPPER w;").findings.length, 2);
+	assert.equal(only("extensions", "CREATE TABLE extension (server text);").findings.length, 0);
 });

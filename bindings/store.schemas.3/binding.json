@@ -1,0 +1,30 @@
+{
+ "id": "store.schemas.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "sql-files/schema",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "db/schema.sql",
+   "misses": "A table of a SQLite schema that is not STRICT, at the files named. The status vocabulary, its one declaration, the generated check and a unique constraint behind a check-then-insert are not checked. For SQLite alone."
+  }
+ ],
+ "places": {
+  "files": {
+   "shape": "the SQLite schema files",
+   "example": [
+    "db/schema.sql"
+   ]
+  }
+ }
+}

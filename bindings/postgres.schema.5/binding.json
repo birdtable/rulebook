@@ -1,0 +1,34 @@
+{
+ "id": "postgres.schema.5",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "sql-files/append-only",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "migrations/0001_payments.sql",
+   "misses": "A table on the project's list with no trigger before UPDATE and before DELETE. A fact table left off the list, what the trigger does, TRUNCATE, a later DROP TRIGGER and the test that drives it are not checked."
+  }
+ ],
+ "places": {
+  "files": {
+   "shape": "the folders of the migrations",
+   "example": [
+    "migrations"
+   ]
+  },
+  "appendOnly": {
+   "shape": "a file with one append-only table a line",
+   "example": "lists/append-only.txt"
+  }
+ }
+}

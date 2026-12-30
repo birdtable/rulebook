@@ -1,0 +1,34 @@
+{
+ "id": "store.seams.7",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "sql-files/kept-schemas",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "migrations/0002_user.sql",
+   "misses": "Postgres only, where each service keeps a schema of its own and the project lists the others': a .sql file that names one. A query in code, a table named with no schema, another database or table of a key-value store, and grants are not checked."
+  }
+ ],
+ "places": {
+  "files": {
+   "shape": "the folders of the migrations",
+   "example": [
+    "migrations"
+   ]
+  },
+  "keptSchemas": {
+   "shape": "a file with one schema a line",
+   "example": "lists/kept.txt"
+  }
+ }
+}
