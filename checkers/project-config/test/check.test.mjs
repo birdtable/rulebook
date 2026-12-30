@@ -307,6 +307,13 @@ test("a url in a line hides no flag, and one reason beside two flags is named", 
 	assert.ok(two.notJudged.some((n) => n.reason.includes("several flags")), JSON.stringify(two));
 });
 
+test("ts-lint-config-2-pruned: the flag that passes unpruned entries is refused where a command stands", () => {
+	const got = (files) => run1("ts-lint-config-2-pruned", files).findings.map((f) => `${f.path}:${f.line}`);
+	assert.deepEqual(got({ "package.json": '{"scripts":{"lint":"eslint --pass-on-unpruned-suppressions ."}}' }), ["package.json:1"]);
+	assert.deepEqual(got({ ".github/workflows/ci.yml": "steps:\n  - run: |\n      eslint . \\\n        --pass-on-unpruned-suppressions\n" }), [".github/workflows/ci.yml:3"]);
+	assert.deepEqual(got({ Makefile: "# never --pass-on-unpruned-suppressions\nlint:\n\teslint --prune-suppressions .\n" }), []);
+});
+
 test("ts-lint-config-3-cache: typed linting is read past globs, and only where it is on", () => {
 	const got = (config, line = "eslint --cache .") => run1("ts-lint-config-3-cache", { "eslint.config.mjs": config, Makefile: `lint:\n\t${line}\n` }).findings.length;
 	assert.equal(got('export default [{ files: ["**/*.ts"], languageOptions: { parserOptions: { projectService: true } } }, { files: ["**/*.js"] }];'), 1);

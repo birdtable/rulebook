@@ -36,6 +36,7 @@ One module, `check.mjs`, holding the checks of the manifest and compiler files: 
 | `ts-type-safety-8-types` | a dependency the change adds has its own types or a types package in the lock; reads `installed`, which CI makes |
 | `react-components-2-library` | no package.json declares a primitive library other than Base UI |
 | `react-performance-2-splitting` | each call of the router's Vite plugin in a `vite.config.*` sets `autoCodeSplitting: true` |
+| `ts-lint-config-2-pruned` | no task file, script, manifest or workflow line passes `--pass-on-unpruned-suppressions` |
 | `ts-lint-config-3-cache` | where an `eslint.config.*` turns typed linting on, no task file, script or workflow line runs `eslint --cache` |
 | `ts-packages-1-exports` | a published package has an `exports` map with no wildcard subpath |
 | `web-tokens-21-twice` | the manifest and `.browserslistrc` do not both write the browser targets |

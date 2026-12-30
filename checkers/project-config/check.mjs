@@ -891,15 +891,30 @@ function cachedTypedLint(x) {
 	if (configs.length === 0) throw new NotJudged("there is no eslint.config file");
 	const typed = configs.some((path) => TYPED.test(uncommented(x.files[path])));
 	if (!typed) return;
+	commandLines(x, (path, at, line) => {
+		if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w]|=false)/.test(line)) x.at(path, at, "ts.lint-config.3: typed lint runs with --cache");
+	});
+}
+
+// Each line of a task file, script, manifest or workflow that is no comment, with its number. A line that ends
+// in a backslash is one with the next.
+function commandLines(x, visit) {
 	for (const path of matching(x.files, COMMANDS, x.set.skip)) {
 		if (x.files[path] === null) continue;
-		// A line that ends in a backslash goes on in the next.
 		x.files[path].replace(/\\\r?\n/g, " \u0000").split("\n").forEach((line, i, all) => {
 			const at = i + 1 + all.slice(0, i).join("").split("\u0000").length - 1;
-			if (/^\s*(#|\/\/)/.test(line)) return;
-			if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w]|=false)/.test(line.replaceAll("\u0000", ""))) x.at(path, at, "ts.lint-config.3: typed lint runs with --cache");
+			if (!/^\s*(#|\/\/)/.test(line)) visit(path, at, line.replaceAll("\u0000", ""));
 		});
 	}
+}
+
+function prunedSuppressions(x) {
+	if (matching(x.files, COMMANDS, x.set.skip).length === 0) throw new NotJudged("no file that runs a command is tracked");
+	commandLines(x, (path, at, line) => {
+		if (/--pass-on-unpruned-suppressions(?![-\w]|=false)/.test(line)) {
+			x.at(path, at, "ts.lint-config.2: a fixed finding is pruned from the suppression list, not passed over");
+		}
+	});
 }
 
 function packageExports(x) {
@@ -1002,6 +1017,7 @@ export const ENTRIES = {
 	"gates-own-rules-6-imports": gateApart,
 	"ts-type-safety-8-types": addedTypes,
 	"react-components-2-library": onePrimitiveLibrary,
+	"ts-lint-config-2-pruned": prunedSuppressions,
 	"ts-lint-config-3-cache": cachedTypedLint,
 	"ts-packages-1-exports": packageExports,
 	"postgres-client-3-budget": connectionBudget,
