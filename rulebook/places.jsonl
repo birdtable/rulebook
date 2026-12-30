@@ -1,3 +1,4 @@
+{"example":"access-patterns.json","line":"The list of access patterns, each with its function.","one":true,"place_id":"access-patterns","shape":"paths"}
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
 {"example":["api/*.json"],"line":"The API contract and the schema files of its answers, as JSON.","place_id":"answer-schemas","shape":"paths"}
 {"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network.","place_id":"api-client","shape":"paths"}
@@ -16,6 +17,7 @@
 {"example":["src/**"],"line":"The files that must not write a brand literal.","place_id":"branded-sources","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
+{"example":"commands.json","line":"The table of commands, each with whether it runs several steps.","one":true,"place_id":"command-table","shape":"paths"}
 {"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
 {"example":"verbs.json","line":"The file of the verbs a command may use.","one":true,"place_id":"command-verbs","shape":"paths"}
 {"example":["parts"],"line":"The folders that hold one folder for each component.","place_id":"component-folders","shape":"paths"}
@@ -72,6 +74,7 @@
 {"example":["e2e/**/*.ts"],"line":"The files of the journeys.","place_id":"journey-tests","shape":"paths"}
 {"example":"journeys.json","line":"The file that lists the journeys.","one":true,"place_id":"journeys-file","shape":"paths"}
 {"example":"lists/kept.txt","line":"The file of kept schemas, one a line.","one":true,"place_id":"kept-schemas","shape":"paths"}
+{"example":"src/keys","line":"The folder of the functions that build keys.","one":true,"place_id":"key-layer","shape":"paths"}
 {"example":"stack.json","line":"The table of the packages each kind of project may require.","one":true,"place_id":"kind-stack","shape":"paths"}
 {"example":{"core":["internal/core/**"],"domain":["internal/model/**"]},"line":"The paths of each layer of the project.","place_id":"layers","shape":"sets"}
 {"example":"lists.json","line":"The record of each list: its file, its folder and whether it is generated.","one":true,"place_id":"list-records","shape":"paths"}
