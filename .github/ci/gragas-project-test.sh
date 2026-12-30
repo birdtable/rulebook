@@ -127,34 +127,59 @@ same "a variable set beforehand is cleared" cleared \
 same "no base ref where a row asks for none" 'env gragas check' "$(gg_base=; gg "$work/json/project" check)"
 same "the rows with the switch off" 'base ref, go, no CI file: not run
 base ref, ts, no CI file: not run' "$(base_ref_rows)"
-# The two rows on stand-ins: <code of the check without the line> <the line init prints>.
+# The rows on stand-ins: <go|ts> <code of the check without the line> <the line init prints>, and where given the
+# rows of the check with the line and of the one without.
+idle='{"tool":"actionlint","msg":"no workflow, so it has nothing to judge here"},{"tool":"zizmor","msg":"it has nothing to judge here"}'
+step='{"tool":"golangci-lint","cause":"placed","bindings":1,"msg":".gragas/presets/a: export GRAGAS_BASE_REF=main"}'
 rows_of() (
-	left=$1 printed=$2
+	of=$1 left=$2 printed=$3 with=${4-$idle} without=${5-$step}
 	set_up() {
 		mkdir -p "$1/.github/workflows"
 		: >"$1/.github/workflows/ci.yml"
+		: >"$1/go.mod"
 		echo "$printed" >"$work/init.screen"
 	}
 	committed() { :; }
 	git() { :; }
 	judged() {
-		red="" code=0
+		code=0
 		# shellcheck disable=SC2031 # the row's own, which calls this.
-		[ -n "$gg_base" ] || code=$left
-		echo '{"not_checked":[{"msg":".gragas/presets/a: export GRAGAS_BASE_REF=main"}]}' >"$work/check.json"
+		if [ -n "$gg_base" ]; then
+			echo "{\"not_checked\":[$with]}" >"$work/check.json"
+		else
+			code=$left
+			echo "{\"not_checked\":[$without]}" >"$work/check.json"
+		fi
 	}
 	status=0
-	base_ref_row go || status=$?
+	base_ref_row "$of" || status=$?
 	echo "status $status"
 )
-same "both rows as wanted" "base ref, go, the printed line run: ended 0
-base ref, go, the line left out: ended 4, the config's row names the step: yes
-status 0" "$(rows_of 4 'export GRAGAS_BASE_REF=main')"
-same "a check that ends 0 without the line" "base ref, go, the printed line run: ended 0
-base ref, go, the line left out: ended 0, the config's row names the step: yes
-status 1" "$(rows_of 0 'export GRAGAS_BASE_REF=main')"
+line='export GRAGAS_BASE_REF=main'
+lint="$idle,"'{"tool":"golangci-lint","msg":"not installed"}'
+bare='{"tool":"actionlint","msg":"not installed"}'
+no_tool='{"msg":".gragas/presets/a: export GRAGAS_BASE_REF=main"}'
+with_line='base ref, go, the printed line run: ended 0'
+same "both rows as wanted, past the two tools with nothing to judge" "$with_line
+base ref, go, the line left out: ended 4, golangci-lint's row names the step: yes
+status 0" "$(rows_of go 4 "$line")"
+same "a check that ends 0 without the line" "$with_line
+base ref, go, the line left out: ended 0, golangci-lint's row names the step: yes
+status 1" "$(rows_of go 0 "$line")"
+same "another locked tool not checked" "$with_line, not judged: not installed
+base ref, go, the line left out: ended 4, golangci-lint's row names the step: yes
+status 1" "$(rows_of go 4 "$line" "$lint")"
+same "actionlint not checked for another reason" "$with_line, not judged: not installed
+base ref, go, the line left out: ended 4, golangci-lint's row names the step: yes
+status 1" "$(rows_of go 4 "$line" "$bare")"
+same "the step in a row with no tool alone" "$with_line
+base ref, go, the line left out: ended 4, golangci-lint's row names the step: no
+status 1" "$(rows_of go 4 "$line" "$idle" "$no_tool")"
+same "TypeScript has the row with the line alone" 'base ref, ts, the printed line run: ended 0
+status 0' "$(rows_of ts 0 "$line")"
 same "no line, no run" 'base ref, go: init printed no one line to run
-status 1' "$(rows_of 4 'gragas check' 2>/dev/null)"
+status 1' "$(rows_of go 4 'gragas check' 2>/dev/null)"
+same "the try runs the rows" 1 "$(grep -c '^for block in .* base_ref_rows try_page; do$' .github/ci/gragas-try-empty.sh)"
 
 # The places are named in the pin of a gragas that takes tags, and in no other.
 gg() { printf '%s\n' "${*:2}" >>"$work/gg.log"; }

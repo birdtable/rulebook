@@ -422,10 +422,16 @@ try_page() (
 	row page-react-tool page_react_tool
 )
 
-for block in try_ts try_go try_unjudged try_page; do
+# base_ref_rows are no rows of the table, since they say "not run" until they are switched on: a red one ends the
+# try red by its own end code.
+base_ref=0
+for block in try_ts try_go try_unjudged base_ref_rows try_page; do
 	echo "--- $block"
 	set +e
 	"$block"
-	echo "$block ended $?"
+	ended=$?
+	echo "$block ended $ended"
 	set -e
+	[ "$block" != base_ref_rows ] || base_ref=$ended
 done
+[ "$base_ref" = 0 ] || exit 1
