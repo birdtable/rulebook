@@ -9,9 +9,18 @@
 # (why_not_release below says what that is). Its files and messages go through the same two checks
 # with everything they need taken from the release commit's parent, in a clone made for it and
 # removed after. No variable opens this, and no v* tag is deleted.
-# Armed once per clone: git config core.hooksPath hooks
+#
+# A pushed checked-out commit carries origin/main's hooks/, which holds the hatch pin, or it is refused: an older or
+# a changed hook is not pushed. A tag of a commit origin/main already holds passes. A wanted change of hooks/ goes
+# through for one commit at a time: HATCH_ALLOW_HOOKS=1, hatch's own switch, together with
+# PREPUSH_HOOKS_SHA=<that commit's full sha>. Either alone, or another or a short sha, lets nothing through. A
+# person's, or a named ruling's, for one push. Never set them in a profile or a script.
+#
+# Armed once per clone, from the clone's top, which installs origin/main's hooks/ in the git folder:
+#   GOWORK=off go run github.com/birdtable/hatch/cmd/hatch@f77ea61f00f97e74a72dc9eee8af4666f9c9e49d hook arm
+# Run it again when main changes a hook.
 set -eu
-hatch=ce50c2b23e06efdfc3ba313b404fd101968ef25c # v0.28.1
+hatch=f77ea61f00f97e74a72dc9eee8af4666f9c9e49d # v0.33.0
 zero=0000000000000000000000000000000000000000
 
 refuse() { echo "pre-push: refused: $*" >&2; exit 1; }
@@ -93,10 +102,27 @@ release() (
 	sh "$own/home-paths.sh" "$own/tree" "$own/home-paths.allow"
 )
 
+main=refs/remotes/origin/main
+# held <commit> <remote ref>: returns when its hooks/ is origin/main's, or the push is let through; else refuses.
+held() {
+	want=$(real rev-parse --verify --quiet "$main:hooks") &&
+		[ "$(real rev-parse --verify --quiet "$1:hooks")" = "$want" ] && return
+	case "$2" in refs/tags/*) real merge-base --is-ancestor "$1" "$main" 2>/dev/null && return ;; esac
+	if [ "${HATCH_ALLOW_HOOKS:-}" = 1 ] && [ "${PREPUSH_HOOKS_SHA:-}" = "$1" ]; then
+		echo "pre-push: HATCH_ALLOW_HOOKS=1 lets $1 through, whose hooks/ differs from origin/main's" >&2
+		allowed=1
+		return
+	fi
+	[ "${HATCH_ALLOW_HOOKS:-}" != 1 ] ||
+		echo "pre-push: HATCH_ALLOW_HOOKS=1 lets nothing through here: PREPUSH_HOOKS_SHA is not that commit's full sha" >&2
+	refuse "$1 does not carry origin/main's hooks/: fetch, and lay it on main"
+}
+
 # Every line is judged before anything is checked, and one bad line refuses the whole push.
 head=$(git rev-parse HEAD)
 refs=
 releases=
+allowed=
 while read -r ref sha remote old; do
 	case "$sha" in
 	*[!0]*) ;;
@@ -107,6 +133,7 @@ while read -r ref sha remote old; do
 	esac
 	commit=$(real rev-parse --verify "$sha^{commit}")
 	if [ "$commit" = "$head" ]; then
+		held "$commit" "$remote"
 		refs="$refs${refs:+,}$sha:$old:$(hex "$remote")"
 		continue
 	fi
@@ -120,6 +147,9 @@ while read -r ref sha remote old; do
 	releases="$releases $remote:$sha:$commit"
 done
 
+# hatch leak is handed the switch only where it let a commit through here.
+[ -n "$allowed" ] || unset HATCH_ALLOW_HOOKS
+
 # The leak check reads what is checked out: HEAD's refs here, each release in its clone below.
 if [ -n "$refs" ]; then
 	(
@@ -132,6 +162,8 @@ if [ -n "$refs" ]; then
 		sh "$own/home-paths.sh" . "$own/home-paths.allow"
 	)
 fi
+# The switch was for the commit above alone: no release's run is handed it.
+unset HATCH_ALLOW_HOOKS PREPUSH_HOOKS_SHA
 # A ref name holds no colon, no blank and no glob character.
 for r in $releases; do
 	sha=${r#*:}
