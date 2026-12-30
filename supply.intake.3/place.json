@@ -1,4 +1,0 @@
-[
-{"example":["package.json"],"line":"The dependency manifests.","place_id":"manifests","shape":"paths"},
-{"example":"intake.json","line":"The record of each new module's facts.","one":true,"place_id":"intake-record","shape":"paths"}
-]
