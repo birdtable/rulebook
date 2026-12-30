@@ -1011,16 +1011,20 @@ function gateApart(x) {
 	if (gate.length === 0) throw new NotJudged("the place gate names no file");
 	const paths = matching(x.files, gate, x.set.skip).filter((p) => /\.[cm]?[jt]sx?$/.test(p));
 	if (paths.length === 0) throw new NotJudged("the place gate holds no script");
-	const inside = [...gate, ...[x.set["gate-exports"] ?? []].flat()].map(glob);
+	const declared = [x.set["gate-exports"] ?? []].flat();
+	const inside = [...gate, ...declared].map(glob);
 	const allowed = (path) => ["", ".ts", ".tsx", ".js", ".mjs", "/index.ts", "/index.js"].some((end) => inside.some((r) => r.test(path + end)));
 	const judged = matching(x.files, ["**/package.json"], x.set.skip)
 		.filter((p) => !inside.some((r) => r.test(p)))
-		.map((p) => jsonc(x.files[p], p).name)
-		.filter((name) => typeof name === "string");
+		.map((p) => ({ name: jsonc(x.files[p], p).name, dir: posix.dirname(p) }))
+		.filter(({ name }) => typeof name === "string");
+	// A declared export of a package is named by the import itself or by its file under the package's folder.
+	const named = declared.map(glob);
+	const exported = (to, { name, dir }) => named.some((r) => r.test(to)) || allowed(posix.join(dir, to.slice(name.length + 1)));
 	for (const path of paths) {
 		for (const hit of x.files[path].matchAll(IMPORTS)) {
 			const to = hit[2];
-			const reached = to.startsWith(".") ? !allowed(posix.join(posix.dirname(path), to)) : judged.some((name) => to === name || (to.startsWith(`${name}/`) && !to.startsWith(`${name}/internal`)));
+			const reached = to.startsWith(".") ? !allowed(posix.join(posix.dirname(path), to)) : judged.some((pkg) => (to === pkg.name || to.startsWith(`${pkg.name}/`)) && !exported(to, pkg));
 			if (reached) x.at(path, x.files[path].slice(0, hit.index).split("\n").length, `gates.own-rules.6: the gate imports ${to} from the code it judges`);
 		}
 	}
