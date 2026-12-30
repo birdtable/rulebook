@@ -9,5 +9,25 @@
     "pair": 1,
     "pair_path": "README.md",
     "misses": "Holds only the not-X-but-Y form in Markdown. Not read: filler words, printed text, jokes and asides, point-first order, honesty. A contrast whose second half is a clause of its own passes, though some are the form."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-voice-2-filler",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "README.md",
+    "options": {
+      "places": {
+        "filler-list": null
+      }
+    },
+    "fills": {
+      "/places/filler-list": "filler-list"
+    },
+    "unbound": "Needs the place filler-list, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the listed words in Markdown; printed text is not read."
   }
 ]
