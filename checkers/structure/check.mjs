@@ -1,7 +1,7 @@
 // The rulebook's checks of a project's structure: its folders, owners, lists and dependencies.
 // check(input) reads nothing but input: the runner reads the files and fills `before` and each entry's `made`.
 import { goModules } from "./go-mod.mjs";
-import { NotJudged, openInput, renamed } from "./input.mjs";
+import { NotJudged, openInput, renamed, scanned } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -275,6 +275,22 @@ export const ENTRIES = {
 			if (new Set(entries).size !== entries.length || entries.length !== held.size || !entries.every((e) => held.has(e))) x.at(file, "", `${file} is written by hand; add a file to ${folder}`);
 		}
 	},
+	// A provider's list of its readers' names, against what it ships.
+	"service-contract-18": (x) => {
+		x.moved("readerNames", "shipped");
+		const names = some(lines(read(x.files, x.set.readerNames)), x.set.readerNames);
+		const word = new RegExp(`(?<![A-Za-z0-9])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![A-Za-z0-9])`, "i");
+		const patterns = list(x.set.shipped);
+		const like = patterns.map(glob);
+		const paths = scanned(x.tree).filter((p) => p !== x.set.readerNames && !isTest(p) && !skipped(x, p));
+		unmatched(x, patterns, paths, "shipped place");
+		for (const path of some(paths.filter((p) => like.some((r) => r.test(p))), "the shipped place")) {
+			read(x.files, path).split("\n").forEach((line, i) => {
+				const hit = word.exec(line);
+				if (hit) x.found({ path, line: i + 1, message: `a provider names no reader in what it ships: ${hit[0]}` });
+			});
+		}
+	},
 	"arch-structure-10": (x) => {
 		let rows = 0;
 		const generated = new Set(json(x.files, x.set.generatedFiles));
@@ -308,6 +324,7 @@ function context(input, options, places, made, found, unjudged, notes, entry, ha
 	return {
 		set,
 		files: input.files,
+		tree: input,
 		before: input.before,
 		made: made ?? {},
 		had,
@@ -321,6 +338,7 @@ function context(input, options, places, made, found, unjudged, notes, entry, ha
 		},
 		// A line that is no finding.
 		note: (message) => notes.push({ entry, message }),
+		found: (finding) => found.push({ entry, ...finding }),
 		at(path, needle, message) {
 			const line = needle && own(input.files, path) ? lineOf(input.files[path], needle) : 1;
 			found.push({ entry, path, line, message });

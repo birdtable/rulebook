@@ -7,5 +7,6 @@
 	{"entry":"arch-structure-4","pair":"arch.structure.4/1","path":"package.json"},
 	{"entry":"arch-structure-6","pair":"arch.structure.6/1","path":"internal/helpers/b.go"},
 	{"entry":"arch-structure-9","pair":"arch.structure.9/1","path":"commands.txt"},
-	{"entry":"arch-structure-10","pair":"arch.structure.10/1","path":"internal/a/doc.go"}
+	{"entry":"arch-structure-10","pair":"arch.structure.10/1","path":"internal/a/doc.go"},
+	{"entry":"service-contract-18","pair":"service.contract.18/1","path":"internal/api/disks.go"}
 ]

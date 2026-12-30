@@ -21,6 +21,8 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `lists` | `file`, `folder`, `generated` for each declared list |
 | `tables` | the tables with a row per package (a list) |
 | `generatedFiles` | the list of generated files |
+| `readerNames` | the file of the names of the provider's known readers, one a line, `#` for a comment |
+| `shipped` | the patterns of what the provider ships: code, examples, config (a list) |
 
 `arch-decisions-2`, `arch-structure-1` and `arch-structure-2` are not judged where a source file is passed over now,
 by `skipped` or `sources`, that the settings at the merge base read; nor, for the first two, where `forbidden` lost a
@@ -31,6 +33,8 @@ Nor where a place the settings at the merge base named is named no more: `module
 
 ## Misses
 
+- `service-contract-18` finds a listed name as a whole word in the shipped files: a name not on the list, one written
+  inside a longer word (`HubClient`), and a provider that reads a reader's code or tests are not seen.
 - Any decision record with status ruled that the change adds or edits passes it, whether or not it names the new module.
 - A new dependency edge inside an old module, and a new concern that adds no folder, are not seen.
 - A declared dependency list is not compared with the imports: that needs a parser.

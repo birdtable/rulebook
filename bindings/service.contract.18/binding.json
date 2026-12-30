@@ -1,0 +1,8 @@
+{
+ "id": "service.contract.18",
+ "pairs": [{"number": 1, "target": "source"}],
+ "bindings": [{"tool": "rulebook-checks", "target": "source", "entry": "structure/service-contract-18", "severity": "error", "rung": 3, "run_point": "commit", "pair": 1, "pair_path": "internal/api/disks.go",
+   "misses": "A listed name as a whole word in the shipped files: a reader not on the list, a name inside a longer word, and a provider that reads a reader's code or tests are not checked."}],
+ "places": {"readerNames": {"shape": "a file, one name a line", "example": "test/readers.txt"}, "shipped": {"shape": "paths", "example": ["internal/**"]}},
+ "checker": "checkers/structure, entry service-contract-18; structure needs its row in rulebook/checkers.jsonl if it has none"
+}

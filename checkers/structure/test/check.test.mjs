@@ -34,9 +34,11 @@ const places = {
 	parameters: "project.json",
 	parts: ["parts/*"],
 	catalogue: "catalogue.md",
+	readerNames: "test/readers.txt",
 	records: "docs/decisions/",
 	registries: ["rules.jsonl"],
 	shared: "shared.json",
+	shipped: ["internal/**"],
 	stack: "stack.json",
 	tables: ["layers.json"],
 	template: "template.json",
@@ -190,4 +192,17 @@ test("one manifest of the list is enough, none is named", () => {
 	assert.ok(!one.notJudged.some((n) => n.reason.includes("go.mod")), JSON.stringify(one));
 	const none = run({ "a.txt": "" });
 	assert.ok(none.notJudged.some((n) => n.reason.endsWith("no manifest to read")), JSON.stringify(none));
+});
+
+test("service-contract-18: whole words only, tests passed over, and nothing to judge is not a pass", () => {
+	const run = (files, set = places) => check({ entries: [{ entry: "service-contract-18", places: set }], files });
+	const names = { "test/readers.txt": "home-panel\n" };
+	assert.deepEqual(run({ ...names, "internal/a.go": "// xhome-panels\n" }), { findings: [], notJudged: [] });
+	assert.deepEqual(run({ ...names, "internal/a.go": "a\n", "internal/a_test.go": "// home-panel\n" }).findings, []);
+	const hit = run({ ...names, "internal/a.go": "a\n// for Home-Panel_url\n" }).findings;
+	assert.deepEqual(hit.map((f) => [f.path, f.line]), [["internal/a.go", 2]]);
+	assert.equal(run({ "test/readers.txt": "# none\n", "internal/a.go": "a\n" }).notJudged.length, 1);
+	assert.equal(run(names).notJudged.length > 0, true);
+	assert.match(run({ ...names, "internal/a.go": null }).notJudged[0].reason, /there without text/);
+	assert.equal(run(names, {}).notJudged.length, 1);
 });
