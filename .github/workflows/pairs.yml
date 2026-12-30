@@ -1,10 +1,10 @@
-# The golangci-lint and tsc proof, over the example pairs: gragas prove once for each tool, which runs all of
+# The golangci-lint, tsc, actionlint, agnix and zizmor proof, over the example pairs: gragas prove once for each tool, which runs all of
 # a tool's cases in one pass, and tsc itself over each tsc pair. gragas prove shows 14 of the 17 tsc examples;
 # allowUnusedLabels and allowUnreachableCode are shown by tsc alone; forceConsistentCasingInFileNames is shown by
 # tsc alone, on a disk prove-tsc.sh makes to fold case. golangci-lint takes longer than an extra check may, so it
-# is the call's validate command; tsc is an extra check. By dispatch alone, once at a release head:
+# is the call's validate command; tsc and prove-lint.sh are extra checks. By dispatch alone, once at a release head:
 # release.sh makes no release of a commit whose newest run of this file is not green.
-# prove-golangci-lint.sh, prove-tsc.sh and pairs-tools.sh say what they do.
+# prove-golangci-lint.sh, prove-tsc.sh, prove-lint.sh and pairs-tools.sh say what they do.
 name: pairs
 on:
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}]'
   # The folder examples prove does not run: pairs-tools.sh runs them through golangci-lint itself.
   folders:
     uses: birdtable/ci/.github/workflows/content.yml@main

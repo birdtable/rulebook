@@ -8,6 +8,25 @@ name_tool() {
   printf '%s\n' "$named" >"$file"
 }
 
+# release_tool <folder> <tool> <url with {v} for the version>: the tool from its release archive, held to the
+# sha256 its line in tools.yaml gives, and named to prove.
+release_tool() {
+  local dir=$1/$2 tool=$2 line version sha found
+  line=$(sed -n -E "s#^$tool: \{version: ([0-9]+\.[0-9]+\.[0-9]+), linux_amd64: \"sha256:([0-9a-f]{64})\"\}\$#\1 \2#p" tools.yaml)
+  read -r version sha <<<"$line" || true
+  if [ -z "$sha" ]; then
+    echo "::error file=tools.yaml::no $tool line of the shape the job reads"; return 1
+  fi
+  mkdir "$dir"
+  curl --fail --silent --show-error --location --retry 3 --output "$dir/archive.tar.gz" "${3//\{v\}/$version}"
+  echo "$sha  $dir/archive.tar.gz" | sha256sum --check --quiet
+  tar -xzf "$dir/archive.tar.gz" -C "$dir"
+  found=$(find "$dir" -type f -name "$tool")
+  if [ ! -x "$found" ]; then echo "::error::the $tool archive holds no one program of that name"; return 1; fi
+  echo "$tool $version"
+  name_tool "$tool" "$version" "$found"
+}
+
 # prove_tool <tool>: gragas prove over every rule that has a binding of <tool> with a pair, read from the
 # rulebook itself, its whole report and the grid it wrote in the log, then one judgement from the grid's
 # cells. prove's exit code says "findings" for any unproven binding of those rules, under any tool, so it
