@@ -104,13 +104,18 @@ const names = (text, folder) => new RegExp(`(?<![\\w.-])${folder.replace(/[.+*?^
 function required(files, path) {
 	if (!path.endsWith("go.mod")) return Object.keys(json(files, path).dependencies ?? {});
 	const out = [];
-	let block = false;
+	let block = "";
 	for (const line of read(files, path).split("\n").map((l) => l.trim())) {
-		if (line === ")") block = false;
-		else if (/^require\s*\($/.test(line)) block = true;
+		const code = line.replace(/\s*\/\/.*$/, "");
+		const opens = /^(require|replace)\s*\($/.exec(code);
+		if (code === ")") block = "";
+		else if (opens) block = opens[1];
 		else {
-			const found = block ? /^(\S+)\s+v\S+/.exec(line) : /^require\s+(\S+)\s+v\S+/.exec(line);
-			if (found && !line.endsWith("// indirect")) out.push(found[1]);
+			const directive = block || /^(require|replace)\s/.exec(code)?.[1];
+			const body = block ? code : code.replace(/^(require|replace)\s+/, "");
+			// A replacement by a module, not by a folder, brings that module in.
+			const found = directive === "require" ? /^(\S+)\s+v\S+/.exec(body) : directive === "replace" ? /=>\s*([^./\s]\S*)\s+v\S+$/.exec(body) : null;
+			if (found && !/\/\/\s*indirect\b/.test(line)) out.push(found[1]);
 		}
 	}
 	return out;
@@ -118,7 +123,7 @@ function required(files, path) {
 
 // A source file that the settings at the merge base read and these pass over, or a folder whose name they
 // forbade and these do not, is not judged.
-function loosened(x) {
+function loosened(x, forbids = true) {
 	if (x.had === null || x.was === null) return x.skip("the settings at the merge base can't be read");
 	if (x.had === undefined && x.was === undefined) return;
 	const old = { ...DEFAULTS, ...x.was };
@@ -126,14 +131,14 @@ function loosened(x) {
 	const passed = Object.keys(x.files).sort().find((p) => read(old, p) && !read(x.set, p));
 	if (passed) x.skip(`${passed} is passed over now and was not by the settings at the merge base`);
 	const folderNames = new Set([...folders(x, x.files).keys()].map((folder) => folder.split("/").at(-1)));
-	for (const name of old.forbidden) {
+	for (const name of forbids ? old.forbidden : []) {
 		if (!x.set.forbidden.includes(name) && folderNames.has(name)) x.skip(`forbidden names ${name} no more, and a folder bears it`);
 	}
 }
 
 export const ENTRIES = {
 	"arch-decisions-2": (x) => {
-		x.moved("manifests", "modules");
+		x.moved("manifests", "modules", "records", "generatedFiles");
 		const old = base(x);
 		loosened(x);
 		const like = list(x.set.modules).map(glob);
@@ -185,6 +190,7 @@ export const ENTRIES = {
 		}
 	},
 	"arch-structure-1": (x) => {
+		x.moved("doors");
 		const had = folders(x, base(x));
 		loosened(x);
 		some(kept(x, x.files).filter((p) => source(x, p)), "the tree");
@@ -201,11 +207,15 @@ export const ENTRIES = {
 		if (!named) x.at(path, "", `${fresh[0]} is new and the change names no door`);
 	},
 	"arch-structure-2": (x) => {
-		x.moved("parts", "registries");
+		x.moved("parts", "registries", "catalogue");
 		const old = base(x);
 		const rows = (text) => lines(text).map((l) => JSON.parse(l));
 		if (x.filled("registries")) {
-			filledList(x, "rowParts");
+			const rowParts = filledList(x, "rowParts");
+			if (x.was === null) x.skip("the settings at the merge base can't be read");
+			else if (x.had !== undefined || x.was !== undefined) {
+				for (const part of list(x.was?.rowParts ?? DEFAULTS.rowParts)) if (!rowParts.includes(part)) x.skip(`rowParts names ${part} no more`);
+			}
 			for (const path of filledList(x, "registries")) {
 				const was = new Set(rows(old[path] ?? "").map((r) => r.id));
 				for (const row of rows(read(x.files, path)).filter((r) => !was.has(r.id))) {
@@ -219,6 +229,7 @@ export const ENTRIES = {
 		} else x.skip("the place registries is not filled");
 		if (x.filled("parts")) {
 			const like = filledList(x, "parts").map(glob);
+			loosened(x, false);
 			const had = folders(x, old);
 			unmatched(x, list(x.set.parts), [...folders(x, x.files).keys()], "parts place");
 			for (const [folder, at] of folders(x, x.files)) {

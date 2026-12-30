@@ -279,3 +279,42 @@ test("banned-present-shrinks finds a name unbanned by the change, and an optiona
 	red(got({ "package.json": '{"dependencies":{"a":"1"},"optionalDependencies":{"x":"1"}}' }));
 	has(got({ "other.json": '["y"]' }, { places: { ...places, banned: "other.json" } }), named("banned", "banned.json"));
 });
+
+test("a require line with a comment and a replace by a module are read", () => {
+	const places = { modules: ["*"], records: "d/", manifests: ["go.mod"] };
+	const got = (mod) => judge(structure, "arch-decisions-2", { "go.mod": `module m\n${mod}` }, { "go.mod": "module m\n" }, { places });
+	red(got("require ( // direct\n\tx.test/a v1.0.0\n)\n"));
+	red(got("replace x.test/a => x.test/b v1.0.0\n"));
+	red(got("replace (\n\tx.test/a => x.test/b v1.0.0\n)\n"));
+});
+
+test("arch-structure-2 does not judge a folder the change adds to skipped", () => {
+	const before = { "parts/a/x.go": "", "c.md": "parts/a\n" };
+	const got = judge(structure, "arch-structure-2", { ...before, "parts/new/y.go": "" }, before, { places: { parts: ["parts/*"], catalogue: "c.md" }, options: { skipped: ["new"] }, baseOptions: {}, basePlaces: {} });
+	has(got, "parts/new/y.go is passed over now");
+});
+
+test("escape-suppressions-shrink does not judge a narrowed escapes", () => {
+	const files = { "s.json": '{"a.ts":{"no-explicit-any":{"count":2}}}' };
+	const got = (baseOptions) => judge(baselines, "escape-suppressions-shrink", files, { "s.json": "{}" }, { places: { suppressions: "s.json" }, basePlaces: { suppressions: "s.json" }, options: { escapes: ["ban-ts-comment"] }, baseOptions });
+	has(got({ escapes: ["ban-ts-comment", "no-explicit-any"] }), "escapes names no-explicit-any no more");
+	has(got({}), "no-explicit-any no more");
+	has(got(null), "can't be read");
+});
+
+test("dependency-count-shrinks counts an optional dependency", () => {
+	const places = { manifest: "package.json" };
+	const before = { "package.json": '{"dependencies":{"a":"1"}}' };
+	red(judge(webBudget, "dependency-count-shrinks", { "package.json": '{"dependencies":{"a":"1"},"optionalDependencies":{"x":"1"}}' }, before, { places, basePlaces: places }));
+});
+
+test("structure does not judge a record, door, catalogue or generated-files place pointed elsewhere, or a row part dropped", () => {
+	const files = { "a/x.go": "", "go.mod": "module m\n", "g.json": "[]", "c.md": "", "doors.json": '["cli"]', "r.jsonl": "" };
+	const places = { modules: ["*"], records: "d/", manifests: ["go.mod"], generatedFiles: "g.json", doors: "doors.json", parts: ["parts/*"], catalogue: "c.md", registries: ["r.jsonl"] };
+	const got = (entry, key, value, rest = {}) => judge(structure, entry, files, files, { places: { ...places, [key]: value }, basePlaces: places, ...rest });
+	has(got("arch-decisions-2", "records", ""), named("records", "d/"));
+	has(got("arch-decisions-2", "generatedFiles", "a/x.go"), named("generatedFiles", "g.json"));
+	has(got("arch-structure-1", "doors", "other.json"), named("doors", "doors.json"));
+	has(got("arch-structure-2", "catalogue", "a/x.go"), named("catalogue", "c.md"));
+	has(got("arch-structure-2", "words", 6, { options: { rowParts: ["check"] }, baseOptions: {} }), "rowParts names plant no more");
+});

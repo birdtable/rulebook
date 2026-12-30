@@ -208,6 +208,10 @@ export const ENTRIES = {
 				}, 0);
 		};
 		const now = total(x.files);
+		if (x.was === null) x.skip("the settings at the merge base can't be read");
+		else if (x.had !== undefined || x.was !== undefined) {
+			for (const rule of [x.was?.escapes ?? ESCAPES].flat()) if (!escapes.includes(rule)) x.skip(`escapes names ${rule} no more`);
+		}
 		const why = x.compare("suppressions");
 		if (why) throw new NotJudged(why);
 		// A first suppressions file is the adoption of the baseline, not growth.

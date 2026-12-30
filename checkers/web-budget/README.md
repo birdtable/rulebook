@@ -17,8 +17,9 @@ runs what a project's config names, but no rule binds it yet, so no rule is enfo
 A file the merge base lacks has nothing to compare with, and a note says so; where it may be a renamed one it is not
 judged.
 
-`banned-present-shrinks` reads `dependencies` and `optionalDependencies`. It is not judged where `banned` names another
-file than at the merge base, or where a name is newly present that the list held there and holds no more.
+Both dependency entries read `dependencies` and `optionalDependencies`. `banned-present-shrinks` is not judged where
+`banned` names another file than at the merge base, or where a name is newly present that the list held there and
+holds no more.
 
 Not found: a dependency swapped for another does not raise the count, since the entry holds the number, not the names.
 

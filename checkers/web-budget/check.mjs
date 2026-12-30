@@ -85,8 +85,8 @@ export const ENTRIES = {
 	"dependency-count-shrinks": (x) => {
 		const before = x.base();
 		const path = x.set.manifest;
-		const now = dependencies(x);
-		const was = own(before, path) ? dependencies(x, before).length : 0;
+		const now = dependencies(x, x.files, SHIPPED);
+		const was = own(before, path) ? dependencies(x, before, SHIPPED).length : 0;
 		if (!was && !now.length) throw new NotJudged(`${path} holds no dependency, before or now`);
 		if (!atBase(x, before, "manifest", path)) return;
 		if (now.length > was) x.at(path, lineOf(x.text(path), '"dependencies"'), `${now.length} direct dependencies, ${was} before: the list only shrinks`);
