@@ -20,6 +20,12 @@
       "version": "5.0.1"
     },
     {
+      "digest": "sha256:a616e4c7afc592f45ed434019a0c800beeca4420e215d56d27f932fb2d63bd8b",
+      "name": "commitlint",
+      "source": "local",
+      "version": "4.0.0"
+    },
+    {
       "digest": "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83",
       "name": "eslint",
       "source": "local",
@@ -32,8 +38,20 @@
       "version": "8.0.0"
     },
     {
+      "digest": "sha256:f0ccc11df849584928d5859fddd9c9cdec2a8d78ce7f52c3bb8a97bb6c753ceb",
+      "name": "knip",
+      "source": "local",
+      "version": "4.0.0"
+    },
+    {
       "digest": "sha256:180c43923e928ebcb19955664ee91e22f2475cc681708dc0ec55b6b9ba63b119",
       "name": "markdownlint-cli2",
+      "source": "local",
+      "version": "4.0.1"
+    },
+    {
+      "digest": "sha256:dc245c7640b3374a1fd5ac366133b84003d21a42893000f4abcd95c40696e7c5",
+      "name": "syncpack",
       "source": "local",
       "version": "4.0.1"
     },
