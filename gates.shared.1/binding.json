@@ -1,0 +1,1 @@
+[{"tool":"gragas","target":"source","entry":"placed","severity":"error","rung":0,"run_point":"land","misses":"Only the files gragas placed: one that differs from what was written, or is out of date. A config the project wrote by hand beside it is not seen, nor whether the lint stack is one."}]
