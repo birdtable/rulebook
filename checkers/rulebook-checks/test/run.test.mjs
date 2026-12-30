@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
@@ -1049,5 +1049,41 @@ test("made files past the bound of all of them end the run, and no check is give
 		const got = run(t, release(t, { odd: loads }, [edit]), at);
 		assert.equal(got.code, 2, `${name}: ${got.said}`);
 		assert.deepEqual(got.lines, [`rulebook-checks: nothing was judged: ${why}`], name);
+	}
+});
+
+// The entries of the rows that hold about, as their bindings are written.
+const shipped = (check, rule) => JSON.parse(readFileSync(new URL(`../../${check}/bindings/${rule}/binding.json`, import.meta.url), "utf8"));
+const SUBJECTS = [
+	["supply.licences.1", "licence-exceptions", "licence-exceptions/allowlist", { "package.json": "{}\n" }],
+	["supply.licences.2", "licence-exceptions", "licence-exceptions/spdx", { "web/package.json": "{}\n" }],
+	["docs.samples.2", "docs", "docs/docs-samples-2-package", { "price/README.md": "# price\n", "price/price.go": "package price\n" }],
+	["docs.samples.2", "docs", "docs/docs-samples-2-folder", { "scripts/README.md": "# scripts\n" }],
+	["docs.samples.2", "docs", "docs/docs-samples-2-product-order", { "cmd/a/main.go": "package main\n" }],
+	["docs.links.3", "docs", "docs/docs-links-3-path", { "a.md": "`no/such.go`\n" }],
+	["docs.links.3", "docs", "docs/docs-links-3-claim", { "a.md": "CI runs `no such command`\n" }],
+	["docs.links.3", "docs", "docs/docs-links-3-version", { "a.md": "# a\n" }],
+];
+
+test("an entry with no tracked file of its subject is named and not red, and with one it is red as before", (t) => {
+	for (const [rule, check, id, subject] of SUBJECTS) {
+		const { options } = [shipped(check, rule)].flat().find((b) => b.entry === id);
+		const own = release(t, { [check]: true });
+		const over = (files) => run(t, own, project(t, { [CONFIG]: configOf({ [id]: entry({ rules: [rule], ...options }) }), ...files }));
+		const without = over({ "a.txt": "fine\n" });
+		assert.equal(without.code, 0, `${id}: ${without.said}`);
+		assert.equal(without.lines[0], `rulebook-checks: not here ${id}: ${rule} not judged, as no tracked file is ${options.about.join(" or ")}`, id);
+		assert.match(without.said, /1 entries: 0 findings, 0 not judged; .*, 1 not here$/m, id);
+		const held = over(subject);
+		assert.equal(held.code, 1, `${id}: ${held.said}`);
+		assert.equal(held.said.includes("not here"), false, `${id}: ${held.said}`);
+	}
+});
+
+test("about that is no list of globs ends the run", (t) => {
+	for (const about of [[], "a", [""], ["a/**b"], ["../a"], [1], null]) {
+		const got = run(t, release(t, { words }), project(t, { [CONFIG]: configOf({ "words/bad": entry({ about }) }) }));
+		assert.equal(got.code, 2, `${JSON.stringify(about)}: ${got.said}`);
+		assert.match(got.said, /holds no list of globs in about/, JSON.stringify(about));
 	}
 });

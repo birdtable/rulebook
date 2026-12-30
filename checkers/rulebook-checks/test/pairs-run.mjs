@@ -120,7 +120,7 @@ function sidesOf(pair, pairPath) {
 async function ask(root, entry, options, { files, before }) {
 	const [checker, part] = entry.split("/");
 	const { check } = await import(pathToFileURL(join(root, "checkers", checker, "check.mjs")).href);
-	const { places = {}, made: named = {}, ...rest } = options;
+	const { places = {}, made: named = {}, about, ...rest } = options;
 	const now = madeFrom(named, files);
 	const base = before === undefined ? {} : { baseOptions: rest, basePlaces: places };
 	const asked = { entry: part, options: { ...rest, today: TODAY }, places, made: now.made, ...base };

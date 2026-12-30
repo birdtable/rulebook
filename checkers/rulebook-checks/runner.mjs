@@ -12,7 +12,7 @@ import { accessSync, closeSync, constants, existsSync, fstatSync, lstatSync, mkd
 import { tmpdir } from "node:os";
 import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Stop, inside, madeFault, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs";
+import { Stop, inside, isGlob, madeFault, matches, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs";
 
 const FILE_BYTES = 32 * 1024 * 1024;
 const ALL_BYTES = 512 * 1024 * 1024;
@@ -365,19 +365,22 @@ function read(root, path, said = path) {
 }
 
 // One entry of the config: "<check>/<part>", its terms, which stay here, the options and places its check is given,
-// and the made files it names. made_by says to people what makes them, and no check is given it.
+// and the made files it names. made_by says to people what makes them, and no check is given it. about says which
+// tracked files the entry is about, and the runner alone reads it.
 // The day is the run's own, never the config's.
 function entryOf(id, held) {
 	const [checker, part, more] = id.split("/");
 	if (more !== undefined || !SLUG.test(checker) || !SLUG.test(part ?? "")) throw new Stop(`the config: ${id} is not <check>/<part>`);
 	if (!isObject(held)) throw new Stop(`the config: ${id} has no options`);
-	const { terms, options: { places = {}, made = {}, made_by, ...options } } = termsOf(id, held);
+	const { terms, options: { places = {}, made = {}, made_by, about, ...options } } = termsOf(id, held);
 	const fault = placesFault(places) || madeFault(made);
 	if (fault !== "") throw new Stop(`the config: ${id} ${fault}`);
+	const named = Array.isArray(about) && about.length > 0 && about.every((glob) => isGlob(glob) && !glob.split("/").some((part) => part === "." || part === ".."));
+	if (about !== undefined && !named) throw new Stop(`the config: ${id} holds no list of globs in about, of names, *, ? and **`);
 	if (Object.hasOwn(options, "today")) throw new Stop(`the config: ${id} sets today, which is the day of the run`);
 	const unknown = NOT_YET.filter((name) => Object.hasOwn(options, name));
 	if (unknown.length > 0) throw new Stop(`the config: ${id} holds ${unknown.join(" and ")}, which this program does not know: it is an older one than the config, so install the release the pin names`);
-	return { id, checker, part, terms, options, places, made };
+	return { id, checker, part, terms, options, places, made, about };
 }
 
 function configured(data, said) {
@@ -736,7 +739,7 @@ function settingsAt(base, config, entries, tree) {
 			out.set(id, { baseOptions: null, basePlaces: null });
 			continue;
 		}
-		const { rules, level, files, exempt, places = {}, made, made_by, one, ...baseOptions } = held;
+		const { rules, level, files, exempt, places = {}, made, made_by, about, one, ...baseOptions } = held;
 		const fault = placesFault(places);
 		if (fault !== "") unread(`${said}: ${id} ${fault}`);
 		out.set(id, { baseOptions, basePlaces: fault === "" ? places : null });
@@ -940,7 +943,7 @@ function run(args, keep) {
 	const { config, table, worktree } = commandLine(args);
 	const project = realpathSync.native(process.cwd());
 	const release = realpathSync.native(fileURLToPath(new URL("../..", import.meta.url)));
-	const entries = configured(read(project, config), config);
+	const every = configured(read(project, config), config);
 	const repository = repositoryOf(project);
 	const git = gitOf(project, repository);
 	const commit = worktree ? undefined : git("rev-parse", "--verify", "--end-of-options", "HEAD^{commit}").trim();
@@ -952,6 +955,12 @@ function run(args, keep) {
 	if (loose.length > 0) throw new Stop(`not among the commit's files: ${loose.join(", ")}. Commit what is named, or on a machine of your own pass --worktree`);
 	noneLeftOver(project, tree);
 	const { publishers, skips } = pinIn(project, tree);
+	// An entry whose subject no tracked file is has nothing to be judged over: it is named and counted, never asked,
+	// and it does not move the exit.
+	const paths = Object.keys(tree.files);
+	const entries = every.filter(({ about }) => about === undefined || about.some((glob) => paths.some((path) => matches(glob, path))));
+	const absent = every.filter((entry) => !entries.includes(entry));
+	for (const { id, terms, about } of absent) say(`not here ${id}: ${terms.rules.join(", ")} not judged, as no tracked file is ${about.join(" or ")}`);
 	const { code, barred } = heldChecks({ release, table, publishers: new Set(publishers), entries });
 	const base = baseOf(git, ref, commit, known, project === repository);
 	const baseSettings = settingsAt(base, config, entries, tree);
@@ -960,7 +969,7 @@ function run(args, keep) {
 	keep(folder);
 	const today = new Date().toISOString().slice(0, 10);
 	const { findings, listed, skipped, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, base, baseSettings, made, skips, today });
-	say(`${Object.keys(tree.files).length} tracked files, ${entries.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${skipped} skipped, ${outside} outside`);
+	say(`${Object.keys(tree.files).length} tracked files, ${every.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${skipped} skipped, ${outside} outside${absent.length === 0 ? "" : `, ${absent.length} not here`}`);
 	if (first !== undefined) say(`gragas explain ${TOOL} ${first} says which rule asks for it`);
 	say(worktree ? "the working tree was judged, not a commit" : `judged: the commit ${commit}`);
 	return findings + notJudged > 0 ? 1 : 0;
