@@ -15,10 +15,39 @@ samples_setup() {
 	fetch_tools
 }
 
+# every_library <sample>: a library's rule is in a preset only where the pin has its library, so every one is chosen
+# and the files are placed again.
+every_library() {
+	jq -cS --slurpfile tags rulebook/tags.jsonl '.tags += [$tags[] | select(.tag_id | startswith("library.")) | "library:" + (.tag_id | ltrimstr("library."))]' \
+		"$work/$1/.gragas/pin.json" >"$work/$1.pin"
+	cp "$work/$1.pin" "$work/$1/.gragas/pin.json"
+	gg "$work/$1" preset --apply
+}
+
+# sample_places <parts>: the places the ast-grep rules of those parts wait for, named as a project of those parts
+# would name them; nothing for parts that wait for none. Until each is named, check ends not ready.
+sample_places() {
+	local layers='"layers":{"core":["src/core/**"],"domain":["src/domain/**"]}'
+	case ,$1, in
+	*,react,*) echo '{"views":["src/views/**"],"routes":["src/routes/**"],'"$layers"'}' ;;
+	*,astro,*) echo '{"views":["src/pages/**"],'"$layers"'}' ;;
+	*,service,*) echo '{"event-readers":["src/consumers/**"]}' ;;
+	esac
+}
+
+# script_folders <folder>: the project's checks file names scripts as the folder of its scripts, so that
+# gates.shared.8 is judged. Whatever else the file holds is kept.
+script_folders() {
+	local file=$1/.gragas/checks.json had='{"checks":[],"format":1}'
+	[ ! -f "$file" ] || had=$(cat "$file")
+	# gragas reads its checks file as one canonical line of JSON.
+	jq -cS '.check_folders = ["scripts"]' <<<"$had" >"$file"
+}
+
 # sample <name> <ts|go> <parts> <kinds> [<sample>]: the sample of that name, or the fifth word's, copied out under the
 # name, set up as a user would, its good state marked base.
 sample() {
-	local folder=$work/$1 part=$2
+	local folder=$work/$1 part=$2 places
 	cp -r ".github/ci/samples/${5:-$1}" "$folder"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
@@ -35,8 +64,15 @@ sample() {
 	esac
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $locked
-	case ,$3, in *,react,*) name_places "$folder" ;; esac
+	# samples.sh judges a whole check, so it names every place; pairs-tools.sh takes the linter files as before.
+	if [ -n "${every_place:-}" ]; then
+		places=$(sample_places "$3")
+		[ -z "$places" ] || name_places "$folder" "$places"
+	else
+		case ,$3, in *,react,*) name_places "$folder" ;; esac
+	fi
 	configure "$folder" "$part"
+	[ -z "${every_place:-}" ] || script_folders "$folder"
 	case ,$3, in *,react,*)
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
 		;;

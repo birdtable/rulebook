@@ -68,11 +68,12 @@ records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkou
 # ends_unjudged: a must rule whose own check could not run ends check not ready, with the cause in the row.
 ends_unjudged() { grep -q -F 'CauseFolders GateCause = "check-folders"' "${source:?the checkout of the gragas under test}/internal/model/gate.go"; }
 
-# name_places <folder>: names in a new project's pin the two places React's ast-grep rules wait for, and places the files
-# again. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
+# name_places <folder> [<places>]: names in a new project's pin the places its ast-grep rules wait for, and places the
+# files again. Without the second word they are the two React's rules wait for. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
 name_places() {
 	reads_tags || return 0
-	jq '.rulebooks[0].places = {views: ["src/views/**"], routes: ["src/routes/**"]}' "$1/.gragas/pin.json" >"$work/named.json"
+	local places=${2:-'{"views":["src/views/**"],"routes":["src/routes/**"]}'}
+	jq --argjson places "$places" '.rulebooks[0].places = $places' "$1/.gragas/pin.json" >"$work/named.json"
 	cp "$work/named.json" "$1/.gragas/pin.json"
 	gg "$1" preset --apply
 }
