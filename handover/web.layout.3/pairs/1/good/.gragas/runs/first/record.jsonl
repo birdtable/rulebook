@@ -1,3 +1,0 @@
-{"form":1,"items":2,"kind":"test","id":"r","commit":"dddddddddddddddddddddddddddddddddddddddd","began":"b","ended":"e","result":"pass","where":{"host":"local"}}
-{"item":"page-state","page":"parcels","state":"default"}
-{"item":"shift-look","page":"parcels","state":"default","width":390,"theme":"light","pointer":"fine","moved_px":0,"score_thousandths":12}

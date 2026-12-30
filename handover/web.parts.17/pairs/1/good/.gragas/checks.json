@@ -1,1 +1,0 @@
-{"checks":[{"command":"playwright test","recorded":{"design":"design/parts.json"},"rule":"web.parts.17","wired":{"file":".husky/pre-push"}}],"format":1}

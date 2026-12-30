@@ -1,1 +1,0 @@
-{"format":2,"os":"linux","commands":[{"tool":"playwright","version":"1.0.0","args":["test"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":502,"sha256":"b965012d2eca7759d67f0c848b621ba38cf146cde47b5370d2eb4d5545cdb006"}]}]}

@@ -1,5 +1,0 @@
-paths:
-  /v1/orders:
-    get:
-      operationId: listOrders
-      deprecated: true
