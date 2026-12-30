@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-Release 7.0.0 of this rulebook needs gragas 0.10.0 or later.
+Release 7.0.0 of this rulebook needs gragas 0.13.0 or later.
 
 The rules a project's code, tests and delivery are held to, written once and checked by tools.
 
@@ -20,18 +20,18 @@ program off from the network there; `gragas check` lists them as not checked.
 Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 
 ```sh
-go install github.com/birdtable/gragas/cmd/gragas@v0.10.0
+go install github.com/birdtable/gragas/cmd/gragas@v0.13.0
 ```
 
-Then run this in the project, naming the [parts](#parts) you follow and the [kinds](#kinds) of program
-it is. The line here is for a command-line program written in Go and TypeScript.
+Then run this in the project, naming in `--tags` the [parts](#parts) you follow and the [kinds](#kinds) of
+program it is. The line here is for a command-line program written in Go and TypeScript.
 Without `--apply`, as here, it only shows the plan. Tell gragas which git to run first: `programs.git` in its
 settings file, or `GRAGAS_GIT`.
 
 ```sh
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts code,tests,go,ts,cli,gates,supply --kinds cli
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli
 ```
 
 Where the release's plugins are not approved on this machine yet, gragas writes nothing: the plan names them
@@ -51,7 +51,7 @@ gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts code,tests,go,ts,cli,gates,supply --kinds cli --apply
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli --apply
 gragas fetch --apply
 ```
 
@@ -105,7 +105,7 @@ on two Go libraries. No later release has been tried this way.
 
 ### Parts
 
-| Layer | Parts of 7.0.0, for `--parts` |
+| Layer | Parts of 7.0.0, as `part:<name>` |
 |---|---|
 | Base | `arch` `code` `tests` `gates` `supply` `docs` `agents` |
 | Language | `go` `ts` `py` |
@@ -116,7 +116,7 @@ on two Go libraries. No later release has been tried this way.
 
 ### Kinds
 
-| Kind, for `--kinds` | What the project is |
+| Kind, as `kind:<name>` | What the project is |
 |---|---|
 | `cli` | A program run from a terminal, one command at a time |
 | `daemon` | A program that runs in the background under a service manager |
@@ -131,8 +131,7 @@ on two Go libraries. No later release has been tried this way.
 ### Marks
 
 A mark says what a program has or does without, such as `no-identity` (no sign-in: every view is public) or
-`no-jobs`. `gragas init` has no flag for marks: write each one by hand into the `tags` of `.gragas/pin.json`,
-as `mark:<name>`. The names are the rows of [`rulebook/tags.jsonl`](rulebook/tags.jsonl) whose `dimension_id`
+`no-jobs`. Name each in `--tags` as `mark:<name>`, or add it to the `tags` of `.gragas/pin.json`. The names are the rows of [`rulebook/tags.jsonl`](rulebook/tags.jsonl) whose `dimension_id`
 is `mark`.
 
 ### Plugins

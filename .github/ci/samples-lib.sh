@@ -24,7 +24,7 @@ sample() {
 	printf 'node_modules/\n' >"$folder/.gitignore"
 	committed "$folder" sample
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --parts "$3" --kinds "$4")
+		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${3//,/,part:},kind:${4//,/,kind:}")
 	approve_release "$folder" "${words[@]}"
 	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply

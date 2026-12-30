@@ -1,6 +1,6 @@
 # ESLint preset
 
-This release needs gragas 0.10.0 or later.
+This release needs gragas 0.13.0 or later.
 
 On Windows, gragas doesn't read the configs of ESLint, tsc and markdownlint-cli2, because it can't cut a
 program off from the network there; `gragas check` lists them as not checked.
@@ -72,7 +72,7 @@ parts and kinds.
 ```sh
 git init
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts ts --kinds cli
+  --tags part:ts,kind:cli
 ```
 
 The release's plugins are not approved on this machine yet, so gragas writes nothing: the plan names them and prints
@@ -96,7 +96,7 @@ release you pinned. Read the grants, type the line, then set the project up:
 gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --parts ts --kinds cli --apply
+  --tags part:ts,kind:cli --apply
 gragas fetch --apply
 ```
 
