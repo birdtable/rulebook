@@ -53,6 +53,33 @@ const CASES = ["exit-fields"];
 
 const one = (entry, files, places, before, options) => check({ entries: [{ entry, places, options }], files, before });
 
+test("a registry row is held to each of its fields, and what cannot be told is not judged", () => {
+	const row = { id: "a.b.1", status: "active", check: "c", tier: "commit", budget_s: 5, plant: "p", control: "q", refusal: "r", two_sided: true, level: "gate", other_plant: "s" };
+	const got = (entry, rows) => {
+		const done = one(entry, { "r.json": JSON.stringify({ rules: rows }, null, 2) }, { registry: "r.json" });
+		return [done.findings.length, done.notJudged.length];
+	};
+	const without = (...keys) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+	for (const entry of ["registry-check", "registry-tier", "registry-plants", "registry-sides"]) {
+		assert.deepEqual(got(entry, [row]), [0, 0], entry);
+		assert.deepEqual(got(entry, []), [0, 1], entry);
+		assert.deepEqual(got(entry, [without("id")]), [0, 1], entry);
+	}
+	assert.deepEqual(got("registry-check", [{ ...without("check"), instruction: true }, { ...without("check"), status: "proposed" }]), [0, 0]);
+	assert.deepEqual(got("registry-check", [{ ...without("check"), instruction: "no" }]), [1, 0]);
+	assert.deepEqual(got("registry-check", [without("status", "check")]), [0, 1]);
+	for (const bad of [without("tier"), { ...row, budget_s: 0 }, { ...row, budget_s: "5" }]) assert.deepEqual(got("registry-tier", [bad]), [1, 0]);
+	// A retired row, and an instruction no check runs, are in no tier.
+	assert.deepEqual(got("registry-tier", [{ ...without("tier"), status: "retired" }, { ...without("tier", "check"), instruction: true }]), [0, 0]);
+	assert.deepEqual(got("registry-tier", [{ ...without("tier"), instruction: true }]), [1, 0]);
+	assert.deepEqual(got("registry-tier", [without("tier", "status")]), [0, 1]);
+	for (const key of ["plant", "control", "refusal"]) assert.deepEqual(got("registry-plants", [without(key)]), [1, 0], key);
+	assert.deepEqual(got("registry-plants", [without("check", "plant")]), [0, 0]);
+	assert.deepEqual(got("registry-sides", [without("plant")]), [1, 0]);
+	assert.deepEqual(got("registry-sides", [{ ...without("other_plant"), level: "review" }, without("other_plant", "two_sided")]), [0, 0]);
+	assert.deepEqual(got("registry-sides", [without("other_plant", "level")]), [0, 1]);
+});
+
 test("exit-fields finds an allow row with no owner and passes a whole one", () => {
 	const row = { entry: "a.go:os.Remove", reason: "it removes its own file", exit: "docs/a.md", expires: "2027-06-30" };
 	const got = (rows) => one("exit-fields", { "calls.json": JSON.stringify({ allow: rows }, null, 2) }, { allow: "calls.json" });

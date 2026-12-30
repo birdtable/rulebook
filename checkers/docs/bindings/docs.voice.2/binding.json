@@ -1,0 +1,13 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-voice-2-not-but",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "README.md",
+    "misses": "Holds only the not-X-but-Y form in Markdown. Not read: filler words, printed text, jokes and asides, point-first order, honesty. A contrast whose second half is a clause of its own passes, though some are the form."
+  }
+]

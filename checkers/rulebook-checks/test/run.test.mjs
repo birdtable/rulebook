@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { CONFIG, PIN, UNSET, WAIVERS, commit, config, configOf, entry, folder, git, pin, project, put, release, run, until } from "./made.mjs";
@@ -257,7 +257,14 @@ test("a command line, a config or a pin that can't be taken ends 2, and no check
 		["an entry that leaves its folder", given("../odd", {}), whole],
 		["an entry that sets the day", given("odd/part", { today: "2020-01-01" }), whole],
 		["an entry with a place that is a number", given("odd/part", { places: { a: 1 } }), whole],
-		["an entry with made files", given("odd/part", { made: {} }), whole],
+		["an entry with made files that are a list", given("odd/part", { made: ["a"] }), whole],
+		["an entry with a made file that is a list", given("odd/part", { made: { a: ["a"] } }), whole],
+		["an entry with a made file that is no path", given("odd/part", { made: { a: "" } }), whole],
+		["an entry with a made file that leaves the project", given("odd/part", { made: { a: "../a" } }), whole],
+		["an entry with a made file named by its whole path", given("odd/part", { made: { a: "/etc/hosts" } }), whole],
+		["an entry with a made file of git's", given("odd/part", { made: { a: ".git/config" } }), whole],
+		["an entry with a made folder that is the project", given("odd/part", { made: { a: "./" } }), whole],
+		["an entry with a setting of a later form", given("odd/part", { one: {} }), whole],
 		["an entry with no rules", without("rules"), whole],
 		["an entry with no level", without("level"), whole],
 		["an entry with no files", without("files"), whole],
@@ -946,4 +953,101 @@ test("a note is printed as a finding is, and moves no count and not the exit", (
 	const odd = run(t, release(t, { noted: notes("") }), at());
 	assert.equal(odd.code, 1, odd.said);
 	assert.ok(odd.said.includes("not judged noted/part the check gave an answer of another form"), odd.said);
+});
+
+// A config whose one entry, or each of ids, names these made files.
+const names = (made, more, ...ids) => ({ [CONFIG]: configOf(Object.fromEntries((ids.length ? ids : ["tell/part"]).map((id) => [id, entry({ made, ...more })]))) });
+
+test("a check is given the made files its entry names, each with its digest and size, and text where there is text", (t) => {
+	const made = { one: "out/one.json", all: "out/all/", big: "out/big.txt", none: "out/none/" };
+	const at = project(t, names(made, { made_by: "a tool" }), "tell/part");
+	git(at, "branch", "before");
+	const big = Buffer.alloc(32 * 1024 * 1024 + 1, "a");
+	const held = { "out/one.json": Buffer.from("\ufeff{}\r\n"), "out/all/b.txt": Buffer.from("b\n"), "out/all/in/a.bin": Buffer.from("a\0"), "out/big.txt": big };
+	put(at, held);
+	mkdirSync(join(at, "out/none"));
+	const got = run(t, release(t, { tell }), at, against("before"));
+	assert.equal(got.code, 1, got.said);
+	const { entries: [given], files } = told(got);
+	const of = (path, text) => ({ path, sha256: hex(held[path]), bytes: held[path].length, text });
+	assert.deepEqual(given.made, {
+		all: { path: "out/all/", files: [of("out/all/b.txt", "b\n"), of("out/all/in/a.bin", null)] },
+		big: of("out/big.txt", null),
+		none: { path: "out/none/", files: [] },
+		one: of("out/one.json", "\ufeff{}\r\n"),
+	});
+	assert.deepEqual(Object.keys(files).sort(), [PIN, CONFIG], "a made file stands among the tracked ones");
+	assert.deepEqual([Object.keys(given.options), given.baseOptions], [["today"], {}]);
+});
+
+test("a made file that is missing, tracked or a link is not judged by its name, and its check is not asked", (t) => {
+	const of = release(t, { odd: loads });
+	const link = (to, path) => (root) => {
+		mkdirSync(dirname(join(root, path)), { recursive: true });
+		symlinkSync(to, join(root, path));
+	};
+	const write = (files) => (root) => put(root, files);
+	const rows = [
+		["missing", "out/a.json", {}, () => {}, "out/a.json is not there"],
+		["a missing folder", "out/", {}, () => {}, "out is not there"],
+		["tracked", "a.txt", {}, () => {}, "a.txt is tracked by git, and a made file is not"],
+		["tracked and gone", "gone.json", { "gone.json": "{}" }, (root) => rmSync(join(root, "gone.json")), "gone.json is tracked by git, and a made file is not", ["--worktree"]],
+		["tracked under another case", "report.json", { "Report.json": "{}" }, () => {}, "report.json is tracked by git, and a made file is not"],
+		["added and not committed", "new.json", {}, (root) => { put(root, { "new.json": "{}" }); git(root, "add", "new.json"); }, "new.json is tracked by git, and a made file is not"],
+		["below a tracked file", "a.txt/b", {}, () => {}, "a.txt/b is tracked by git, and a made file is not"],
+		["a folder with a tracked file", "src/", { "src/a": "a\n" }, () => {}, "src/ holds what git tracks, and a made file is not tracked"],
+		["a folder where a file is named", "out", {}, write({ "out/a": "a\n" }), "out is not a plain file"],
+		["a file where a folder is named", "out/", {}, write({ out: "a\n" }), "out does not lie in plain folders"],
+		["a link", "out.json", {}, link("a.txt", "out.json"), "out.json is a link"],
+		["a link that leads nowhere", "out.json", {}, link("nowhere", "out.json"), "out.json is a link"],
+		["in a folder that is a link", "out/a.json", {}, (root) => { put(root, { "real/a.json": "{}" }); link("real", "out")(root); }, "out/a.json does not lie in plain folders"],
+		["a folder that is a link", "out/", {}, (root) => { put(root, { "real/a.json": "{}" }); link("real", "out")(root); }, "out does not lie in plain folders"],
+		["a folder that holds a link", "out/", {}, link("../a.txt", "out/a"), "out/a is not a plain file"],
+	];
+	for (const [name, path, tracked, make, why, more = []] of rows) {
+		const at = project(t, { "a.txt": "fine\n", ...names({ report: path }, { level: "warning" }, "odd/part"), ...tracked }, "odd/part");
+		make(at);
+		const got = run(t, of, at, { args: ["--config", CONFIG, "--table", of.table, ...more] });
+		assert.equal(got.code, 1, `${name}: ${got.said}`);
+		assert.ok(got.lines.includes(`rulebook-checks: not judged odd/part made.report: ${why}${next("odd/part")}`), `${name}: ${got.said}`);
+		assert.equal(got.said.includes("was loaded"), false, `${name}: the check was loaded`);
+	}
+});
+
+test("an entry that lacks its made file leaves the other entries of its check judged", (t) => {
+	const settings = configOf({ "words/bad": entry(), "words/worse": entry({ made: { report: "out.json" } }) });
+	const got = run(t, release(t, { words }), project(t, { "a.txt": "BAD\n", [CONFIG]: settings }, "words/bad"));
+	assert.equal(got.code, 1, got.said);
+	assert.ok(got.lines.includes(FOUND), got.said);
+	assert.ok(got.lines.includes(`rulebook-checks: not judged words/worse made.report: out.json is not there${next("words/worse")}`), got.said);
+});
+
+test("a made file or folder that changes while it is read is not judged", (t) => {
+	const imports = ["writeFileSync } from \"node:fs\";", "writeFileSync, appendFileSync } from \"node:fs\";"];
+	const rows = [
+		["a file", "out/a", ["bytes = size;", "bytes = size;\n\t\tappendFileSync(join(root, path), \"more\");"], "out/a changed while it was read"],
+		["a folder", "out/", ["const read = paths.map(file);", "const read = paths.map(file);\n\t\twriteFileSync(join(root, name, \"b\"), \"\");"], "out/ changed while it was read"],
+	];
+	for (const [name, path, edit, why] of rows) {
+		const at = project(t, names({ report: path }), "tell/part");
+		put(at, { "out/a": "a\n" });
+		const got = run(t, release(t, { tell }, [imports, edit]), at);
+		assert.equal(got.code, 1, `${name}: ${got.said}`);
+		assert.deepEqual(got.lines.filter((line) => line.startsWith("rulebook-checks: not judged")), [`rulebook-checks: not judged tell/part made.report: ${why}${next("tell/part")}`], name);
+	}
+});
+
+test("made files past the bound of all of them end the run, and no check is given a shorter list", (t) => {
+	const rows = [
+		["files", "out/", ["const MADE_FILES = MOST_FILES;", "const MADE_FILES = 1;"], "out holds more than 1 files"],
+		["files named one by one", undefined, ["const MADE_FILES = MOST_FILES;", "const MADE_FILES = 1;"], "the made files are more than 1"],
+		["bytes of text", "out/", ["const MADE_BYTES = ALL_BYTES;", "const MADE_BYTES = 3;"], "the made files hold more than 3 bytes of text"],
+	];
+	for (const [name, path, edit, why] of rows) {
+		const at = project(t, names(path === undefined ? { a: "out/a", b: "out/b" } : { report: path }, {}, "odd/part"), "odd/part");
+		put(at, { "out/a": "a\n", "out/b": "b\n" });
+		const got = run(t, release(t, { odd: loads }, [edit]), at);
+		assert.equal(got.code, 2, `${name}: ${got.said}`);
+		assert.deepEqual(got.lines, [`rulebook-checks: nothing was judged: ${why}`], name);
+	}
 });

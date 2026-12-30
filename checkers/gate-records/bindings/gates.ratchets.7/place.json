@@ -1,0 +1,7 @@
+{
+  "example": "gate/shared-ceilings.json",
+  "line": "The ceiling of each shared folder.",
+  "one": true,
+  "place_id": "shared-ceilings-file",
+  "shape": "paths"
+}

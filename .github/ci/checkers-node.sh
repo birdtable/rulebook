@@ -44,6 +44,8 @@ node --test checkers/rulebook-checks/test/run.test.mjs
 node --test checkers/rulebook-checks/test/rules.test.mjs
 # Which entries it can judge from a project's files alone, held to each entry's own good and bad project.
 node --test checkers/rulebook-checks/test/files-alone.test.mjs
+# What the run of the rulebook's pairs calls red, on planted folders.
+node --test checkers/rulebook-checks/test/pairs-run.test.mjs
 node --test checkers/input.test.mjs
 node --test checkers/listed.test.mjs
 node --test checkers/bans.test.mjs

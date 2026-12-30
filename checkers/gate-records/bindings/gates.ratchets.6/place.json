@@ -1,0 +1,7 @@
+{
+  "example": "layout.json",
+  "line": "The file of the project's layout.",
+  "one": true,
+  "place_id": "layout-file",
+  "shape": "paths"
+}

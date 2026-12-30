@@ -1,0 +1,5 @@
+{
+  "changes": [
+    { "adds": "explicit-any-list", "decision": "docs/decisions/7.md" }
+  ]
+}

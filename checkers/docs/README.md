@@ -30,9 +30,9 @@ decisions is judged by its first status.
 | `docs-freshness-8-source` | the same in any other file |
 | `docs-links-2-decision` | a decision id, written in any file, with no record |
 | `docs-links-2-rule` | a rule id of a topic in the list (place `rule-list`) that the list does not hold |
-| `docs-links-3-path` | a path in backticks in Markdown that is not in the tree, unless its sentence says it is gone |
+| `docs-links-3-path` | a path in backticks in Markdown that is not in the tree, unless its sentence says it is gone. A path into a built or installed folder (option `built`) and a changelog (option `history`) are passed over |
 | `docs-links-3-claim` | ``CI runs `x` `` where no workflow holds `x` |
-| `docs-links-3-version` | a version written beside a name that `pnpm-lock.yaml` or `go.mod` holds at another |
+| `docs-links-3-version` | a version written beside a name that `pnpm-lock.yaml` or `go.mod` holds at another, outside a changelog |
 | `docs-samples-1-untested-step` | a guide (place `install-guides`) with numbered steps and a code block that no test file names |
 | `docs-samples-2-package` | the README of a code folder without one of its parts |
 | `docs-samples-2-folder` | the README of any other folder without one of its parts |
@@ -42,7 +42,7 @@ decisions is judged by its first status.
 | `docs-voice-1-dash` | an em dash in a file |
 | `docs-voice-1-heading-case` | a later word of a heading capitalised and not in the list (place `name-list`, if filled) |
 | `docs-voice-2-filler` | a word of the list (place `filler-list`) |
-| `docs-voice-2-not-but` | the not-X-but-Y form |
+| `docs-voice-2-not-but` | the not-X-but-Y form. A contrast whose second half is a clause of its own passes |
 | `docs-glossary-4-jargon` | a word of the list (place `jargon-list`) in the root README or a how-to (place `howto`) |
 
 A register row's status is `open`, `closed` or `done` (option `statuses`).
