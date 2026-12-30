@@ -20,9 +20,51 @@
        "regex": "^builds$"
       },
       "not": {
-       "has": {
-        "field": "value",
-        "regex": "CGO_ENABLED=0"
+       "any": [
+        {
+         "has": {
+          "field": "value",
+          "regex": "CGO_ENABLED=0"
+         }
+        },
+        {
+         "inside": {
+          "kind": "document",
+          "stopBy": "end",
+          "has": {
+           "kind": "block_node",
+           "has": {
+            "kind": "block_mapping",
+            "has": {
+             "kind": "block_mapping_pair",
+             "all": [
+              {
+               "has": {
+                "field": "key",
+                "regex": "^env$"
+               }
+              },
+              {
+               "has": {
+                "field": "value",
+                "regex": "CGO_ENABLED=0"
+               }
+              }
+             ]
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      "inside": {
+       "kind": "block_mapping",
+       "inside": {
+        "kind": "block_node",
+        "inside": {
+         "kind": "document"
+        }
        }
       }
      },
@@ -37,7 +79,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": ".goreleaser.yaml",
-   "misses": "A GoReleaser builds list with no CGO_ENABLED=0 anywhere in it, and CGO_ENABLED=1 in that file; one build of several without it passes. Binaries built by a Makefile, a script or a workflow are not read.",
+   "misses": "A GoReleaser top-level builds list with no CGO_ENABLED=0 in it or in the top-level env, and CGO_ENABLED=1 in that file; one build of several without it passes. Binaries built by a Makefile, a script or a workflow are not read.",
    "options": {
     "files": [
      ".goreleaser.yaml",

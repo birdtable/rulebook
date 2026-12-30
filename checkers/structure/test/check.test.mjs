@@ -52,6 +52,8 @@ const places = {
 	ownerFile: "owner.json",
 	binaries: ["cmd/*"],
 	closures: "closures.json",
+	slots: ["internal/backends"],
+	entryPoints: ["cmd/**"],
 	raceRuns: ["Makefile"],
 };
 

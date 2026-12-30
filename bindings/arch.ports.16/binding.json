@@ -8,37 +8,29 @@
  ],
  "bindings": [
   {
-   "tool": "ast-grep",
+   "tool": "rulebook-checks",
    "target": "source",
-   "entry": "arch-ports-16-register-outside-entry",
-   "value": {
-    "kind": "call_expression",
-    "has": {
-     "field": "function",
-     "kind": "selector_expression",
-     "has": {
-      "field": "field",
-      "regex": "^Register$"
-     }
-    }
-   },
+   "entry": "structure/arch-ports-16",
    "severity": "error",
-   "rung": 2,
+   "rung": 3,
    "run_point": "commit",
    "pair": 1,
    "pair_path": "internal/core/core.go",
-   "misses": "A call of a method named Register outside cmd/ and test files, in Go; a registry's own forwarding call is reported too. Other names, the refusal of a name clash and that commands reach a plug-in through its port are not checked.",
-   "options": {
-    "files": [
-     "**/*.go"
-    ],
-    "language": "go",
-    "message": "arch.ports.16: only the entry point (cmd/<name>) registers an implementation (rulebook base/arch, ports)",
-    "ignores": [
-     "cmd/**",
-     "**/*_test.go"
-    ]
-   }
+   "misses": "A Register call on a slot package the project names, outside the entry points and tests. An import under another name, a generic call with type arguments, a register function of another name, the refusal of a name clash and that commands reach a plug-in through its port are not checked."
   }
- ]
+ ],
+ "places": {
+  "slots": {
+   "shape": "patterns of folders (a list)",
+   "example": [
+    "internal/backends"
+   ]
+  },
+  "entryPoints": {
+   "shape": "paths",
+   "example": [
+    "cmd/**"
+   ]
+  }
+ }
 }

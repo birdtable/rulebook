@@ -400,7 +400,7 @@ function instructions(text) {
 		}
 		if (/^\s*#/.test(line)) return;
 		if (!open) out.push([i + 1, line]);
-		ends = [...line.matchAll(/<<-?\s*["']?([A-Za-z_]\w*)/g)].map((m) => m[1]);
+		ends = [...line.matchAll(/(?<=^|\s)<<-?["']?([A-Za-z_]\w*)/g)].map((m) => m[1]);
 		open = /\\\s*$/.test(line);
 	});
 	return out;

@@ -333,6 +333,21 @@ export const ENTRIES = {
 		const files = some(Object.keys(x.files).filter((p) => runs.some((r) => r.test(p))), "the raceRuns place");
 		if (!files.some((p) => /(^|\s)-race\b/.test(x.files[p] ?? ""))) x.at(files[0], "", "goroutines are started and no race run is there");
 	},
+	"arch-ports-16": (x) => {
+		x.moved("slots", "entryPoints");
+		const slots = list(x.set.slots).map(glob);
+		const entries = list(x.set.entryPoints).map(glob);
+		const tree = kept(x, x.files).filter((p) => p.endsWith(".go") && !isTest(p));
+		const folder = (p) => p.slice(0, p.lastIndexOf("/"));
+		const names = some([...new Set(tree.filter((p) => slots.some((r) => r.test(folder(p)))).map((p) => folder(p).split("/").at(-1)))], "the slot packages");
+		const call = new RegExp(`(?<![\\w.])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\.Register\\(`);
+		for (const path of tree) {
+			if (entries.some((r) => r.test(path))) continue;
+			read(x.files, path).split("\n").forEach((line, i) => {
+				if (call.test(line.replace(/\/\/.*/, ""))) x.found({ path, line: i + 1, message: "only the entry point registers an implementation" });
+			});
+		}
+	},
 	"arch-shared-14": (x) => {
 		const at = x.set.ownerFile;
 		const file = json(x.files, at);

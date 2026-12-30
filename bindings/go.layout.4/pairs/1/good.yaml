@@ -3,3 +3,6 @@ builds:
   - main: ./cmd/appd
     env:
       - CGO_ENABLED=0
+archives:
+  - builds:
+      - appd

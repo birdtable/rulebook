@@ -29,6 +29,7 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `sharedParts`, `listing` | the patterns of the shared parts' folders, and the file with a line a part |
 | `ownerFile` | a shared source's JSON: `owner`, `home`, `version`, `ask`, `response` |
 | `raceRuns` | the patterns of the files that hold the race run: a Makefile, a workflow |
+| `slots`, `entryPoints` | the patterns of the registry packages' folders, and of the files that may register |
 | `binaries`, `closures` | the patterns of the binaries' main folders, and JSON: folder to its allow file |
 
 `arch-decisions-2`, `arch-structure-1` and `arch-structure-2` are not judged where a source file is passed over now,
@@ -40,6 +41,8 @@ Nor where a place the settings at the merge base named is named no more: `module
 
 ## Misses
 
+- `arch-ports-16` reads `<package folder>.Register(` as text: an import under another name and a generic call with
+  type arguments are not seen.
 - `go-concurrency-6` takes a test file with `goleak.` for the leak check and any `-race` for the race run; it does not
   see where the run is wired.
 - The word lists (`arch-ports-2`, `arch-ports-17`, `arch-shared-2`) find whole words only, in files that are not
