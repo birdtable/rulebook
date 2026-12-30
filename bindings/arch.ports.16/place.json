@@ -1,2 +1,2 @@
-{"example":["internal/backends"],"line":"The folders that hold the slots a backend fills.","place_id":"backend-slots","shape":"paths"}
-{"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
+[{"example":["internal/backends"],"line":"The folders that hold the slots a backend fills.","place_id":"backend-slots","shape":"paths"},
+ {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}]

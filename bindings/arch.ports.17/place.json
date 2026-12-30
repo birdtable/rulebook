@@ -1,2 +1,2 @@
-{"example":"platform.txt","line":"The file of platform words, one a line.","one":true,"place_id":"platform-words","shape":"paths"}
-{"example":["internal/port/fake/**"],"line":"The files of the fakes of the ports.","place_id":"port-fakes","shape":"paths"}
+[{"example":"platform.txt","line":"The file of platform words, one a line.","one":true,"place_id":"platform-words","shape":"paths"},
+ {"example":["internal/port/fake/**"],"line":"The files of the fakes of the ports.","place_id":"port-fakes","shape":"paths"}]

@@ -1,3 +1,3 @@
-{"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"}
-{"example":["src/**"],"line":"The files that must not write a brand literal.","place_id":"branded-sources","shape":"paths"}
-{"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}
+[{"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"},
+ {"example":["src/**"],"line":"The files that must not write a brand literal.","place_id":"branded-sources","shape":"paths"},
+ {"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}]

@@ -25,7 +25,7 @@
    },
    "fills": {
     "/places/manifests": "dependency-manifests",
-    "/places/shared": "shared-modules"
+    "/places/shared": "shared-module-table"
    }
   }
  ]

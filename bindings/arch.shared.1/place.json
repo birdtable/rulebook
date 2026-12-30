@@ -1,2 +1,2 @@
-{"example":["go.mod","package.json"],"line":"The dependency manifests: go.mod and package.json files.","place_id":"dependency-manifests","shape":"paths"}
-{"example":"shared.json","line":"The table of the project's own module names and the shared modules with their owners.","one":true,"place_id":"shared-modules","shape":"paths"}
+[{"example":["go.mod","package.json"],"line":"The dependency manifests: go.mod and package.json files.","place_id":"dependency-manifests","shape":"paths"},
+ {"example":"shared.json","line":"The table of the project's own module names and the shared modules with their owners.","one":true,"place_id":"shared-module-table","shape":"paths"}]
