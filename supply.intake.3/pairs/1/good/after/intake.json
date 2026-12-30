@@ -1,0 +1,13 @@
+{
+  "max_modules": 20,
+  "intake": [
+    {
+      "name": "tidy",
+      "licence": "MIT",
+      "last_release": "2026-10-01",
+      "maintainers": 3,
+      "modules": 2,
+      "why": "the standard library has no table layout"
+    }
+  ]
+}
