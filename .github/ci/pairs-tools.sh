@@ -86,20 +86,32 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
   . .github/ci/gragas-project.sh
   . .github/ci/samples-lib.sh
   samples_setup
+  # A library's rule is in a preset only where the pin has its library: every_library chooses every one.
+  every_library() {
+    jq -cS --slurpfile tags rulebook/tags.jsonl '.tags += [$tags[] | select(.tag_id | startswith("library.")) | "library:" + (.tag_id | ltrimstr("library."))]' \
+      "$work/$1/.gragas/pin.json" >"$work/$1.pin"
+    cp "$work/$1.pin" "$work/$1/.gragas/pin.json"
+    gg "$work/$1" fetch --apply
+  }
   # go-cli is the Go sample's source, so go-daemon is copied from it.
   if has golangci-lint; then
     sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
   fi
   sample ts-server ts code,tests,ts,service,web,react,astro,gates,supply,arch service,web-app,site
+  every_library ts-server
   if has golangci-lint; then
     sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli
+    # The Go library pairs run on a sample of their own, so the others run without the libraries.
+    sample go-libs go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service go-cli
+    every_library go-libs
   fi
 )
 go_built=$work/go-cli/.gragas/presets
 daemon_built=$work/go-daemon/.gragas/presets
+libs_built=$work/go-libs/.gragas/presets
 ts_built=$work/ts-server/.gragas/presets
 wanted=("$ts_built/eslint/eslint.config.mjs" "$ts_built/tsc/tsconfig.json")
-if has golangci-lint; then wanted+=("$go_built/golangci-lint/.golangci.yml" "$daemon_built/golangci-lint/.golangci.yml"); fi
+if has golangci-lint; then wanted+=("$go_built/golangci-lint/.golangci.yml" "$daemon_built/golangci-lint/.golangci.yml" "$libs_built/golangci-lint/.golangci.yml"); fi
 for built in "${wanted[@]}"; do
   if [ ! -f "$built" ]; then
     echo "::error::$built is not there, so no pair can run"; exit 1
@@ -129,10 +141,11 @@ fi
 ran=0
 
 # go_pair <rule> <pair> <pair_path> <linter> <expected message>: the Go sample's built config, that linter alone, over a
-# module that holds one side of the pair at its pair_path.
+# module that holds one side of the pair at its pair_path. A library rule runs on the sample with the libraries chosen.
 go_pair() {
   has golangci-lint || return 0
-  local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir
+  local rule=$1 pair=$2 path=$3 linter=$4 expected=$5 side dir built=$go_built
+  case $rule in go.libraries.*) built=$libs_built ;; esac
   echo "$rule pair $pair, golangci-lint $linter"
   for side in bad good; do
     dir=$work/go/$rule/$pair/$side
@@ -145,7 +158,7 @@ go_pair() {
       echo "  $side: NO PAIR FILE"; failed=1; return
     fi
     # After the side, so that no side brings a config of its own.
-    cp "$go_built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
+    cp "$built/golangci-lint/.golangci.yml" "$dir/.golangci.yml"
     # The preset counts its paths from the git root, so each side is a repository of its own.
     if ! git init --quiet "$dir"; then
       echo "  $side: NO REPOSITORY"; failed=1; return
@@ -262,8 +275,40 @@ tally() {
 }
 if has golangci-lint; then trap tally EXIT; fi
 
+go_pair arch.ports.11 1 internal/ledger/ledger.go depguard "arch.ports.11: "
+go_pair arch.shared.7 1 internal/ledger/ledger.go depguard "arch.shared.7: "
+go_pair cli.look.1 1 internal/ledger/ledger.go depguard "cli.look.1: "
+go_pair code.idioms.2 2 internal/ledger/ledger.go exptostd "golang.org/x/exp/slices"
+go_pair tests.doubles.2 1 internal/ledger/ledger_test.go depguard "tests.doubles.2: "
+go_pair tests.journeys.2 1 internal/store/store_test.go depguard "tests.journeys.2: "
+go_pair go.layout.3 1 go.mod gomoddirectives "local replacement are not allowed"
 go_pair go.concurrency.4 1 internal/host/stop/stop.go forbidigo "go.concurrency.4: no syscall name"
 go_pair go.style.5 2 internal/ledger/ledger_test.go depguard "github.com/stretchr/testify/assert"
+go_pair go.libraries.1 1 internal/ledger/ledger.go depguard "go.libraries.1: "
+go_pair go.libraries.2 1 internal/ledger/ledger.go depguard "go.libraries.2: "
+go_pair go.libraries.3 1 internal/ledger/ledger.go depguard "go.libraries.3: "
+go_pair go.libraries.4 1 internal/ledger/ledger.go depguard "go.libraries.4: "
+go_pair go.libraries.5 1 internal/ledger/ledger.go depguard "go.libraries.5: "
+go_pair go.libraries.8 1 internal/ledger/ledger.go depguard "go.libraries.8: "
+go_pair go.libraries.10 1 internal/ledger/ledger.go depguard "go.libraries.10: "
+go_pair go.libraries.11 1 internal/ledger/ledger.go depguard "go.libraries.11: "
+go_pair go.libraries.12 1 internal/ledger/ledger.go depguard "go.libraries.12: "
+go_pair go.libraries.13 1 internal/ledger/ledger.go depguard "go.libraries.13: "
+go_pair go.libraries.14 1 internal/ledger/ledger.go depguard "go.libraries.14: "
+go_pair go.libraries.18 1 internal/ledger/ledger.go depguard "go.libraries.18: "
+go_pair go.libraries.21 1 internal/ledger/ledger.go depguard "go.libraries.21: "
+go_pair go.libraries.24 1 internal/ledger/ledger.go forbidigo "no syscall name"
+go_pair go.libraries.25 1 internal/ledger/ledger.go depguard "go.libraries.25: "
+go_pair go.libraries.27 1 internal/ledger/ledger.go depguard "go.libraries.27: "
+go_pair go.libraries.28 1 internal/ledger/ledger.go depguard "go.libraries.28: "
+go_pair go.libraries.29 1 internal/ledger/ledger.go depguard "go.libraries.29: "
+go_pair go.libraries.30 1 internal/ledger/ledger.go depguard "go.libraries.30: "
+go_pair go.libraries.31 1 internal/ledger/ledger.go depguard "go.libraries.31: "
+go_pair go.libraries.32 1 internal/ledger/ledger.go depguard "go.libraries.32: "
+go_pair go.libraries.34 1 internal/ledger/ledger.go depguard "go.libraries.34: "
+go_pair go.libraries.35 1 internal/ledger/ledger.go depguard "go.libraries.35: "
+go_pair go.libraries.37 1 internal/ledger/ledger.go depguard "go.libraries.37: "
+go_pair go.libraries.51 1 internal/ledger/ledger.go depguard "go.libraries.51: "
 go_pair tests.admission.5 1 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"
 # No binding names tests.admission.5 pair 11: the line below is what runs it.
 go_pair tests.admission.5 11 internal/ledger/ledger_test.go forbidigo "tests.admission.5: a skip needs"

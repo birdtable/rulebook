@@ -36,6 +36,52 @@ cases() {
     | select(.tool == $t and .pair != null)] | length' rulebook/*/*/rules/*.jsonl --args "$@"
 }
 
+# The tsc pairs whose two sides differ in the casing of a path alone, as "<rule> <pair>". Only a disk that folds
+# case tells the option apart: on one that does not, tsc finds no file at the other casing whatever it says.
+# prove-tsc.sh makes such a disk and runs every tsc pair through tsc on it.
+casing_pairs=("ts.compiler.3 8")
+casing_pair() {
+  local each
+  for each in "${casing_pairs[@]}"; do
+    [ "$each" != "$1 $2" ] || return 0
+  done
+  return 1
+}
+
+# elsewhere <tool>: for tsc, the casing pairs above. The golangci-lint plugin takes no pair of folders, so an example that is a folder, with its
+# go.mod and stand-ins, is run by pairs-tools.sh through golangci-lint itself, in the pairs-tools job that
+# verdict needs. Its binding loses its pair number in the job's checkout. Only a pair pairs-tools.sh names in a
+# go_pair line does: any other folder stays with prove and turns it red.
+elsewhere() {
+  local rule pair file
+  if [ "$1" = tsc ]; then
+    # The whole binding leaves the job's checkout: one with no pair would be a cell that is not a pass.
+    for rule in "${casing_pairs[@]}"; do
+      read -r rule pair <<<"$rule"
+      for file in rulebook/*/*/rules/*.jsonl; do
+        jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
+          .bindings |= map(select(.tool != "tsc" or .pair != $n)) else . end' "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
+        cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
+        cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
+        echo "run by tsc-pairs.sh, not by prove: $rule pair $pair"
+      done
+    done
+    return 0
+  fi
+  [ "$1" = golangci-lint ] || return 0
+  while read -r _ rule pair _; do
+    [ -d "rulebook/pairs/$rule/$pair/bad" ] || continue
+    for file in rulebook/*/*/rules/*.jsonl; do
+      jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
+        .bindings |= map(if .tool == "golangci-lint" and .pair == $n then del(.pair) else . end) else . end' \
+        "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
+      cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
+      cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
+      echo "run by pairs-tools.sh, not by prove: $rule pair $pair"
+    done
+  done < <(grep -E '^go_pair ' .github/ci/pairs-tools.sh)
+}
+
 # whole_list <tool> <shards> <the shards' result> <workflow>: green only when the workflow runs the shards
 # 1 to <shards>, all of them passed, and their cases add up to the whole list's.
 whole_list() {
@@ -44,6 +90,7 @@ whole_list() {
   [ "$result" = success ] || { echo "::error::the shards ended $result, not success"; return 1; }
   want=$(seq -s ', ' 1 "$shards")
   grep -q -x -F -- "        shard: [$want]" "$workflow" || { echo "::error file=$workflow::the shards run are not [$want]"; return 1; }
+  elsewhere "$tool"
   mapfile -t rules < <(provable "$tool")
   all=$(cases "$tool" "${rules[@]}")
   for ((k = 1; k <= shards; k++)); do
@@ -68,6 +115,7 @@ prove_tool() {
   if [ -n "$list" ]; then
     echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
   fi
+  elsewhere "$tool"
   mapfile -t rules < <(provable "$tool" | shard_of "$shard" "$shards")
   if [ "${#rules[@]}" = 0 ]; then
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
@@ -132,7 +180,9 @@ prove_tool() {
     fi
   done
   local passed
-  passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass")] | length' "$grid")
+  # gragas also proves placed pairs of rules that are not judged here, so only the judged rules' cells count.
+  passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass"
+    and (.binding | split("#")[0] as $id | $ARGS.positional | index($id)))] | length' "$grid" --args "$@")
   echo "cells that pass: $passed, cases: $want"
   if [ "$passed" != "$want" ]; then
     echo "NOT PROVEN: $passed cells pass, not the $want cases"; failed=1
