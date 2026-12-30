@@ -11,7 +11,7 @@ permissions:
   contents: read
 env:
   # the head walked, set before a push
-  WALK_HEAD: d1cb91c4148b615998ca0b1d3a58d095c57f865c
+  WALK_HEAD: 8f7ff76dd0be01afdf64a1b9d05f83426453a56b
   # the build of main the setup runs answer beside it
   WALK_MAIN_HEAD: 3cd2bca3fef7451e095f7b165f19cb618128fcfa
   # the release the walked build is stamped as

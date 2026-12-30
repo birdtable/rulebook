@@ -332,6 +332,11 @@ const exported = {};
 // the files init prints whole are saved as printed, and their lines not added twice
 const saved = new Set();
 for (const f of whole) {
+  // below the repository's root a person writes the CI file, at the step that reads the printed one
+  if (!f.text && sample.at && f.file.endsWith(workflowFile)) {
+    console.log(`no whole ${f.file} below the root: ${f.unknown ?? "no reason given"}`);
+    continue;
+  }
   if (!f.text) {
     // no whole file is fine where lines with a place make it
     if (!wiring.some((l) => l.place?.file === f.file)) red(`no whole ${f.file}`, f.unknown ?? "no reason given");
