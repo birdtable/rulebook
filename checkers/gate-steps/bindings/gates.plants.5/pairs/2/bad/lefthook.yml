@@ -1,0 +1,4 @@
+pre-push:
+  jobs:
+    - name: lint
+      run: golangci-lint run --issues-exit-code=0

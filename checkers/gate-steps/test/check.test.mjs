@@ -300,3 +300,28 @@ test("a package.json script counts where a gate calls it, and its GOARCH is seen
 	const mod = { "go.mod": "module example.com/m\n", "lefthook.yml": hook("go vet ./...") };
 	open("vet-32-bit", { ...mod, "package.json": JSON.stringify({ scripts: { b: "GOARCH=386 go build" } }) });
 });
+
+test("a gate switches off none of its own failures", () => {
+	const flow = (step) => ({ ".github/workflows/c.yml": `jobs:\n  c:\n    steps:\n      - run: go test ./x\n${step}` });
+	green("softened-gate", flow(""));
+	green("softened-gate", flow("        continue-on-error: false\n      - run: git diff --exit-code\n      - run: echo --exit-zero\n      # continue-on-error: true\n"));
+	green("softened-gate", { "lefthook.yml": hook("rm -f out || true"), "testdata/lefthook.yml": hook("ruff check --exit-zero .") });
+	red("softened-gate", flow("        continue-on-error: true\n"), ".github/workflows/c.yml");
+	red("softened-gate", { "Taskfile.yml": "tasks:\n  lint:\n    cmds:\n      - cmd: ruff check .\n        ignore_error: true\n" }, "Taskfile.yml");
+	for (const command of [
+		"ruff check --exit-zero .",
+		"golangci-lint run --issues-exit-code=0",
+		"golangci-lint run --issues-exit-code 0",
+		"trivy fs --exit-code 0 .",
+		"vitest run --passWithNoTests",
+		"eslint --no-error-on-unmatched-pattern src",
+		"npm run --if-present lint",
+	]) {
+		red("softened-gate", { "lefthook.yml": hook(command) }, "lefthook.yml");
+	}
+	red("softened-gate", { "package.json": '{"scripts":{"test":"jest --passWithNoTests"}}', "lefthook.yml": hook("npm test") }, "package.json");
+	red("softened-gate", { Makefile: "lint:\n\t-golangci-lint run\n" }, "Makefile");
+	red("softened-gate", { Makefile: "lint:\n\truff check --exit-zero .\n" }, "Makefile");
+	open("softened-gate", flow("        continue-on-error: ${{ matrix.soft }}\n"));
+	open("softened-gate", { "a.go": "package a\n" });
+});

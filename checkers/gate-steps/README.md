@@ -9,6 +9,7 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 
 | Entry | A finding where |
 |---|---|
+| `softened-gate` | a gate file, a `package.json` script or a Makefile switches off a failure of its own: `continue-on-error` or `ignore_error` set true, a recipe line that starts with `-`, or a flag such as `--exit-zero`, `--issues-exit-code=0`, `--passWithNoTests` or `--if-present` |
 | `shell-linted` | a shell script is linted by no shellcheck step |
 | `line-ends` | the root `.gitattributes` fixes the line ends of no path `*` |
 | `module-sums` | a Go project's gate never runs `go mod verify` |
@@ -42,3 +43,7 @@ and an `echo` are no command. A call of `make` or `task` by a plain target name 
 Taskfile, and one step further where a target only needs or calls another. A variable as the name, an include, another
 folder, a script or a shared workflow is in `notJudged`, by name.
 It does not see which packages the run covers, whether it passed, the run after a local change, or the pre-push budget.
+
+`softened-gate` holds a part of `gates.plants.5`, the flag that softens a finding or an exit. It does not see a missing
+tool or an empty input that a check passes over by itself, a `|| true`, a flag not on its list, or the same setting in a
+tool's own config file. It cannot tell a workflow that gates from one that does not, so every workflow is read.

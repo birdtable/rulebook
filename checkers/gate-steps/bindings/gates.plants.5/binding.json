@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-steps/softened-gate",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": ".github/workflows/check.yml",
+    "misses": "A part of the rule, the switch that softens a failure: a missing tool or an empty input that a check passes over by itself is not seen, nor is a || true, a flag not on the list, or a setting in a tool's own config. Every workflow is read, one that gates nothing too."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-steps/softened-gate",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "lefthook.yml",
+    "misses": "A part of the rule, the switch that softens a failure: a missing tool or an empty input that a check passes over by itself is not seen, nor is a || true, a flag not on the list, or a setting in a tool's own config. Every workflow is read, one that gates nothing too."
+  }
+]

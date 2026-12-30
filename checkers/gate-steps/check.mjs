@@ -652,7 +652,50 @@ function raceRelease(x) {
 	x.at(files[0] ?? patterns[0], 1, "go.concurrency.6: the project starts goroutines and the release gate runs no go test -race");
 }
 
+// The flags that make a program pass over what it found, or over having had nothing to read.
+const SOFTENS = /^(--exit-zero|--issues-exit-code=0|--exit-code=0|--passWithNoTests|--pass-with-no-tests|--no-error-on-unmatched-pattern|--if-present)$/;
+const SOFTENS_NEXT = /^--(issues-)?exit-code$/;
+const FORGIVES = /^\s*(?:-\s+)?(continue-on-error|ignore_error):\s*["']?([^"'\s]+)/;
+
+// softenedGate holds that no gate file switches off a failure of its own.
+function softenedGate(x) {
+	const files = x.scanned
+		.filter((p) => gateFile(p) || !passed(p) && /^(package\.json|Makefile|GNUmakefile|[^/]*\.mk)$/.test(basename(p)))
+		.sort();
+	if (!files.length) throw new NotJudged("there is no gate file to read");
+	let unsure;
+	let found = false;
+	const red = (path, line, what) => {
+		found = true;
+		x.at(path, line, `gates.plants.5: ${what} lets the gate pass over a failure`);
+	};
+	for (const path of files) {
+		const text = x.files[path];
+		const make = /(^|\/)(Makefile|GNUmakefile|[^/]*\.mk)$/.test(path);
+		if (/\.ya?ml$/.test(path)) {
+			for (const [number, line] of joined(text)) {
+				const [, key, value] = FORGIVES.exec(line) ?? [];
+				if (value === "true") red(path, number, `${key}: true`);
+				else if (value !== undefined && value !== "false") unsure = `${key} in ${path} is ${value}, which is not read`;
+			}
+		}
+		const list = make
+			? joined(text).flatMap(([number, line]) => {
+					if (/^\t[@+]*-/.test(line)) red(path, number, "a recipe line that starts with -");
+					return segments(line.trim().replace(/^[@+-]+/, ""), number);
+				})
+			: commands(path, text);
+		for (const { words, line } of list) {
+			if (printed(words)) continue;
+			const flag = words.find((w, i) => SOFTENS.test(w) || SOFTENS_NEXT.test(w) && words[i + 1] === "0");
+			if (flag) red(path, line, flag);
+		}
+	}
+	if (!found && unsure) throw new NotJudged(unsure);
+}
+
 export const ENTRIES = {
+	"softened-gate": softenedGate,
 	"shell-linted": shellLinted,
 	"line-ends": lineEnds,
 	"module-sums": moduleSums,
