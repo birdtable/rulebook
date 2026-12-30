@@ -1,1 +1,1 @@
-{"format":2,"os":"linux","commands":[{"tool":"edit-lint","version":"1.0.0","args":["edit-lint.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":397,"sha256":"44202238714b4c10dea2a45c7e0aabdae7dbc7034d0f1bc2d19d7ea133398001"}]}]}
+{"format":2,"os":"linux","commands":[{"tool":"edit-lint","version":"1.0.0","args":["edit-lint.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":415,"sha256":"33061bf2e81ef94c4aa72f503a935070e4caf217245ad0fbd17363b6fd5ef5e3"}]}]}
