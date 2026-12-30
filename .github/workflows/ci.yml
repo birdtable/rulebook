@@ -118,7 +118,6 @@ jobs:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      prepare: .github/ci/prepare.sh
       validate: timeout 8m .github/ci/prove-lint.sh
       validate-minutes: 10
       tools-file: tools.yaml

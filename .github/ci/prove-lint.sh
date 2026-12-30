@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # gragas prove for every rule with an actionlint, agnix or zizmor binding and a pair. Each tool comes from its
-# release, checked against the sha256 tools.yaml pins. Run from the repository's root by ci.yml and pairs.yml,
-# after prepare.sh. Every tool is run, and the script is red if any of them is. Nothing from the event reaches
+# release, checked against the sha256 tools.yaml pins. Run from the repository's root by ci.yml and pairs.yml.
+# It calls prepare.sh itself, since in pairs.yml it is an extra check, where nothing else does. Every tool is run, and the script is red if any of them is. Nothing from the event reaches
 # this script.
 set -eo pipefail
 . .github/ci/prove.sh
+bash .github/ci/prepare.sh now
+PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 release_tool "$work" actionlint 'https://github.com/rhysd/actionlint/releases/download/v{v}/actionlint_{v}_linux_amd64.tar.gz'
