@@ -32,8 +32,10 @@
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
 {"example":["web/dist"],"line":"The folders a built page is embedded from.","place_id":"embedded-pages","shape":"paths"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
+{"example":"events/catalogue.json","line":"The catalogue of event families.","one":true,"place_id":"event-catalogue","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
+{"example":"events/subscriptions.json","line":"The list of which domain subscribes to which event family.","one":true,"place_id":"event-subscriptions","shape":"paths"}
 {"example":["parts/*"],"line":"The folders that are each one part that can be added.","place_id":"extension-parts","shape":"paths"}
 {"example":["contract/reads"],"line":"The lists of the fields each consumer reads from a shape another side sends.","place_id":"field-lists","shape":"paths"}
 {"example":"filler.json","line":"The list of the filler words refused in docs.","one":true,"place_id":"filler-list","shape":"paths"}
