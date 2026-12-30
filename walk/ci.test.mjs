@@ -79,6 +79,7 @@ test("a listed rule counts only as checked", () => {
 
 test("a red run is a refusal only in the refusal's words", () => {
   assert.ok(refused({ ok: false, out: "the release is not the tree the lock accepted" }));
+  assert.ok(refused({ ok: false, out: "the cached release 8.0.0 of gragas-rules is not held to the lock, and is not read: x" }));
   assert.ok(!refused({ ok: false, out: "gragas: command not found" }));
   assert.ok(!refused({ ok: true, out: "is not the tree the lock accepted" }));
 });

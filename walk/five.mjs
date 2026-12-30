@@ -40,7 +40,10 @@ export function personEdits(printed, digest) {
 export const listsChecked = (out, id) =>
   new RegExp(`(^|\\n)\\W*${id.replaceAll(".", "\\.")} \\([^)\\n]*\\): checked($|[ ;,\\r\\n])`).test(out);
 
-export const refused = (seen) => !seen.ok && seen.out.includes("is not the tree the lock accepted");
+// gragas says the first of a copy whose tree the lock's fingerprint does not name, and the second of a copy
+// with a file that does not have the digest the lock holds
+export const refused = (seen) =>
+  !seen.ok && ["is not the tree the lock accepted", "is not held to the lock, and is not read"].some((said) => seen.out.includes(said));
 
 // The one change the walk makes to what it plays and never commits: the archive
 // is read from a folder, since no release of this gragas is published.
@@ -137,7 +140,7 @@ export function fiveRuns({ dir, work, text, plant, names, lists, red }) {
     console.log(`\nchanged one byte: ${changeAByte(join(runner.env.XDG_CACHE_HOME, "gragas", "releases"))}`);
     for (const line of ["gragas check --ci", "gragas check"]) {
       const seen = checkAs(clone, runner, line);
-      row(`5 changed release, ${line}`, seen, refused(seen), "refused as not the tree the lock accepted");
+      row(`5 changed release, ${line}`, seen, refused(seen), "refused as a copy the lock does not stand for");
     }
   }
 }
