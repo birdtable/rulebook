@@ -1,0 +1,4 @@
+[
+{"example":["src/api/**"],"line":"The files of the paths in live use.","place_id":"live-paths","shape":"paths"},
+{"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
+]
