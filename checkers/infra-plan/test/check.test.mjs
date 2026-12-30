@@ -11,7 +11,7 @@ const planOf = (...steps) => ({ plan: { path: "sst-plan.json", text: JSON.string
 
 test("a plan that deletes or replaces what holds state is red, once a resource", () => {
 	for (const op of ["delete", "replace", "create-replacement", "delete-replaced"]) {
-		for (const type of ["aws:dynamodb/table:Table", "aws:s3/bucketV2:BucketV2", "aws:sqs/queue:Queue", "aws:cognito/userPool:UserPool"]) {
+		for (const type of ["aws:dynamodb/table:Table", "aws:s3/bucketV2:BucketV2", "aws:sqs/queue:Queue", "aws:cognito/userPool:UserPool", "aws:opensearch/domain:Domain", "aws:elasticsearch/domain:Domain", "aws:redshift/cluster:Cluster", "aws:dsql/cluster:Cluster", "aws:efs/fileSystem:FileSystem"]) {
 			assert.equal(run("sst-deploy-2-plan", planOf(step(op, type))).findings.length, 1, `${op} ${type}`);
 		}
 	}
@@ -62,6 +62,14 @@ test("the notices name what is bundled, no less and no more", () => {
 		"@s/p@1.0.0 is in the notices and that version is not bundled",
 		"gone@1.0.0 is in the notices and not bundled",
 	]);
+});
+
+test("a folder of metafiles is judged as one list", () => {
+	const one = (name) => ({ path: `meta/${name}.json`, text: meta([`node_modules/${name}/i.js`, 5]).metafile.text });
+	const made = { metafile: { path: "meta/", files: [one("left"), one("right")] } };
+	assert.deepEqual(run("supply-licences-6", made, notices("left@1.0.0\nright@1.0.0\n")), { findings: [], notJudged: [] });
+	assert.equal(run("supply-licences-6", made, notices("left@1.0.0\n")).findings.length, 1);
+	assert.equal(run("supply-licences-6", { metafile: { path: "meta/", files: [] } }, notices("")).notJudged.length, 1);
 });
 
 test("notices in another form, and a list that is no metafile, are not judged", () => {

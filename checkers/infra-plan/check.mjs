@@ -11,7 +11,10 @@ const STATE = [
 	/^aws:dynamodb\/(table|globalTable):/,
 	/^aws:(docdb|neptune)\/cluster:/,
 	/^cloudflare:index\/(d1Database|workersKvNamespace):/,
-	// Buckets.
+	/^aws:(redshift|dsql)\/cluster:/,
+	/^aws:(opensearch|elasticsearch)\/domain:/,
+	// Buckets and file systems.
+	/^aws:efs\/fileSystem:/,
 	/^aws:s3\/(bucket|bucketV2):/,
 	/^cloudflare:index\/r2Bucket:/,
 	// Queues and streams.
@@ -93,21 +96,27 @@ function bundles(x) {
 	}
 }
 
-// What esbuild's metafile says it put into an output: name to the versions its paths tell, if they tell any.
+// What esbuild's metafiles say it put into the outputs: name to the versions its paths tell, if they tell any.
+// One metafile, or a folder of them where one notices file covers more than one bundle.
 function bundled(x) {
-	const file = madeFile(x, "metafile", "the bundler's list");
-	const { outputs } = json(file.path, file.text) ?? {};
-	if (!plain(outputs)) throw new NotJudged(`${file.path} is no esbuild metafile: it has no outputs`);
+	const { path, files, text } = x.made.metafile ?? {};
+	if (typeof path !== "string") throw new NotJudged("the bundler's list was not made in this run");
+	const metas = Array.isArray(files) ? files.filter((f) => f.path.endsWith(".json")) : [{ path, text }];
+	if (metas.length === 0) throw new NotJudged(`${path} holds no metafile`);
 	const packages = new Map();
-	for (const output of Object.values(outputs)) {
-		for (const [source, { bytesInOutput }] of Object.entries(output.inputs ?? {})) {
-			const at = source.lastIndexOf("node_modules/");
-			if (at < 0 || !(bytesInOutput > 0)) continue;
-			const [first, second] = source.slice(at + "node_modules/".length).split("/");
-			const name = first.startsWith("@") ? `${first}/${second}` : first;
-			const version = /node_modules\/\.pnpm\/@?[^@/]+@([^_(/]+)/.exec(source)?.[1];
-			if (!packages.has(name)) packages.set(name, new Set());
-			if (version) packages.get(name).add(version);
+	for (const file of metas) {
+		const { outputs } = json(file.path, file.text) ?? {};
+		if (!plain(outputs)) throw new NotJudged(`${file.path} is no esbuild metafile: it has no outputs`);
+		for (const output of Object.values(outputs)) {
+			for (const [source, { bytesInOutput }] of Object.entries(output.inputs ?? {})) {
+				const at = source.lastIndexOf("node_modules/");
+				if (at < 0 || !(bytesInOutput > 0)) continue;
+				const [first, second] = source.slice(at + "node_modules/".length).split("/");
+				const name = first.startsWith("@") ? `${first}/${second}` : first;
+				const version = /node_modules\/\.pnpm\/@?[^@/]+@([^_(/]+)/.exec(source)?.[1];
+				if (!packages.has(name)) packages.set(name, new Set());
+				if (version) packages.get(name).add(version);
+			}
 		}
 	}
 	return packages;

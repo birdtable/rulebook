@@ -25,4 +25,4 @@ the named folder; a folder's size is the sum of its files. Source maps are left 
 ## The notices
 
 Each package is named on a line of its own, as `name@version`, alone or as a heading. A file that names none this
-way is not judged.
+way is not judged. Where the notices cover more than one bundle, keep each metafile in one folder and name the folder.
