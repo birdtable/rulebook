@@ -904,7 +904,21 @@ function packageExports(x) {
 	}
 }
 
+// react.components.2: one unstyled primitive library. The others, and the old name of that one, are not declared.
+const OTHER_PRIMITIVES = ["@radix-ui/*", "radix-ui", "react-aria-components", "@ark-ui/*", "@headlessui/react", "cmdk", "vaul", "@base-ui-components/react"];
+
+function onePrimitiveLibrary(x) {
+	const banned = OTHER_PRIMITIVES.map((name) => new RegExp(`^${name.replace("*", ".+")}$`));
+	for (const { path, held } of manifests(x)) {
+		for (const name of new Set(DEPENDENCIES.flatMap((section) => Object.keys(held[section] ?? {})))) {
+			if (NOT_A_KIT.includes(name) || !banned.some((r) => r.test(name))) continue;
+			x.at(path, lineOf(x.files[path], `"${name}"`), `react.components.2: ${name} is a second primitive library`);
+		}
+	}
+}
+
 export const ENTRIES = {
+	"react-components-2-library": onePrimitiveLibrary,
 	"ts-lint-config-3-cache": cachedTypedLint,
 	"ts-packages-1-exports": packageExports,
 	"postgres-client-3-budget": connectionBudget,

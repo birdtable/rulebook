@@ -224,7 +224,20 @@ function zoom(x) {
 	}
 }
 
+// react.components.2: the roles of the widgets a primitive library draws.
+const WIDGET = /(?<![-\w])role\s*=\s*\{?\s*(["'`])(combobox|menu|menuitem|listbox|option|tablist|tab|dialog|tooltip)\1/g;
+
+function handWidgets(x) {
+	const paths = matching(x.files, ["**/*.tsx", "**/*.jsx"]).filter((p) => !/\.(test|spec|stories)\.[jt]sx$/.test(p));
+	if (paths.length === 0) throw new NotJudged("there is no .tsx or .jsx file");
+	for (const path of paths) {
+		const text = blanked(x.files[path], [/\/\*[\s\S]*?\*\//g, /(?<![:\\])\/\/.*$/gm]);
+		for (const hit of text.matchAll(WIDGET)) x.at(path, text.slice(0, hit.index).split("\n").length, `a ${hit[2]} is written by hand: take it from the shared parts`);
+	}
+}
+
 export const ENTRIES = {
+	"react-components-2-widgets": handWidgets,
 	"web-accessibility-6-zoom": zoom,
 	"astro-build-1-static": staticSite,
 	"astro-lint-1-inline": (x) => attributeFound(x, astroFiles(x), "is:inline", "an inline script or style stands only in a file the entry exempts"),

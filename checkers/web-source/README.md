@@ -10,6 +10,7 @@ One module, `check.mjs`, holding the checks of which files a web project holds, 
 | `astro-lint-1-inline` | no `.astro` file holds `is:inline`, but where the entry's `exempt` says so |
 | `web-parts-20` | a new component folder holds its module, stylesheet, stories and test |
 | `web-testing-8-file` | each page has a story file beside it |
+| `react-components-2-widgets` | no `.tsx` or `.jsx` file outside the entry's `exempt` writes a widget's role by hand |
 | `web-accessibility-6-zoom` | no viewport tag in an `.html` or `.astro` file stops the reader from zooming |
 | `web-content-10-keys` | each locale has the base language's keys |
 | `web-content-10-placeholders` | each message takes the base language's placeholders and plurals |
