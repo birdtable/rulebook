@@ -1,0 +1,51 @@
+{
+ "id": "go.layout.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "go-layout-4-cgo",
+   "value": {
+    "any": [
+     {
+      "kind": "block_mapping_pair",
+      "has": {
+       "field": "key",
+       "regex": "^builds$"
+      },
+      "not": {
+       "has": {
+        "field": "value",
+        "regex": "CGO_ENABLED=0"
+       }
+      }
+     },
+     {
+      "kind": "block_sequence_item",
+      "regex": "^-\\s*[\\\"']?CGO_ENABLED=1"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": ".goreleaser.yaml",
+   "misses": "A GoReleaser builds list with no CGO_ENABLED=0 anywhere in it, and CGO_ENABLED=1 in that file; one build of several without it passes. Binaries built by a Makefile, a script or a workflow are not read.",
+   "options": {
+    "files": [
+     ".goreleaser.yaml",
+     ".goreleaser.yml"
+    ],
+    "language": "yaml",
+    "message": "go.layout.4: a shipped binary is built with CGO_ENABLED=0 (rulebook lang/go, layout)"
+   }
+  }
+ ]
+}

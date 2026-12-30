@@ -30,7 +30,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "compose.yaml",
-   "misses": "A port of a compose file that binds no loopback address. A stack written by the program's own code, host networking, the image tag and its update check, and a change to shared network policy are not checked.",
+   "misses": "A port in a block list of a compose file that binds no loopback address; a list written in brackets is not read. A stack written by the program's own code, host networking, the image tag and its update check, and a change to shared network policy are not checked.",
    "options": {
     "files": [
      "**/compose*.yml",

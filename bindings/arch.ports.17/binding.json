@@ -1,0 +1,34 @@
+{
+ "id": "arch.ports.17",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-ports-17",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/port/fake/fake.go",
+   "misses": "A platform word in the fake of the ports. The required set, that the fake fills every port and that tests run on each supported system are not checked."
+  }
+ ],
+ "places": {
+  "fakes": {
+   "shape": "paths",
+   "example": [
+    "internal/port/fake/**"
+   ]
+  },
+  "platformWords": {
+   "shape": "a file, one word a line",
+   "example": "test/platform-words.txt"
+  }
+ }
+}

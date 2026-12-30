@@ -380,9 +380,11 @@ function appendOnly(files, names) {
 			read.name();
 			if (!read.take("before")) continue;
 			const events = [];
-			while (read.peek() !== undefined && !read.take("on")) events.push(read.skip().text);
+			while (read.peek() !== undefined && !read.take("on")) events.push(read.skip().text.toLowerCase());
+			// UPDATE OF names columns, so an update of any other column passes.
+			const whole = events.filter((event, i) => !(event === "update" && events[i + 1]?.toLowerCase() === "of"));
 			const table = read.name().toLowerCase();
-			refused.set(table, new Set([...(refused.get(table) ?? []), ...events]));
+			refused.set(table, new Set([...(refused.get(table) ?? []), ...whole]));
 		}
 	}
 	return names.flatMap((name) => {
@@ -414,7 +416,7 @@ const extensions = (files) =>
 				? "an extension"
 				: read.take("create", "foreign", "data", "wrapper") || read.take("create", "server")
 					? "a foreign data wrapper or server"
-					: words.some((word, i) => /^dblink/.test(word.text) && is(words[i + 1], "("))
+					: words.some((word, i) => /^dblink(_(exec|connect|connect_u|open|fetch|send_query))?$/i.test(word.text) && is(words[i + 1], "("))
 						? "a dblink call"
 						: undefined;
 			return what ? [{ path, line: words[0].line, message: `it makes or uses ${what}` }] : [];

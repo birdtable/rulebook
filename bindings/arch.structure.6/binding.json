@@ -1,0 +1,28 @@
+{
+ "id": "arch.structure.6",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-structure-6",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/helpers/b.go",
+   "misses": "A required folder that is missing and a folder the template does not name. Whether things belong together, and which file kinds sit beside which, are not judged."
+  }
+ ],
+ "places": {
+  "template": {
+   "shape": "JSON: required folders, and the names a folder may hold",
+   "example": "template.json"
+  }
+ }
+}

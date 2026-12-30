@@ -7,7 +7,8 @@ names.
   `StartLimitIntervalSec=`.
 - `keep-alive`: a launchd `KeepAlive` that restarts after a clean exit: `true`, or a dictionary with
   `SuccessfulExit` true, `Crashed` false, `OtherJobEnabled` or `PathState`.
-- `ready` (a warning): a systemd service of `Type=simple`, `exec` or `idle`. A unit may start a program that cannot
+- `ready`: a systemd service of `Type=simple`, `exec` or `idle`. The rule asks a daemon for `Type=notify`, also where the unit
+  starts a program that cannot
   notify.
 
 - `image`: a `FROM` whose base is not pinned by digest, or a last stage with no `USER` other than root, at the

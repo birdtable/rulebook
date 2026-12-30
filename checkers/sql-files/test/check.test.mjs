@@ -290,6 +290,7 @@ test("append-only, kept-schemas and extensions: what each passes, and nothing to
 	const two = "CREATE TRIGGER a BEFORE UPDATE ON payments BEGIN SELECT RAISE(ABORT, 'no'); END;\nCREATE TRIGGER b BEFORE DELETE ON payments BEGIN SELECT RAISE(ABORT, 'no'); END;";
 	assert.deepEqual(only("append-only", made + two).findings, []);
 	assert.equal(only("append-only", `${made}CREATE TRIGGER a AFTER UPDATE OR DELETE ON payments EXECUTE FUNCTION no();`).findings.length, 1);
+	assert.equal(only("append-only", `${made}CREATE TRIGGER a BEFORE UPDATE OF total OR DELETE ON payments EXECUTE FUNCTION no();`).findings.length, 1);
 	assert.equal(only("append-only", "SELECT 1;").notJudged.length, 1);
 	assert.equal(only("append-only", made, {}).notJudged.length, 1);
 	assert.equal(only("kept-schemas", "SELECT 'auth.users'; -- auth.users\nSELECT auth FROM t;").findings.length, 0);
@@ -297,4 +298,5 @@ test("append-only, kept-schemas and extensions: what each passes, and nothing to
 	assert.equal(only("kept-schemas", "SELECT 1;", { "lists/kept.txt": "# none\n" }).notJudged.length, 1);
 	assert.equal(only("extensions", "SELECT * FROM dblink('x', 'y');\nCREATE SERVER s FOREIGN DATA WRAPPER w;").findings.length, 2);
 	assert.equal(only("extensions", "CREATE TABLE extension (server text);").findings.length, 0);
+	assert.equal(only("extensions", "CREATE TABLE dblink_jobs (id int);").findings.length, 0);
 });

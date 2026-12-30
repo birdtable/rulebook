@@ -1,1 +1,3 @@
-export const db = new Pool({ max: 5, statement_timeout: 5000, idle_in_transaction_session_timeout: 10000 });
+import { Pool } from "undici";
+
+export const origin = new Pool("http://127.0.0.1:8080");

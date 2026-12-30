@@ -99,7 +99,29 @@
       "kind": "new_expression",
       "has": {
        "field": "constructor",
-       "regex": "^Pool$"
+       "regex": "^(pg\\.)?Pool$"
+      }
+     },
+     {
+      "inside": {
+       "kind": "program",
+       "stopBy": "end",
+       "has": {
+        "stopBy": "end",
+        "any": [
+         {
+          "kind": "import_statement",
+          "has": {
+           "field": "source",
+           "regex": "^[\"'](pg|@neondatabase/serverless)[\"']$"
+          }
+         },
+         {
+          "kind": "call_expression",
+          "regex": "^require\\([\"'](pg|@neondatabase/serverless)[\"']\\)$"
+         }
+        ]
+       }
       }
      },
      {
@@ -137,7 +159,7 @@
    "run_point": "commit",
    "pair": 2,
    "pair_path": "src/db.ts",
-   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. Another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
+   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. A pool from a file that imports neither pg nor @neondatabase/serverless, another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
    "options": {
     "files": [
      "**/*.ts",
@@ -162,7 +184,29 @@
       "kind": "new_expression",
       "has": {
        "field": "constructor",
-       "regex": "^Pool$"
+       "regex": "^(pg\\.)?Pool$"
+      }
+     },
+     {
+      "inside": {
+       "kind": "program",
+       "stopBy": "end",
+       "has": {
+        "stopBy": "end",
+        "any": [
+         {
+          "kind": "import_statement",
+          "has": {
+           "field": "source",
+           "regex": "^[\"'](pg|@neondatabase/serverless)[\"']$"
+          }
+         },
+         {
+          "kind": "call_expression",
+          "regex": "^require\\([\"'](pg|@neondatabase/serverless)[\"']\\)$"
+         }
+        ]
+       }
       }
      },
      {
@@ -200,7 +244,7 @@
    "run_point": "commit",
    "pair": 3,
    "pair_path": "src/db.tsx",
-   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. Another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
+   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. A pool from a file that imports neither pg nor @neondatabase/serverless, another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
    "options": {
     "files": [
      "**/*.tsx"
@@ -223,7 +267,29 @@
       "kind": "new_expression",
       "has": {
        "field": "constructor",
-       "regex": "^Pool$"
+       "regex": "^(pg\\.)?Pool$"
+      }
+     },
+     {
+      "inside": {
+       "kind": "program",
+       "stopBy": "end",
+       "has": {
+        "stopBy": "end",
+        "any": [
+         {
+          "kind": "import_statement",
+          "has": {
+           "field": "source",
+           "regex": "^[\"'](pg|@neondatabase/serverless)[\"']$"
+          }
+         },
+         {
+          "kind": "call_expression",
+          "regex": "^require\\([\"'](pg|@neondatabase/serverless)[\"']\\)$"
+         }
+        ]
+       }
       }
      },
      {
@@ -261,7 +327,7 @@
    "run_point": "commit",
    "pair": 4,
    "pair_path": "src/db.js",
-   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. Another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
+   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. A pool from a file that imports neither pg nor @neondatabase/serverless, another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
    "options": {
     "files": [
      "**/*.js",

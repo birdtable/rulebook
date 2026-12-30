@@ -201,6 +201,8 @@ test("image: a stage of the file and scratch need no digest; only the last stage
 	assert.equal(of("FROM scratch\nUSER 65532:65532\n").findings.length, 0);
 	assert.equal(of("FROM a@sha256:1\nUSER app\nFROM a@sha256:1\n").findings.length, 1);
 	assert.equal(of("FROM a@sha256:1\nUSER 0:0\n").findings.length, 1);
+	assert.equal(of("FROM a@sha256:1 AS base\nUSER app\nFROM base AS run\n").findings.length, 0);
+	assert.equal(of("FROM a@sha256:1\nRUN psql -c \"select 1 \\\n  FROM t\"\nRUN <<EOF\nfrom os import path\nEOF\nUSER app\n").findings.length, 0);
 	assert.deepEqual(of("FROM a:1\nUSER app\n").findings.map((f) => f.line), [1]);
 	assert.equal(of("# no stage\n").notJudged.length, 1);
 	assert.equal(run("image", {}, "Dockerfile").notJudged.length, 1);

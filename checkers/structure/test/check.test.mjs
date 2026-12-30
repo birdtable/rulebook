@@ -42,6 +42,16 @@ const places = {
 	stack: "stack.json",
 	tables: ["layers.json"],
 	template: "template.json",
+	foreignNames: "foreign.txt",
+	platformWords: "platform.txt",
+	fakes: ["internal/port/fake/**"],
+	productWords: "product.txt",
+	sharedSources: ["shared/**"],
+	sharedParts: ["shared/*"],
+	listing: "catalogue.md",
+	ownerFile: "owner.json",
+	binaries: ["cmd/*"],
+	closures: "closures.json",
 };
 
 // A pair with before/ and after/ is a change against its base.

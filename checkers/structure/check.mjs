@@ -122,6 +122,25 @@ function loosened(x, forbids = true) {
 	}
 }
 
+// wordList finds a word of the file at the place `listed` in the files the place `where` takes.
+function wordList(listed, where, message) {
+	return (x) => {
+		x.moved(listed, where);
+		const names = some(lines(read(x.files, x.set[listed])), x.set[listed]);
+		const word = new RegExp(`(?<![A-Za-z0-9])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![A-Za-z0-9])`, "i");
+		const patterns = list(x.set[where]);
+		const like = patterns.map(glob);
+		const paths = scanned(x.tree).filter((p) => p !== x.set[listed] && !isTest(p) && !skipped(x, p));
+		unmatched(x, patterns, paths, `${where} place`);
+		for (const path of some(paths.filter((p) => like.some((r) => r.test(p))), `the ${where} place`)) {
+			read(x.files, path).split("\n").forEach((line, i) => {
+				const hit = word.exec(line);
+				if (hit) x.found({ path, line: i + 1, message: `${message}: ${hit[0]}` });
+			});
+		}
+	};
+}
+
 export const ENTRIES = {
 	"arch-decisions-2": (x) => {
 		x.moved("manifests", "modules", "records", "generatedFiles");
@@ -276,19 +295,47 @@ export const ENTRIES = {
 		}
 	},
 	// A provider's list of its readers' names, against what it ships.
-	"service-contract-18": (x) => {
-		x.moved("readerNames", "shipped");
-		const names = some(lines(read(x.files, x.set.readerNames)), x.set.readerNames);
-		const word = new RegExp(`(?<![A-Za-z0-9])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![A-Za-z0-9])`, "i");
-		const patterns = list(x.set.shipped);
-		const like = patterns.map(glob);
-		const paths = scanned(x.tree).filter((p) => p !== x.set.readerNames && !isTest(p) && !skipped(x, p));
-		unmatched(x, patterns, paths, "shipped place");
-		for (const path of some(paths.filter((p) => like.some((r) => r.test(p))), "the shipped place")) {
-			read(x.files, path).split("\n").forEach((line, i) => {
-				const hit = word.exec(line);
-				if (hit) x.found({ path, line: i + 1, message: `a provider names no reader in what it ships: ${hit[0]}` });
-			});
+	"service-contract-18": wordList("readerNames", "shipped", "a provider names no reader in what it ships"),
+	"arch-ports-2": wordList("foreignNames", "shipped", "shipped source names no managed program and no provider's word"),
+	"arch-ports-17": wordList("platformWords", "fakes", "the fake of the ports holds no word of one platform"),
+	"arch-shared-2": wordList("productWords", "sharedSources", "a shared module holds no product word"),
+	"arch-shared-10": (x) => {
+		x.moved("sharedParts", "listing");
+		const listing = read(x.files, x.set.listing).split("\n");
+		const like = list(x.set.sharedParts).map(glob);
+		const found = new Set();
+		for (const path of kept(x, x.files)) {
+			const folder = path.slice(0, path.lastIndexOf("/"));
+			if (like.some((r) => r.test(folder))) found.add(folder);
+		}
+		for (const folder of some([...found].sort(), "the shared parts")) {
+			const readme = `${folder}/README.md`;
+			if (!own(x.files, readme) || !x.files[readme]?.trim()) x.at(readme, "", `${folder} is shared and has no README naming its purpose and owner`);
+			const name = folder.split("/").at(-1);
+			const word = new RegExp(`(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`);
+			if (!listing.some((line) => word.test(line))) x.at(x.set.listing, "", `${folder} is shared and has no line in the listing`);
+		}
+	},
+	"arch-shared-14": (x) => {
+		const at = x.set.ownerFile;
+		const file = json(x.files, at);
+		for (const key of ["owner", "home", "version", "ask", "response"]) {
+			if (typeof file?.[key] !== "string" || !file[key].trim()) x.at(at, "", `the shared source names no ${key}`);
+		}
+	},
+	"supply-intake-2": (x) => {
+		x.moved("binaries", "closures");
+		const closures = json(x.files, x.set.closures);
+		const like = list(x.set.binaries).map(glob);
+		const found = new Set();
+		for (const path of kept(x, x.files)) {
+			const folder = path.slice(0, path.lastIndexOf("/"));
+			if (like.some((r) => r.test(folder))) found.add(folder);
+		}
+		for (const folder of some([...found].sort(), "the binaries")) {
+			const allow = own(closures, folder) ? closures[folder] : undefined;
+			if (typeof allow !== "string" || !own(x.files, allow)) x.at(x.set.closures, folder, `${folder} has no allow list of what it may link`);
+			else if (!x.files[allow]?.split("\n").some((l) => l.trim() && !l.trim().startsWith("#"))) x.at(allow, "", `${allow} is empty`);
 		}
 	},
 	"arch-structure-10": (x) => {
