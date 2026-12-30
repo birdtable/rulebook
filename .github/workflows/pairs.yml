@@ -100,9 +100,19 @@ jobs:
       extra-checks: '[{"run":".github/ci/checkers-go.sh"}]'
       links: false
       secrets-range: false
+  # The pairs of rulebook-checks, which gragas proves none of.
+  rulebook-checks-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      # An extra-check, since the content workflow installs the pinned node for those jobs alone.
+      extra-checks: '[{"run":".github/ci/prove-rulebook-checks.sh"}]'
+      links: false
+      secrets-range: false
   # One artifact a tool, pairs-ran-<tool>, only where every job above ended success. release.sh reads them.
   record:
-    needs: [pairs, ast-grep-whole, eslint, gragas-pairs, record-pairs, other-pairs, folders]
+    needs: [pairs, ast-grep-whole, eslint, gragas-pairs, record-pairs, other-pairs, folders, rulebook-checks-pairs]
     if: >-
       needs.pairs.result == 'success' &&
       needs.ast-grep-whole.result == 'success' &&
@@ -110,10 +120,11 @@ jobs:
       needs.gragas-pairs.result == 'success' &&
       needs.record-pairs.result == 'success' &&
       needs.other-pairs.result == 'success' &&
-      needs.folders.result == 'success'
+      needs.folders.result == 'success' &&
+      needs.rulebook-checks-pairs.result == 'success'
     strategy:
       matrix:
-        tool: [actionlint, agnix, ast-grep, changie, commitlint, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, squawk, stylelint, syncpack, tsc, zizmor]
+        tool: [actionlint, agnix, ast-grep, changie, commitlint, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
