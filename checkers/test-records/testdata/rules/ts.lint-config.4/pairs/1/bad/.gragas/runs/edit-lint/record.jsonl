@@ -1,2 +1,2 @@
-{"form":1,"items":1,"kind":"test","id":"edit-lint","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:33Z","ended":"2026-12-30T15:28:33Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
-{"item":"edit-lint","file":"src/a.ts","engine":"eslint","warm":false,"typed":false,"millis":0}
+{"form":1,"items":1,"kind":"test","id":"edit-lint","commit":"cd7be4eaf416fc67cbc89337e7f9062b8739f225","began":"2026-12-30T18:13:09Z","ended":"2026-12-30T18:13:09Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52810376099,"attempt":1,"job":"163470306709"}}
+{"item":"edit-lint","file":"src/a.ts","engine":"eslint","slow-start":true,"warm":false,"typed":false,"millis":0}
