@@ -28,6 +28,15 @@ The writers of recorded runs gragas judges. Each runs in a project's CI, writes 
 | `cmd/notify-on-change` | daemon.notify.2 | `notify-on-change <setting.json> <passes.jsonl>` |
 | `cmd/keyed-replay` | daemon.resilience.4 | `keyed-replay <config.json>` |
 | `cmd/unserved-route` | daemon.access.10 | `unserved-route <config.json>` |
+| `cmd/setting-observed` | gates.plants.11 | `setting-observed <config.json>` |
+| `cmd/catalogue-regenerated` | service.authz.2 | `catalogue-regenerated <config.json>` |
+| `cmd/hidden-refused` | service.authz.4 | `hidden-refused <config.json>` |
+| `cmd/unvouched-refused` | service.authz.8 | `unvouched-refused <config.json>` |
+| `cmd/identity-at-the-edge` | service.authz.15 | `identity-at-the-edge <config.json>` |
+| `cmd/hidden-stays-hidden` | service.authz.14 | `hidden-stays-hidden <config.json>` |
+| `cmd/declared-status` | service.contract.6 | `declared-status <config.json>` |
+| `cmd/liveness-apart` | service.health.1 | `liveness-apart <config.json>` |
+| `cmd/twice-delivered` | service.consumers.1 | `twice-delivered <config.json>` |
 
 Each command's comment says what its arguments are. On GitHub Actions the job passes
 `RECORD_JOB: ${{ job.check_run_id }}`: a writer that lacks it makes no record. A writer that cannot make a record

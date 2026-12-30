@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-hidden-refused",
+  "value": "hidden-refused",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/hidden-refused/record.jsonl",
+  "misses": "Which actions a page hides, and which callers see them, are the config's word; the page itself is not read."
+}

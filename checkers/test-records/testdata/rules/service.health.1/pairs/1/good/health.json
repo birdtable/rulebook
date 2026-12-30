@@ -1,0 +1,23 @@
+{
+  "serve": [
+    "python3",
+    "-I",
+    "daemon.py"
+  ],
+  "base": "http://127.0.0.1:18452",
+  "ready": "/ready",
+  "liveness": "/live",
+  "readiness": "/ready",
+  "dependencies": {
+    "database": {
+      "break": [
+        "rm",
+        "database.up"
+      ],
+      "mend": [
+        "touch",
+        "database.up"
+      ]
+    }
+  }
+}

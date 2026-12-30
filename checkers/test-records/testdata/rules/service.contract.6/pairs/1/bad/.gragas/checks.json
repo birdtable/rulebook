@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "service.contract.6",
+      "command": "declared-status declared.json",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "declared"
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 //
 //	unserved-route <config.json>
 //
-// The config is {"serve": [...], "base": "http://127.0.0.1:8099", "index": "/routes", "callers": {"owner":
+// The config is {"serve": [...], "base": "http://127.0.0.1:8099", "ready": "/routes", "index": "/routes", "callers": {"owner":
 // {"Authorization": "..."}, "other": {}}, "unserved": ["/gpu"], "other_methods": [{"route": "/jobs", "method": "PUT"}],
 // "gets": ["/jobs"], "state": "var", "cache": "cache"}. serve runs the daemon until the writer ends it. index answers a
 // JSON list of routes. state is the folder the daemon writes, and cache its one declared cache below it.
@@ -15,24 +15,20 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"maps"
-	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/birdtable/rulebook/checkers/test-records/internal/input"
 	"github.com/birdtable/rulebook/checkers/test-records/internal/record"
+	"github.com/birdtable/rulebook/checkers/test-records/internal/served"
 )
 
 type config struct {
-	Serve        []string                     `json:"serve"`
-	Base         string                       `json:"base"`
+	served.Daemon
 	Index        string                       `json:"index"`
 	Callers      map[string]map[string]string `json:"callers"`
 	Unserved     []string                     `json:"unserved"`
@@ -74,21 +70,21 @@ func ask(ctx context.Context, c config, listed []string) ([]any, error) {
 	var items []any
 	for _, route := range c.Unserved {
 		for _, caller := range slices.Sorted(maps.Keys(c.Callers)) {
-			status, _, body, err := send(ctx, http.MethodGet, c.Base+route, c.Callers[caller])
+			got, err := get(ctx, c, route, c.Callers[caller])
 			if err != nil {
 				return nil, err
 			}
 			items = append(items, asked{Item: "route-asked", Route: route, Caller: caller,
-				Listed: slices.Contains(listed, route), Status: status, Reason: strings.TrimSpace(string(body))})
+				Listed: slices.Contains(listed, route), Status: got.Status, Reason: strings.TrimSpace(string(got.Body))})
 		}
 	}
 	for _, o := range c.OtherMethods {
-		status, header, _, err := send(ctx, o.Method, c.Base+o.Route, nil)
+		answer, err := c.Ask(ctx, served.Request{Method: o.Method, Route: o.Route})
 		if err != nil {
 			return nil, err
 		}
-		got := method{Item: "other-method", Route: o.Route, Method: o.Method, Status: status}
-		for allowed := range strings.SplitSeq(header.Get("Allow"), ",") {
+		got := method{Item: "other-method", Route: o.Route, Method: o.Method, Status: answer.Status}
+		for allowed := range strings.SplitSeq(answer.Header.Get("Allow"), ",") {
 			if allowed = strings.TrimSpace(allowed); allowed != "" {
 				got.Allow = append(got.Allow, allowed)
 			}
@@ -100,7 +96,7 @@ func ask(ctx context.Context, c config, listed []string) ([]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if _, _, _, err := send(ctx, http.MethodGet, c.Base+route, nil); err != nil {
+		if _, err := get(ctx, c, route, nil); err != nil {
 			return nil, err
 		}
 		after, err := held(c)
@@ -112,42 +108,8 @@ func ask(ctx context.Context, c config, listed []string) ([]any, error) {
 	return items, nil
 }
 
-func send(ctx context.Context, verb, url string, headers map[string]string) (int, http.Header, []byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
-	request, err := http.NewRequestWithContext(ctx, verb, url, nil)
-	if err != nil {
-		return 0, nil, nil, err
-	}
-	for name, value := range headers {
-		request.Header.Set(name, value)
-	}
-	response, err := http.DefaultClient.Do(request)
-	if err != nil {
-		return 0, nil, nil, err
-	}
-	defer func() { _ = response.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	return response.StatusCode, response.Header, body, err
-}
-
-// index waits for the daemon to answer its index, and reads it.
-func index(ctx context.Context, url string) ([]string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	for {
-		status, _, body, err := send(ctx, http.MethodGet, url, nil)
-		if err == nil && status == http.StatusOK {
-			var routes []string
-			err := json.Unmarshal(body, &routes)
-			return routes, err
-		}
-		select {
-		case <-ctx.Done():
-			return nil, fmt.Errorf("%s did not answer: status %d: %w", url, status, errors.Join(err, ctx.Err()))
-		case <-time.After(50 * time.Millisecond):
-		}
-	}
+func get(ctx context.Context, c config, route string, headers map[string]string) (served.Answer, error) {
+	return c.Ask(ctx, served.Request{Method: "GET", Route: route, Headers: headers})
 }
 
 // held is the digest of each file below the state folder. What is below the cache is under the cache's own name.
@@ -204,22 +166,18 @@ func write(ctx context.Context, args []string) error {
 		return err
 	}
 	return record.Write(ctx, "unserved-route", "unserved-route", args, func() (items []any, err error) {
-		serving, stop := context.WithCancel(ctx)
-		daemon := exec.CommandContext(serving, c.Serve[0], c.Serve[1:]...)
-		daemon.Stdout, daemon.Stderr = os.Stderr, os.Stderr
-		daemon.WaitDelay = 5 * time.Second
-		if err := daemon.Start(); err != nil {
-			stop()
-			return nil, err
-		}
-		defer func() {
-			stop()
-			// The error of a daemon that was ended is the ending.
-			_ = daemon.Wait()
-		}()
-		listed, err := index(ctx, c.Base+c.Index)
+		stop, err := c.Start(ctx)
 		if err != nil {
 			return nil, err
+		}
+		defer stop()
+		got, err := get(ctx, c, c.Index, nil)
+		if err != nil {
+			return nil, err
+		}
+		var listed []string
+		if err := json.Unmarshal(got.Body, &listed); err != nil {
+			return nil, fmt.Errorf("%s answers a list of routes: %w", c.Index, err)
 		}
 		return ask(ctx, c, listed)
 	})

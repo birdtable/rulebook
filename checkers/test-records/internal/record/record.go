@@ -67,6 +67,15 @@ type output struct {
 	SHA256 string `json:"sha256"`
 }
 
+// Also is a command of the project that ran beside the writer and ended with 0, and the output of it that an item
+// names. collect answers it among the items; it stands in run.json and the run's folder, not in the record.
+type Also struct {
+	Tool string
+	Args []string
+	Name string
+	Data []byte
+}
+
 // Write runs collect, which answers the record's items, and writes the run of the program tool under name.
 //
 // On GitHub Actions the job passes RECORD_JOB: ${{ job.check_run_id }}, since a record names a job by that number and
@@ -89,6 +98,7 @@ func Write(ctx context.Context, name, tool string, args []string, collect func()
 	if err != nil {
 		return err
 	}
+	items, also := apart(items)
 	var text bytes.Buffer
 	lines := append([]any{first{Form: 1, Items: len(items), Kind: "test", ID: name, Commit: commit,
 		Began: began, Ended: now(), Result: "pass", Where: at}}, items...)
@@ -100,11 +110,11 @@ func Write(ctx context.Context, name, tool string, args []string, collect func()
 		text.Write(encoded)
 		text.WriteByte('\n')
 	}
-	sum := sha256.Sum256(text.Bytes())
-	whole, err := json.Marshal(run{Format: 2, Tree: tree, OS: runtime.GOOS, Commands: []command{{
-		Tool: tool, Version: version, Args: args, Env: map[string]string{},
-		Outputs: []output{{Name: "record.jsonl", Size: text.Len(), SHA256: hex.EncodeToString(sum[:])}},
-	}}}, json.Deterministic(true))
+	commands := []command{ran(tool, version, args, "record.jsonl", text.Bytes())}
+	for _, a := range also {
+		commands = append(commands, ran(a.Tool, "unknown", a.Args, a.Name, a.Data))
+	}
+	whole, err := json.Marshal(run{Format: 2, Tree: tree, OS: runtime.GOOS, Commands: commands}, json.Deterministic(true))
 	if err != nil {
 		return err
 	}
@@ -115,6 +125,11 @@ func Write(ctx context.Context, name, tool string, args []string, collect func()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
+	for _, a := range also {
+		if err := os.WriteFile(filepath.Join(dir, a.Name), a.Data, 0o644); err != nil {
+			return err
+		}
+	}
 	return errors.Join(
 		os.WriteFile(filepath.Join(dir, "record.jsonl"), text.Bytes(), 0o644),
 		os.WriteFile(filepath.Join(dir, "run.json"), append(whole, '\n'), 0o644),
@@ -123,6 +138,24 @@ func Write(ctx context.Context, name, tool string, args []string, collect func()
 
 // Tree is HEAD's tree, the one a record's items name.
 func Tree(ctx context.Context) (string, error) { return git(ctx, "HEAD^{tree}") }
+
+func ran(tool, of string, args []string, name string, data []byte) command {
+	sum := sha256.Sum256(data)
+	return command{Tool: tool, Version: of, Args: args, Env: map[string]string{},
+		Outputs: []output{{Name: name, Size: len(data), SHA256: hex.EncodeToString(sum[:])}}}
+}
+
+// apart is the items of the record, and the commands that ran beside the writer.
+func apart(all []any) (items []any, also []Also) {
+	for _, one := range all {
+		if a, ok := one.(Also); ok {
+			also = append(also, a)
+			continue
+		}
+		items = append(items, one)
+	}
+	return items, also
+}
 
 func now() string { return time.Now().UTC().Format("2006-01-02T15:04:05Z") }
 

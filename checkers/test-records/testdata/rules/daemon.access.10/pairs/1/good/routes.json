@@ -6,6 +6,7 @@
   ],
   "base": "http://127.0.0.1:18437",
   "index": "/routes",
+  "ready": "/routes",
   "callers": {
     "owner": {
       "X-Caller": "owner"
