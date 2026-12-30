@@ -35,6 +35,7 @@ sample() {
 	esac
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $locked
+	case ,$3, in *,react,*) name_places "$folder" ;; esac
 	configure "$folder" "$part"
 	case ,$3, in *,react,*)
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
