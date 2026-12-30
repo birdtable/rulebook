@@ -140,3 +140,26 @@ test("arch-structure-8: base settings that name another refactor-records, or can
 	const got = run({}, was);
 	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
 });
+
+test("supply-bumps-1: what counts as a bump, and what may stand beside one", () => {
+	const j = JSON.stringify;
+	const places = { manifests: ["package.json", "go.mod"] };
+	const npm = (deps) => j({ dependencies: deps });
+	const gomod = (one, two) => `module m\n\nrequire (\n\ta.test/one ${one}\n\ta.test/two ${two} // indirect\n)\n`;
+	const found = (before, files, options) => check(asRunner({ entries: [{ entry: "supply-bumps-1", places, options }], files, before })).findings.map((f) => f.path);
+	const old = { "package.json": npm({ a: "1", b: "1" }), "go.mod": gomod("v1.0.0", "v1.0.0"), "a.ts": "1", "go.sum": "1", "vendor/a/x.go": "1" };
+	const bumped = { ...old, "package.json": npm({ a: "2", b: "1" }) };
+	// One bump with what a package manager writes beside it.
+	assert.deepEqual(found(old, { ...bumped, "go.sum": "2", "vendor/a/x.go": "2" }), []);
+	assert.deepEqual(found(old, { ...bumped, "a.ts": "2" }), ["a.ts"]);
+	// An indirect requirement is not a direct bump, and a dependency added or dropped is none.
+	assert.deepEqual(found(old, { ...old, "go.mod": gomod("v1.0.0", "v2.0.0"), "a.ts": "2" }), []);
+	assert.deepEqual(found(old, { ...old, "package.json": npm({ a: "1", c: "1" }), "a.ts": "2" }), []);
+	const two = { ...old, "package.json": npm({ a: "2", b: "1" }), "go.mod": gomod("v1.1.0", "v1.0.0") };
+	assert.deepEqual(found(old, two), ["go.mod"]);
+	// Names of one family count as one.
+	const pair = { ...old, "package.json": npm({ "@f/x": "1", "@f/y": "1" }) };
+	const both = { ...old, "package.json": npm({ "@f/x": "2", "@f/y": "2" }) };
+	assert.deepEqual(found(pair, both), ["package.json"]);
+	assert.deepEqual(found(pair, both, { families: ["@f/"] }), []);
+});
