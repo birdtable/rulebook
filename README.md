@@ -71,7 +71,8 @@ gragas fetch --apply
     {
       "name": "gragas-rules",
       "source": "https://github.com/birdtable/rulebook",
-      "version": "7.0.0"
+      "version": "7.0.0",
+      "publishers": ["birdtable"]
     }
   ],
   "tags": [
@@ -100,7 +101,7 @@ A project set up with a 1.x release holds `.gragas/pin.yaml`, which today's grag
 1. Remove `.gragas/pin.yaml`, with the `lock.yaml` and `state.yaml` beside it where they are there.
 2. Run the printed line in the repository's root. It shows the plan and ends as declined (exit 6).
 3. Approve the release's plugins as above, with the line the plan prints. Then run the line from step 2 again with
-   `--apply` added, and `gragas fetch --apply`.
+   `--publisher birdtable --apply` added, and `gragas fetch --apply`.
 4. Commit the new files under `.gragas/`.
 5. If the project pins gragas itself in a tools file, raise it there. Nothing gragas prints says so.
 6. `.gragas/plugins`, the old list of plugins, is not used any more and may go, unless a file of yours names it.
