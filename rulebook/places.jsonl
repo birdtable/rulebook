@@ -1,5 +1,6 @@
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
 {"example":"gate/calls.json","line":"The allow file of the exceptions a checker reads.","one":true,"place_id":"allow-file","shape":"paths"}
+{"example":["allowed-console.json"],"line":"The lists of allowed entries, as JSON arrays.","place_id":"allowed-lists","shape":"paths"}
 {"example":["api/*.json"],"line":"The API contract and the schema files of its answers, as JSON.","place_id":"answer-schemas","shape":"paths"}
 {"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network.","place_id":"api-client","shape":"paths"}
 {"example":["oasdiff:breaking"],"line":"The command that compares the public API with the last release, as one word with a colon for each space (oasdiff:breaking); a second word is another command, and an npm script with a colon in its name can't be named.","place_id":"api-compare","shape":"words"}
@@ -97,6 +98,7 @@
 {"example":["Run"],"line":"The record types that hold the shared header.","place_id":"record-types","shape":"words"}
 {"example":["units/*.timer"],"line":"The files that declare the recurring runs.","place_id":"recurring-runs","shape":"paths"}
 {"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
+{"example":"gate/registry.json","line":"The project's registry of its rules, as JSON.","one":true,"place_id":"registry-file","shape":"paths"}
 {"example":[".github/workflows/release.yml"],"line":"The workflows that push the release tag.","place_id":"release-workflows","shape":"paths"}
 {"example":["docs/decisions/resident.md"],"line":"The decisions that keep a daemon resident.","place_id":"resident-decisions","shape":"paths"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
