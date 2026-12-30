@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "licence-exceptions/spdx",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "all.json",
+    "unbound": "Needs the made files all and prod, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only what pnpm lists, and a lock of version 9. Whether the list is complete, and Go modules, are not checked."
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "licence-exceptions/exceptions",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "licence-exceptions.json",
+    "unbound": "Needs the made files all and prod, which the rulebook-checks plugin does not write yet.",
+    "misses": "That what ships is complete is not checked, nor how far ahead a day lies or whether an exception is still needed."
+  }
+]

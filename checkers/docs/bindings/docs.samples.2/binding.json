@@ -30,6 +30,6 @@
     "run_point": "commit",
     "pair": 3,
     "pair_path": "README.md",
-    "misses": "Only the second-level headings of the root README and their order, where there is a cmd folder. A generated commands table is not checked. Without cmd it is not judged."
+    "misses": "Only the second-level headings of the root README and their order, where there is a cmd folder. A generated commands table is not checked. Without cmd it is not judged. Documentation and Contributing are asked as two headings, so one heading naming both is reported."
   }
 ]
