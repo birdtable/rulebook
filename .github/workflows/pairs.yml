@@ -30,6 +30,14 @@ jobs:
       links: false
       secrets-range: false
       extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}]'
+  # gragas check over the pairs of its own checks. It approves plugins.
+  gragas-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/prove-gragas.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
   # The folder examples prove does not run: pairs-tools.sh runs them through golangci-lint itself.
   folders:
     uses: birdtable/ci/.github/workflows/content.yml@main
