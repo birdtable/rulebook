@@ -1,0 +1,2 @@
+[{"example":["shared/*"],"line":"The folders that are each one shared part.","place_id":"shared-parts","shape":"paths"},
+ {"example":"catalogue.md","line":"The file that lists the shared parts.","one":true,"place_id":"shared-listing","shape":"paths"}]

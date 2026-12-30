@@ -1,0 +1,32 @@
+{
+ "id": "arch.structure.10",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-structure-10",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/a/doc.go",
+   "misses": "A fact about a package written in a central table and not in the package's folder. Facts kept in other forms are not seen.",
+   "options": {
+    "places": {
+     "generatedFiles": null,
+     "tables": null
+    }
+   },
+   "fills": {
+    "/places/generatedFiles": "generated-list",
+    "/places/tables": "package-tables"
+   }
+  }
+ ]
+}

@@ -21,6 +21,18 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `lists` | `file`, `folder`, `generated` for each declared list |
 | `tables` | the tables with a row per package (a list) |
 | `generatedFiles` | the list of generated files |
+| `readerNames` | the file of the names of the provider's known readers, one a line, `#` for a comment |
+| `shipped` | the patterns of what the provider ships: code, examples, config (a list) |
+| `foreignNames` | the file of the names shipped source may not hold: managed programs, a provider's words |
+| `fakes`, `platformWords` | the patterns of the ports' fake, and the file of one platform's words |
+| `sharedSources`, `productWords` | the patterns of the shared module, and the file of program and domain words |
+| `sharedParts`, `listing` | the patterns of the shared parts' folders, and the file with a line a part |
+| `ownerFile` | a shared source's JSON: `owner`, `home`, `version`, `ask`, `response` |
+| `raceRuns` | the patterns of the files that hold the race run: a Makefile, a workflow |
+| `slots`, `entryPoints` | the patterns of the registry packages' folders, and of the files that may register |
+| `brandNames`, `brandedSources`, `brandConfig` | the file of brand literals, the sources to read, the one file that holds them |
+| `programNames`, `infraSources`, `programNameHome` | the file of the program's name, the infrastructure sources, the one file that writes it |
+| `binaries`, `closures` | the patterns of the binaries' main folders, and JSON: folder to its allow file |
 
 `arch-decisions-2`, `arch-structure-1` and `arch-structure-2` are not judged where a source file is passed over now,
 by `skipped` or `sources`, that the settings at the merge base read; nor, for the first two, where `forbidden` lost a
@@ -31,6 +43,14 @@ Nor where a place the settings at the merge base named is named no more: `module
 
 ## Misses
 
+- `arch-ports-16` reads `<package folder>.Register(` as text: an import under another name and a generic call with
+  type arguments are not seen.
+- `go-concurrency-6` takes a test file with `goleak.` for the leak check and any `-race` for the race run; it does not
+  see where the run is wired.
+- The word lists (`arch-ports-2`, `arch-ports-17`, `arch-shared-2`) find whole words only, in files that are not
+  tests. A word the list does not hold passes.
+- `service-contract-18` finds a listed name as a whole word in the shipped files: a name not on the list, one written
+  inside a longer word (`HubClient`), and a provider that reads a reader's code or tests are not seen.
 - Any decision record with status ruled that the change adds or edits passes it, whether or not it names the new module.
 - A new dependency edge inside an old module, and a new concern that adds no folder, are not seen.
 - A declared dependency list is not compared with the imports: that needs a parser.

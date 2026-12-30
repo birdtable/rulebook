@@ -1,0 +1,52 @@
+{
+ "id": "daemon.logging.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-logging-1-secret-field",
+   "value": {
+    "kind": "call_expression",
+    "all": [
+     {
+      "has": {
+       "field": "function",
+       "regex": "^(slog|log|logger|[\\w.]*[lL]og(ger)?)\\.(Debug|Info|Warn|Error|String|Any)(Context)?$"
+      }
+     },
+     {
+      "has": {
+       "field": "arguments",
+       "has": {
+        "kind": "interpreted_string_literal",
+        "regex": "(?i)^\"(token|password|secret|authorization|cookie|prompt|api_?key|sign_?in_?code)\"$"
+       }
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/door/log.go",
+   "misses": "A slog field named token, password, secret, authorization, cookie, prompt, api key or sign-in code. A value under another name or spliced into the message, the reported mark, the rotation and the canary test are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "daemon.logging.1: a log holds no secret, code, token or prompt (rulebook program/daemon, logging)"
+   }
+  }
+ ]
+}

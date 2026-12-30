@@ -1,0 +1,1 @@
+{"example":["internal/fsio/**"],"exempts":true,"line":"The package of the one file write helper.","place_id":"write-helper","shape":"paths"}

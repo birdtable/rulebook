@@ -1,0 +1,32 @@
+{
+ "id": "arch.ports.16",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-ports-16",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/core/core.go",
+   "misses": "A Register call on a slot package the project names, outside the entry points and tests. An import under another name, a generic call with type arguments, a register function of another name, the refusal of a name clash and that commands reach a plug-in through its port are not checked.",
+   "options": {
+    "places": {
+     "slots": null,
+     "entryPoints": null
+    }
+   },
+   "fills": {
+    "/places/slots": "backend-slots",
+    "/places/entryPoints": "entry-points"
+   }
+  }
+ ]
+}

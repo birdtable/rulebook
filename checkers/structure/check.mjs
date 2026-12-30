@@ -1,7 +1,7 @@
 // The rulebook's checks of a project's structure: its folders, owners, lists and dependencies.
 // check(input) reads nothing but input: the runner reads the files and fills `before` and each entry's `made`.
 import { goModules } from "./go-mod.mjs";
-import { NotJudged, openInput, renamed } from "./input.mjs";
+import { NotJudged, openInput, renamed, scanned } from "./input.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -120,6 +120,25 @@ function loosened(x, forbids = true) {
 	for (const name of forbids ? old.forbidden : []) {
 		if (!x.set.forbidden.includes(name) && folderNames.has(name)) x.skip(`forbidden names ${name} no more, and a folder bears it`);
 	}
+}
+
+// wordList finds a word of the file at the place `listed` in the files the place `where` takes.
+function wordList(listed, where, message, home) {
+	return (x) => {
+		x.moved(listed, where, ...(home ? [home] : []));
+		const names = some(lines(read(x.files, x.set[listed])), x.set[listed]);
+		const word = new RegExp(`(?<![A-Za-z0-9])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![A-Za-z0-9])`, "i");
+		const patterns = list(x.set[where]);
+		const like = patterns.map(glob);
+		const paths = scanned(x.tree).filter((p) => p !== x.set[listed] && p !== (home && x.set[home]) && !isTest(p) && !skipped(x, p));
+		unmatched(x, patterns, paths, `${where} place`);
+		for (const path of some(paths.filter((p) => like.some((r) => r.test(p))), `the ${where} place`)) {
+			read(x.files, path).split("\n").forEach((line, i) => {
+				const hit = word.exec(line);
+				if (hit) x.found({ path, line: i + 1, message: `${message}: ${hit[0]}` });
+			});
+		}
+	};
 }
 
 export const ENTRIES = {
@@ -275,6 +294,84 @@ export const ENTRIES = {
 			if (new Set(entries).size !== entries.length || entries.length !== held.size || !entries.every((e) => held.has(e))) x.at(file, "", `${file} is written by hand; add a file to ${folder}`);
 		}
 	},
+	// A provider's list of its readers' names, against what it ships.
+	"service-contract-18": wordList("readerNames", "shipped", "a provider names no reader in what it ships"),
+	"arch-ports-2": wordList("foreignNames", "shipped", "shipped source names no managed program and no provider's word"),
+	"arch-ports-17": wordList("platformWords", "fakes", "the fake of the ports holds no word of one platform"),
+	"arch-shared-2": wordList("productWords", "sharedSources", "a shared module holds no product word"),
+	"web-content-7": wordList("brandNames", "brandedSources", "a brand literal is written once, in the brand config", "brandConfig"),
+	"sst-constructs-2": wordList("programNames", "infraSources", "the program name is written in one place of the infrastructure code", "programNameHome"),
+	"arch-shared-10": (x) => {
+		x.moved("sharedParts", "listing");
+		const listing = read(x.files, x.set.listing).split("\n");
+		const like = list(x.set.sharedParts).map(glob);
+		const found = new Set();
+		for (const path of kept(x, x.files)) {
+			const folder = path.slice(0, path.lastIndexOf("/"));
+			if (like.some((r) => r.test(folder))) found.add(folder);
+		}
+		for (const folder of some([...found].sort(), "the shared parts")) {
+			const readme = `${folder}/README.md`;
+			if (!own(x.files, readme) || !x.files[readme]?.trim()) x.at(readme, "", `${folder} is shared and has no README naming its purpose and owner`);
+			const name = folder.split("/").at(-1);
+			const word = new RegExp(`(?<![\\w-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`);
+			if (!listing.some((line) => word.test(line))) x.at(x.set.listing, "", `${folder} is shared and has no line in the listing`);
+		}
+	},
+	"go-concurrency-6": (x) => {
+		x.moved("raceRuns");
+		const tree = kept(x, x.files).filter((p) => p.endsWith(".go"));
+		const folder = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+		const started = new Map();
+		for (const p of tree) {
+			if (!p.endsWith("_test.go") && /^\s*go\s+(func\b|[\w.]+\()/m.test(x.files[p] ?? "")) started.set(folder(p), p);
+		}
+		if (!started.size) return x.skip("no package starts a goroutine");
+		for (const [at, path] of started) {
+			const checked = tree.some((p) => p.endsWith("_test.go") && folder(p) === at && x.files[p]?.includes("goleak."));
+			if (!checked) x.at(path, "", `the package ${at || "."} starts a goroutine and no test of it checks for leaks`);
+		}
+		const runs = list(x.set.raceRuns).map(glob);
+		const files = some(Object.keys(x.files).filter((p) => runs.some((r) => r.test(p))), "the raceRuns place");
+		if (!files.some((p) => /(^|\s)-race\b/.test(x.files[p] ?? ""))) x.at(files[0], "", "goroutines are started and no race run is there");
+	},
+	"arch-ports-16": (x) => {
+		x.moved("slots", "entryPoints");
+		const slots = list(x.set.slots).map(glob);
+		const entries = list(x.set.entryPoints).map(glob);
+		const tree = kept(x, x.files).filter((p) => p.endsWith(".go") && !isTest(p));
+		const folder = (p) => p.slice(0, p.lastIndexOf("/"));
+		const names = some([...new Set(tree.filter((p) => slots.some((r) => r.test(folder(p)))).map((p) => folder(p).split("/").at(-1)))], "the slot packages");
+		const call = new RegExp(`(?<![\\w.])(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\.Register\\(`);
+		for (const path of tree) {
+			if (entries.some((r) => r.test(path))) continue;
+			read(x.files, path).split("\n").forEach((line, i) => {
+				if (call.test(line.replace(/\/\/.*/, ""))) x.found({ path, line: i + 1, message: "only the entry point registers an implementation" });
+			});
+		}
+	},
+	"arch-shared-14": (x) => {
+		const at = x.set.ownerFile;
+		const file = json(x.files, at);
+		for (const key of ["owner", "home", "version", "ask", "response"]) {
+			if (typeof file?.[key] !== "string" || !file[key].trim()) x.at(at, "", `the shared source names no ${key}`);
+		}
+	},
+	"supply-intake-2": (x) => {
+		x.moved("binaries", "closures");
+		const closures = json(x.files, x.set.closures);
+		const like = list(x.set.binaries).map(glob);
+		const found = new Set();
+		for (const path of kept(x, x.files)) {
+			const folder = path.slice(0, path.lastIndexOf("/"));
+			if (like.some((r) => r.test(folder))) found.add(folder);
+		}
+		for (const folder of some([...found].sort(), "the binaries")) {
+			const allow = own(closures, folder) ? closures[folder] : undefined;
+			if (typeof allow !== "string" || !own(x.files, allow)) x.at(x.set.closures, folder, `${folder} has no allow list of what it may link`);
+			else if (!x.files[allow]?.split("\n").some((l) => l.trim() && !l.trim().startsWith("#"))) x.at(allow, "", `${allow} is empty`);
+		}
+	},
 	"arch-structure-10": (x) => {
 		let rows = 0;
 		const generated = new Set(json(x.files, x.set.generatedFiles));
@@ -308,6 +405,7 @@ function context(input, options, places, made, found, unjudged, notes, entry, ha
 	return {
 		set,
 		files: input.files,
+		tree: input,
 		before: input.before,
 		made: made ?? {},
 		had,
@@ -321,6 +419,7 @@ function context(input, options, places, made, found, unjudged, notes, entry, ha
 		},
 		// A line that is no finding.
 		note: (message) => notes.push({ entry, message }),
+		found: (finding) => found.push({ entry, ...finding }),
 		at(path, needle, message) {
 			const line = needle && own(input.files, path) ? lineOf(input.files[path], needle) : 1;
 			found.push({ entry, path, line, message });

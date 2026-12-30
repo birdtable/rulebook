@@ -1,0 +1,58 @@
+{
+ "id": "daemon.outbound.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-outbound-1-follows-redirects",
+   "value": {
+    "kind": "composite_literal",
+    "all": [
+     {
+      "has": {
+       "field": "type",
+       "regex": "^http\\.Client$"
+      }
+     }
+    ],
+    "not": {
+     "has": {
+      "stopBy": "end",
+      "kind": "keyed_element",
+      "regex": "^CheckRedirect"
+     }
+    },
+    "inside": {
+     "kind": "source_file",
+     "stopBy": "end",
+     "has": {
+      "stopBy": "end",
+      "regex": "\"Authorization\""
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/hook/send.go",
+   "misses": "An http.Client with no CheckRedirect in a file that names the Authorization header. A client built elsewhere, the default client, the signed body, the checked address and https are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "daemon.outbound.1: a client carrying a credential follows no redirect: set CheckRedirect (rulebook program/daemon, outbound)"
+   }
+  }
+ ]
+}
