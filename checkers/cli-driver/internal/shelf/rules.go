@@ -68,6 +68,20 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 			}
 		}
 		return 0, os.WriteFile("shelf.txt", []byte("a note\n"), 0o600)
+	case "cli.commands.5":
+		if !apply {
+			fmt.Print("would remove app/shelf\nrun: shelf uninstall --apply\n")
+			return 0, nil
+		}
+		gone := []string{"app/shelf"}
+		if bad {
+			gone = append(gone, "../data/shelf/notes")
+		}
+		for _, path := range gone {
+			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return 0, err
+			}
+		}
 	case "cli.commands.8":
 		say("shelf keep writes the note\n\nusage: shelf keep [flags]\n\nflags:\n  --apply  write it\n\nexamples:\n  shelf keep\n  shelf keep --apply\n\nwrites: shelf.txt\n",
 			"usage: shelf keep [flags]\n")
@@ -113,6 +127,11 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		} else {
 			fmt.Println("ready")
 		}
+	case "cli.config.8":
+		if apply || bad {
+			return 0, os.WriteFile("../config/shelf/config.toml", []byte("color = \"never\"\n"), 0o600)
+		}
+		fmt.Print("would rewrite config.toml\nrun: shelf config migrate --apply\n")
 	case "cli.environment.7":
 		say("ready\n", red)
 	case "cli.environment.8":
