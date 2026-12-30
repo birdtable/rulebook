@@ -101,5 +101,8 @@ npm run build
 npm test
 ```
 
+The tests run on Linux and macOS only as written: `test/package.test.ts` starts `npm` by name with no shell, which on
+Windows does not find `npm.cmd`.
+
 Every dependency is one exact release with its row in `test/releases.json`, past the 7-day window,
 and `test/register.test.ts` holds the two together.
