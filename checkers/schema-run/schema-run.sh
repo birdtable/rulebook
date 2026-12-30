@@ -66,7 +66,10 @@ done
 
 where='{"host":"local"}'
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
-  where=$(printf '{"host":"hosted","run":%s,"attempt":%s}' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT")
+  # GITHUB_WORKFLOW_REF is <owner>/<repository>/<file>@<ref>: the record takes the file alone.
+  workflow=${GITHUB_WORKFLOW_REF#*/*/}
+  where=$(printf '{"host":"hosted","workflow":"%s","run":%s,"attempt":%s,"job":"%s"}' \
+    "${workflow%@*}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_JOB")
 fi
 count=$(wc -l <"$items" | tr -d ' ')
 ended=$(date -u +%Y-%m-%dT%H:%M:%SZ)
