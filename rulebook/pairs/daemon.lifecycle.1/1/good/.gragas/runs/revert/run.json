@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"revert","version":"1.0.0","args":["revert.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":609,"sha256":"813f666417dbdab302f5a65ae324fa9be0145836f88aade5ef5647950a551c38"}]}]}

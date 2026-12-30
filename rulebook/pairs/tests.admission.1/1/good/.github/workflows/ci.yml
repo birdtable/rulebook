@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  ladder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ladder ladder.json

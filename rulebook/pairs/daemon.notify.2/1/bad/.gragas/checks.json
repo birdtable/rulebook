@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "daemon.notify.2",
+      "command": "notify-on-change setting.json passes.jsonl",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "notify"
+      }
+    }
+  ]
+}

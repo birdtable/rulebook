@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "daemon.lifecycle.7",
+      "command": "provider-number provider.json",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "provider"
+      }
+    }
+  ]
+}

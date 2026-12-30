@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "checks": [
+    {
+      "rule": "service.authz.4",
+      "command": "hidden-refused actions.json",
+      "wired": {
+        "file": ".github/workflows/ci.yml",
+        "name": "actions"
+      }
+    }
+  ]
+}

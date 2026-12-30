@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"journal-prefix","version":"1.0.0","args":["sh","say.sh"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":440,"sha256":"99569a8c03e8b2069c19646d76bc5a039dde472f1d8eb140ce64b6c2253cef07"}]}]}

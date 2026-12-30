@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"declared-status","version":"1.0.0","args":["declared.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":607,"sha256":"cc33fdf2215f1b66f9aeb9cda67046076854452c3f17ed65a5164661f559e1ea"}]}]}

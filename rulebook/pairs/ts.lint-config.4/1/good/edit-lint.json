@@ -1,0 +1,15 @@
+{
+  "files": [
+    {
+      "file": "src/a.ts",
+      "engine": "eslint",
+      "warm": true,
+      "typed": false,
+      "command": [
+        "sh",
+        "lint.sh",
+        "src/a.ts"
+      ]
+    }
+  ]
+}
