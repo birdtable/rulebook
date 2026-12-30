@@ -36,9 +36,9 @@ These three keys are in the placed `.golangci.yml` and not in `settings.yml`: th
 
 ## depguard
 
-`rules.owner-ui`: cli.look.1, arch.shared.7: terminal libraries only in the shared UI module.
+`rules.owner-ui-terminal` (arch.shared.7) and `rules.owner-ui-style` (cli.look.1): terminal libraries only in the shared UI module.
 
-`rules.owner-ui.deny`: per-project: "!**/<shared UI module>/**"
+`rules.owner-ui-terminal.deny`, `rules.owner-ui-style.deny`: per-project: "!**/<shared UI module>/**"
 
 `rules.os-host`: arch.ports.24: no folder imports an operating-system package; the platform libraries hold them.
 
