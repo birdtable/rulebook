@@ -30,6 +30,7 @@
 {"example":["docs/**"],"line":"The files of the documentation folder.","place_id":"docs-folder","shape":"paths"}
 {"example":"docs/README.md","line":"The index of the documents.","one":true,"place_id":"docs-index","shape":"paths"}
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
+{"example":["web/dist"],"line":"The folders a built page is embedded from.","place_id":"embedded-pages","shape":"paths"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
