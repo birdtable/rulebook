@@ -20,6 +20,12 @@
       "version": "5.0.1"
     },
     {
+      "digest": "sha256:36f0a1291fc8ce02abb35945a03e3a57c7c9d8e31b2496ba16320b5974b45aed",
+      "name": "claude-code",
+      "source": "local",
+      "version": "1.0.0"
+    },
+    {
       "digest": "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83",
       "name": "eslint",
       "source": "local",
