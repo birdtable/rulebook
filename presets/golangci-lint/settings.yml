@@ -151,6 +151,7 @@ linters:
           nosec: true
     govet:
       enable:
+        - nilness
         - waitgroup
     iface:
       enable:
