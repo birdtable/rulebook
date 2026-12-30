@@ -6,11 +6,6 @@
     "settings"
   ],
   "seconds": 60,
-  "files": [
-    {
-      "path": "config/shelf/config",
-      "content": "colour = never\n",
-      "mode": "000"
-    }
-  ]
+  "steps": "unread-config",
+  "name": "../config/shelf/config"
 }

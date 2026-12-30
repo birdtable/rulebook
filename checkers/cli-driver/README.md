@@ -13,7 +13,7 @@ when an interrupt or SIGTERM ends it. A program that breaks a rule is recorded t
 
 ## The seven steps
 
-For cli.commands.2, "a command is safe to run twice", the driver makes a new folder, writes the case's `files` into it
+A case that names no `steps` is run so. For cli.commands.2, "a command is safe to run twice", the driver makes a new folder, writes the case's `files` into it
 and runs these in it, one after the other:
 
 | Step | What is run |
@@ -32,10 +32,29 @@ and runs these in it, one after the other:
 A command that ends with another exit than 0 is recorded with that exit. So is a first `--apply` that changes nothing:
 it shows nothing about the second one, and a judge has to call it not checked.
 
+## The other sequences
+
+A case names one of these as its `steps`, and the driver runs that judge's commands, one for one. `<command>` is the
+case's `args`, `<name>` its `name`. `cat` and `stat` are GNU's and start in `work`; where those names are another
+program's, as on Ubuntu 26.04, GNU's are taken as `gnucat` and `gnustat`.
+
+| `steps` | What is run, in order |
+|---|---|
+| `confirm-by-name` | listing; `<command> --apply --yes`; listing; `<command> --apply --confirm <name>`; listing |
+| `done-twice` | `<command> --apply`; `<command> --apply` |
+| `explain-only` | listing; `<command> --explain --apply`; listing |
+| `unknown-key` | `cat <name>`; `<command>` |
+| `unread-config` | `stat -c '%F %n' <name>`; `<command>`; the same `stat`; `<command>` |
+| `writable-config` | `stat -c '%a %n' <name>`; `<command>`; the same `stat`; `<command>` |
+| `asks-for-yes` | `<command> --apply`; `<command> --apply --yes` |
+
+Two of them change the config file before their third step: `unread-config` makes a folder where the file would be,
+which nobody can read, root too, and `writable-config` lets its group and others write it.
+
 ## The record
 
-The folder `--out` names holds `run.json`, a recorded run of format 2 with the seven commands, and beside it what each
-one wrote: `1.out` and `1.err` to `7.out` and `7.err`. A listing stands there as `find` gave it, unsorted. The folder's
+The folder `--out` names holds `run.json`, a recorded run of format 2 with the sequence's commands, and beside it what
+each one wrote: `1.out` and `1.err`, and on to the last step's. A listing stands there as `find` gave it, unsorted. The folder's
 name is 1 to 64 small letters, digits and hyphens, and it must be empty or not there yet. `run.json` is written last
 and moved in whole, so a run that broke off has none.
 
@@ -58,16 +77,18 @@ The judge refuses more than the driver does. The driver records both of these an
 
 ## The case file
 
-JSON with a closed list of keys, all of them needed but `args`, `env` and `files`:
+JSON with a closed list of keys, all of them needed but `args`, `env`, `files`, `steps` and `name`:
 
 | Key | What it holds |
 |---|---|
 | `format` | `1` |
 | `tool`, `version` | the program's name and version, as the record gives them |
-| `args` | the command, at most 63 texts, with none of `--apply`, `--yes`, `--confirm` and `--explain` |
+| `args` | the command, at most 63 texts, with none of `--apply`, `--yes`, `--confirm` and `--explain`; at most 61 for `confirm-by-name` and 62 for `explain-only` and `asks-for-yes` |
 | `env` | any of `NO_COLOR` `"1"`, `CI` `"1"`, `CLICOLOR_FORCE` `"1"`, `TERM` `"dumb"` or `"xterm"`, `COLUMNS` `"1"` to `"65535"` |
 | `seconds` | the deadline of each step, 1 to 3600 |
 | `files` | at most 32 files to start with, each a `path`, a `content` and a `mode` |
+| `steps` | one of the sequences above; absent for the seven steps |
+| `name` | for `confirm-by-name` the name that confirms; for the three config sequences the file's path from `work`, such as `../config/shelf/config`. For `unread-config` it is no file of the case, for the other two it is one |
 
 Each file of `files` is written before the first step:
 
