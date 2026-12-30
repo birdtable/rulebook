@@ -21,7 +21,8 @@ got() {
 	printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "${4:-}" >>"$work/got"
 }
 
-# table: prints every declared step and ends 1 unless each ran and ended as wanted, with its key.
+# table: prints every declared step and ends 1 unless each ran and ended as wanted, with its key. A step that ran
+# and says "not tried" is printed so: it is not green, and it does not end the table 1.
 table() {
 	local code=0
 	awk -F '\t' '
@@ -32,9 +33,10 @@ table() {
 			c = ran ? code[$1] : "not run"
 			k = ran ? key[$1] : "-"
 			ok = ran && ($2 == "any" || c == $2) && ($3 == "-" || k == $3)
-			if (!ok) red = 1
+			untried = ran && c == "not tried"
+			if (!ok && !untried) red = 1
 			said = ran ? note[$1] : ""
-			print "| " $1 " | " $4 (said == "" ? "" : ": " said) " | " $2 " | " c " | " k " | " (ok ? "green" : "RED") " |"
+			print "| " $1 " | " $4 (said == "" ? "" : ": " said) " | " $2 " | " c " | " k " | " (untried ? "not tried" : ok ? "green" : "RED") " |"
 			rows++
 		}
 		END { exit (red || !rows) ? 1 : 0 }' "$work/got" "$work/steps" >"$work/table.md" || code=$?

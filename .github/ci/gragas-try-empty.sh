@@ -7,6 +7,9 @@
 # check runs no linter, so what it is held to is a new ignore comment with no waiver, or a tool config that turns a
 # bound rule off; each bad line without its comment is judged by the tool itself. A second .golangci.yml is refused
 # as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml ends 1 naming go.errors.1.
+# That line with no record of weaker lines ends 1, and 0 once gragas upgrade has written it into the record. A Go
+# project whose workflow is the one init prints ends 0 at check --ci. A gragas that can't do one of these two says
+# so in its row, which is then not tried, and neither green nor red.
 # Every end code and key is printed in one table; a step that did not run is red.
 #
 # usage, from the repository's root: bash .github/ci/gragas-try-empty.sh <full gragas sha>
@@ -31,6 +34,8 @@ step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
 step ts-config 1 ts.compiler.1 "TypeScript, tsconfig turns a must rule off (tsc)"
 step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript, bad line, eslint's own run"
 step go-good 0 - "Go, good state"
+step go-record "1 then 0" errcheck "Go, a weaker line of a must rule with no record, then upgrade (no should rule has a golangci-lint line, so that case is not tried)"
+step go-steps 0 - "Go, the workflow as init's screen prints it, check --ci"
 step go-bad 1 go.errors.1 "Go, a new ignore comment (golangci-lint)"
 step go-tool 1 "(errcheck)" "Go, bad line, golangci-lint's own run"
 step go-config 1 tool-config "Go, a second .golangci.yml turns a must rule off"
@@ -42,7 +47,7 @@ step page-made 0 - "ESLint page, a folder of the project's own ignored by ESLint
 step page-src 1 src "ESLint page, src ignored by ESLint with a tracked source file in it"
 step page-docs 0 - "ESLint page, docs ignored by ESLint with Markdown alone in it"
 step page-pattern any judged "ESLint page, {src,lib}/** ignored: what check says of ESLint"
-step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX"
+step page-react 0 - "ESLint page as written, a web-app of parts ts and react, a test file with && in its JSX, the places views and routes named as init says"
 step page-react-bad 1 react.lint.3 "that React project, one a11y rule turned off (eslint)"
 step page-react-tool 0 test-file-linted "ESLint's own run over that React project"
 
@@ -136,10 +141,52 @@ try_ts() (
 	linted grep-tool "$work/ts" "$work/home-ts" gates/names.ts 'if (process.argv.length > 2) process.exit(1);' \
 		ts-gates-1-process-exit ast-grep scan gates/names.ts
 )
+# A project an older gragas set up has no record of weaker lines, so the record is taken out.
+go_record() {
+	local folder=$work/go code red took before key=-
+	records_weaker || { got go-record "not tried" - "this gragas keeps no record of weaker lines"; return 0; }
+	rm "$folder/.gragas/baseline.jsonl"
+	printf 'linters:\n  disable:\n    - errcheck\n' >"$folder/.gragas/presets/golangci-lint/project.yml"
+	committed "$folder" go-record
+	git -C "$folder" branch -f base
+	judged "$folder"
+	before=$code${red:+, not judged}
+	gg "$folder" upgrade --apply || echo "upgrade ended $?"
+	committed "$folder" recorded
+	judged "$folder"
+	! grep -q -F errcheck "$folder/.gragas/baseline.jsonl" || key=errcheck
+	got go-record "$before then $code${red:+, not judged}" "$key" "$red"
+}
+
+# init prints a whole workflow only where the project has a workflow already, so this one has one of its own.
+go_steps() {
+	# shellcheck disable=SC2034 # judged reads ci.
+	local folder=$work/go-steps ci=--ci
+	checks_ci || { got go-steps "not tried" - "this gragas has no check --ci and prints no whole workflow"; return 0; }
+	mkdir -p "$folder/.github/workflows"
+	printf 'on:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go build ./...\n' \
+		>"$folder/.github/workflows/build.yml"
+	set_up "$folder" go all
+	rm "$folder/.github/workflows/ci.yml"
+	screen_workflow "$work/init.screen" >"$folder/.github/workflows/gragas.yml"
+	[ -s "$folder/.github/workflows/gragas.yml" ] || { got go-steps "no workflow" - "init printed no whole workflow"; return 0; }
+	cat "$folder/.github/workflows/gragas.yml"
+	committed "$folder" good
+	git -C "$folder" branch -f base
+	good go-steps "$folder"
+}
+
 try_go() (
 	set -e
+	local made
 	set_up "$work/go" go all
 	good go-good "$work/go"
+	made=$(git -C "$work/go" rev-parse base)
+	row go-record go_record
+	git -C "$work/go" reset -q --hard "$made"
+	git -C "$work/go" clean -q -f -d
+	git -C "$work/go" branch -f base
+	row go-steps go_steps
 	bad go-bad "$work/go" go.errors.1 internal/ledger/ledger.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}'
 	linted go-tool "$work/go" "$work/home-go" internal/ledger/ledger.go \
@@ -249,6 +296,7 @@ page_pattern() {
 page_react() {
 	set_up "$work/react" react eslint
 	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
+	name_places "$work/react"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"
