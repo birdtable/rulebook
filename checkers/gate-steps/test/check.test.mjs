@@ -38,6 +38,10 @@ test("a secret scanner runs over the staged changes and over the history", () =>
 	red("secrets-scanned", hooks("echo ok", HISTORY), "lefthook.yml");
 	red("secrets-scanned", hooks("gitleaks git --staged", HISTORY), "lefthook.yml");
 	red("secrets-scanned", hooks(STAGED, "gitleaks git --redact=0"), "lefthook.yml");
+	// A config chosen before the subcommand, and every commit asked for by name.
+	green("secrets-scanned", hooks("gitleaks -c .gitleaks.toml git --staged --redact", "gitleaks --config .gitleaks.toml git --redact"));
+	for (const all of ["--log-opts=--all", "--log-opts --all", '--log-opts="--all"']) green("secrets-scanned", hooks(STAGED, `${HISTORY} ${all}`));
+	for (const part of ["--log-opts=main..HEAD", "--log-opts -1", '--log-opts="--all -1"', "--log-opts"]) red("secrets-scanned", hooks(STAGED, `${HISTORY} ${part}`), "lefthook.yml");
 	// A workflow is not the hook that stops a push.
 	red("secrets-scanned", { ...hooks(STAGED, "echo ok"), ".github/workflows/ci.yml": `jobs:\n  s:\n    steps:\n      - run: ${HISTORY}\n` }, "lefthook.yml");
 	assert.equal(run("secrets-scanned", hooks("echo ok", "echo ok")).findings.length, 2);

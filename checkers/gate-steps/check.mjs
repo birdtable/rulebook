@@ -936,11 +936,24 @@ function scans(x, stage) {
 	return { calls, opaque, first };
 }
 
+// Whether --log-opts hands git anything but every commit. A word that narrows may stand after --all, and the
+// words of a quoted value come apart, so it is looked for among all of them.
+const NARROWS = /^(-\d+|-n\d*|--(since|until|after|before|max-count|not|first-parent)(=.*)?|\^.*|.*[^./]\.\.\.?[^./].*)$/;
+const partOfHistory = (args) =>
+	args.some((w, i) => {
+		if (!/^--log-opts(=|$)/.test(w)) return false;
+		const value = w === "--log-opts" ? args[i + 1] : w.slice("--log-opts=".length);
+		return value?.replace(/^["\x27]/, "") !== "--all" || args.some((other) => NARROWS.test(other));
+	});
+
+// Its name, wherever it stands: flags with their values may come before it.
+const SUBCOMMAND = /^(git|protect|detect|dir|directory|file|stdin)$/;
+
 const STAGES = {
 	"pre-commit": { wanted: "the staged changes", holds: (sub, args) => (sub === "git" || sub === "protect") && args.includes("--staged") },
 	"pre-push": {
 		wanted: "the whole history",
-		holds: (sub, args) => (sub === "git" || sub === "detect") && !args.some((w) => /^--(staged|pre-commit|no-git|log-opts)(=|$)/.test(w)),
+		holds: (sub, args) => (sub === "git" || sub === "detect") && !args.some((w) => /^--(staged|pre-commit|no-git)(=|$)/.test(w)) && !partOfHistory(args),
 	},
 };
 
@@ -952,7 +965,7 @@ function secretsScanned(x) {
 	let opaque = false;
 	for (const [stage, { wanted, holds }] of Object.entries(STAGES)) {
 		const reached = scans(x, stage);
-		const fitting = reached.calls.filter(({ args }) => holds(args.find((w) => !w.startsWith("-")), args));
+		const fitting = reached.calls.filter(({ args }) => holds(args.find((w) => SUBCOMMAND.test(w)), args));
 		for (const { path, line, args } of fitting) {
 			if (!args.some((w) => /^--redact(=100)?$/.test(w))) x.at(path, line, "supply.secrets.1: gitleaks without --redact reports the secret's value");
 		}
