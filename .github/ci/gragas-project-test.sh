@@ -120,7 +120,7 @@ same "no list of names" 'env GRAGAS_BASE_REF=base gragas check' "$(gg "$work/jso
 same "a list of names" 'env GRAGAS_BASE_REF=base GRAGAS_NAMES_FILE=/a list gragas check' "$(names_file='/a list'; gg "$work/json/project" check)"
 
 # The line of the base ref is taken from the screen only in the one form ruled, once.
-printf '%s\n' 'Say which branch this one merges into:' '  export GRAGAS_BASE_REF=origin/main' 'Change it if that is another.' >"$work/screen"
+printf '%s\n' 'Add these to the project:' '  env              export GRAGAS_BASE_REF=origin/main' '    goes in the shell that runs check' >"$work/screen"
 same "the ref of the printed line" origin/main "$(named_base "$work/screen")"
 # refused <case> <line>...: a screen of those lines gives no ref.
 refused() {
@@ -130,6 +130,7 @@ refused() {
 	same "$name" refused "$(named_base "$work/screen" 2>/dev/null || echo refused)"
 }
 refused "no line printed" 'gragas check --ci'
+refused "another label before the line" '  run vet          export GRAGAS_BASE_REF=origin/main'
 refused "two lines" 'export GRAGAS_BASE_REF=main' 'export GRAGAS_BASE_REF=main'
 refused "something behind the ref" 'export GRAGAS_BASE_REF=main; true'
 # shellcheck disable=SC2016 # the line is planted as it stands.
