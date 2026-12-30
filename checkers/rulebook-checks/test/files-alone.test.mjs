@@ -21,6 +21,7 @@ const licences = { "package.json": "{}\n", "licence-exceptions.json": "[]\n" };
 const PLANTED = {
 	"fuzz-targets/tests-generated-1": [{ "p/p_test.go": "package p\n" }, { "p/p.go": "package p\n" }],
 	"gate-records/exit-fields": [{ "calls.json": '{"allow":[]}\n' }, { "calls.json": '{"allow":[{"path":"a.go"}]}\n' }],
+	"gate-steps/softened-gate": [hook("golangci-lint run"), hook("golangci-lint run --issues-exit-code=0")],
 	"gate-steps/shell-linted": [
 		{ ...hook("shellcheck scripts/a.sh"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },
 		{ ...hook("echo ok"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },

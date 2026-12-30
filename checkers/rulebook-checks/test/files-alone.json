@@ -15,6 +15,7 @@
 	"gate-steps/line-ends",
 	"gate-steps/module-sums",
 	"gate-steps/shell-linted",
+	"gate-steps/softened-gate",
 	"gate-steps/vet-32-bit",
 	"project-config/agents-instructions-1-check",
 	"project-config/agents-instructions-1-cited",

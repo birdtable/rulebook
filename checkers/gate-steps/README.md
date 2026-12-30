@@ -9,7 +9,7 @@ and starts no program. `files` maps a path to its text: the whole tree, since an
 
 | Entry | A finding where |
 |---|---|
-| `softened-gate` | a gate file, a `package.json` script or a Makefile switches off a failure of its own: `continue-on-error` or `ignore_error` set true, a recipe line that starts with `-`, or a flag such as `--exit-zero`, `--issues-exit-code=0`, `--passWithNoTests` or `--if-present` |
+| `softened-gate` | a gate file, a `package.json` script or a Makefile switches off a failure of its own: `continue-on-error` or `ignore_error` set true, a recipe line that starts with `-` and does more than clear up, or a flag such as `--exit-zero`, `--issues-exit-code=0`, `--passWithNoTests` or `--if-present` |
 | `shell-linted` | a shell script is linted by no shellcheck step |
 | `line-ends` | the root `.gitattributes` fixes the line ends of no path `*` |
 | `module-sums` | a Go project's gate never runs `go mod verify` |
@@ -26,7 +26,7 @@ one. A command whose failure is lost (a `||` with no `exit`, `return` or `false`
 `continue-on-error` or `ignore_error` in its file) cannot stop a gate, and is in `notJudged` unless another one covers
 the same.
 
-What it does not see: gate files are read line by line and not as YAML, a Makefile's recipes are read by `go-race-release` alone, a flow
+What it does not see: gate files are read line by line and not as YAML, a Makefile's recipes are read by `go-race-release` and `softened-gate` alone, a flow
 mapping is read only as an `env:`, and nor are shellcheck's own findings, files already committed with CRLF, or
 `.git/info/attributes`.
 
@@ -46,4 +46,7 @@ It does not see which packages the run covers, whether it passed, the run after 
 
 `softened-gate` holds a part of `gates.plants.5`, the flag that softens a finding or an exit. It does not see a missing
 tool or an empty input that a check passes over by itself, a `|| true`, a flag not on its list, or the same setting in a
-tool's own config file. It cannot tell a workflow that gates from one that does not, so every workflow is read.
+tool's own config file. It cannot tell a workflow that gates from one that does not, so every workflow is read: an upload
+step that may fail, and a report step beside a gating one, are findings. A recipe line that only removes, makes a folder
+or stops a process or a container may start with `-`; `--if-present` over many packages and
+`--no-error-on-unmatched-pattern` on the files a hook hands over are passed.

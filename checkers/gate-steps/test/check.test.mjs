@@ -325,3 +325,12 @@ test("a gate switches off none of its own failures", () => {
 	open("softened-gate", flow("        continue-on-error: ${{ matrix.soft }}\n"));
 	open("softened-gate", { "a.go": "package a\n" });
 });
+
+test("housekeeping and a run that has nothing to read by design are no softened gate", () => {
+	const make = (recipe) => ({ Makefile: `clean:\n\t${recipe}\n` });
+	for (const good of ["-rm -rf dist", "-@rm -f out", "-rmdir build", "-mkdir bin", "-kill $$(cat pid)", "-docker rm -f db", "-rm -f a && rm -f b"]) green("softened-gate", make(good));
+	for (const bad of ["-go vet ./x", "-docker build .", "-rm -f out && go vet ./x", "-rm -f out; ruff check ."]) red("softened-gate", make(bad), "Makefile");
+	for (const good of ["eslint --no-error-on-unmatched-pattern {staged_files}", "pnpm -r run --if-present lint", "npm run lint --workspaces --if-present"]) {
+		green("softened-gate", { "lefthook.yml": hook(good) });
+	}
+});

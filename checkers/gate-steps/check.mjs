@@ -657,6 +657,17 @@ const SOFTENS = /^(--exit-zero|--issues-exit-code=0|--exit-code=0|--passWithNoTe
 const SOFTENS_NEXT = /^--(issues-)?exit-code$/;
 const FORGIVES = /^\s*(?:-\s+)?(continue-on-error|ignore_error):\s*["']?([^"'\s]+)/;
 
+// A command a recipe may let fail without a gate passing over anything: one that only clears up.
+const tidies = (words) =>
+	/^(rm|rmdir|mkdir|kill|pkill|killall)$/.test(program(words)) ||
+	/^(docker|podman)$/.test(program(words)) && /^(rm|rmi|stop|kill)$/.test(words[programAt(words) + 1] ?? "");
+
+// Whether a flag has nothing to read by design where it stands: the files a hook hands over, or one of many packages.
+const expected = (flag, words) =>
+	flag === "--no-error-on-unmatched-pattern"
+		? words.some((w) => /^\{(staged_|push_|all_)?files\}$/.test(w))
+		: flag === "--if-present" && words.some((w) => /^(-r|--recursive|-ws|--workspaces)$/.test(w));
+
 // softenedGate holds that no gate file switches off a failure of its own.
 function softenedGate(x) {
 	const files = x.scanned
@@ -681,14 +692,15 @@ function softenedGate(x) {
 		}
 		const list = make
 			? joined(text).flatMap(([number, line]) => {
-					if (/^\t[@+]*-/.test(line)) red(path, number, "a recipe line that starts with -");
-					return segments(line.trim().replace(/^[@+-]+/, ""), number);
+					const parts = segments(line.trim().replace(/^[@+-]+/, ""), number);
+					if (/^\t[@+]*-/.test(line) && !parts.every((p, i) => parts[i - 1]?.substituted || tidies(p.words))) red(path, number, "a recipe line that starts with -");
+					return parts;
 				})
 			: commands(path, text);
 		for (const { words, line } of list) {
 			if (printed(words)) continue;
 			const flag = words.find((w, i) => SOFTENS.test(w) || SOFTENS_NEXT.test(w) && words[i + 1] === "0");
-			if (flag) red(path, line, flag);
+			if (flag && !expected(flag, words)) red(path, line, flag);
 		}
 	}
 	if (!found && unsure) throw new NotJudged(unsure);
