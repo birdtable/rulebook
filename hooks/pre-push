@@ -17,10 +17,10 @@
 # person's, or a named ruling's, for one push. Never set them in a profile or a script.
 #
 # Armed once per clone, from the clone's top, which installs origin/main's hooks/ in the git folder:
-#   GOWORK=off go run github.com/birdtable/hatch/cmd/hatch@ce50c2b23e06efdfc3ba313b404fd101968ef25c hook arm
+#   GOWORK=off go run github.com/birdtable/hatch/cmd/hatch@f77ea61f00f97e74a72dc9eee8af4666f9c9e49d hook arm
 # Run it again when main changes a hook.
 set -eu
-hatch=ce50c2b23e06efdfc3ba313b404fd101968ef25c # v0.28.1
+hatch=f77ea61f00f97e74a72dc9eee8af4666f9c9e49d # v0.33.0
 zero=0000000000000000000000000000000000000000
 
 refuse() { echo "pre-push: refused: $*" >&2; exit 1; }
