@@ -17,6 +17,8 @@
 	"gate-steps/golden-written",
 	"gate-steps/line-ends",
 	"gate-steps/module-sums",
+	"gate-steps/own-scripts-gated",
+	"gate-steps/runner-flags-once",
 	"gate-steps/secrets-scanned",
 	"gate-steps/shell-linted",
 	"gate-steps/softened-gate",

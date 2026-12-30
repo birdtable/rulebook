@@ -39,6 +39,14 @@ const PLANTED = {
 		{ ...hook("go test -race ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
 		{ ...hook("go test ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
 	],
+	"gate-steps/own-scripts-gated": [
+		{ "a.sh": "#!/bin/sh\necho ok\n", "hooks/pre-push": "#!/bin/sh\nshellcheck a.sh\nnode --test\n" },
+		{ "a.sh": "#!/bin/sh\necho ok\n", "hooks/pre-push": "#!/bin/sh\nsh a.sh\n" },
+	],
+	"gate-steps/runner-flags-once": [
+		{ "hooks/pre-push": "#!/bin/sh\ngo test -race ./a\n", ".github/workflows/t.yml": "jobs:\n  t:\n    steps:\n      - run: go test ./...\n" },
+		{ "hooks/pre-push": "#!/bin/sh\ngo test -race ./a\n", ".github/workflows/t.yml": "jobs:\n  t:\n    steps:\n      - run: go test -race ./a\n" },
+	],
 	"licence-exceptions/allowlist": [licences, licences],
 	"licence-exceptions/spdx": [licences, licences],
 	"licence-exceptions/exceptions": [licences, licences],
