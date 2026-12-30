@@ -129,14 +129,74 @@ machine() {
 }
 
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
-# names_file, where set, is the list of names it is given.
+# gg_base, where set, stands for that assignment: empty gives no base ref. names_file, where set, is the list of
+# names it is given.
 gg() {
 	local folder=$1
 	shift
 	machine "$work/home-$(basename "$folder")"
-	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF=base \
+	# shellcheck disable=SC2086 # one assignment of a plain ref name, or nothing.
+	in_project "$folder" "$work/home-$(basename "$folder")" env ${gg_base-GRAGAS_BASE_REF=base} \
 		${names_file:+"GRAGAS_NAMES_FILE=$names_file"} "$gragas" "$@" </dev/null
 }
+
+# named_base <file of init's screen>: the ref in the one line the screen prints for the shell that runs check.
+# Fails, printing what it read, where there is no such line, more than one, or anything else on the line.
+named_base() {
+	local line
+	line=$(grep -F 'export GRAGAS_BASE_REF' "$1" | sed -E 's/^[[:space:]]+//') || line=""
+	[ -n "$line" ] || { echo "init printed no line that sets GRAGAS_BASE_REF" >&2; return 1; }
+	if [[ ! $line =~ ^export\ GRAGAS_BASE_REF=([A-Za-z0-9][A-Za-z0-9._/-]*)$ ]]; then
+		printf 'not the one line ruled: %s\n' "$line" >&2
+		return 1
+	fi
+	printf '%s\n' "${BASH_REMATCH[1]}"
+}
+
+# base_ref_rows: a Go and a TypeScript project with no CI file, on the branch main alone. init prints the line that
+# names the base ref; check ends 0 with that line run, and 4 with it left out, its row naming the step. No pinned
+# gragas prints the line yet, so the rows say "not run" until BASE_REF_ROWS is on: the walk of the landing that
+# carries the line turns it on, and the switch goes when the pin has that gragas. Ends 1 where a row is red.
+base_ref_rows() {
+	local part code=0
+	for part in go ts; do
+		if [ "${BASE_REF_ROWS:-}" = on ]; then
+			base_ref_row "$part" || code=1
+		else
+			echo "base ref, $part, no CI file: not run"
+		fi
+	done
+	return "$code"
+}
+
+# base_ref_row <go|ts>: the two rows of one such project. No ref but the printed one reaches gragas.
+base_ref_row() (
+	unset GRAGAS_BASE_REF
+	gg_base=""
+	folder=$work/base-ref-$1
+	set_up "$folder" "$1" all
+	cp "$work/init.screen" "$folder.screen"
+	rm "$folder/.github/workflows/ci.yml"
+	committed "$folder" no-ci
+	git -C "$folder" branch -q -D base
+	ref=$(named_base "$folder.screen") || { echo "base ref, $1: init printed no one line to run"; exit 1; }
+	red_rows=0
+
+	gg_base="GRAGAS_BASE_REF=$ref"
+	judged "$folder"
+	echo "base ref, $1, the printed line run: ended $code${red:+, not judged: $red}"
+	[ "$code" = 0 ] && [ -z "$red" ] || red_rows=1
+
+	gg_base=""
+	judged "$folder"
+	named=no
+	# the row of a placed config that no file names, which says the same line.
+	! jq -e --arg line "export GRAGAS_BASE_REF=$ref" \
+		'any(.not_checked[]; (.msg | contains($line)) and (.msg | contains(".gragas/")))' "$work/check.json" >/dev/null || named=yes
+	echo "base ref, $1, the line left out: ended $code, the config's row names the step: $named"
+	[ "$code" = 4 ] && [ "$named" = yes ] || red_rows=1
+	exit "$red_rows"
+)
 
 # add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
 # ships of it, and each named plugin given the tool it runs. One approval covers every plugin, so a later call finds
