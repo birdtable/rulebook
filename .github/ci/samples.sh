@@ -180,7 +180,8 @@ ban() {
 stubbed() {
 	local folder=$work/$1 module name go
 	shift
-	go=$(. .github/ci/pins.sh && pin go)
+	# The sample's own go line: go refuses a requirement newer than the main module.
+	go=$(sed -n 's/^go //p' "$folder/go.mod")
 	for module in "$@"; do
 		name=${module##*/}
 		mkdir -p "$folder/stubs/$name"
