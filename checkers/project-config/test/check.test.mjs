@@ -154,6 +154,15 @@ test("the words a place takes, without # * and =, say the same", () => {
 	assert.deepEqual(check({ entries: [{ entry: "supply-licences-5", places: listed, made }], files: shared }), { findings: [], notJudged: [] });
 });
 
+test("a path with a scope folder is not cut at its @", () => {
+	const files = { "packages/@acme/api/budget.json": '{"concurrency":20}', "infra/db.json": '{"limit":100,"pool":10}' };
+	for (const users of ["packages/@acme/api/budget.json#/concurrency*infra/db.json#/pool", "packages/@acme/api/budget.json:/concurrency@infra/db.json:/pool"]) {
+		const places = { "connection-limit": "infra/db.json#/limit", "connection-users": [users] };
+		const got = check({ entries: [{ entry: "postgres-client-3-budget", places }], files });
+		assert.deepEqual([got.findings.length, got.notJudged], [1, []], users);
+	}
+});
+
 test("places that are not filled, or a number nobody states, leave the entry not judged", () => {
 	for (const entry of ["postgres-client-3-budget", "service-consumers-2"]) {
 		for (const places of [{}, PLACES]) {

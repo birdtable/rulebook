@@ -1,3 +1,3 @@
-{"example":"infra/budget.json:/limit","line":"Where the cluster's connection limit is written.","place_id":"connection-limit","shape":"words","one":true}
-{"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"}
-{"example":["db/session.test.sql"],"line":"The tests that read the session settings back.","place_id":"session-tests","shape":"paths"}
+[{"example":"infra/budget.json:/limit","line":"Where the cluster's connection limit is written.","place_id":"connection-limit","shape":"words","one":true},
+ {"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"},
+ {"example":["db/session.test.sql"],"line":"The tests that read the session settings back.","place_id":"session-tests","shape":"paths"}]

@@ -1,2 +1,2 @@
-{"example":"duplicates.baseline","line":"The duplicates allowed so far.","one":true,"place_id":"duplicate-baseline","shape":"paths"}
-{"example":"Taskfile.yml","line":"The file that holds the gate's commands.","one":true,"place_id":"gate-file","shape":"paths"}
+[{"example":"duplicates.baseline","line":"The duplicates allowed so far.","one":true,"place_id":"duplicate-baseline","shape":"paths"},
+ {"example":"Taskfile.yml","line":"The file that holds the gate's commands.","one":true,"place_id":"gate-file","shape":"paths"}]
