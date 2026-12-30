@@ -74,6 +74,7 @@
 {"example":["internal/p"],"line":"The folders of the parser packages.","place_id":"parser-packages","shape":"paths"}
 {"example":"catalogue.md","line":"The file that lists the parts.","one":true,"place_id":"part-catalogue","shape":"paths"}
 {"example":["internal/paths/**"],"exempts":true,"line":"The package that makes every state path.","place_id":"paths-package","shape":"paths"}
+{"example":"authz/permissions.json","line":"The permission definitions and the roles that map them.","one":true,"place_id":"permissions","shape":"paths"}
 {"example":"platform.txt","line":"The file of platform words, one a line.","one":true,"place_id":"platform-words","shape":"paths"}
 {"example":["internal/port/fake/**"],"line":"The files of the fakes of the ports.","place_id":"port-fakes","shape":"paths"}
 {"example":"product.txt","line":"The file of product words, one a line.","one":true,"place_id":"product-words","shape":"paths"}
