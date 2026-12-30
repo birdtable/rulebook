@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { nothingToUpgrade } from "./beside.mjs";
 import { checkStep, runnerAt, runSteps, stepsOf, without } from "./ci.mjs";
 import { fromFolder, listsChecked, personEdits, refused } from "./five.mjs";
 
@@ -109,4 +110,12 @@ test("only the download's address is read from a folder", () => {
   const got = fromFolder(printed, "/a/b");
   assert.ok(got.includes('"file:///a/b/gragas_${version}_$system.tar.gz"'));
   assert.throws(() => fromFolder(got, "/a/b"), /not in the file once/);
+});
+
+test("an upgrade with nothing to write is told from a plan that is missing", () => {
+  const done = "  done       .gragas/lock.json holds release 8.0.0 of gragas-rules, and its source lists\n" +
+    "             none newer that is not withdrawn: nothing to upgrade\n";
+  assert.equal(nothingToUpgrade({ status: 0, out: done }), true);
+  assert.equal(nothingToUpgrade({ status: 1, out: done }), false);
+  assert.equal(nothingToUpgrade({ status: 0, out: "What changes\n  the lock keeps release 8.0.0\n" }), false);
 });

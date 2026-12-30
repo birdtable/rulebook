@@ -26,6 +26,12 @@ export function alike(was, is) {
   return was.status === is.status && walked.length > 0 && walked.every((why) => main.has(why));
 }
 
+// an upgrade to the release the lock holds has nothing to write where main's
+// build already wrote all the walked one would, and then it shows no plan
+export function nothingToUpgrade(plan) {
+  return plan.status === 0 && /: nothing to upgrade$/.test(plan.out.replace(/\s+/g, " ").trim());
+}
+
 export function besideMain({ which, sample, root, dir, run, commit, atMergeBase, red, approve, step, dryRun, expected }) {
   const main = process.env.WALK_MAIN;
   const rows = [];
@@ -64,7 +70,8 @@ export function besideMain({ which, sample, root, dir, run, commit, atMergeBase,
     record();
     const plan = run(["gragas", "upgrade"], dir);
     const taken = /^\s+(gragas upgrade[A-Za-z0-9 ._:,/=-]* --apply(?: --publisher [A-Za-z0-9.-]+)*)$/m.exec(plan.out)?.[1];
-    if (!taken || !dryRun(plan)) red(`upgrade shows no plan with its apply line (exit ${plan.status})`, plan.out);
+    if (nothingToUpgrade(plan)) console.log(`CHANGED ${which} | upgrade has nothing to write after main's set-up, so no apply is played`);
+    else if (!taken || !dryRun(plan)) red(`upgrade shows no plan with its apply line (exit ${plan.status})`, plan.out);
     else {
       const done = run(taken.split(" "), dir);
       if (done.status !== 0) red(`upgrade's apply ends ${done.status}`, done.out);
