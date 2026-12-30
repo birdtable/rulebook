@@ -96,13 +96,14 @@ of them, and the digest in that line is one over all of them.
 
 A release ships two files of each plugin, its `plugin.json` and `plugin.wasm`, and these digests are over those two,
 so they are not the ones in the `RELEASES` file of gragas-plugins. What you decide on is the grants shown and the
-release you pinned. Read the grants, type the line, then set the project up:
+release you pinned. The release also ships checks, which are code by the publisher `birdtable`: `init` writes nothing
+until `--publisher birdtable` says yes to them. Read the grants, type the line, then set the project up:
 
 ```sh
 gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:ts,kind:cli --apply
+  --tags part:ts,kind:cli --publisher birdtable --apply
 gragas fetch --apply
 ```
 

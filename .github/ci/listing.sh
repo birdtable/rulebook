@@ -86,7 +86,7 @@ project() (
 	git -C "$folder" init -q -b main
 	committed "$folder" empty
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${2//,/,part:},kind:${3//,/,kind:}")
+		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${2//,/,part:},kind:${3//,/,kind:}" --publisher birdtable)
 	approve_release "$folder" "${words[@]}"
 	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply
@@ -120,7 +120,7 @@ library_project() (
 	git -C "$folder" init -q -b main
 	committed "$folder" empty
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --tags part:code,part:ts,part:react,kind:web-app)
+		${hash:+--content-hash} ${hash:+"$hash"} --tags part:code,part:ts,part:react,kind:web-app --publisher birdtable)
 	approve_release "$folder" "${words[@]}"
 	gg "$folder" init "${words[@]}" --apply
 	gg "$folder" fetch --apply

@@ -50,14 +50,15 @@ gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0
 
 Approving is your own decision: it lets gragas run the plugins' code on your machine, with the grants they list.
 The line above records nothing. It shows every plugin of the release, with its grants and its digest, and ends on
-the line to type. Read the grants, type that line, then set the project up:
+the line to type. The release also ships checks, which are code by the publisher `birdtable`: `init` writes nothing
+until `--publisher birdtable` says yes to them. Read the grants, type that line, then set the project up:
 
 ```sh
 gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli --apply
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli --publisher birdtable --apply
 gragas fetch --apply
 ```
 

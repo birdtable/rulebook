@@ -240,7 +240,7 @@ set_up() {
 	local follows
 	read -r -a follows <<<"$(follow_words "$parts" "$kinds")"
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} "${follows[@]}")
+		${hash:+--content-hash} ${hash:+"$hash"} "${follows[@]}" --publisher birdtable)
 	approve_release "$folder" "${words[@]}"
 	# the screen is kept: one try takes its workflow from it.
 	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen"
