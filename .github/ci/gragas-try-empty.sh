@@ -98,7 +98,7 @@ slowest() {
 	kept=$(forget_answers "$work/home-$(basename "$2")")
 	stamped "$gragas" "-X main.callReport=$report"
 	gg "$2" check >"$work/$1.out" 2>&1 || code=$?
-	grep -E '^gragas: (plugin call|tool (find|run|read)):' "$work/$1.out" || echo "no line of a call or a tool's run"
+	grep -E '^gragas: (plugin call|tool (find|ready|run|read|end)):' "$work/$1.out" || echo "no line of a call or a tool's run"
 	if [ -s "$report" ]; then
 		read -r plugin op ns <"$report" || [ -n "$ns" ]
 		ms=$((ns / 1000000))
