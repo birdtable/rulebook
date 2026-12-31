@@ -12,6 +12,7 @@ const DEFAULTS = {
 	frameworks: ["@angular/core", "@remix-run/react", "astro", "next", "nuxt", "svelte"],
 	rowParts: ["check", "plant"],
 	words: 6,
+	placeholders: [],
 };
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -148,7 +149,80 @@ const embedded = (text) =>
 // Whether one of two folders holds the other, or they are the same ("" is the root).
 const overlap = (a, b) => a === "" || b === "" || `${a}/`.startsWith(`${b}/`) || `${b}/`.startsWith(`${a}/`);
 
+// Markup, a template or interpolation opener, and a placeholder in braces.
+const LOGIC = /<\/?[A-Za-z][\w:-]*(?:\s[^<>]*)?\/?>|<!--|<%|\{\{|\{%|\$\{|\{[A-Za-z_][\w.-]*\}/;
+
+// Every string of a value, its keys among them.
+function* strings(value) {
+	if (typeof value === "string") yield value;
+	else if (value !== null && typeof value === "object") {
+		for (const [key, held] of Object.entries(value)) {
+			if (!Array.isArray(value)) yield key;
+			yield* strings(held);
+		}
+	}
+}
+
+// The object schemas of a JSON Schema that let a property through which they do not name, each by its pointer.
+function open(schema, at = "#") {
+	if (schema === null || typeof schema !== "object") return [];
+	const shaped = [schema.type].flat().includes("object") || schema.properties !== undefined || schema.patternProperties !== undefined;
+	const out = shaped && schema.additionalProperties !== false && schema.unevaluatedProperties !== false ? [at] : [];
+	for (const key of ["properties", "patternProperties", "$defs", "definitions"]) {
+		for (const [name, held] of Object.entries(schema[key] ?? {})) out.push(...open(held, `${at}/${key}/${name}`));
+	}
+	for (const key of ["items", "prefixItems", "anyOf", "oneOf", "additionalProperties"]) {
+		for (const [i, held] of list(schema[key] ?? []).entries()) out.push(...open(held, `${at}/${key}/${i}`));
+	}
+	return out;
+}
+
 export const ENTRIES = {
+	"store-schemas-1": (x) => {
+		x.moved("dataFiles", "dataSchemas");
+		const table = x.set.dataSchemas;
+		const rows = Object.entries(json(x.files, table));
+		if (!rows.every(([, schema]) => typeof schema === "string")) throw new NotJudged(`${table} is not a table of pattern to schema`);
+		const patterns = filledList(x, "dataFiles");
+		const like = patterns.map(glob);
+		const schemaFiles = new Set(rows.map(([, schema]) => schema));
+		const paths = Object.keys(x.files).filter((p) => !skipped(x, p) && p !== table && !schemaFiles.has(p)).sort();
+		unmatched(x, patterns, paths, "dataFiles place");
+		const declared = x.set.placeholders;
+		const judged = new Set();
+		for (const path of some(paths.filter((p) => like.some((r) => r.test(p))), "the dataFiles place")) {
+			const schemas = rows.filter(([pattern]) => glob(pattern).test(path)).map(([, schema]) => schema);
+			if (!schemas.length) x.at(path, "", `${path} has no schema in ${table}`);
+			for (const schema of schemas.filter((s) => !judged.has(s))) {
+				judged.add(schema);
+				if (!own(x.files, schema)) {
+					x.at(table, schema, `the schema ${schema} is not there`);
+					continue;
+				}
+				try {
+					for (const at of open(json(x.files, schema))) x.at(schema, "", `${schema} does not set additionalProperties: false at ${at}`);
+				} catch (error) {
+					if (!(error instanceof NotJudged)) throw error;
+					x.skip(error.message);
+				}
+			}
+			let text;
+			let values;
+			try {
+				text = read(x.files, path);
+				values = path.endsWith(".jsonl") ? lines(text).map((l) => JSON.parse(l)) : [JSON.parse(text)];
+			} catch (error) {
+				x.skip(error instanceof NotJudged ? error.message : `${path} is not JSON`);
+				continue;
+			}
+			for (const value of values) {
+				for (const string of strings(value)) {
+					const hit = LOGIC.exec(declared.reduce((rest, name) => rest.split(name).join(" "), string));
+					if (hit) x.at(path, JSON.stringify(string).slice(1, -1), `a data file holds no markup, logic or undeclared placeholder: ${hit[0]}`);
+				}
+			}
+		}
+	},
 	// An "all:" pattern takes the dot and underscore files too, so over a page folder that keeps a placeholder of
 	// that kind in the tree it compiles with no built page.
 	"daemon-lifecycle-4": (x) => {
