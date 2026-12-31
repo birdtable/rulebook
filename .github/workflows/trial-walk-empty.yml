@@ -33,4 +33,4 @@ jobs:
       - name: the try, with the base ref rows
         env:
           BASE_REF_ROWS: 'on'
-        run: bash .github/ci/gragas-try-empty.sh 29e375220817a356c10aaa82465ccd18714adab2
+        run: bash .github/ci/gragas-try-empty.sh 7970b39543b6204cc9762a2d8049f69e4acf7524
