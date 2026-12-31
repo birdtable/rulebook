@@ -34,4 +34,4 @@ jobs:
         env:
           BASE_REF_ROWS: 'on'
           TRY_BEFORE: d5e786019fceec9d61b2485eab69dc3c50e05fdb
-        run: bash .github/ci/gragas-try-empty.sh 169e76118493fa50698483ab614036d7cdb0dd48
+        run: bash .github/ci/gragas-try-empty.sh 23ab443002df69cb31534c863fb97bb376421ddc
