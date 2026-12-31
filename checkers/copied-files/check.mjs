@@ -179,25 +179,29 @@ function numberPages(x) {
 	}
 }
 
-// What names a row of a list, so that a row put before it does not move its numbers.
-const nameOf = (row, i) => ["id", "name", "key", "path"].map((k) => row?.[k]).find((v) => typeof v === "string") ?? String(i);
+// What names a row of a list, so that a row put before it or taken out does not move its numbers. A row with none
+// is known by its position alone, which says nothing of which row it was.
+const nameOf = (row) => [row?.id, row?.name, row?.key, row?.path].find((v, i) => typeof v === "string" || (i === 0 && Number.isFinite(v)));
 
 // Every value at or under one of `keys`, by where it lies: [key, value] under the path to it.
-function frozen(value, keys, path, under = undefined, out = new Map()) {
+function frozen(value, keys, path, under = undefined, out = new Map(), loose = false) {
 	if (value === null || typeof value !== "object") {
 		if (under !== undefined) {
 			const at = JSON.stringify(path);
 			if (out.has(at)) throw new NotJudged(`two rows are named alike at ${path.join(" > ")}`);
-			out.set(at, { key: under, value, name: path.join(" > "), leaf: path.at(-1) });
+			out.set(at, { key: under, value, name: path.join(" > "), leaf: path.at(-1), loose });
 		}
 		return out;
 	}
 	for (const [k, v] of Object.entries(value)) {
-		const step = Array.isArray(value) ? nameOf(v, k) : k;
-		frozen(v, keys, [...path, step], under ?? (!Array.isArray(value) && keys.includes(k) ? k : undefined), out);
+		const named = Array.isArray(value) ? nameOf(v) : k;
+		const step = named === undefined ? `[${k}]` : String(named);
+		frozen(v, keys, [...path, step], under ?? (!Array.isArray(value) && keys.includes(k) ? k : undefined), out, loose || named === undefined);
 	}
 	return out;
 }
+
+const unnamed = (held) => JSON.stringify([...held].filter(([, v]) => v.loose).map(([at, v]) => [at, v.value]));
 
 // A frozen number only falls. ceiling-raise and budget-raise hold this for their own records; this is any data file.
 function frozenFalls(x) {
@@ -221,7 +225,9 @@ function frozenFalls(x) {
 		}
 		if (!own(x.before, path)) continue;
 		const old = frozen(json(x.before, path), keys, []);
+		if (unnamed(old) !== unnamed(now)) x.skip(`${path}: a list row with no id, name, key or path can't be followed, so its numbers are not compared`);
 		for (const [at, was] of old) {
+			if (was.loose) continue;
 			const row = now.get(at);
 			if (typeof was.value !== "number" || !row) continue;
 			if (typeof row.value !== "number") x.skip(`${path}: ${row.name} was ${was.value} and is no number now`);

@@ -28,13 +28,14 @@ whose data file is not tracked, and a rendered page that is not tracked. A page 
 
 `gates-measures-1-2` takes the place `frozen`, one JSON data file or several, and the option `frozenKeys`. Every number
 at or under one of those keys is frozen: one higher than at the merge base is found. A row of a list is known by its
-`id`, `name`, `key` or `path`, else by its position. `ceiling-raise` in [baselines](../baselines/README.md) and
+`id`, `name`, `key` or `path`. The numbers of a row with none, and of a list of bare numbers, are not compared: where
+they differ from the merge base the entry says it did not judge them. `ceiling-raise` in [baselines](../baselines/README.md) and
 `budget-raise` in [gate-records](../gate-records/README.md) hold the same for their own records, with their own ways
 past it; a file of theirs named here gets no such way.
 
 Not seen by the two: a page with numbers that nobody listed, since no page is scanned for numerals; a number typed
 into the data itself; whether the listed command is what rendered the page; a frozen number that is taken away, or
-whose key or unnamed row is renamed or moved, and then comes back higher.
+whose key or row is renamed or moved, and then comes back higher.
 
 The test runs every entry over its own pair in `test/pairs/`: the bad side is found, the good side gives nothing.
 

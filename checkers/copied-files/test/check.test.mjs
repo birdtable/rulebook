@@ -245,4 +245,17 @@ test("a frozen number is followed by its row's name, and what can't be compared 
 	unjudged(run([a], [a], { baseOptions: null }), "can't be read");
 	unjudged(run([a], [a], { basePlaces: { frozen: "old.json" } }), "name old.json for frozen");
 	unjudged(run({ other: 1 }, { other: 1 }), "holds anything under count");
+
+	// A row with no name is not followed by its position, and a numeric id names its row.
+	const rows = [{ file: "a.go", count: 1 }, { file: "b.go", count: 9 }];
+	for (const [now, was] of [[[rows[1]], rows], [{ count: [9] }, { count: [1, 9] }]]) {
+		const got = run(now, was);
+		assert.deepEqual([got.findings, got.notJudged.length], [[], 1], JSON.stringify(got));
+		assert.match(got.notJudged[0].reason, /can't be followed/);
+	}
+	assert.deepEqual(run(rows, rows), { findings: [], notJudged: [] });
+	const one = { id: 1, count: 1 };
+	const two = { id: 2, count: 9 };
+	assert.deepEqual(run([two], [one, two]), { findings: [], notJudged: [] });
+	assert.equal(run([{ id: 2, count: 10 }], [one, two]).findings.length, 1);
 });
