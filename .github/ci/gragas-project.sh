@@ -6,7 +6,8 @@
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
-# The plugins whose tool a sample project runs. agnix is locked too, and no sample's parts bind a rule of it.
+# The plugins whose tool a sample project runs. agnix is locked too, and only the project of the
+# base parts binds a rule of it, so that one adds it.
 locked="actionlint ast-grep eslint golangci-lint markdownlint-cli2 tsc zizmor"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
@@ -119,6 +120,27 @@ machine() {
 		"tsc@6.0.3": "\($npm)/tsc"}}') || return 1
 	printf '%s\n' "$tools" >"$dir/tools.json"
 	printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
+}
+
+# kept_answers <home>: how many answers of plugins the checks in that home have kept for the next one.
+kept_answers() {
+	local kept=${1:?the home whose answers are counted}/.cache/gragas/answers n=0
+	[ ! -d "$kept" ] || n=$(find "$kept" -type f | wc -l)
+	echo "$((n))"
+}
+
+# forget_answers <home>: takes those answers out, so that the next check asks every plugin again, and prints how many
+# there were. A build with other linker flags is no other build to gragas under -trimpath, so it would answer from
+# what the first one kept.
+forget_answers() {
+	kept_answers "$1"
+	rm -rf "${1:?the home whose answers go}/.cache/gragas/answers"
+}
+
+# base_parts: the parts of the rulebook's base layer, comma separated.
+base_parts() {
+	jq -er '[.. | objects | select(.layer? == "base") | .short] | if length > 0 then join(",") else error("no base part") end' \
+		"$root/rulebook/rulebook.json"
 }
 
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
@@ -286,15 +308,16 @@ approve_release() {
 	gg "$folder" "${words[@]:1}" --digest "$one" --apply
 }
 
-# set_up <folder> <ts|go|react|gates> <all|eslint>: an empty project, fetched and pinned, its plugins approved, its
-# tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
+# set_up <folder> <ts|go|react|gates|base> <all|eslint>: an empty project, fetched and pinned, its plugins approved,
+# its tools configured as their pages and plugins say, committed, with the good state marked as base. react is a
 # TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
-# hold for that kind alone. gates is a Go project that follows the parts go, gates and supply. All but react are of
-# the kind cli.
+# hold for that kind alone. gates is a Go project that follows the parts go, gates and supply. base is a TypeScript
+# project that follows the base parts and ts. All but react are of the kind cli.
 set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
 	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
 	if [ "$part" = gates ]; then part=go parts=go,gates,supply; fi
+	if [ "$part" = base ]; then part=ts parts=$(base_parts),ts || return 1; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
@@ -365,7 +388,7 @@ configure() {
 			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
 			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 			case $part:$name in
-			*:actionlint | *:zizmor | ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
+			*:actionlint | *:agnix | *:zizmor | ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
 		printf '      - run: node_modules/.bin/ast-grep scan\n'

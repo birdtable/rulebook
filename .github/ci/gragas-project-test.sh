@@ -54,6 +54,19 @@ echo '{"version": 1}' >"$work/json/$config/settings.json"
 machine "$work/json/home"
 same "settings that stand are left" '{"version": 1}' "$(cat "$work/json/$config/settings.json")"
 
+# The answers a check kept go, those of that home alone, and nothing else of its cache.
+mkdir -p "$work/kept/.cache/gragas/answers" "$work/kept/.cache/gragas/releases" "$work/other/.cache/gragas/answers"
+: >"$work/kept/.cache/gragas/answers/a"
+: >"$work/kept/.cache/gragas/answers/b"
+: >"$work/kept/.cache/gragas/releases/r"
+: >"$work/other/.cache/gragas/answers/a"
+same "two kept answers counted" 2 "$(kept_answers "$work/kept")"
+same "two kept answers taken out" 2 "$(forget_answers "$work/kept")"
+same "the rest of the cache stays" "kept/.cache/gragas/releases/r
+other/.cache/gragas/answers/a" "$(cd "$work" && find kept other -type f | LC_ALL=C sort)"
+same "no answer kept" 0 "$(forget_answers "$work/kept")"
+same "the base parts" arch,code,tests,gates,supply,docs,agents "$(base_parts)"
+
 # What init and check are told and printed, by what the source of the gragas under test holds.
 for form in old new; do
 	mkdir -p "$work/$form/source/internal/cli/root" "$work/$form/source/internal/cli/cmd/check" "$work/$form/source/internal/core/api"

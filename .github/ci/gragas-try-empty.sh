@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # A gragas build about to be released, tried in empty projects as a user sets one up, with the rulebook this
 # commit releases, built here. Speed first: a whole check of the new TypeScript project takes at most 60 s.
-# Its slowest plugin call is printed and not judged: its number is set from a later run. A build with a time limit
-# of 1ms has to come out red. Then a TypeScript, a Go and an ast-grep project: the good state ends 0, bad states
+# Its slowest plugin call is printed and not judged: its number is set from a later run. So are the times of the same
+# check run again, which may read the answers the first one kept, and of a project that also follows the base parts.
+# The builds that time the calls and plant the limit start with no kept answer, or they would ask no plugin. A build
+# with a time limit of 1ms has to come out red. Then a TypeScript, a Go and an ast-grep project: the good state ends 0, bad states
 # end 1, and the ESLint page's steps once more, then with a folder ignored in four ways and on a React project.
 # check runs no linter, so what it is held to is a new ignore comment with no waiver, or a tool config that turns a
 # bound rule off; each bad line without its comment is judged by the tool itself. A second .golangci.yml is refused
@@ -32,6 +34,10 @@ root=$PWD
 step speed-check ok - "whole check of the new TypeScript project, at most 60 s"
 step speed-call any printed "slowest plugin call of that check, printed and not judged"
 step planted 4 "limit of time" "a build with a time limit of 1ms"
+step speed-again 0 - "that check once more with nothing changed: it ends 0, its time is not judged"
+step speed-base any timed "whole check of a new TypeScript project that follows the base parts and ts: timed, not judged"
+step speed-base-again any timed "that check once more with nothing changed: timed, not judged"
+step speed-base-call any printed "slowest plugin call of that project's check, printed and not judged"
 step ts-good 0 - "TypeScript, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
 step ts-config 1 ts.compiler.1 "TypeScript, tsconfig turns a must rule off (tsc)"
@@ -84,11 +90,29 @@ else
 fi
 fetch_tools
 
-# speed: the released binary's whole check is timed as it is. The product reports no call time, so a second
-# build stamped with the report alone, no limit, times the calls for that row, which only records.
+# slowest <step> <folder>: the slowest plugin call of a check of that folder that asks every plugin. The product
+# reports no call time, so a second build stamped with the report alone, no limit, times the calls for the row, which
+# only records.
+slowest() {
+	local report=$work/$1.json gragas=$work/$1/gragas code=0 plugin="" op="" ns="" ms kept
+	kept=$(forget_answers "$work/home-$(basename "$2")")
+	stamped "$gragas" "-X main.callReport=$report"
+	gg "$2" check >"$work/$1.out" 2>&1 || code=$?
+	if [ -s "$report" ]; then
+		read -r plugin op ns <"$report" || [ -n "$ns" ]
+		ms=$((ns / 1000000))
+		got "$1" printed printed "$plugin $op $ms ms, check ended $code, $kept kept answers taken out before it"
+		echo "slowest plugin call: $plugin $op $ms ms (not judged)"
+	else
+		got "$1" "none reported" - "check ended $code, $kept kept answers taken out before it"
+		echo "slowest plugin call: none reported (not judged)"
+	fi
+}
+
+# speed: the released binary's whole check is timed as it is.
 speed() (
 	set -e
-	local began ms code=0 report=$work/call-report.json plugin="" op="" ns="" said=ok
+	local began ms code=0 said=ok kept
 	set_up "$work/speed" ts all
 	began=$(date +%s%N)
 	gg "$work/speed" check >"$work/speed.out" 2>&1 || code=$?
@@ -99,21 +123,17 @@ speed() (
 	got speed-check "$said" - "$ms ms, check ended $code"
 	echo "whole check: $ms ms (limit 60000), ended $code"
 
-	stamped "$work/timed/gragas" "-X main.callReport=$report"
-	gragas=$work/timed/gragas
+	kept=$(kept_answers "$work/home-speed")
 	code=0
-	gg "$work/speed" check >"$work/timed.out" 2>&1 || code=$?
-	said="none reported"
-	if [ -s "$report" ]; then
-		read -r plugin op ns <"$report" || [ -n "$ns" ]
-		ms=$((ns / 1000000)) said=printed
-		got speed-call "$said" printed "$plugin $op $ms ms, check ended $code"
-		echo "slowest plugin call: $plugin $op $ms ms (not judged)"
-	else
-		got speed-call "$said" - "check ended $code"
-		echo "slowest plugin call: none reported (not judged)"
-	fi
+	began=$(date +%s%N)
+	gg "$work/speed" check >"$work/again.out" 2>&1 || code=$?
+	ms=$((($(date +%s%N) - began) / 1000000))
+	got speed-again "$code" - "$ms ms, $kept kept answers before it"
+	echo "the same check again: $ms ms, ended $code, $kept kept answers before it"
 
+	slowest speed-call "$work/speed"
+
+	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
 	stamped "$work/planted/gragas" "-X main.callLimit=1ms"
 	gragas=$work/planted/gragas
 	code=0
@@ -132,6 +152,53 @@ if [ "${TRY_STOP_WHEN_SLOW:-}" = 1 ] && ! awk -F '\t' '$1 == "speed-check" && $2
 	echo "::error::the speed-check row is red, so the other rows do not run: they would not end within the release's time"
 	exit 1
 fi
+
+# base_timed <step>: a check of the project of the base parts, timed. The project is new and not made good, so its
+# findings end the check as they may: the note says how it ended, and each tool that was not checked, without which
+# the time is not that of a whole check. golangci-lint is of other parts than the project's.
+base_timed() {
+	local code red took found kept
+	kept=$(kept_answers "$work/home-base")
+	judged "$work/base" golangci-lint
+	found=$(jq -er '.findings | length' "$work/check.json") || { echo "check printed no list of findings"; return 1; }
+	got "$1" "$code" timed "$took ms, ended $code, $found findings, $kept kept answers before it${red:+; not a whole check: $red}"
+}
+
+# agnix is a tool of the part agents alone, so it is installed and named for this project only. Its npm package gets
+# its program in a script of its own, so scripts are let run.
+speed_base() {
+	local tools=$work/home-base/.config/gragas/tools.json
+	npm install --silent --no-audit --no-fund -g --prefix "$work/bin/npm" agnix@0.62.0
+	machine "$work/home-base"
+	jq --arg at "$work/bin/npm/bin/agnix" '.tools["agnix@0.62.0"] = $at' "$tools" >"$work/base-tools.json"
+	cp "$work/base-tools.json" "$tools"
+	set_up "$work/base" base all
+	echo '{"check_folders":["scripts"],"checks":[],"format":1}' >"$work/base/.gragas/checks.json"
+	mkdir -p "$work/base/scripts"
+	echo 'npx tsc --noEmit' >"$work/base/scripts/build.sh"
+	committed "$work/base" folders-named
+	git -C "$work/base" branch -f base
+	: >"$work/base-ready"
+	base_timed speed-base
+}
+
+speed_base_again() {
+	[ -f "$work/base-ready" ] || { echo "the project of the base parts was not set up"; return 1; }
+	base_timed speed-base-again
+}
+
+speed_base_call() {
+	[ -f "$work/base-ready" ] || { echo "the project of the base parts was not set up"; return 1; }
+	slowest speed-base-call "$work/base"
+}
+
+try_base() (
+	set -e
+	locked="$locked agnix"
+	row speed-base speed_base
+	row speed-base-again speed_base_again
+	row speed-base-call speed_base_call
+)
 
 # Each block is a shell of its own, so that a red one hides none of the others.
 try_ts() (
@@ -425,7 +492,7 @@ try_page() (
 # base_ref_rows are no rows of the table, since they say "not run" until they are switched on: a red one ends the
 # try red by its own end code.
 base_ref=0
-for block in try_ts try_go try_unjudged base_ref_rows try_page; do
+for block in try_base try_ts try_go try_unjudged base_ref_rows try_page; do
 	echo "--- $block"
 	set +e
 	"$block"
