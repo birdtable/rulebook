@@ -3,7 +3,8 @@
 # commit releases, built here. Speed first: a whole check of the new TypeScript project takes at most 60 s.
 # Its slowest plugin call is printed and not judged: its number is set from a later run. A build with a time limit
 # of 1ms has to come out red. Both of those builds start with no kept answer, or they would ask no plugin. Then a
-# TypeScript, a Go and an ast-grep project: the good state ends 0, bad states end 1, and the ESLint page's steps once more, then with a folder ignored in four ways and on a React project.
+# TypeScript, a Go and an ast-grep project: the good state ends 0, bad states end 1, and the ESLint page's steps once
+# more, then with a folder ignored in four ways and on a React project.
 # check runs no linter, so what it is held to is a new ignore comment with no waiver, or a tool config that turns a
 # bound rule off; each bad line without its comment is judged by the tool itself. A second .golangci.yml is refused
 # as a finding of the kind tool-config that cites no rule; the same line in the preset's project.yml ends 1 naming go.errors.1.
