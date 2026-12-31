@@ -98,6 +98,7 @@ slowest() {
 	kept=$(forget_answers "$work/home-$(basename "$2")")
 	stamped "$gragas" "-X main.callReport=$report"
 	gg "$2" check >"$work/$1.out" 2>&1 || code=$?
+	grep -E '^gragas: (plugin call|tool (find|run|read)):' "$work/$1.out" || echo "no line of a call or a tool's run"
 	if [ -s "$report" ]; then
 		read -r plugin op ns <"$report" || [ -n "$ns" ]
 		ms=$((ns / 1000000))
@@ -165,12 +166,13 @@ base_timed() {
 }
 
 # agnix is a tool of the part agents alone, so it is installed and named for this project only. Its npm package gets
-# its program in a script of its own, so scripts are let run.
+# its program in a script of its own, so scripts are let run. The package's bin is a node script that starts that
+# program, and gragas starts no script for a plugin that names no interpreter: the program is named.
 speed_base() {
 	local tools=$work/home-base/.config/gragas/tools.json
 	npm install --silent --no-audit --no-fund -g --prefix "$work/bin/npm" agnix@0.62.0
 	machine "$work/home-base"
-	jq --arg at "$work/bin/npm/bin/agnix" '.tools["agnix@0.62.0"] = $at' "$tools" >"$work/base-tools.json"
+	jq --arg at "$work/bin/npm/lib/node_modules/agnix/bin/agnix-binary" '.tools["agnix@0.62.0"] = $at' "$tools" >"$work/base-tools.json"
 	cp "$work/base-tools.json" "$tools"
 	set_up "$work/base" base all
 	echo '{"check_folders":["scripts"],"checks":[],"format":1}' >"$work/base/.gragas/checks.json"
