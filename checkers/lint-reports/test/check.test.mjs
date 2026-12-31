@@ -96,3 +96,18 @@ test("a rule at warn and a rule that is on with no planted file are found", () =
 	assert.deepEqual(messages("lint-plants", { a: [2], b: 0 }, [{ rule: "a", plant: "p/a.ts" }]), []);
 	assert.equal(run("lint-plants", { "plants.json": "{}" }, made({ a: 2 })).notJudged.length, 1);
 });
+
+test("lint-fatal finds one parse error a file, over every file, and a report it cannot read is not judged", () => {
+	const files = { "src/a.ts": "", "src/b.ts": "" };
+	const of = (report) => run("lint-fatal", files, named({ "report.json": report }));
+	const parse = (line) => ({ ruleId: null, fatal: true, severity: 2, line, message: "Parsing error" });
+	const rows = [
+		{ filePath: "/w/shop/src/a.ts", messages: [{ ruleId: "eqeqeq", severity: 2, line: 1, message: "m" }, parse(3), parse(4)] },
+		{ filePath: "/w/shop/src/b.ts", messages: [parse()] },
+	];
+	assert.deepEqual(of(JSON.stringify(rows)).findings.map((f) => [f.path, f.line]), [["src/a.ts", 3], ["src/b.ts", 1]]);
+	for (const unread of ["no JSON", "{}", "[]", '[{"messages":[]}]', '[{"filePath":"/w/else/c.ts","messages":[]}]', '[{"filePath":"/w/shop/src/a.ts"}]']) {
+		const got = of(unread);
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1], unread);
+	}
+});

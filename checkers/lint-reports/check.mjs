@@ -1,6 +1,7 @@
 // The rulebook's checks over what the project's CI had ESLint write earlier in the job:
 // its JSON report and the printed config of a named file.
 // check(input) reads nothing but input: an entry's `made` holds those files, `files` the tracked ones.
+import { fatal } from "./fatal.mjs";
 import { NotJudged, openInput, renamed } from "./input.mjs";
 
 const DEFAULTS = { testRules: ["max-lines-per-function", "@typescript-eslint/no-non-null-assertion"] };
@@ -157,6 +158,7 @@ export const ENTRIES = {
 	"ts-lint-config-8": outputs,
 	"lint-warn": warns,
 	"lint-plants": planted,
+	"lint-fatal": (x) => fatal(x, report(x)),
 };
 
 export function check(input) {

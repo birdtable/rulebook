@@ -14,6 +14,7 @@ and `input.files` the tracked ones. An entry whose file was not made is in `notJ
 | `ts-lint-config-8` | no file of an output folder is linted | `report`, `outputs` |
 | `lint-warn` | no rule is at warn | `printed` |
 | `lint-plants` | every rule that is on has a planted file | `printed`, `plants` |
+| `lint-fatal` | no file of the report has a fatal parse error | `report` |
 
 `printed` and `report` are files CI writes, handed over as `{path, text}` in the entry's `made` under those names; a row fills each with
 a place (`fills` of `/made/<name>`). `printed` is the JSON of `eslint --print-config <a test file>`; `report` is
@@ -25,6 +26,10 @@ is not told.
 
 `plants` names a tracked JSON file with the list `plants` of `{rule, plant}`, the plant a tracked file. That the rule
 fires on it, and that a clean file has no finding, is not run; a config of another linter is not read.
+
+`lint-fatal` finds one message with `fatal: true` in each file of the report under the project's folder. A message with no
+`ruleId` that is not fatal is left. It does not read another linter's report, and a run that ended before it wrote a
+report shows only as not judged.
 
 Only the one printed file is judged. An output folder that holds nothing when the linter runs gives no finding, since the
 report names only files the linter read.
