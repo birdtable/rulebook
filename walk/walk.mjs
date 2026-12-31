@@ -460,6 +460,8 @@ for (const [, tool, text, where] of plan.out.matchAll(byText)) {
   if (wiring.some((l) => l.place?.file === file && l.text.replace(/,$/, "") === text)) continue;
   red(`--json holds no line for ${tool}, the text plan names it`, `${text} goes in ${where}`);
 }
+// the line for recorded findings is in the text plan alone: these projects have no linter's report to give it
+if (plan.out.includes("gragas baseline <report> --check")) console.log(`NOT PLAYED ${which} | gragas baseline <report> --check, which the text plan names for the pipeline`);
 // git reads a hooks folder only once the person says so
 if (sample.hooks) must(["git", "config", "core.hooksPath", sample.hooks]);
 
@@ -491,16 +493,21 @@ if (sample.landing) {
 }
 // init prints no hook line for a tool with nothing to judge yet. Once the CI file is saved, check names
 // the line, and a person adds what it names
+let first;
 if (sample.noWorkflow) {
-  const asks = run(["gragas", "check"]).out.matchAll(/^wiring-missing .* Fix: add to a line of (hooks\/pre-commit): (.+)$/gm);
+  first = run(["gragas", "check"]);
+  const asks = first.out.matchAll(/^wiring-missing .* Fix: add to a line of (hooks\/pre-commit): (.+)$/gm);
   for (const [, file, line] of asks) {
     put(file, "line", line);
     console.log(`CHANGED ${which} | check asks for a line init did not print: ${line}`);
   }
 }
-// a setup run judges its checks beside main's build
-if (!setup) must(["gragas", "check"]);
+// a setup run judges its later checks beside main's build, where red with both holds nothing. The first check of a
+// project the walked build set up is held to 0 by itself: goparts' own is the one above, before any line it asks for
+if (!first && !sample.old) first = run(["gragas", "check"]);
+if (first && first.status !== 0) red(`the first check ends ${first.status}, not 0`, first.out);
 const wired = commit("wired");
+if (first && setup) console.log(`ROW ${which} | from an empty folder | first check ${first.status} | first commit ${wired.ok ? "goes through" : "refused"} | ${first.ok && wired.ok ? "both as wanted" : "RED"}`);
 // a sample that holds what the linter refuses: expected only where each problem it names is that one
 const expected = (out) => {
   const problems = out.split("\n").filter((l) => /^(##\[error\])?\S+\.go:\d+:\d+: /.test(l));
