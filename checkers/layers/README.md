@@ -64,7 +64,8 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
 - arch.layers.8: it judges from 6 modules on, the `graph-binds-from` option. A declared edge that no import uses
   passes, so a declared list is not held equal to the imports. A file under no module manifest is in no module,
   and a package name the report does not resolve to a tracked file is no edge. Test files are not read. That
-  the commit's message names a new edge is not read: the record is. A record is known by its `adds` alone.
+  the commit's message names a new edge is not read: the record is. A record is known by its `adds` alone. Where the graph file is not at the merge base,
+  or declares no `edges` there, no edge is told as new: a note says so.
 - store.seams.1: only the clients of the `storage-clients` option. A file or socket opened directly is not seen.
 - arch.ports.1, arch.ports.6, arch.layers.5, store.seams.1: files of the `tests` option are not read.
 - arch.layers.14: a family written one row a package (`src/pkg/a`, `src/pkg/b`, no `src/pkg/**`) passes, though

@@ -188,7 +188,8 @@ export const ENTRIES = {
 		const schemaFiles = new Set(rows.map(([, schema]) => schema));
 		const paths = Object.keys(x.files).filter((p) => !skipped(x, p) && p !== table && !schemaFiles.has(p)).sort();
 		unmatched(x, patterns, paths, "dataFiles place");
-		const declared = x.set.placeholders;
+		// An empty one would split every string and so hide all of it.
+		const declared = x.set.placeholders.filter((name) => name !== "");
 		const judged = new Set();
 		for (const path of some(paths.filter((p) => like.some((r) => r.test(p))), "the dataFiles place")) {
 			const schemas = rows.filter(([pattern]) => glob(pattern).test(path)).map(([, schema]) => schema);

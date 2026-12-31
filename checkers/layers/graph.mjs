@@ -59,7 +59,10 @@ function newEdges(x, path, edges) {
 		if (maybeMoved(x.files, x.before, path)) return x.skip(`${path} is not at the merge base`);
 		return x.note(`${path} is not at the merge base: nothing to compare with`);
 	}
-	const old = new Set(edgesOf(json(x.before, path), path).map(([from, to]) => spelled(from, to)));
+	const base = json(x.before, path);
+	// A graph file from before it declared edges has none to compare with.
+	if (base?.edges === undefined) return x.note(`${path} declares no edges at the merge base: nothing to compare with`);
+	const old = new Set(edgesOf(base, `${path} at the merge base`).map(([from, to]) => spelled(from, to)));
 	const fresh = edges.map(([from, to]) => spelled(from, to)).filter((edge) => !old.has(edge));
 	if (!fresh.length) return;
 	const changes = x.set.changes;

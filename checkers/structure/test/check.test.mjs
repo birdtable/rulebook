@@ -300,7 +300,7 @@ test("a data file with no schema, an open schema and a logic delimiter are each 
 		"data/a.json": '{"rows":[{"text":"Hello {name}"},{"text":"${x}"}]}',
 		"data/b.jsonl": '{"text":"a < b"}\n{"text":"<br/>"}\n',
 	};
-	const out = check({ entries: [{ entry: "store-schemas-1", places, options: { placeholders: ["{name}"] } }], files });
+	const out = check({ entries: [{ entry: "store-schemas-1", places, options: { placeholders: ["{name}", ""] } }], files });
 	assert.deepEqual(out.findings.map((f) => f.path), ["schema.json", "data/a.json", "data/b.jsonl", "data/b.jsonl"]);
 	assert.deepEqual(out.notJudged, []);
 });
