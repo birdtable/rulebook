@@ -4,7 +4,7 @@ name: trial walk empty
 
 on:
   push:
-    branches: [trial/walk-empty-main]
+    branches: [trial/timed-calls]
 
 permissions:
   contents: read
@@ -33,4 +33,4 @@ jobs:
       - name: the try, with the base ref rows
         env:
           BASE_REF_ROWS: 'on'
-        run: bash .github/ci/gragas-try-empty.sh 7970b39543b6204cc9762a2d8049f69e4acf7524
+        run: bash .github/ci/gragas-try-empty.sh 9505c8f60712c458836a58b80b5d3f9891cef110

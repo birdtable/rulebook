@@ -90,15 +90,25 @@ else
 fi
 fetch_tools
 
+# since <began>: each line read, with the milliseconds since began, in microseconds, at which it came. The calls and the
+# tools run side by side, so the times alone do not say what the check waited for.
+since() {
+	local line
+	while IFS= read -r line; do echo "$(((${EPOCHREALTIME/[.,]/} - $1) / 1000)) $line"; done
+}
+
 # slowest <step> <folder>: the slowest plugin call of a check of that folder that asks every plugin. The product
 # reports no call time, so a second build stamped with the report alone, no limit, times the calls for the row, which
 # only records.
 slowest() {
-	local report=$work/$1.json gragas=$work/$1/gragas code=0 plugin="" op="" ns="" ms kept
+	local report=$work/$1.json gragas=$work/$1/gragas code=0 plugin="" op="" ns="" ms kept began whole
 	kept=$(forget_answers "$work/home-$(basename "$2")")
 	stamped "$gragas" "-X main.callReport=$report"
-	gg "$2" check >"$work/$1.out" 2>&1 || code=$?
-	grep -E '^gragas: (plugin call|tool (find|ready|run|read|end)):' "$work/$1.out" || echo "no line of a call or a tool's run"
+	began=${EPOCHREALTIME/[.,]/}
+	gg "$2" check 2>&1 | since "$began" >"$work/$1.out" || code=$?
+	whole=$(((${EPOCHREALTIME/[.,]/} - began) / 1000))
+	grep -E '^[0-9]+ gragas: (plugin call|tool (find|ready|run|read|end)):' "$work/$1.out" || echo "no line of a call or a tool's run"
+	echo "the timed build's whole check: $whole ms, ended $code"
 	if [ -s "$report" ]; then
 		read -r plugin op ns <"$report" || [ -n "$ns" ]
 		ms=$((ns / 1000000))
