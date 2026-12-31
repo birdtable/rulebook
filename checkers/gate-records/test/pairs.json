@@ -23,5 +23,6 @@
 	{"entry":"registry-packs","pair":"gates.registry.7/1","path":"gate/packs/web.json","places":{"registry":"gate/registry.json","packs":["gate/packs/web.json"]}},
 	{"entry":"registry-pack-form","pair":"gates.registry.8/1","path":"gate/packs/web.json","places":{"registry":"gate/registry.json","packs":["gate/packs/web.json"]}},
 	{"entry":"framework-packs","pair":"gates.registry.9/1","path":"gate/modules.json","places":{"manifests":["package.json"],"moduleAllow":"gate/modules.json","packs":["gate/packs/web.json"]}},
-	{"entry":"registry-message","pair":"gates.quality.2/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}}
+	{"entry":"registry-message","pair":"gates.quality.2/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
+	{"entry":"lint-off-reason","pair":"gates.exemptions.8/1","path":"eslint.config.mjs","places":{"lintConfigs":["eslint.config.mjs"]}}
 ]

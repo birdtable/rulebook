@@ -3,6 +3,7 @@
 import { posix } from "node:path";
 import { fresh, isDate, NotJudged, own, run } from "./read.mjs";
 import { goModules } from "./go-mod.mjs";
+import { switchedOff } from "./lint-off.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -305,6 +306,13 @@ export const ENTRIES = {
 			if (!filled(row.check)) continue;
 			const missing = lacking(row, { home: "its home", fix: "its fix" });
 			if (missing.length) say(`a failing rule's message names its home and the fix: add ${missing.join(" and ")}`);
+		}
+	},
+	"lint-off-reason": (x) => {
+		for (const path of x.some([x.set.lintConfigs].flat(), "the place lintConfigs")) {
+			for (const { rule, line, said } of switchedOff(path, x.text(path))) {
+				if (!said) x.at(path, line, `${rule} is switched off with no reason: write the measured reason in a comment beside it`);
+			}
 		}
 	},
 	"registry-check": (x) => {
