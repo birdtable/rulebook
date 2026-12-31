@@ -113,7 +113,60 @@ function registry(x) {
 // A row's fields that are not filled, each by the words for it.
 const lacking = (row, fields) => Object.entries(fields).filter(([key]) => !filled(row[key])).map(([, words]) => words);
 
+// Each string a row holds but its id, with the field it stands in.
+function* strings(value, field) {
+	if (typeof value === "string") yield [field, value];
+	else if (value !== null && typeof value === "object") {
+		for (const [key, inner] of Object.entries(value)) yield* strings(inner, field ?? key);
+	}
+}
+
+// Fields whose whole value may be a file.
+const FILES = ["check", "plant", "control", "refusal", "other_plant", "fixture"];
+
+// The files a text of a row claims: a backticked path, or a whole value of a field that names one. A path has a
+// slash and ends in a slash or a file's ending, so a command, a tool's entry and a package name are none.
+function claims(field, text) {
+	const quoted = [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+	return [...quoted, ...(FILES.includes(field) ? [text] : [])]
+		.map((word) => word.replace(/(?:#|::|:\d).*$/, ""))
+		.filter((word) => /^[^\s*<>{}$]+$/.test(word) && !word.includes("://") && word.includes("/") && /(?:\/|\.[A-Za-z][A-Za-z0-9]*)$/.test(word));
+}
+
+// A rule id cited in a text, of a family the registry has. A part of a path is none.
+const CITED = /(?<![\w./-])[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)+\.\d+(?![\w/-]|\.\w)/g;
+
+function held(files, submodules, path) {
+	const clean = posix.normalize(path).replace(/\/$/, "");
+	return own(files, clean) || submodules.includes(clean) || Object.keys(files).some((file) => file.startsWith(`${clean}/`));
+}
+
 export const ENTRIES = {
+	"registry-links": (x) => {
+		const path = x.set.registry;
+		const rows = registry(x);
+		const ids = new Set(rows.map(({ row }) => row.id));
+		const families = new Set([...ids].map((id) => id.split(".")[0]));
+		// Where each id stands as an id, in the file's order.
+		const stands = new Map();
+		for (const { row, say } of rows) {
+			const lines = stands.get(row.id) ?? [];
+			if (!stands.has(row.id)) stands.set(row.id, lines);
+			const text = x.text(path);
+			const marks = [...text.matchAll(/"id"\s*:\s*("(?:[^"\\]|\\.)*")/g)].filter((m) => JSON.parse(m[1]) === row.id);
+			lines.push(marks[lines.length] ? text.slice(0, marks[lines.length].index).split("\n").length : 1);
+			if (lines.length > 1) x.at(path, lines.at(-1), `${row.id}: this id stands twice: give one row another`);
+			for (const [field, value] of strings(row)) {
+				if (field === "id") continue;
+				for (const file of claims(field, value)) {
+					if (!held(x.files, x.submodules, file)) say(`${field} names ${file}, which is not a tracked file`);
+				}
+				for (const [cited] of value.matchAll(CITED)) {
+					if (families.has(cited.split(".")[0]) && !ids.has(cited)) say(`${field} cites ${cited}, which is no row`);
+				}
+			}
+		}
+	},
 	"registry-check": (x) => {
 		for (const { row, say } of registry(x)) {
 			if (filled(row.check) || row.instruction === true) continue;
