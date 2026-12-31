@@ -16,5 +16,8 @@
 	{"entry":"registry-tier","pair":"gates.command.3/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
 	{"entry":"registry-plants","pair":"gates.plants.1/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
 	{"entry":"registry-sides","pair":"gates.plants.4/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
-	{"entry":"registry-links","pair":"gates.registry.3/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}}
+	{"entry":"registry-links","pair":"gates.registry.3/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
+	{"entry":"registry-row","pair":"gates.registry.14/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
+	{"entry":"registry-owner","pair":"gates.registry.4/1","path":"gate/registry.json","places":{"registry":"gate/registry.json"}},
+	{"entry":"registry-rung","pair":"gates.registry.6/1","path":"gate/registry.json","places":{"registry":"gate/registry.json","changes":"gate/changes.json"}}
 ]

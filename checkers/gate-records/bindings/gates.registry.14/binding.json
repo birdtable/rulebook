@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-row",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/registry.json",
+    "options": {
+      "places": {
+        "registry": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file"
+    },
+    "unbound": "Needs the place registry, which the rulebook-checks plugin does not write yet.",
+    "misses": "Holds that the fields are filled, not that they are true. An active row with no check is registry-check's to find, and a row with a check and no plant is registry-plants'. An instruction needs no check and no fixture. A plant counts as the fixture."
+  }
+]

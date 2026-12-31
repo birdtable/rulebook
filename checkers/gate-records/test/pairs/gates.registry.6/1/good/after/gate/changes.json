@@ -1,0 +1,8 @@
+{
+  "changes": [
+    {
+      "moves": "shop.money.1",
+      "to": "zero"
+    }
+  ]
+}

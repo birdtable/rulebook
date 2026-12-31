@@ -51,7 +51,7 @@ function added(x) {
 	const old = own(before, x.set.changes) ? x.rows(x.set.changes, "changes", before) : [];
 	const now = own(x.files, x.set.changes) ? x.rows(x.set.changes, "changes") : [];
 	// A record is what it lets through: its order, its wording and the decision it cites are not.
-	return fresh(now, old, (record) => [record.adds, record.widens, record.raises, record.to]);
+	return fresh(now, old, (record) => [record.adds, record.widens, record.raises, record.moves, record.to]);
 }
 
 function exemptions(x) {
@@ -141,6 +141,11 @@ function held(files, submodules, path) {
 	return own(files, clean) || submodules.includes(clean) || Object.keys(files).some((file) => file.startsWith(`${clean}/`));
 }
 
+// The rows that still bind or may: a retired one is owed nothing.
+const standing = (x) => registry(x).filter(({ row }) => row.status !== "retired");
+
+const RUNGS = ["review", "ratcheted", "zero", "enforced"];
+
 export const ENTRIES = {
 	"registry-links": (x) => {
 		const path = x.set.registry;
@@ -165,6 +170,42 @@ export const ENTRIES = {
 					if (families.has(cited.split(".")[0]) && !ids.has(cited)) say(`${field} cites ${cited}, which is no row`);
 				}
 			}
+		}
+	},
+	// What registry-check and registry-plants find is left to them: an active row with no check, and a check's plants.
+	"registry-row": (x) => {
+		for (const { row, say } of standing(x)) {
+			const checked = filled(row.check) || row.instruction === true;
+			const missing = lacking(row, { status: "a status", zero_by: "its zero_by", prevents: "the failure it prevents" });
+			if (!checked && row.status !== "active") missing.push("a check, or the mark that it is an instruction");
+			if (!checked && !filled(row.fixture) && !filled(row.plant)) missing.push("a fixture");
+			if (missing.length) say(`a row states ${missing.join(", ")}`);
+		}
+	},
+	"registry-owner": (x) => {
+		for (const { row, say } of standing(x)) {
+			const owners = [row.owner, row.card].flat().filter(filled);
+			if (owners.length === 0) say("no owner: name one in owner or card");
+			else if (owners.length > 1) say(`more than one owner (${owners.join(", ")}): keep one owner or card`);
+		}
+	},
+	"registry-rung": (x) => {
+		const rows = standing(x);
+		for (const { row, say } of rows) {
+			if (row.rung === undefined && !filled(row.check)) continue;
+			if (!RUNGS.includes(row.rung)) say(`its rung is one of ${RUNGS.join(", ")}`);
+		}
+		const before = x.base();
+		stayed(x, "registry");
+		const path = x.set.registry;
+		const old = own(before, path) ? x.rows(path, "rules", before) : [];
+		const moved = rows.filter(({ row }) => old.some((was) => was.id === row.id && was.rung !== undefined && was.rung !== row.rung));
+		if (!moved.length) return;
+		const records = added(x);
+		for (const { row, say } of moved) {
+			if (records.some((record) => record.moves === row.id && record.to === row.rung)) continue;
+			const was = old.find((other) => other.id === row.id);
+			say(`its rung moved from ${was.rung} to ${row.rung ?? "none"} with no record in changes that moves it`);
 		}
 	},
 	"registry-check": (x) => {
