@@ -185,3 +185,96 @@ test("widened-exemption: base settings that name another exemptions, or can't be
 	const got = run({}, was);
 	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
 });
+
+// The entries over a project's registry of its rules and over its packs. `text` is what a row is planted in.
+const text = (value) => (typeof value === "string" ? value : JSON.stringify(value, null, 2));
+const said = (entry, files, places, before) => {
+	const made = (tree) => tree && Object.fromEntries(Object.entries(tree).map(([path, value]) => [path, text(value)]));
+	const got = one(entry, made(files), places, made(before));
+	return [got.findings.map((f) => f.message), got.notJudged.map((n) => n.reason)];
+};
+const gives = (got, ...words) => {
+	assert.deepEqual(got[1], []);
+	assert.equal(got[0].length, words.length, got[0].join("\n"));
+	for (const [i, word] of words.entries()) assert.ok(got[0][i].includes(word), `${got[0][i]} lacks ${word}`);
+};
+
+test("registry-links finds a doubled id, a missing file and an unknown cited id, and passes what it cannot tell", () => {
+	const run = (rules, extra = {}) => said("registry-links", { "r.json": { rules }, "docs/a.md": "", ...extra }, { registry: "r.json" });
+	gives(run([{ id: "a.b.1" }, { id: "a.b.1" }]), "this id stands twice");
+	gives(run([{ id: "a.b.1", note: "read `docs/gone.md`" }]), "docs/gone.md, which is not a tracked file");
+	gives(run([{ id: "a.b.1", control: "plants/gone.ts" }]), "plants/gone.ts, which is not a tracked file");
+	gives(run([{ id: "a.b.1", zero_by: "a.c.2" }]), "a.c.2, which is no row");
+	// A command, a tool's entry, a package, a folder that is there, a version and another family's words.
+	gives(run([{ id: "a.b.1", check: "gate-records/registry-check", note: "`go test ./...`, `@acme/ui`, `docs/`, `docs/a.md#top`, v1.2.3, z.y.9 and `plants/a.b.7.json`" }], { "plants/a.b.7.json": "" }));
+});
+
+test("a registry row is held to its fields, its one owner, its message and its rung", () => {
+	const row = { id: "a.b.1", status: "active", check: "c", zero_by: "z", prevents: "p", plant: "q", owner: "web", home: "h", fix: "f", rung: "review" };
+	const without = (...keys) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key)));
+	const run = (entry, rows) => said(entry, { "r.json": { rules: rows } }, { registry: "r.json" });
+	for (const [key, word] of [["status", "a status"], ["zero_by", "zero_by"], ["prevents", "prevents"]]) gives(run("registry-row", [without(key)]), word);
+	gives(run("registry-row", [{ ...without("check", "plant"), status: "proposed" }]), "a check, or the mark that it is an instruction, a fixture");
+	// registry-check's and registry-plants' own findings are not said twice.
+	gives(run("registry-row", [without("plant")]));
+	gives(run("registry-row", [{ ...without("check", "plant"), instruction: true }, { id: "a.b.2", status: "retired" }]));
+	gives(run("registry-owner", [without("owner")]), "no owner");
+	gives(run("registry-owner", [{ ...row, card: "cards/x.md" }]), "more than one owner");
+	gives(run("registry-owner", [row, { id: "a.b.2", status: "retired" }]));
+	gives(run("registry-message", [without("home")]), "add its home");
+	gives(run("registry-message", [without("fix")]), "add its fix");
+	gives(run("registry-message", [without("check", "home", "fix")]));
+	const rung = (now, was, changes = []) =>
+		said("registry-rung", { "r.json": { rules: [now] }, "c.json": { changes } }, { registry: "r.json", changes: "c.json" }, { "r.json": { rules: [was] }, "c.json": { changes: [] } });
+	gives(rung({ ...row, rung: "warn" }, { ...row, rung: "warn" }), "its rung is one of");
+	gives(rung(without("rung"), without("rung")), "its rung is one of");
+	gives(rung({ ...row, rung: "zero" }, row), "moved from review to zero");
+	gives(rung({ ...row, rung: "zero" }, row, [{ moves: "a.b.1", to: "enforced" }]), "moved from review to zero");
+	gives(rung({ ...row, rung: "zero" }, row, [{ moves: "a.b.1", to: "zero" }]));
+	gives(rung(row, without("rung")));
+});
+
+test("a pack is held to its closed form, its own ids and its exemptions", () => {
+	const good = { id: "w.a.1", level: "gate", check: "c", plant: "p", narrows: [{ id: "a.b.1", reason: "r" }] };
+	const run = (entry, pack) => said(entry, { "r.json": { rules: [{ id: "a.b.1" }] }, "p.json": pack }, { registry: "r.json", packs: ["p.json"] });
+	const pack = (row, exemptions) => ({ pack: "web", rows: [row], ...(exemptions ? { exemptions } : {}) });
+	gives(run("registry-packs", pack({ ...good, id: "a.b.1" })), "never edits a base row");
+	gives(run("registry-packs", pack(good, [{ rule: "a.b.1", reason: "r" }])), "needs a kind");
+	gives(run("registry-packs", pack(good, [{ kind: "demo", rule: "a.b.1" }])), "a reason of one line");
+	gives(run("registry-packs", pack(good, [{ kind: "demo", rule: "a.b.1", reason: "one\ntwo" }])), "a reason of one line");
+	gives(run("registry-packs", pack(good, [{ kind: "demo", rule: "a.b.1", reason: "r" }])));
+	gives(run("registry-pack-form", pack(good, [{ kind: "demo", rule: "a.b.1", reason: "costs ${more}" }])));
+	gives(run("registry-pack-form", pack({ ...good, when: "x" })), "no field when");
+	gives(run("registry-pack-form", { ...pack(good), extends: "base" }), "no field extends");
+	gives(run("registry-pack-form", pack({ ...good, check: "${tool}" })), "holds an expression");
+	for (const key of ["level", "check", "plant"]) gives(run("registry-pack-form", pack({ ...good, [key]: undefined })), key);
+	gives(run("registry-pack-form", pack({ ...good, narrows: [{ id: "a.b.1" }] })), "with no reason");
+	gives(run("registry-pack-form", pack({ ...good, narrows: [{ id: "a.b.9", reason: "r" }] })), "which is no base row");
+	gives(run("registry-pack-form", pack({ ...good, narrows: "a.b.1" })), "a list of base rows");
+});
+
+test("a direct requirement is held to a pack with plants", () => {
+	const gomod = 'module x\n\nrequire (\n\texample.com/web v1.0.0\n\texample.com/deep v1.0.0 // indirect\n)\n';
+	const run = (allow, rows = [{ plant: "p" }]) =>
+		said("framework-packs", { "go.mod": gomod, "m.json": { allow }, "p.json": { pack: "web", rows } }, { manifests: ["go.mod"], moduleAllow: "m.json", packs: ["p.json"] });
+	const allow = { module: "example.com/web", pack: "web" };
+	gives(run([allow]));
+	gives(run([]), "names no pack");
+	gives(run([{ module: "example.com/web" }]), "names no pack");
+	gives(run([{ ...allow, pack: "mobile" }]), "the pack mobile is not there");
+	gives(run([allow], [{ id: "w.a.1" }]), "holds no plants");
+});
+
+test("a rule switched off with no comment beside it is found in each config form", () => {
+	const run = (path, config) => said("lint-off-reason", { [path]: config }, { lintConfigs: [path] });
+	const flat = (rules) => `export default [{ files: ["**/*.ts"], rules: {\n${rules}\n} }];\n`;
+	gives(run("eslint.config.mjs", flat('"a/b": "off",')), "a/b is switched off");
+	gives(run("eslint.config.mjs", flat("eqeqeq: 0,")), "eqeqeq is switched off");
+	gives(run("eslint.config.mjs", flat('"a": ["off", { x: 1 }],')), "a is switched off");
+	gives(run("eslint.config.mjs", flat("// why\n\"a\": \"off\",\n\"b\": \"off\",")), "b is switched off");
+	gives(run("eslint.config.mjs", flat('"a": "error", // about a\n"b": "off",')), "b is switched off");
+	gives(run("eslint.config.mjs", flat('"a": "off", // why\n"b": ["error", { c: 0, d: "off", e: null }],\n"f": "error", g: /x\\/*y/,')));
+	gives(run("biome.json", '{"linter":{"rules":{"style":{"noX":"off","noY":{"level":"off"}}}}}'), "noX", "noY");
+	gives(run(".golangci.yml", "linters:\n  disable:\n    - lll\n    # measured: 40 of 41 findings\n    - wsl\nrules:\n  - name: line\n    disabled: true\n"), "lll", "line");
+	gives(run(".stylelintrc.yml", "rules:\n  color-named: null\n  unit-list: off # why\n"), "color-named");
+});

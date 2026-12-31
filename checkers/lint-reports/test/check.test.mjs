@@ -85,3 +85,14 @@ test("a root config renamed among several is named", () => {
 	});
 	assert.match(got.notJudged[0]?.reason ?? "", /b\.config\.js/);
 });
+
+test("a rule at warn and a rule that is on with no planted file are found", () => {
+	const made = (rules) => named({ "printed.json": JSON.stringify({ rules }) });
+	const files = (plants) => ({ "plants.json": JSON.stringify({ plants }), "p/a.ts": "" });
+	const messages = (entry, rules, plants = []) => run(entry, files(plants), made(rules)).findings.map((f) => f.message);
+	assert.deepEqual(messages("lint-warn", { a: ["warn"], b: 1, c: [2], d: "off" }).map((m) => m.split(" ")[0]), ["a", "b"]);
+	assert.match(messages("lint-plants", { a: [2], b: "off" })[0], /^a is on and has no plant/);
+	assert.match(messages("lint-plants", { a: "error" }, [{ rule: "a", plant: "p/gone.ts" }])[0], /not a tracked file/);
+	assert.deepEqual(messages("lint-plants", { a: [2], b: 0 }, [{ rule: "a", plant: "p/a.ts" }]), []);
+	assert.equal(run("lint-plants", { "plants.json": "{}" }, made({ a: 2 })).notJudged.length, 1);
+});
