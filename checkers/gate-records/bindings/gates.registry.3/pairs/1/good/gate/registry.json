@@ -7,7 +7,7 @@
     },
     {
       "id": "shop.money.2",
-      "note": "See `gate/plants/money.ts`."
+      "note": "See `gate/plants/money.ts`, `os/exec.Command`, `gopkg.in/yaml.v3` and the route `/api/v1/`."
     }
   ]
 }

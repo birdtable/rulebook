@@ -138,6 +138,14 @@ function claims(field, text) {
 // A rule id cited in a text, of a family the registry has. A part of a path is none.
 const CITED = /(?<![\w./-])[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)+\.\d+(?![\w/-]|\.\w)/g;
 
+// Whether a word with a slash can be told to be a file of this tree: its first folder is one the tree holds, and it
+// ends in a slash or in an ending a tracked file has. A symbol, a module path and a route are none.
+function ofTree(files, submodules, word) {
+	const [first] = posix.normalize(word).split("/");
+	const ending = /\.[^./]*$/.exec(word)?.[0];
+	return first !== "" && held(files, submodules, first) && (word.endsWith("/") || Object.keys(files).some((file) => file.endsWith(ending)));
+}
+
 function held(files, submodules, path) {
 	const clean = posix.normalize(path).replace(/\/$/, "");
 	return own(files, clean) || submodules.includes(clean) || Object.keys(files).some((file) => file.startsWith(`${clean}/`));
@@ -196,7 +204,7 @@ export const ENTRIES = {
 			for (const [field, value] of strings(row)) {
 				if (field === "id") continue;
 				for (const file of claims(field, value)) {
-					if (!held(x.files, x.submodules, file)) say(`${field} names ${file}, which is not a tracked file`);
+					if (ofTree(x.files, x.submodules, file) && !held(x.files, x.submodules, file)) say(`${field} names ${file}, which is not a tracked file`);
 				}
 				for (const [cited] of value.matchAll(CITED)) {
 					if (families.has(cited.split(".")[0]) && !ids.has(cited)) say(`${field} cites ${cited}, which is no row`);

@@ -78,6 +78,7 @@ function yaml(text) {
 	const found = [];
 	let list;
 	let rules;
+	let child;
 	let named;
 	lines.forEach((raw, at) => {
 		const code = raw.replace(/(^|\s)#.*$/, "").trimEnd();
@@ -96,8 +97,12 @@ function yaml(text) {
 			if (!value) list = indent;
 			else for (const name of value.replace(/^\[|\]$/g, "").split(",")) if (name.trim()) add(name.trim().replace(/^["']|["']$/g, ""));
 		} else if (key === "disabled" && value === "true") add(named ?? "a rule");
-		else if (key === "rules" && !value) rules = indent;
-		else if (rules !== undefined && /^(?:null|~|0|["']?off["']?)$/.test(value)) add(key);
+		else if (key === "rules" && !value) [rules, child] = [indent, undefined];
+		else if (rules !== undefined) {
+			// As in a script: a nought or null deeper in is an option of a rule, not its severity.
+			child ??= indent;
+			if (/^["']?off["']?$/.test(value) || (indent === child && /^(?:null|~|0)$/.test(value))) add(key);
+		}
 	});
 	return found;
 }

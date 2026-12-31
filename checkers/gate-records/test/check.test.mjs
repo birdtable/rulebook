@@ -200,11 +200,13 @@ const gives = (got, ...words) => {
 };
 
 test("registry-links finds a doubled id, a missing file and an unknown cited id, and passes what it cannot tell", () => {
-	const run = (rules, extra = {}) => said("registry-links", { "r.json": { rules }, "docs/a.md": "", ...extra }, { registry: "r.json" });
+	const run = (rules, extra = {}) => said("registry-links", { "r.json": { rules }, "docs/a.md": "", "plants/a.ts": "", ...extra }, { registry: "r.json" });
 	gives(run([{ id: "a.b.1" }, { id: "a.b.1" }]), "this id stands twice");
 	gives(run([{ id: "a.b.1", note: "read `docs/gone.md`" }]), "docs/gone.md, which is not a tracked file");
 	gives(run([{ id: "a.b.1", control: "plants/gone.ts" }]), "plants/gone.ts, which is not a tracked file");
 	gives(run([{ id: "a.b.1", zero_by: "a.c.2" }]), "a.c.2, which is no row");
+	// A symbol, a module path, a route, a folder the tree does not hold and an ending no file has are not told to be files.
+	gives(run([{ id: "a.b.1", note: "`os/exec.Command`, `crypto/sha256.New`, `gopkg.in/yaml.v3`, `/api/v1/`, `docs/exec.Command`, `gone/a.md`" }]));
 	// A command, a tool's entry, a package, a folder that is there, a version and another family's words.
 	gives(run([{ id: "a.b.1", check: "gate-records/registry-check", note: "`go test ./...`, `@acme/ui`, `docs/`, `docs/a.md#top`, v1.2.3, z.y.9 and `plants/a.b.7.json`" }], { "plants/a.b.7.json": "" }));
 });
@@ -276,5 +278,6 @@ test("a rule switched off with no comment beside it is found in each config form
 	gives(run("eslint.config.mjs", flat('"a": "off", // why\n"b": ["error", { c: 0, d: "off", e: null }],\n"f": "error", g: /x\\/*y/,')));
 	gives(run("biome.json", '{"linter":{"rules":{"style":{"noX":"off","noY":{"level":"off"}}}}}'), "noX", "noY");
 	gives(run(".golangci.yml", "linters:\n  disable:\n    - lll\n    # measured: 40 of 41 findings\n    - wsl\nrules:\n  - name: line\n    disabled: true\n"), "lll", "line");
+	gives(run(".stylelintrc.yml", "rules:\n  a:\n    max: 0\n    other: null\n  b:\n    severity: off\n"), "severity");
 	gives(run(".stylelintrc.yml", "rules:\n  color-named: null\n  unit-list: off # why\n"), "color-named");
 });

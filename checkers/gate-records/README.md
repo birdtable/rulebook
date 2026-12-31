@@ -58,7 +58,7 @@ none of them.
 
 | Entry | Finds |
 |---|---|
-| `registry-links` | an id that stands twice; a file a row names that is not tracked (a backticked path, or a whole `check`, `plant`, `control`, `refusal`, `other_plant` or `fixture`, with a slash and an ending); a cited id, of a family the registry has, that is no row |
+| `registry-links` | an id that stands twice; a file a row names that is not tracked (a backticked path, or a whole `check`, `plant`, `control`, `refusal`, `other_plant` or `fixture`, with a slash and an ending, under a first folder the tree holds and with an ending a tracked file has); a cited id, of a family the registry has, that is no row |
 | `registry-row` | a row with no `status`, `zero_by` or `prevents`; with no `check` and no mark where it is not `active`; with no check, mark, `fixture` or `plant` |
 | `registry-owner` | a row with no `owner` or `card`, or more than one |
 | `registry-rung` | a rung that is not `review`, `ratcheted`, `zero` or `enforced`, on a row with a check or a rung; a rung moved since the merge base with no record |
@@ -72,7 +72,8 @@ A pack is JSON `{pack, rows, exemptions}`: a row is `{id, level, check, plant, n
 `{kind, rule, reason}`. The module allow file is JSON with the list `allow` of `{module, pack}`.
 
 Misses: a ticket a row cites is not looked up and a command it names is not run; ids cited outside the registry are not
-read; cards kept in other files are not read; no schema file is read, and logic written inside a value without `${` is
+read; a named file whose whole top folder is gone, or that was the last of its ending, passes; a pack no allow record
+names is not found; cards kept in other files are not read; no schema file is read, and logic written inside a value without `${` is
 not seen; every requirement is asked for a pack, a framework or not, and `devDependencies` are not read; the first
 screen of a failing test is a review question; `lint-off-reason` runs no config, so a rule switched off through a
 variable, a spread, an ignored pattern or a preset left out is not seen, and it cannot tell that a comment gives a
