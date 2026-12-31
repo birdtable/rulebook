@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, ENTRIES } from "../check.mjs";
 
-const OPTIONS = { configs: ["*.config.*"], outputs: ["dist", "coverage"] };
+const OPTIONS = { configs: ["*.config.*"], outputs: ["dist", "coverage"], plants: "plants.json" };
 
 function tree(folder, at = "") {
 	const out = {};

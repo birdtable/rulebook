@@ -74,6 +74,43 @@ function testRules(x) {
 	}
 }
 
+// The severity each rule of the printed config has: 0, 1 or 2.
+function severities(config, path) {
+	return Object.entries(config.rules).map(([rule, value]) => {
+		const set = [value].flat()[0];
+		const severity = { off: 0, warn: 1, error: 2 }[set] ?? set;
+		if (![0, 1, 2].includes(severity)) throw new NotJudged(`${path}: ${rule} has no severity`);
+		return [rule, severity];
+	});
+}
+
+function warns(x) {
+	const { path, config } = printed(x);
+	for (const [rule, severity] of severities(config, path)) {
+		if (severity === 1) x.at(path, 1, `${rule} is at warn: make it error or off`);
+	}
+}
+
+// The list a project keeps of the rules it planted a violation of, each with the file that holds it.
+function planted(x) {
+	const { path, config } = printed(x);
+	const on = severities(config, path).filter(([, severity]) => severity > 0);
+	if (!on.length) throw new NotJudged(`${path} has no rule on`);
+	const [file] = list(x, "plants");
+	let plants;
+	try {
+		plants = JSON.parse(x.files[file]).plants;
+	} catch {
+		plants = undefined;
+	}
+	if (!Array.isArray(plants)) throw new NotJudged(`${file} holds no list \`plants\``);
+	for (const [rule] of on) {
+		const rows = plants.filter((row) => row?.rule === rule);
+		if (!rows.length) x.at(file, 1, `${rule} is on and has no plant: add a file it fires on, and list it`);
+		else if (!rows.some((row) => own(x.files, row.plant))) x.at(file, 1, `${rule}: its plant is not a tracked file`);
+	}
+}
+
 // The tracked files a place names, each with its row of the report.
 function rootConfigs(x) {
 	const patterns = list(x, "configs").map(glob);
@@ -118,6 +155,8 @@ export const ENTRIES = {
 	"ts-lint-config-7-parse": parse,
 	"ts-lint-config-7-ignored": ignored,
 	"ts-lint-config-8": outputs,
+	"lint-warn": warns,
+	"lint-plants": planted,
 };
 
 export function check(input) {
