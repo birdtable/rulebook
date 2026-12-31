@@ -51,7 +51,7 @@ function glob(pattern) {
 	return new RegExp(`^${body}$`);
 }
 
-function context(input, options, places, found, entry, skipped, had, notes) {
+function context(input, options, places, found, entry, skipped, had, notes, made, wasOptions) {
 	// A place the program has not filled leaves the entry unjudged.
 	const set = new Proxy({ ...DEFAULTS, ...options, ...places }, {
 		get(all, key) {
@@ -65,6 +65,9 @@ function context(input, options, places, found, entry, skipped, had, notes) {
 		skip: (reason) => skipped.push({ entry, reason }),
 		files: input.files,
 		before: input.before,
+		made: made ?? {},
+		had,
+		wasOptions,
 		// Why the file of the place `key` can't be compared with the base's, or nothing where it can.
 		compare: (key, path = set[key]) => {
 			const { why, note } = unlike(input.files, input.before, had, key, set[key], path);
@@ -74,6 +77,9 @@ function context(input, options, places, found, entry, skipped, had, notes) {
 		digest: (path) => input.digest(path),
 		scanned: () => scanned(input),
 		blobs: () => blobs(input),
+		report(path, line, message) {
+			found.push({ entry, path, line, message });
+		},
 		at(path, needle, message) {
 			const line = needle && own(input.files, path) ? lineOf(input.files[path], needle) : 1;
 			found.push({ entry, path, line, message });
@@ -133,7 +139,102 @@ function tokenCopies(x) {
 	}
 }
 
+// The first line at which the tracked page and the rendered one part, and how many lines do.
+function parts(page, rendered) {
+	const a = page.split("\n");
+	const b = rendered.split("\n");
+	const differ = Array.from({ length: Math.max(a.length, b.length) }, (_, i) => i).filter((i) => a[i] !== b[i]);
+	return differ.length ? { line: Math.min(differ[0] + 1, a.length), many: differ.length } : undefined;
+}
+
+// A page is what its data makes. CI renders each listed page and hands it over as the made file of the page's path.
+function numberPages(x) {
+	const list = x.set.numberPages;
+	const rows = json(x.files, list);
+	if (!Array.isArray(rows)) throw new NotJudged(`${list} is not a list`);
+	for (const row of some(rows, list)) {
+		const { page, data, command } = row ?? {};
+		if (typeof page !== "string" || page === "") {
+			x.skip(`${list}: a row names no page`);
+			continue;
+		}
+		const sources = [data].flat().filter((d) => typeof d === "string" && d !== "");
+		if (!sources.length || typeof command !== "string" || command.trim() === "") {
+			x.at(list, page, `${page} is listed with no ${sources.length ? "command" : "data"}`);
+		}
+		for (const source of sources) {
+			if (!own(x.files, source)) x.at(list, source, `${page}: its data file ${source} is not tracked`);
+		}
+		const rendered = own(x.made, page) ? x.made[page] : undefined;
+		if (typeof rendered?.text !== "string") x.skip(`${page} was not rendered in this run`);
+		else if (rendered.path === page) x.skip(`${page} was rendered over the tracked page, so there is nothing to compare`);
+		else if (!own(x.files, page)) x.at(list, page, `${page} is listed and not tracked`);
+		else {
+			const off = parts(x.files[page], rendered.text);
+			if (off) {
+				const message = `${page} is not what its data makes: ${off.many} line(s) differ from the rendered page, the first here`;
+				x.report(page, off.line, message);
+			}
+		}
+	}
+}
+
+// What names a row of a list, so that a row put before it does not move its numbers.
+const nameOf = (row, i) => ["id", "name", "key", "path"].map((k) => row?.[k]).find((v) => typeof v === "string") ?? String(i);
+
+// Every value at or under one of `keys`, by where it lies: [key, value] under the path to it.
+function frozen(value, keys, path, under = undefined, out = new Map()) {
+	if (value === null || typeof value !== "object") {
+		if (under !== undefined) {
+			const at = JSON.stringify(path);
+			if (out.has(at)) throw new NotJudged(`two rows are named alike at ${path.join(" > ")}`);
+			out.set(at, { key: under, value, name: path.join(" > "), leaf: path.at(-1) });
+		}
+		return out;
+	}
+	for (const [k, v] of Object.entries(value)) {
+		const step = Array.isArray(value) ? nameOf(v, k) : k;
+		frozen(v, keys, [...path, step], under ?? (!Array.isArray(value) && keys.includes(k) ? k : undefined), out);
+	}
+	return out;
+}
+
+// A frozen number only falls. ceiling-raise and budget-raise hold this for their own records; this is any data file.
+function frozenFalls(x) {
+	const paths = [x.set.frozen].flat();
+	const keys = x.set.frozenKeys;
+	if (!Array.isArray(keys) || !keys.length) throw new NotJudged("the option frozenKeys is not a list of keys");
+	if (x.before === undefined) throw new NotJudged("there is no merge base");
+	if (x.had === null || x.wasOptions === null) throw new NotJudged("the settings at the merge base can't be read");
+	const dropped = (x.wasOptions?.frozenKeys ?? []).filter((k) => !keys.includes(k));
+	if (dropped.length) x.skip(`frozenKeys no longer names ${dropped.join(" and ")}, which it named at the merge base`);
+	const named = new Set();
+	let held = 0;
+	for (const path of some(paths, "the place frozen")) {
+		const now = frozen(json(x.files, path), keys, []);
+		for (const { key, value } of now.values()) if (typeof value === "number") named.add(key);
+		held += now.size;
+		const why = x.compare("frozen", path);
+		if (why) {
+			x.skip(why);
+			continue;
+		}
+		if (!own(x.before, path)) continue;
+		const old = frozen(json(x.before, path), keys, []);
+		for (const [at, was] of old) {
+			const row = now.get(at);
+			if (typeof was.value !== "number" || !row) continue;
+			if (typeof row.value !== "number") x.skip(`${path}: ${row.name} was ${was.value} and is no number now`);
+			else if (row.value > was.value) x.at(path, `"${row.leaf}"`, `${row.name} rose from ${was.value} to ${row.value}: a frozen number only falls`);
+		}
+	}
+	if (!held) throw new NotJudged(`no data file of the place frozen holds anything under ${keys.join(" or ")}`);
+	for (const key of keys) if (!named.has(key)) x.skip(`no frozen number under the key ${key}`);
+}
+
 export const ENTRIES = {
+	"gates-measures-1-1": numberPages,
+	"gates-measures-1-2": frozenFalls,
 	"supply-provenance-8": tokenCopies,
 	"arch-shared-5-1": (x) => {
 		for (const c of some(copies(x), x.set.copies)) {
@@ -289,7 +390,7 @@ export const ENTRIES = {
 };
 
 /**
- * input: {entries: [{entry, options?, places?}], files: {path: text}, before?: {path: text}}.
+ * input: {entries: [{entry, options?, places?, made?}], files: {path: text}, before?: {path: text}}.
  * before is undefined where there is no merge base; a path it lacks is a new file.
  */
 export function check(input) {
@@ -297,7 +398,7 @@ export function check(input) {
 	const findings = [];
 	const notJudged = [];
 	const notes = [];
-	for (const { entry, options, places, basePlaces } of input.entries) {
+	for (const { entry, options, places, basePlaces, baseOptions, made } of input.entries) {
 		if (!own(ENTRIES, entry)) {
 			notJudged.push({ entry, reason: "no such entry" });
 			continue;
@@ -305,7 +406,7 @@ export function check(input) {
 		const found = [];
 		const skipped = [];
 		try {
-			ENTRIES[entry](context(input, options, places, found, entry, skipped, basePlaces, notes));
+			ENTRIES[entry](context(input, options, places, found, entry, skipped, basePlaces, notes, made, baseOptions));
 			findings.push(...found);
 			notJudged.push(...skipped);
 		} catch (e) {

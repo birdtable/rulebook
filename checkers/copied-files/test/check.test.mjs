@@ -33,10 +33,12 @@ const places = {
 	copies: "copies.json",
 	doc: "docs/cli.md",
 	gate: "Taskfile.yml",
+	frozen: "gate/frozen.json",
 	generators: "generators.json",
 	lock: "template.lock",
 	managed: "template/managed.txt",
 	manifest: "shared.manifest.json",
+	numberPages: "numbers.json",
 	packageFile: "package.json",
 	questionFile: "template/questions.json",
 	record: "record.json",
@@ -52,18 +54,24 @@ const places = {
 };
 
 // A pair with before/ and after/ is a change against its base. A pair's own places replace the shared ones.
-function run(entry, dir, own) {
+// A file under made/ is one CI rendered: it is not tracked, and is handed over under the path after made/.
+function run(entry, dir, own, set) {
 	const before = existsSync(join(dir, "before")) ? read(join(dir, "before")) : undefined;
 	const files = existsSync(join(dir, "after")) ? { ...read(dir), ...read(join(dir, "after")) } : read(dir);
-	const options = files["today.txt"] ? { today: files["today.txt"].trim() } : undefined;
-	return check({ entries: [{ entry, options, places: { ...places, ...own } }], files, before });
+	const options = files["today.txt"] ? { today: files["today.txt"].trim() } : set;
+	const made = {};
+	for (const path of Object.keys(files).filter((p) => p.startsWith("made/"))) {
+		made[path.slice("made/".length)] = { path, text: files[path] };
+		delete files[path];
+	}
+	return check({ entries: [{ entry, options, made, places: { ...places, ...own } }], files, before });
 }
 
-for (const { entry, pair, path, places: own } of pairs) {
+for (const { entry, pair, path, places: own, options } of pairs) {
 	const dir = join(here, "pairs", ...pair.split("/"));
 	test(`${entry} over ${pair}`, () => {
-		assert.deepEqual(run(entry, join(dir, "good"), own), { findings: [], notJudged: [] });
-		const { findings, notJudged } = run(entry, join(dir, "bad"), own);
+		assert.deepEqual(run(entry, join(dir, "good"), own, options), { findings: [], notJudged: [] });
+		const { findings, notJudged } = run(entry, join(dir, "bad"), own, options);
 		assert.deepEqual(notJudged, []);
 		assert.ok(findings.some((f) => f.path === path), `found at ${findings.map((f) => f.path)}, not at ${path}`);
 		for (const f of findings) assert.deepEqual([f.entry, f.line > 0, f.message !== ""], [entry, true, true]);
@@ -201,4 +209,40 @@ test("code-duplication-2-2: base settings that name another baseline, or can't b
 	for (const path of [named["baseline"]].flat()) delete was[path];
 	const got = run({}, was);
 	assert.ok(got.notes?.some((n) => n.message.endsWith("nothing to compare with")), JSON.stringify(got));
+});
+
+test("a listed page without its source is found, and one that was not rendered is not judged", () => {
+	const entry = "gates-measures-1-1";
+	const run = (rows, files, made) => judged(runnerInput({ entries: [{ entry, places: { numberPages: "n.json" }, made }], files: { "n.json": JSON.stringify(rows), ...files } }));
+	const row = { page: "s.md", data: "d.json", command: "render" };
+	const made = { "s.md": { path: "out/s.md", text: "3\n" } };
+	const files = { "s.md": "3\n", "d.json": "{}" };
+	assert.deepEqual(run([row], files, made), { findings: [], notJudged: [] });
+	const messages = (got) => got.findings.map((f) => f.message);
+	assert.deepEqual(messages(run([{ page: "s.md", command: "render" }], files, made)), ["s.md is listed with no data"]);
+	assert.deepEqual(messages(run([{ page: "s.md", data: "d.json" }], files, made)), ["s.md is listed with no command"]);
+	assert.deepEqual(messages(run([row], { "s.md": "3\n" }, made)), ["s.md: its data file d.json is not tracked"]);
+	assert.deepEqual(messages(run([row], { "d.json": "{}" }, made)), ["s.md is listed and not tracked"]);
+	for (const got of [run([row], files), run([row], files, { "s.md": { path: "s.md", text: "4\n" } }), run([], files, made), run([row], { "n.json": "{}" }, made)]) {
+		assert.deepEqual([got.findings, got.notJudged.map((n) => n.entry)], [[], [entry]], JSON.stringify(got));
+	}
+});
+
+test("a frozen number is followed by its row's name, and what can't be compared is said", () => {
+	const entry = "gates-measures-1-2";
+	const places = { frozen: "f.json" };
+	const run = (now, was, more = {}) =>
+		judged(runnerInput({ entries: [{ entry, places, options: { frozenKeys: ["count"] }, ...more }], files: { "f.json": JSON.stringify(now) }, before: was && { "f.json": JSON.stringify(was) } }));
+	const a = { id: "a", count: 1 };
+	const b = { id: "b", count: 5 };
+	assert.deepEqual(run([b, a], [a, b]), { findings: [], notJudged: [] });
+	assert.equal(run([{ id: "a", count: 2 }, b], [b, a]).findings.length, 1);
+	assert.equal(run({ count: { "x.go": 4 } }, { count: { "x.go": 3 } }).findings.length, 1);
+	const unjudged = (got, words) => assert.ok(got.notJudged.some((n) => n.reason.includes(words)), JSON.stringify(got));
+	unjudged(run([a], undefined), "there is no merge base");
+	unjudged(run([{ id: "a", count: "9" }], [a]), "is no number now");
+	unjudged(run([a], [a], { baseOptions: { frozenKeys: ["count", "max"] } }), "no longer names max");
+	unjudged(run([a], [a], { baseOptions: null }), "can't be read");
+	unjudged(run([a], [a], { basePlaces: { frozen: "old.json" } }), "name old.json for frozen");
+	unjudged(run({ other: 1 }, { other: 1 }), "holds anything under count");
 });
