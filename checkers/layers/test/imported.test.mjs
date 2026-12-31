@@ -139,24 +139,30 @@ const why = (out) => out.notJudged.map((n) => n.reason);
 test("two modules of one name, an edge of no module and a bad count are not judged", () => {
 	const twice = manifestsOf("src/modules/a/manifest.ts", "src/other/a/manifest.ts");
 	const placed = { ...places, "module-manifests": ["src/*/a/manifest.ts"] };
-	assert.deepEqual(why(one("arch-layers-8", twice, { imports: {}, placed })), ["two modules are named a"]);
-
 	const files = { ...six, "graph.json": graphText([["a", "z"]]) };
-	const unknown = one("arch-layers-8", files, { imports: sixListed, before: files });
-	assert.deepEqual(why(unknown), ["graph.json has an edge of z, which no module is named"]);
-
 	const input = { entries: [{ entry: "arch-layers-8", places, options: { "graph-binds-from": "six" } }], files: six };
-	assert.deepEqual(why(pairsCheck(input)), ["the graph-binds-from option is no whole number"]);
+	const got = [
+		why(one("arch-layers-8", twice, { imports: {}, placed })),
+		why(one("arch-layers-8", files, { imports: sixListed, before: files })),
+		why(pairsCheck(input)),
+	];
+	assert.deepEqual(got, [["two modules are named a"], ["graph.json has an edge of z, which no module is named"], ["the graph-binds-from option is no whole number"]]);
 });
 
 test("a graph or records file that may have moved is not judged, and a base with no edges is a note", () => {
 	const files = { ...six, "graph.json": graphText([["a", "b"]]), "changes.json": '{"changes":[]}' };
 	const run = (before) => one("arch-layers-8", files, { imports: sixListed, before: { ...six, ...before } });
-	assert.deepEqual(why(run({ "old.json": "{}" })), ["graph.json is not at the merge base"]);
-	assert.deepEqual(why(run({ "graph.json": graphText([]), "old.json": "{}" })), ["changes.json is not at the merge base"]);
-	assert.deepEqual(why(run({ "graph.json": '{"edges":1}' })), ["graph.json at the merge base holds no list `edges` of [from, to] pairs"]);
-
 	const first = run({ "graph.json": '{"modules":[]}' });
-	assert.deepEqual([first.findings, first.notJudged], [[], []]);
-	assert.deepEqual(first.notes.map((n) => n.message), ["graph.json declares no edges at the merge base: nothing to compare with"]);
+	const got = [
+		why(run({ "old.json": "{}" })),
+		why(run({ "graph.json": graphText([]), "old.json": "{}" })),
+		why(run({ "graph.json": '{"edges":1}' })),
+		[first.findings, first.notJudged, (first.notes ?? []).map((n) => n.message)],
+	];
+	assert.deepEqual(got, [
+		["graph.json is not at the merge base"],
+		["changes.json is not at the merge base"],
+		["graph.json at the merge base holds no list `edges` of [from, to] pairs"],
+		[[], [], ["graph.json declares no edges at the merge base: nothing to compare with"]],
+	]);
 });
