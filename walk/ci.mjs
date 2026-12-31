@@ -67,6 +67,16 @@ export function stepsOf(text) {
   return steps;
 }
 
+// nextStep is the step init's --json names in next, as the words to run. The walk runs a git add of named paths
+// and no other line; a path that is the whole folder would be a git add of everything, so it throws too.
+export function nextStep(json) {
+  const { next } = JSON.parse(json);
+  if (typeof next !== "string" || next === "") throw new Error("init's --json names no next step");
+  const paths = /^git add --((?: [A-Za-z0-9._\/@+-]+)+)$/.exec(next)?.[1].slice(1).split(" ");
+  if (!paths || paths.some((p) => /^[.\/]+$/.test(p) || p.split("/").includes(".."))) throw new Error(`init's next step is no git add of named paths: ${next}`);
+  return ["git", "add", "--", ...paths];
+}
+
 // without takes one step out of the file, by its name.
 export function without(text, name) {
   const gone = stepsOf(text).find((s) => s.name === name);

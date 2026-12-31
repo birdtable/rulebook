@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { besideMain } from "./beside.mjs";
-import { workflowFile } from "./ci.mjs";
+import { nextStep, workflowFile } from "./ci.mjs";
 import { fiveRuns, fromFolder, listsChecked, personEdits } from "./five.mjs";
 
 if (process.env.GITHUB_ACTIONS !== "true") {
@@ -269,6 +269,16 @@ if (plan.out.includes('write "sandbox": "netblock" in ')) {
 const line = taken.includes("--gragas-checksums") ? taken.split(" ") : [...taken.split(" "), ...sums];
 const applied = must([...line, "--json"]);
 if (!applied.ok) end();
+// The person runs the step init ends on, as init gives it: check holds a placed file only once git tracks it.
+// Nothing else is added to git before the first check, so an init that names no step, or too few paths, is red.
+let added = false;
+try {
+  added = must(nextStep(applied.stdout)).ok;
+  console.log("in git before the first check, besides the first commit:");
+  must(["git", "diff", "--cached", "--name-only"]);
+} catch (e) {
+  red(e.message, applied.out);
+}
 // either form of the pin: one release, or a list of rulebooks
 const pin = JSON.parse(readFileSync(join(dir, ".gragas", "pin.json"), "utf8"));
 const pinned = pin.version ?? pin.rulebooks?.[0]?.version;
@@ -507,7 +517,7 @@ if (sample.noWorkflow) {
 if (!first && !sample.old) first = run(["gragas", "check"]);
 if (first && first.status !== 0) red(`the first check ends ${first.status}, not 0`, first.out);
 const wired = commit("wired");
-if (first && setup) console.log(`ROW ${which} | from an empty folder | first check ${first.status} | first commit ${wired.ok ? "goes through" : "refused"} | ${first.ok && wired.ok ? "both as wanted" : "RED"}`);
+if (first && setup) console.log(`ROW ${which} | from an empty folder | init's next step ${added ? "played" : "NOT played"} | first check ${first.status} | first commit ${wired.ok ? "goes through" : "refused"} | ${added && first.ok && wired.ok ? "both as wanted" : "RED"}`);
 // a sample that holds what the linter refuses: expected only where each problem it names is that one
 const expected = (out) => {
   const problems = out.split("\n").filter((l) => /^(##\[error\])?\S+\.go:\d+:\d+: /.test(l));

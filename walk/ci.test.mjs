@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { nothingToUpgrade } from "./beside.mjs";
-import { checkStep, runnerAt, runSteps, stepsOf, without } from "./ci.mjs";
+import { checkStep, nextStep, runnerAt, runSteps, stepsOf, without } from "./ci.mjs";
 import { fromFolder, listsChecked, personEdits, refused } from "./five.mjs";
 
 const printed = readFileSync(new URL("testdata/printed.yml", import.meta.url), "utf8");
@@ -110,6 +110,20 @@ test("only the download's address is read from a folder", () => {
   const got = fromFolder(printed, "/a/b");
   assert.ok(got.includes('"file:///a/b/gragas_${version}_$system.tar.gz"'));
   assert.throws(() => fromFolder(got, "/a/b"), /not in the file once/);
+});
+
+test("the step init names is run as given, and only a git add of named paths is one", () => {
+  const next = (line) => nextStep(JSON.stringify({ command: "init", next: line }));
+  assert.deepEqual(next("git add -- .gragas/presets"), ["git", "add", "--", ".gragas/presets"]);
+  assert.deepEqual(next("git add -- .gragas/presets web/.gragas/presets"), ["git", "add", "--", ".gragas/presets", "web/.gragas/presets"]);
+  assert.throws(() => next(undefined), /names no next step/);
+  assert.throws(() => next(""), /names no next step/);
+  const others = [
+    "git add -A", "git add .gragas/presets", "git add --", "git add -- .", "git add -- ./", "git add -- .gragas/presets ..", "git add -- .gragas/..",
+    "git add -- :/", "git add -- *", "git add -- .gragas/presets; id", "git add -- .gragas/presets && id",
+    "git add -- $(id)", "git add -- .gragas/presets\nid", "git add -- 'a b'", "gragas plugin add <folder>",
+  ];
+  for (const line of others) assert.throws(() => next(line), /no git add of named paths/, line);
 });
 
 test("an upgrade with nothing to write is told from a plan that is missing", () => {
