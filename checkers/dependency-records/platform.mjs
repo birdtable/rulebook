@@ -52,6 +52,7 @@ function built(made) {
 
 export function testOnlyShipped(x) {
 	const path = x.set["test-only"];
+	x.moved("test-only");
 	const marked = x.rows(path, "test_only");
 	const made = x.set.made["build-list"];
 	if (typeof made?.text !== "string") unread("the job made no list of the non-test build");

@@ -37,7 +37,7 @@ reads no disk, runs no git and starts no program. `read.mjs` and `input.mjs` are
   dependency is one of a manifest the project names as a browser program's; the 0.x packages a pilot brings in
   are not traced; a pilot is not labelled beyond its name and removal path; only direct requirements are read.
 - supply.install.5: majors alone are compared, so a range that leaves out a minor passes; a sibling of the
-  workspace and a lock file of another version than 9.0 are not read; a replaced package is simply gone.
+  workspace, `peerDependencyRules.allowAny` and a lock file of another version than 9.0 are not read; a replaced package is simply gone.
 - supply.intake.7: only packages of the list are known; a package only the lock file names is not seen.
 - supply.intake.10: what the project does not mark is not seen; the build list is trusted as the job wrote it.
 - supply.bumps.6: a Go module's version is its tag, which is not in the input.

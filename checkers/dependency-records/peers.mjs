@@ -5,6 +5,9 @@ import { lockFile, maps } from "./yaml.mjs";
 
 export const DEFAULTS = { lockfile: "pnpm-lock.yaml", workspace: "pnpm-workspace.yaml" };
 
+// pnpm parts a parent from its child at a ">" that is not one of a version selector: not after a space, "|" or "@".
+const PARTS_AT = /(?<![ |@])>/;
+
 const nameOf = (selector) => /^(@?[^@]+)/.exec(selector)?.[1] ?? selector;
 
 // What the settings override, as "peer" or "package>peer": the lock file's overrides and the workspace's
@@ -17,7 +20,7 @@ function overridden(x, lock) {
 		if (typeof allowed === "string") throw new NotJudged(`${path} writes allowedVersions in a form this entry does not read`);
 		keys.push(...Object.keys(allowed ?? {}));
 	}
-	return keys.map((key) => key.split(">").map(nameOf));
+	return keys.map((key) => key.split(PARTS_AT).map(nameOf));
 }
 
 export function peerLag(x) {

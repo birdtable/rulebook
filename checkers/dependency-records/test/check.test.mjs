@@ -23,7 +23,7 @@ function read(dir) {
 
 const run = (entry, places, files, options, made) => check(asRunner({ entries: [{ entry, places, options, made }], files }));
 
-for (const { entry, pair, path, places, options, made } of pairs) {
+for (const { entry, pair, path, places, options, made, named } of pairs) {
 	const dir = join(here, "pairs", ...pair.split("/"));
 	const side = (name) => {
 		const built = made && { "build-list": { path: made, text: readFileSync(join(dir, `${name}.${made}`), "utf8") } };
@@ -34,6 +34,8 @@ for (const { entry, pair, path, places, options, made } of pairs) {
 		const { findings, notJudged } = side("bad");
 		assert.deepEqual(notJudged, []);
 		assert.ok(findings.some((f) => f.path === path), `found at ${findings.map((f) => f.path)}, not at ${path}`);
+		// Where a bad side breaks several refusals, each is asked for by the name it is about.
+		if (named) assert.deepEqual(findings.map((f) => f.message.split(" ")[0]).sort(), named);
 		for (const f of findings) assert.deepEqual([f.entry, f.line > 0, f.message !== ""], [entry, true, true]);
 	});
 }
@@ -72,6 +74,13 @@ test("supply-install-5 takes each form of a range by the majors it admits", () =
 	for (const range of ["^6", "~6.0.0", "6.x", ">=5", "^5 || ^6.0.0", "4 - 6", ">=4.0.0 <7.0.0", "*"]) count(got(range), 0);
 	for (const range of ["^5", ">= 4 < 6", "^7 || ^8", "<6.0.0", "5.x"]) count(got(range), 1);
 	unjudged(got("workspace:^"), "does not compare");
+	// An override whose selector holds a ">" of its own is still one for its peer.
+	const over = (key) => {
+		const files = { "pnpm-lock.yaml": `${lock("^5")}overrides:\n  '${key}': 6.1.0\n`, "o.json": j({ overrides: [{ package: "k", peer: "p", reason: "r" }] }) };
+		return run("supply-install-5", { "override-record": "o.json" }, files);
+	};
+	for (const key of ["p@>=6", "k>p@>=6", "k@>=1>p"]) count(over(key), 0);
+	count(over("other>p"), 1);
 });
 
 test("supply-intake-10 with no list of the build is not judged", () => {

@@ -2,9 +2,12 @@
   "name": "@acme/lint-config",
   "version": "1.4.0",
   "dependencies": {
-    "eslint": "9.0.0"
+    "eslint": "9.0.0",
+    "typescript": "5.6.0"
   },
   "peerDependencies": {
-    "knip": "^5"
+    "knip": "^5",
+    "prettier": "*",
+    "typescript": "^5"
   }
 }
