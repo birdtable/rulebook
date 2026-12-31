@@ -12,7 +12,7 @@ permissions:
 jobs:
   empty:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,4 +33,5 @@ jobs:
       - name: the try, with the base ref rows
         env:
           BASE_REF_ROWS: 'on'
-        run: bash .github/ci/gragas-try-empty.sh 9505c8f60712c458836a58b80b5d3f9891cef110
+          TRY_BEFORE: d5e786019fceec9d61b2485eab69dc3c50e05fdb
+        run: bash .github/ci/gragas-try-empty.sh 169e76118493fa50698483ab614036d7cdb0dd48

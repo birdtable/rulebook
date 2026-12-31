@@ -38,6 +38,8 @@ step speed-again 0 - "that check once more with nothing changed: it ends 0, its 
 step speed-base any timed "whole check of a new TypeScript project that follows the base parts and ts: timed, not judged"
 step speed-base-again any timed "that check once more with nothing changed: timed, not judged"
 step speed-base-call any printed "slowest plugin call of that project's check, printed and not judged"
+step one-file-ts any timed "the TypeScript project with one file changed, by the build before and the one under test: timed, not judged"
+step one-file-base any timed "the project of the base parts with one file changed, by both builds: timed, not judged"
 step ts-good 0 - "TypeScript, good state"
 step ts-bad 1 ts.type-safety.1 "TypeScript, a new ignore comment (eslint)"
 step ts-config 1 ts.compiler.1 "TypeScript, tsconfig turns a must rule off (tsc)"
@@ -118,6 +120,44 @@ slowest() {
 		got "$1" "none reported" - "check ended $code, $kept kept answers taken out before it"
 		echo "slowest plugin call: none reported (not judged)"
 	fi
+}
+
+# before_build: gragas of the commit TRY_BEFORE names, stamped as the one under test is, at $work/before/gragas.
+before_build() {
+	local source=$work/before/source
+	[[ ${TRY_BEFORE:-} =~ ^[0-9a-f]{40}$ ]] || { echo "TRY_BEFORE is not a full sha"; return 1; }
+	[ ! -x "$work/before/gragas" ] || return 0
+	git init -q "$source"
+	git -C "$source" fetch -q --depth 1 https://github.com/birdtable/gragas "$TRY_BEFORE"
+	git -C "$source" checkout -q --detach FETCH_HEAD
+	stamped "$work/before/gragas" ""
+}
+
+# one_file <step> <folder>: four rounds, by the build before, the one under test twice, and the one before, so that a
+# runner that gets slower weighs on both. A round is a whole check with no kept answer, then two checks that each have
+# one source file changed and the other answers kept. No two texts of that file are the same, so none is answered
+# from an earlier round.
+one_file() {
+	local tested=$gragas gragas build turn n=0 code red took kept said="" one
+	before_build
+	for build in before after after before; do
+		gragas=$tested
+		[ "$build" = after ] || gragas=$work/before/gragas
+		forget_answers "$work/home-$(basename "$2")" >/dev/null
+		judged "$2" golangci-lint >/dev/null
+		one="$build: whole $took ms ended $code${red:+ (not a whole check: $red)}"
+		for turn in 1 2; do
+			n=$((n + 1))
+			echo "export const answer = $((100 + n));" >"$2/src/answer.ts"
+			kept=$(kept_answers "$work/home-$(basename "$2")")
+			judged "$2" golangci-lint >/dev/null
+			one="$one, one file changed $turn: $took ms ended $code, $kept kept before it${red:+ (not a whole check: $red)}"
+		done
+		git -C "$2" checkout -q -- src/answer.ts
+		echo "$one"
+		said="$said$one; "
+	done
+	got "$1" timed timed "$said"
 }
 
 # speed: the released binary's whole check is timed as it is.
@@ -204,17 +244,26 @@ speed_base_call() {
 	slowest speed-base-call "$work/base"
 }
 
+one_file_base() {
+	[ -f "$work/base-ready" ] || { echo "the project of the base parts was not set up"; return 1; }
+	one_file one-file-base "$work/base"
+}
+
 try_base() (
 	set -e
 	locked="$locked agnix"
 	row speed-base speed_base
 	row speed-base-again speed_base_again
 	row speed-base-call speed_base_call
+	row one-file-base one_file_base
 )
+
+one_file_ts() { one_file one-file-ts "$work/speed"; }
 
 # Each block is a shell of its own, so that a red one hides none of the others.
 try_ts() (
 	set -e
+	row one-file-ts one_file_ts
 	set_up "$work/ts" ts all
 	good ts-good "$work/ts"
 	bad ts-bad "$work/ts" ts.type-safety.1 src/held.ts \
