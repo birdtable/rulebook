@@ -1,0 +1,7 @@
+{
+  "example": "gate/modules.json",
+  "line": "The allow file of the modules a project may require, each with the pack it brings.",
+  "one": true,
+  "place_id": "module-allow",
+  "shape": "paths"
+}

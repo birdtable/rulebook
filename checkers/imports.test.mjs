@@ -164,7 +164,7 @@ test("every copy of read.mjs is the same file", () => {
 
 test("every copy of go-mod.mjs is the same file", () => {
 	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("go-mod.mjs"));
-	assert.deepEqual(copies, ["change-records", "layers", "structure"]);
+	assert.deepEqual(copies, ["change-records", "gate-records", "layers", "structure"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "go-mod.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
 });

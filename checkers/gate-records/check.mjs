@@ -2,6 +2,7 @@
 // metrics, budgets, ceilings and legacy files. check(input) reads nothing but input.
 import { posix } from "node:path";
 import { fresh, isDate, NotJudged, own, run } from "./read.mjs";
+import { goModules } from "./go-mod.mjs";
 
 // Rule data an option may replace. Where files lie is never a default: it is a place.
 const DEFAULTS = {
@@ -146,6 +147,36 @@ const standing = (x) => registry(x).filter(({ row }) => row.status !== "retired"
 
 const RUNGS = ["review", "ratcheted", "zero", "enforced"];
 
+// The fields of a pack file and of what stands in it. There is no other: that is how an expression, a condition
+// and a reference to another row are kept out. A reason is free text, and no check reads more than that it is there.
+const PACK = ["pack", "rows", "exemptions"];
+const ROW = ["id", "level", "check", "plant", "narrows"];
+const NARROWS = ["id", "reason"];
+const EXEMPTION = ["kind", "rule", "reason"];
+
+const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const oneLine = (value) => filled(value) && !value.trim().includes("\n");
+
+// The pack files a project names, each with its rows and exemptions.
+function packs(x) {
+	const paths = x.some([x.set.packs].flat(), "the place packs");
+	return paths.map((path) => {
+		const rows = x.rows(path, "rows");
+		const whole = x.json(path);
+		const exemptions = whole.exemptions === undefined ? [] : x.rows(path, "exemptions");
+		const say = (needle, message) => x.at(path, x.line(path, needle), message);
+		return { path, whole, rows, exemptions, say };
+	});
+}
+
+// The modules an allow file of dependencies lets in, each with the pack it brings.
+function direct(x, path) {
+	if (posix.basename(path) === "go.mod") return goModules(x.text(path));
+	const manifest = x.json(path);
+	if (!record(manifest)) throw new NotJudged(`${path} is no manifest`);
+	return Object.keys(manifest.dependencies ?? {});
+}
+
 export const ENTRIES = {
 	"registry-links": (x) => {
 		const path = x.set.registry;
@@ -206,6 +237,74 @@ export const ENTRIES = {
 			if (records.some((record) => record.moves === row.id && record.to === row.rung)) continue;
 			const was = old.find((other) => other.id === row.id);
 			say(`its rung moved from ${was.rung} to ${row.rung ?? "none"} with no record in changes that moves it`);
+		}
+	},
+	"registry-packs": (x) => {
+		const base = new Set(registry(x).map(({ row }) => row.id));
+		for (const { rows, exemptions, say } of packs(x)) {
+			for (const row of rows) {
+				if (base.has(row.id)) say(row.id, `${row.id}: a pack adds rows and never edits a base row: give it an id of its own`);
+			}
+			for (const one of exemptions) {
+				const missing = [!filled(one.kind) && "a kind", !oneLine(one.reason) && "a reason of one line"].filter(Boolean);
+				if (missing.length) say(one.rule ?? one.kind, `the exemption of ${one.rule ?? "a rule"} needs ${missing.join(" and ")}`);
+			}
+		}
+	},
+	"registry-pack-form": (x) => {
+		const base = new Set(registry(x).map(({ row }) => row.id));
+		for (const { whole, rows, exemptions, say } of packs(x)) {
+			const closed = (value, keys, what) => {
+				for (const [key, held] of Object.entries(value)) {
+					if (!keys.includes(key)) say(key, `${what} has no field ${key}: a pack holds no expression, condition or reference`);
+					else if (key !== "reason" && JSON.stringify(held).includes("${")) say(key, `${what}: ${key} holds an expression: write the value itself`);
+				}
+			};
+			closed(Object.fromEntries(Object.entries(whole).filter(([key]) => key !== "rows" && key !== "exemptions")), PACK, "a pack");
+			for (const one of exemptions) closed(one, EXEMPTION, "an exemption");
+			for (const row of rows) {
+				const name = filled(row.id) ? row.id : "a row";
+				closed(row, ROW, name);
+				const missing = ["id", "level", "check", "plant"].filter((key) => !filled(row[key]));
+				if (missing.length) say(row.id ?? "rows", `${name}: a pack states for each row its ${missing.join(", ")}, as text`);
+				if (row.narrows === undefined) continue;
+				if (!Array.isArray(row.narrows) || !row.narrows.every(record)) {
+					say("narrows", `${name}: narrows is a list of base rows, each with its reason`);
+					continue;
+				}
+				for (const narrowed of row.narrows) {
+					closed(narrowed, NARROWS, `${name} in narrows`);
+					if (!base.has(narrowed.id)) say(narrowed.id ?? "narrows", `${name} narrows ${narrowed.id ?? "no id"}, which is no base row`);
+					if (!oneLine(narrowed.reason)) say(narrowed.id ?? "narrows", `${name} narrows ${narrowed.id} with no reason`);
+				}
+			}
+		}
+	},
+	"framework-packs": (x) => {
+		const allowPath = x.set.moduleAllow;
+		const allowed = x.rows(allowPath, "allow");
+		const have = packs(x);
+		const needed = [x.set.manifests].flat().flatMap((manifest) => direct(x, manifest).map((module) => [manifest, module]));
+		x.some(needed, "the manifests, of direct requirements,");
+		for (const [manifest, module] of needed) {
+			const one = allowed.find((row) => row.module === module);
+			if (!filled(one?.pack)) {
+				const at = one ? [allowPath, x.line(allowPath, module)] : [manifest, x.text(manifest).split("\n").findIndex((line) => line.includes(module)) + 1 || 1];
+				x.at(...at, `${module}: its allow record names no pack`);
+				continue;
+			}
+			const held = have.filter((pack) => pack.whole.pack === one.pack);
+			if (!held.length) x.at(allowPath, x.line(allowPath, one.pack), `${module}: the pack ${one.pack} is not there`);
+			else if (!held.some((pack) => pack.rows.some((row) => filled(row.plant)))) {
+				x.at(held[0].path, 1, `${one.pack}, the pack of ${module}, holds no plants`);
+			}
+		}
+	},
+	"registry-message": (x) => {
+		for (const { row, say } of standing(x)) {
+			if (!filled(row.check)) continue;
+			const missing = lacking(row, { home: "its home", fix: "its fix" });
+			if (missing.length) say(`a failing rule's message names its home and the fix: add ${missing.join(" and ")}`);
 		}
 	},
 	"registry-check": (x) => {

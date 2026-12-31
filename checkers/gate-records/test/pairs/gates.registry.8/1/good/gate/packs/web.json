@@ -1,0 +1,17 @@
+{
+  "pack": "web",
+  "rows": [
+    {
+      "id": "web.forms.1",
+      "level": "gate",
+      "check": "lint/no-float",
+      "plant": "gate/plants/money.ts",
+      "narrows": [
+        {
+          "id": "shop.money.1",
+          "reason": "A form holds cents."
+        }
+      ]
+    }
+  ]
+}

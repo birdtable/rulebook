@@ -1,0 +1,13 @@
+{
+  "pack": "web",
+  "rows": [
+    {
+      "id": "shop.money.1"
+    }
+  ],
+  "exemptions": [
+    {
+      "rule": "shop.money.1"
+    }
+  ]
+}
