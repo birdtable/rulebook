@@ -136,7 +136,8 @@ before_build() {
 # one_file <step> <folder>: four rounds, by the build before, the one under test twice, and the one before, so that a
 # runner that gets slower weighs on both. A round is a whole check with no kept answer, then two checks that each have
 # one source file changed and the other answers kept. No two texts of that file are the same, so none is answered
-# from an earlier round: the kept answers grow by the plugin calls the changed file made.
+# from an earlier round: the kept answers grow by the plugin calls the changed file made. A source file is in no
+# plugin's request, so two checks more have tsconfig.json changed: tsc's plugin is handed it to compare.
 one_file() {
 	local tested=$gragas gragas build turn n=0 code red took kept said="" one
 	before_build
@@ -154,6 +155,15 @@ one_file() {
 			one="$one, one file changed $turn: $took ms ended $code, $kept kept before it and $(kept_answers "$work/home-$(basename "$2")") after${red:+ (not a whole check: $red)}"
 		done
 		git -C "$2" checkout -q -- src/answer.ts
+		for turn in 1 2; do
+			n=$((n + 1))
+			# one space more at the end of the file each time: the settings are the same, the bytes are new.
+			printf '%*s' "$n" '' >>"$2/tsconfig.json"
+			kept=$(kept_answers "$work/home-$(basename "$2")")
+			judged "$2" golangci-lint >/dev/null
+			one="$one, tsconfig changed $turn: $took ms ended $code, $kept kept before it and $(kept_answers "$work/home-$(basename "$2")") after${red:+ (not a whole check: $red)}"
+		done
+		git -C "$2" checkout -q -- tsconfig.json
 		echo "$one"
 		said="$said$one; "
 	done
