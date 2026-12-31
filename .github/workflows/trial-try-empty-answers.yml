@@ -1,0 +1,39 @@
+# Trial only, never merged: the empty-project try of one gragas commit, with the
+# CI scripts of main and with the mended ones, in plain jobs with a read token.
+name: trial try empty answers
+
+on:
+  push:
+    branches: [trial/try-empty-answers]
+
+permissions:
+  contents: read
+
+jobs:
+  empty:
+    strategy:
+      fail-fast: false
+      matrix:
+        scripts: [main, mended]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: the scripts of main
+        if: matrix.scripts == 'main'
+        run: git checkout e49c15c713cc40a1208e0f16b526689ffaf466f6 -- .github/ci
+      - name: the test of the try's own functions
+        run: bash .github/ci/gragas-project-test.sh
+      - name: the try
+        run: bash .github/ci/gragas-try-empty.sh 3ed66e6e8a5474af30000e36d36142874ca30264
