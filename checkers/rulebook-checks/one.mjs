@@ -59,6 +59,8 @@ async function ask(name) {
 	const input = JSON.parse(readFileSync(join(here, "input.json"), "utf8"));
 	const tree = treeOf(input);
 	if (input.base !== undefined) tree.base = Object.freeze(treeOf(input.base));
+	// The commit whose files these are, as the runner read it for HEAD. A run of the working tree has none.
+	if (input.commit !== undefined) tree.commit = input.commit;
 	Object.freeze(tree);
 	const answers = [];
 	for (const entry of input.entries[name]) {

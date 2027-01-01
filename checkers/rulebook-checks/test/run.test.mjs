@@ -1087,3 +1087,35 @@ test("about that is no list of globs ends the run", (t) => {
 		assert.match(got.said, /holds no list of globs in about/, JSON.stringify(about));
 	}
 });
+
+// A check of a report that names the commit it is of, as one that needs the id is written.
+const reports = { "check.mjs": `export function check({ entries: [{ entry, made }], commit }) {
+	if (commit === undefined) return { findings: [], notJudged: [{ entry, reason: "there is no commit to hold the report to" }] };
+	const named = JSON.parse(made.report.text).commit;
+	return { findings: named === commit ? [] : [{ entry, path: "report.json", line: 1, message: \`names \${named}\` }], notJudged: [] };
+}
+` };
+
+test("a check is given the commit that was judged, and none with --worktree", (t) => {
+	const of = release(t, { reports });
+	const at = project(t, { "a.txt": "fine\n" }, "reports/commit");
+	// The report is not tracked here, so that it can name the commit that is checked out: a made file is read from the disk.
+	const over = (report, more = []) => {
+		put(at, { "report.json": JSON.stringify(report) });
+		return run(t, of, at, { args: ["--config", CONFIG, "--table", of.table, ...more] });
+	};
+	put(at, { [CONFIG]: configOf({ "reports/commit": entry({ made: { report: "report.json" } }) }) });
+	commit(at);
+	const head = git(at, "rev-parse", "HEAD");
+	const same = over({ commit: head });
+	assert.equal(same.code, 0, same.said);
+	const other = over({ commit: "1".repeat(40) });
+	assert.equal(other.code, 1, other.said);
+	assert.equal(other.lines[0], `rulebook-checks: finding reports/commit report.json:1 names ${"1".repeat(40)}`);
+	const none = over({});
+	assert.equal(none.code, 1, none.said);
+	assert.equal(none.lines[0], "rulebook-checks: finding reports/commit report.json:1 names undefined");
+	const tree = over({ commit: head }, ["--worktree"]);
+	assert.equal(tree.code, 1, tree.said);
+	assert.match(tree.lines[0], /^rulebook-checks: not judged reports\/commit there is no commit to hold the report to/);
+});

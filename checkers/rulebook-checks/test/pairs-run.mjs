@@ -12,7 +12,7 @@ import { basename, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { asRunner } from "../../runner-input.mjs";
-import { wellFormed } from "../rules.mjs";
+import { PAIR_COMMIT, wellFormed } from "../rules.mjs";
 
 const repository = fileURLToPath(new URL("../../..", import.meta.url));
 // The day every check is given, so that a pair says the same on any day. A pair's dates are written around it.
@@ -125,7 +125,7 @@ async function ask(root, entry, options, { files, before }) {
 	const base = before === undefined ? {} : { baseOptions: rest, basePlaces: places };
 	const asked = { entry: part, options: { ...rest, today: TODAY }, places, made: now.made, ...base };
 	const tree = before === undefined ? undefined : Object.fromEntries(Object.entries(before).filter(([path]) => Object.hasOwn(now.tracked, path) || !Object.hasOwn(files, path)));
-	const answer = await check(asRunner({ entries: [asked], files: now.tracked, ...(tree && { before: tree }) }));
+	const answer = await check(asRunner({ entries: [asked], commit: PAIR_COMMIT, files: now.tracked, ...(tree && { before: tree }) }));
 	if (!wellFormed(answer, part)) throw new Error("the check gave an answer of another form");
 	return answer;
 }

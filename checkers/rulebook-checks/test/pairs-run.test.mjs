@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { PAIR_COMMIT } from "../rules.mjs";
 import { run } from "./pairs-run.mjs";
 
 const pairsOf = (checker) => fileURLToPath(new URL(`../../${checker}/test/pairs`, import.meta.url));
@@ -100,4 +101,21 @@ test("no side and no file of a pair is passed over", async (t) => {
 	await red(t, { pairs: { 1: { ...good, ...bad, ...copy("goood", good) } } }, /holds goood, which is no good and no bad side/);
 	const split = { "good/before/gate/calls.json": calls([row]), "good/after/gate/calls.json": calls([row]), "good/left.txt": "x\n" };
 	await red(t, { pairs: { 1: { ...bad, ...split } } }, /the good side holds left\.txt beside before\/ and after\//);
+});
+
+test("a pair is given the one made-up commit", async (t) => {
+	const root = mkdtempSync(join(tmpdir(), "pairs-run-root-"));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	const put = (path, text) => {
+		mkdirSync(dirname(join(root, path)), { recursive: true });
+		writeFileSync(join(root, path), text);
+	};
+	put("checkers/reports/check.mjs", `export function check({ entries: [{ entry }], files, commit }) {
+	return { findings: files["report.txt"] === commit ? [] : [{ entry, path: "report.txt", line: 1, message: "another commit" }], notJudged: [] };
+}
+`);
+	put("planted.rule.1/binding.json", JSON.stringify([{ tool: "rulebook-checks", entry: "reports/commit", pair: 1, pair_path: "report.txt" }]));
+	put("planted.rule.1/pairs/1/good/report.txt", PAIR_COMMIT);
+	put("planted.rule.1/pairs/1/bad/report.txt", "1".repeat(40));
+	assert.deepEqual(await run({ folder: join(root, "planted.rule.1"), root }), { lines: ["ran planted.rule.1 1 reports/commit"], red: 0 });
 });

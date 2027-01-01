@@ -28,6 +28,16 @@ that stands for more than one ref, such as a tag's and a branch's, ends the run 
 6. It reads each made file an entry names, from the disk, as the part on made files says.
 7. It weighs each finding by the entry's config and the `skip` of the project's pin, as the next part says.
 
+## The commit a check is given
+
+A check is given `commit`, the full id the runner read for HEAD: the one its last line prints. No option, variable
+or config sets it. A report that names the commit it is of has to hold this one, the id of the checkout the checks run
+on. In a pull request's run that is GitHub's merge commit, not the branch's last one. With `--worktree` there is none,
+and a check that needs it answers that it did not judge.
+
+An example pair can't name a commit that is made while it runs, so whatever runs the pairs gives every check the one
+made-up id `PAIR_COMMIT` of `rules.mjs`, and a pair's report names that one.
+
 ## What makes a finding red
 
 An entry of the config holds four members of this program's, beside the options of its check. All four have to be

@@ -129,6 +129,10 @@ const isPlace = (folder) =>
 	typeof folder === "string" && !/[:*?\\]/.test(folder) && !EDGE.test(folder) && !CONTROL.test(folder) && folder.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 
 const DAYS = ["until", "review_by"];
+// The id of the judged commit that every example pair is given: a pair can't name a commit that is made while it
+// runs. Whatever runs the pairs takes it from here.
+export const PAIR_COMMIT = "0123456789abcdef0123456789abcdef01234567";
+
 const TEXTS = ["rule", "tag", "reason", "owner", "approved_by", ...DAYS];
 // dimension:name, neither half blank, and no space about the dimension.
 const isTag = (tag) => {

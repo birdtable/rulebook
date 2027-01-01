@@ -776,7 +776,7 @@ function noneLeftOver(project, tree) {
 // The private folder, with all that a check's process reads: the program that loads it, the held checks, and
 // the input. Each text is a file of its own under a number of the runner's, so no path of the project's is made
 // there, and no one string holds them all. It holds plain files alone, which this program wrote.
-function laid(folder, { code, asks, tree, base }) {
+function laid(folder, { code, asks, tree, base, commit }) {
 	const put = (path, data) => {
 		const at = join(folder, path);
 		mkdirSync(dirname(at), { recursive: true, mode: 0o700 });
@@ -806,7 +806,7 @@ function laid(folder, { code, asks, tree, base }) {
 	const fileOf = ({ text, ...one }) => ({ ...one, text: numberOf(one.sha256, text) });
 	const madeFiles = (made) => Object.fromEntries(Object.entries(made).map(([name, one]) => [name, one.files === undefined ? fileOf(one) : { ...one, files: one.files.map(fileOf) }]));
 	const entries = asks.map(([name, its]) => [name, its.map((entry) => ({ ...entry, made: madeFiles(entry.made) }))]);
-	const input = { entries: Object.fromEntries(entries), ...numbered(tree), ...(base === undefined ? {} : { base: numbered(base) }) };
+	const input = { entries: Object.fromEntries(entries), ...numbered(tree), ...(base === undefined ? {} : { base: numbered(base) }), ...(commit === undefined ? {} : { commit }) };
 	put("input.json", JSON.stringify(input));
 }
 
@@ -870,7 +870,7 @@ function judged(got, entries) {
 
 // Judges the entries of one check after another, and says what each check found when it ends, so that what one
 // does takes nothing from another. Gives back the counts and the first entry with a red finding.
-function judge({ folder, code, barred, entries, tree, base, baseSettings, made, skips, today }) {
+function judge({ folder, code, barred, entries, tree, base, baseSettings, made, skips, today, commit }) {
 	const termsBy = new Map(entries.map(({ id, terms }) => [id, terms]));
 	const byCheck = new Map();
 	for (const entry of entries) byCheck.set(entry.checker, [...(byCheck.get(entry.checker) ?? []), entry]);
@@ -879,7 +879,7 @@ function judge({ folder, code, barred, entries, tree, base, baseSettings, made, 
 	const asks = [...byCheck]
 		.filter(([name, its]) => !barred.has(name) && askable(its).length > 0)
 		.map(([name, its]) => [name, askable(its).map(({ id, part, options, places }) => ({ entry: part, options: { ...options, today }, places, ...baseSettings.get(id), made: made.get(id)?.made ?? {} }))]);
-	laid(folder, { code, asks, tree, base });
+	laid(folder, { code, asks, tree, base, commit });
 	const count = { findings: 0, listed: 0, skipped: 0, outside: 0, notJudged: 0, first: undefined };
 	for (const [name, its] of byCheck) {
 		const { findings, notes, notJudged } = barred.has(name)
@@ -968,7 +968,7 @@ function run(args, keep) {
 	const folder = privateFolder(repository);
 	keep(folder);
 	const today = new Date().toISOString().slice(0, 10);
-	const { findings, listed, skipped, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, base, baseSettings, made, skips, today });
+	const { findings, listed, skipped, outside, notJudged, first } = judge({ folder, code, barred, entries, tree, base, baseSettings, made, skips, today, commit });
 	say(`${Object.keys(tree.files).length} tracked files, ${every.length} entries: ${findings} findings, ${notJudged} not judged; not red: ${listed} listed, ${skipped} skipped, ${outside} outside${absent.length === 0 ? "" : `, ${absent.length} not here`}`);
 	if (first !== undefined) say(`gragas explain ${TOOL} ${first} says which rule asks for it`);
 	say(worktree ? "the working tree was judged, not a commit" : `judged: the commit ${commit}`);
