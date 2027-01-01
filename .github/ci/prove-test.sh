@@ -61,16 +61,31 @@ if [ "$(cat "$work/asked")" != "prove x.y.1 x.y.2 --level isolated --apply" ]; t
 fi
 echo "prove-test: ok: ast-grep's run names every judged rule"
 
-# prove runs every golangci-lint example, a folder too: none leaves it, though pairs-tools.sh names it.
-mkdir -p rulebook/pairs/x.y.1/1/bad
-printf "{\"id\":\"x.y.1\",\"status\":\"active\",\"bindings\":[{\"tool\":\"golangci-lint\",\"pair\":1}]}\n" >rulebook/a/b/rules/c.jsonl
-echo "go_pair x.y.1 1 a.go depguard \"x.y.1: \"" >.github/ci/pairs-tools.sh
-RUNNER_TEMP="$work" bash -c ". \"\$1/.github/ci/prove.sh\"; elsewhere golangci-lint" _ "$root" >"$work/said"
-if [ "$(grep -c "\"pair\"" rulebook/a/b/rules/c.jsonl)" != 1 ]; then
-	echo "::error::prove-test: a golangci-lint folder example was kept out of prove"
+# A shard names its rules to prove and writes no rule file: the proof is of the tree as committed.
+printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"eslint","pair":1}]}\n' 1 2 >rulebook/a/b/rules/c.jsonl
+cp rulebook/a/b/rules/c.jsonl "$work/committed"
+printf '{"cells":[%s]}\n' "$(cell x.y.2 eslint pass)" >"$work/grid"
+PATH="$work/bin:$PATH" GRID="$work/grid" RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; set -e; prove_tool eslint 2 2' _ "$root" >"$work/said" 2>&1 ||
+	{ cat "$work/said"; echo "::error::prove-test: a shard whose rule passes came back red"; exit 1; }
+if [ "$(cat "$work/asked")" != "prove x.y.2 --level isolated --apply --json" ]; then
+	echo "::error::prove-test: a shard did not name its own rules alone: $(cat "$work/asked")"
 	exit 1
 fi
-echo "prove-test: ok: no golangci-lint folder example is kept out of prove"
+if ! cmp -s rulebook/a/b/rules/c.jsonl "$work/committed"; then
+	echo "::error::prove-test: a shard wrote a rule file"
+	exit 1
+fi
+echo "prove-test: ok: a shard names its rules and writes no rule file"
+
+# whole_list reads the shards of the job it is asked about, not of any job.
+printf 'jobs:\n  one:\n    strategy:\n        shard: [1, 2]\n  two:\n    strategy:\n        shard: [1, 2, 3]\n' >"$work/flow.yml"
+whole() { RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; whole_list eslint 2 success "$2" "$3"' _ "$root" "$work/flow.yml" "$1" >"$work/said" 2>&1; }
+whole one || { cat "$work/said"; echo "::error::prove-test: a job's own shards came back red"; exit 1; }
+if whole two; then
+	echo "::error::prove-test: another job's shards passed for this job's"
+	exit 1
+fi
+echo "prove-test: ok: the whole list is held to its own job's shards"
 
 # prove-record.sh proves the record- pairs alone: every other gragas binding leaves the run.
 printf '{"id":"x.y.1","bindings":[{"tool":"gragas","entry":"record-dry-run","pair":1},{"tool":"gragas","entry":"computed","pair":2},{"tool":"gragas","pair":3},{"tool":"tsc","pair":4}]}\n' >rulebook/a/b/rules/c.jsonl
@@ -90,7 +105,7 @@ if ! grep -q -F 'validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint' 
 	echo "::error file=.github/workflows/pairs.yml::the release head does not run the folder examples"
 	exit 1
 fi
-for job in golangci golangci-whole rule-gate tsc pairs-tools record-pairs; do
+for job in golangci golangci-whole eslint eslint-whole rule-gate tsc pairs-tools record-pairs; do
 	if ! sed -n '/^  verdict:/,$p' .github/workflows/ci.yml | grep -E '^    needs: ' | grep -q -E "[[ ]${job}[],]"; then
 		echo "::error file=.github/workflows/ci.yml::verdict does not need $job"
 		exit 1

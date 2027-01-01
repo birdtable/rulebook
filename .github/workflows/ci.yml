@@ -93,6 +93,30 @@ jobs:
       validate: .github/ci/prove-golangci-lint.sh whole 3 ${{ needs.golangci.result }}
       links: false
       secrets-range: false
+  # gragas prove over every eslint example, in shards of its rules, and eslint-whole holds them to the whole
+  # list (.github/ci/prove-eslint.sh).
+  eslint:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 15m .github/ci/prove-eslint.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-minutes: 20
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  eslint-whole:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [eslint]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/prove-eslint.sh whole 4 ${{ needs.eslint.result }}
+      links: false
+      secrets-range: false
   # No active must rule may lose what held it on the way into its branch (.github/ci/rule-gate.sh).
   rule-gate:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
@@ -170,7 +194,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs]
+    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

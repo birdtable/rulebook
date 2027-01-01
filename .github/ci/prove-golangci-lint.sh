@@ -10,16 +10,21 @@ set -eo pipefail
 . .github/ci/golangci-lint.sh
 . .github/ci/prove.sh
 if [ "$1" = whole ]; then
-  whole_list golangci-lint "$2" "$3" .github/workflows/ci.yml
+  whole_list golangci-lint "$2" "$3" .github/workflows/ci.yml golangci
   exit
 fi
 want=$(pin go)
 root=$(GOTOOLCHAIN="go$want" go env GOROOT)
-export PATH="$root/bin:$PATH" GOTOOLCHAIN=local GOWORK=off
+work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
+# gragas hands a run no folder of PATH that others may write, and setup-go's are such: a copy of that Go,
+# with their write bit off, goes first.
+cp -R "$root" "$work/go"
+chmod -R go-w "$work/go"
+unset GOROOT
+export PATH="$work/go/bin:$PATH" GOTOOLCHAIN=local GOWORK=off
 if [ "$(go env GOVERSION)" != "go$want" ]; then
   echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
-work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 golangci_lint "$work"
 echo "golangci-lint $lint_version"
 name_tool golangci-lint "$lint_version" "$work/golangci-lint"

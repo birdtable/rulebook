@@ -321,3 +321,4 @@ expect 0 "a release's two files sum as gragas sums them" two_files_sum
 bash .github/ci/rule-gate-test.sh
 bash .github/ci/gragas-project-test.sh
 bash .github/ci/prove-test.sh
+bash .github/ci/join-cells-test.sh
