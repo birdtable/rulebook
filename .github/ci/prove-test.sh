@@ -67,7 +67,30 @@ if [ "$(tr '\n' ' ' <"$work/asked")" != "x.y.1 unset x.y.2 netblock " ] ||
 	exit 1
 fi
 echo "prove-test: ok: a rule netblock.txt names is proven apart, with the sandbox set, and its cells join the rest"
-rm .github/ci/netblock.txt "$work/asked"
+# A run behind the block that writes no grid is red, and the cells proven before it are still handed on.
+rm -rf dist "$work/asked" "$work/grid.x.y.2"
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\n[ -f "$GRID.$2" ] || exit 1\ncp "$GRID.$2" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+blocked() {
+	HOME="$work/home" PATH="$work/bin:$PATH" GRID="$work/grid" RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; set -e; prove_tool eslint' _ "$root" >"$work/said" 2>&1
+}
+if blocked || [ "$(jq '.cells | length' dist/grid/grid.json)" != 1 ]; then
+	cat "$work/said"; echo "::error::prove-test: a blocked run with no grid lost the other cells, or was green"; exit 1
+fi
+echo "prove-test: ok: a blocked run with no grid is red, and the other cells are handed on"
+# An example no-cell.txt lists owes no pass while it is not run, and does once it fails.
+printf '{"cells":[%s]}\n' "$(cell x.y.2 eslint 'not run')" >"$work/grid.x.y.2"
+echo 'eslint x.y.2#0 1 https://example.org/run it cannot be run' >.github/ci/no-cell.txt
+rm -rf dist
+blocked || { cat "$work/said"; echo "::error::prove-test: a listed example that is not run came back red"; exit 1; }
+printf '{"cells":[%s]}\n' "$(cell x.y.2 eslint fail)" >"$work/grid.x.y.2"
+rm -rf dist
+if blocked; then cat "$work/said"; echo "::error::prove-test: a listed example that fails came back green"; exit 1; fi
+echo "prove-test: ok: a listed example is excused while it is not run, and not once it fails"
+rm .github/ci/no-cell.txt
+echo 'eslint x.y.9' >.github/ci/netblock.txt
+if blocked; then cat "$work/said"; echo "::error::prove-test: netblock.txt naming no rule came back green"; exit 1; fi
+echo "prove-test: ok: netblock.txt naming no rule is red"
+rm .github/ci/netblock.txt
 printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
 
 # gragas runs a named rule's own examples alone, so ast-grep's run names every judged rule.
