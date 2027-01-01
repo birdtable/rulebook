@@ -16,7 +16,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "page/page.go",
-   "misses": "A handle reached under another name, as an interface or a value another package hands out, a write that needs no handle, such as a file write, that every write is a registered operation and that an outcome is a typed result are not seen. A package listed as a writer is free to write.",
+   "misses": "A handle reached under another name, as an interface or a value another package hands out, a write that needs no handle, such as a file write, that every write is a registered operation and that an outcome is a typed result are not seen. A package listed as a writer is free to write. The package that declares the handle is not judged. Test files are not read.",
    "options": {
     "flags": {
      "handle": null,
@@ -28,6 +28,5 @@
     "/flags/writers": "write-packages"
    }
   }
- ],
- "holds": "NOT TO BE LAID IN YET: the go module is not built."
+ ]
 }

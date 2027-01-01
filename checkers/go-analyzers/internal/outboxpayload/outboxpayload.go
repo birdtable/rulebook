@@ -63,6 +63,6 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func init() {
-	Analyzer.Flags.StringVar(&write, "write", "", "the outbox writes, import/path.Func#argument of the payload, comma separated")
+	Analyzer.Flags.StringVar(&write, "write", "", "the outbox writes, import/path.Func:argument of the payload, comma separated")
 	Analyzer.Flags.StringVar(&contract, "contract", "", "the generated contract packages, comma separated")
 }

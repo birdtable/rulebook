@@ -10,7 +10,7 @@ import (
 
 func TestThePlantIsReportedAndTheControlIsNot(t *testing.T) {
 	for name, value := range map[string]string{
-		"checks":   "auth.Require#1,auth.RequireAll#1",
+		"checks":   "auth.Require:1,auth.RequireAll:1",
 		"registry": "perm",
 	} {
 		if err := permissionstring.Analyzer.Flags.Set(name, value); err != nil {
