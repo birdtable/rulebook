@@ -38,6 +38,7 @@ import (
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/statewriter"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/terminalquery"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/testenv"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/versionfield"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/wallclock"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/writehandle"
 )
@@ -65,6 +66,7 @@ var analyzers = []*analysis.Analyzer{
 	statewriter.Analyzer,      // daemon.units.4
 	moveflush.Analyzer,        // store.state-files.4
 	writehandle.Analyzer,      // arch.ports.14
+	versionfield.Analyzer,     // store.schemas.2
 	selectinsert.Analyzer,     // postgres.schema.3
 	bodycap.Analyzer,          // daemon.resilience.1
 }

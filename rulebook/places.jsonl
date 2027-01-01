@@ -112,6 +112,8 @@
 {"example":["@acme/shared:private"],"line":"Each shared module with public or private.","place_id":"module-visibility","shape":"words"}
 {"example":"names.json","line":"The list of the names a heading may write with a capital.","one":true,"place_id":"name-list","shape":"paths"}
 {"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
+{"example":["internal/units/**","src/units/**","units/**"],"exempts":true,"line":"The files that turn a measured number into text, rounded to what its source resolves.","place_id":"number-formatter","shape":"paths"}
+{"example":["internal/view/**","src/view/**","view/**"],"line":"The files that show measured numbers to a reader.","place_id":"number-views","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
 {"example":["example.com/shop/internal/outbox.Write:1"],"line":"The functions that write an outbox row, each as import/path.Func:n, where n counts the payload's argument from 1.","place_id":"outbox-writes","shape":"words"}
@@ -130,6 +132,7 @@
 {"example":"authz/permissions.json","line":"The permission definitions and the roles that map them.","one":true,"place_id":"permissions","shape":"paths"}
 {"example":"platform.txt","line":"The file of platform words, one a line.","one":true,"place_id":"platform-words","shape":"paths"}
 {"example":["internal/port/fake/**"],"line":"The files of the fakes of the ports.","place_id":"port-fakes","shape":"paths"}
+{"example":["internal/probe/**","src/probe/**","probe/**"],"line":"The files of the probes that watch another machine or device.","place_id":"probe-files","shape":"paths"}
 {"example":"product.txt","line":"The file of product words, one a line.","one":true,"place_id":"product-words","shape":"paths"}
 {"example":"profile-headings.json","line":"The fixed headings of a profile page.","one":true,"place_id":"profile-headings","shape":"paths"}
 {"example":["profiles/*.md"],"line":"The profile pages of the projects.","place_id":"profiles","shape":"paths"}
@@ -199,6 +202,7 @@
 {"example":["**/ui/**"],"exempts":true,"line":"The files of the shared parts, which may write a widget's role by hand.","place_id":"ui-parts","shape":"paths"}
 {"example":["deploy"],"line":"The folders of the templates of service manager files.","place_id":"unit-template-folders","shape":"paths"}
 {"example":"vendor.json","line":"The record of vendored copies.","one":true,"place_id":"vendored-record","shape":"paths"}
+{"example":["example.com/project/store.Write:2"],"line":"The functions that write a value to a versioned file as it is given, each as import/path.Func:n, n the argument that is the value, from 1.","place_id":"versioned-writes","shape":"words"}
 {"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
 {"example":"dist/","line":"The one folder the web build writes its output to.","one":true,"place_id":"web-output","shape":"words"}
 {"example":".github/workflows","line":"The folder of the CI workflows.","one":true,"place_id":"workflows","shape":"paths"}

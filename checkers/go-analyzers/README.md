@@ -26,6 +26,7 @@ it, carries `//rulebook:allow <rule> <reason>`; a marker with no reason does not
 | `statewriter` | daemon.units.4 | an `os` write of a path made by a `-statewriter.writers` constructor, outside that file's one writer |
 | `moveflush` | store.state-files.4 | a source removed with no `Sync` of its copy and of a folder first (marker) |
 | `writehandle` | arch.ports.14 | a `-writehandle.handle` function, type or variable used outside the `-writehandle.writers` packages (marker) |
+| `versionfield` | store.schemas.2 | a struct with no version field, handed to a `-versionfield.write` function |
 | `selectinsert` | postgres.schema.3 | a select of a table and then, in the same function, an insert into it with no `on conflict` (marker) |
 | `leakcheck` | go.concurrency.6 | a `go` statement, `sync.WaitGroup.Go` or `errgroup.Group.Go`/`TryGo` in a package whose tests call neither `goleak.VerifyTestMain` nor `goleak.VerifyNone` |
 | `bodycap` | daemon.resilience.1 | a call that serves HTTP while a handler reads its request body with no cap |
@@ -96,6 +97,13 @@ one, by name. The package that puts the program together opens the store and han
 handle reached under another name, as an interface or a value another package hands out, a write that needs no handle,
 such as a file write, that every write is a registered operation, or that an outcome is a typed result. With
 `-writehandle.handle` unset it judges nothing.
+
+`versionfield` takes for a version an exported field whose name, or whose name in a `json`, `yaml`, `toml`, `xml`,
+`cbor` or `msgpack` tag, has the word version, or is `format`, `schema` or `v` whole. It may stand in the struct, in
+one it embeds or in one that a field holds, so a struct that names another thing's version passes. A type with a
+`Marshal` method of its own is not judged, and nor is a value typed `any`, `[]byte`, a map or a slice. It does not see
+what a reader does with an older or a newer file, or the numbered steps. A function that puts the version round the
+value itself does not belong in the flag. With `-versionfield.write` unset it judges nothing.
 
 With the flag of a rule unset, `go-analyzers ./...` says that the rule was not checked and does not pass, and
 `go vet -vettool=...` says nothing. A name in a flag that no package has, such as a typing error, is not seen: that

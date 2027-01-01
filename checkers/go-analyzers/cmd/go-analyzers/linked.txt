@@ -33,5 +33,6 @@ package internal/spec
 package internal/statewriter
 package internal/terminalquery
 package internal/testenv
+package internal/versionfield
 package internal/wallclock
 package internal/writehandle
