@@ -151,6 +151,7 @@
 {"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
 {"example":"gate/registry.json","line":"The project's registry of its rules, as JSON.","one":true,"place_id":"registry-file","shape":"paths"}
 {"example":[".github/workflows/release.yml"],"line":"The workflows that push the release tag.","place_id":"release-workflows","shape":"paths"}
+{"example":["internal/ui/**"],"line":"The code that draws the terminal output.","place_id":"rendering","shape":"paths"}
 {"example":["docs/decisions/resident.md"],"line":"The decisions that keep a daemon resident.","place_id":"resident-decisions","shape":"paths"}
 {"example":["internal/cli/root.go"],"line":"The Go files of the root command, without the generated join.","place_id":"root-command","shape":"paths"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}

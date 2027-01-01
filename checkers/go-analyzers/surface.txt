@@ -37,6 +37,7 @@ github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Set(i
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Symbols(name, flag string, dots int) ([]string, error)
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/statewriter: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/surface: func Of(fsys fs.FS, module string) ([]byte, error)
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/terminalquery: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/testenv: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/wallclock: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/writehandle: var Analyzer

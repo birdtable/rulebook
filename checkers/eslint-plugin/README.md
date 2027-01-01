@@ -17,6 +17,7 @@ rule and what to write instead.
 | `rulebook/runtime-globals` | ts.lint-config.6 | a plain script linted without the runtime's globals |
 | `rulebook/compares-contract` | daemon.lifecycle.3 | a page client that never compares the contract number |
 | `rulebook/parsed-signatures` | ts.type-safety.5 | an export whose signature names `any`, `unknown`, raw JSON or an untyped record |
+| `rulebook/terminal-question` | cli.environment.3 | a question to the terminal outside the render code, one asked as a module loads or straight in `main`, and one with no limit on the wait |
 
 Use it in a flat config:
 
@@ -99,6 +100,17 @@ properties and public members, through aliases and into the project's own types.
 - A value inside a module that is not exported, and a `private`, `protected` or `#` member.
 
 It reports a function that takes `unknown` even where it is the parser: a parser stands in the adapter.
+
+`terminal-question` reads `rendering`, the files that draw the terminal's output, as globs from the working folder; with
+none, every question is reported. It knows a question by the library function that asks it (`terminal-kit`,
+`get-cursor-position` and `ansi-escapes`) and by its bytes, in a text, a template or a `const`. A limit is a
+`setTimeout`, an `AbortSignal.timeout` or a `timeout` option, in the function that asks, in one of its file that it
+calls, or in every caller of a function that only its file calls. Test files are not read. It does not see:
+
+- A library that asks by itself when it is loaded.
+- A question whose bytes are put together as the program runs, or whose text another file holds.
+- Whether the limit guards this very read: a `setTimeout` that only sleeps counts as one.
+- A render file that asks and then draws nothing.
 
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath

@@ -22,6 +22,7 @@ it, carries `//rulebook:allow <rule> <reason>`; a marker with no reason does not
 | `sharedexport` | arch.shared.15 | a package that lacks a name `-sharedexport.exports` lists for it (marker on the package clause) |
 | `registrycall` | arch.ports.16 | a use of a `-registrycall.register` function outside a main package at `cmd/<name>` |
 | `promptflag` | cli.environment.14 | a `-promptflag.prompts` call that leaves its flag out or gives no constant, and any other read of the terminal (marker) |
+| `terminalquery` | cli.environment.3 | a question to the terminal outside the `-terminalquery.rendering` packages; one asked in `init`, in `main` or in a package variable inside them; and one with no limit on the wait, in either (marker) |
 | `statewriter` | daemon.units.4 | an `os` write of a path made by a `-statewriter.writers` constructor, outside that file's one writer |
 | `moveflush` | store.state-files.4 | a source removed with no `Sync` of its copy and of a folder first (marker) |
 | `writehandle` | arch.ports.14 | a `-writehandle.handle` function, type or variable used outside the `-writehandle.writers` packages (marker) |
@@ -54,6 +55,18 @@ so, and `go vet -vettool=...` says nothing.
 prompt declared in the command package turns the rule off there; input a library hands on, as cobra's `InOrStdin` or
 `term.NewTerminal` do; that the named flag is registered on the command that asks, that a test walks every form, a terminal opened as a file,
 a form of another library, or a prompt taken as a function value. With `-promptflag.prompts` unset it judges nothing.
+
+`terminalquery` knows a question by the library function that asks it (`muesli/termenv`, `lipgloss`, `bubbletea` v2
+and `survey`'s cursor) and by its bytes in a constant text: the cursor's position, the device's attributes, the
+window's size and the colours. An item of `-terminalquery.rendering` is `import/path$` for that package alone and
+`import/path/` for all below it. A limit is a deadline set on a file or a context, a timer, a poll with a timeout,
+or a duration handed to a function, in the function that asks, in one of its package that it names, or in every
+caller of a function that only its package calls. It does not see that the limit guards this very read. A context
+handed in counts for none, and neither does a deadline that another package set: such a question is red and needs
+the marker. A question's text that is compared or taken out of a text, and not sent, is red too. Not seen: a library
+that asks by itself when it is loaded or when it draws; a question whose bytes are put together as the program runs;
+one that another package's function asks at start-up; and a render package that asks and then draws nothing. With
+the flag unset it judges nothing.
 
 `statewriter` takes each `-statewriter.writers` item as `import/path.Func@import/path`, the constructor and the package
 that writes the file. It follows the path through variables of one file, `filepath.Join`, `Clean` and `+`, and
