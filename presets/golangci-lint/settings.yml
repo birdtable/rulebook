@@ -14,6 +14,9 @@ linters:
         - pattern: ^httputil\.(ReverseProxy|NewSingleHostReverseProxy)$
           pkg: ^net/http/httputil$
           msg: "daemon.access.7: no pass-through proxy: name each request, with its address and request fixed in code"
+        - pattern: ^time\.Local$
+          pkg: ^time$
+          msg: "go.style.7: time.Local is the machine's zone; take the location from the caller or the configuration"
         - pattern: ^panic$
           msg: "go.errors.3: panic is for programmer errors; outside main and tests mark it //nolint:forbidigo with its reason"
         - pattern: ^os\.Exit$
@@ -84,6 +87,9 @@ linters:
       ignore-missing-subtests: false
     revive:
       rules:
+        - name: file-length-limit
+          arguments:
+            - max: 1000
         - name: early-return
         - name: indent-error-flow
         - name: exported
@@ -153,7 +159,7 @@ linters:
         linters:
           - forbidigo
         text: "go\\.errors\\.[34]:"
-      - path: (^|/)main\.go$|_test\.go$
+      - path: (^|/)cmd/(.*/)?main\.go$|^main\.go$|_test\.go$
         linters:
           - forbidigo
         text: "go\\.concurrency\\.1:"

@@ -37,6 +37,7 @@
 {"example":["**/config/**"],"exempts":true,"line":"The files of the one configuration schema, which may read the secret store.","place_id":"config-schema","shape":"paths"}
 {"example":"infra/budget.json:/limit","line":"Where the cluster's connection limit is written.","one":true,"place_id":"connection-limit","shape":"words"}
 {"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"}
+{"example":["watch($$$)"],"exempts":true,"line":"The call by which a spec has its own helper watch the page for console errors and page errors, as an ast-grep pattern.","place_id":"console-watch","shape":"words"}
 {"example":["pins/*.json"],"line":"The pins of the examples taken from other programs.","place_id":"consumer-pins","shape":"paths"}
 {"example":"defineRoute","line":"The function that builds a route contract, as the one name it is called by.","one":true,"place_id":"contract-builder","shape":"words"}
 {"example":"api/readers.txt","line":"The file that says owned or independent: who reads the contract.","one":true,"place_id":"contract-readers","shape":"paths"}
@@ -65,6 +66,7 @@
 {"example":["example.com/shop/events"],"line":"The generated packages of the events as the public contract defines them, by import path.","place_id":"event-packages","shape":"words"}
 {"example":["example.com/shop/internal/bus.Publish:1"],"line":"The functions that publish an event, each as import/path.Func:n, where n counts the event name's argument from 1.","place_id":"event-publishers","shape":"words"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
+{"example":["src/relay/**"],"exempts":true,"line":"The one module that imports the event bus client.","place_id":"event-relay","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
 {"example":"events/subscriptions.json","line":"The list of which domain subscribes to which event family.","one":true,"place_id":"event-subscriptions","shape":"paths"}
 {"example":["parts/*"],"line":"The folders that are each one part that can be added.","place_id":"extension-parts","shape":"paths"}
@@ -82,10 +84,12 @@
 {"example":"cmd/{command}/testdata/{kind}.golden","line":"Where the golden output of a command is kept.","one":true,"place_id":"golden-files","shape":"paths"}
 {"example":["internal/health/**"],"line":"The Go files that hold the daemon's health document.","place_id":"health-document","shape":"paths"}
 {"example":"topics.json","line":"The help topics, each with its sources.","one":true,"place_id":"help-topics","shape":"paths"}
+{"example":"gate-hooks.yml","line":"The shared hook file, as the extends list of lefthook.yml writes it.","one":true,"place_id":"hook-template","shape":"words"}
 {"example":["docs/how-to/**"],"line":"The how-to guides.","place_id":"howto","shape":"paths"}
 {"example":["decisions.md"],"line":"The files whose headings give out ids.","place_id":"id-files","shape":"paths"}
 {"example":["**/identity/**"],"exempts":true,"line":"The files of the identity owner, which may use the identity and token libraries.","place_id":"identity-owner","shape":"paths"}
 {"example":["infra/**"],"line":"The files of the infrastructure code.","place_id":"infra-sources","shape":"paths"}
+{"example":["src/layouts/Base.astro"],"exempts":true,"line":"The files that may hold an inline script or style block.","place_id":"inline-layout","shape":"paths"}
 {"example":["guides/install.md"],"line":"The install and upgrade guides.","place_id":"install-guides","shape":"paths"}
 {"example":"node_modules/","line":"The installed packages, as the run made them.","one":true,"place_id":"installed-manifests","shape":"words"}
 {"example":"intake.json","line":"The record of each new module's facts.","one":true,"place_id":"intake-record","shape":"paths"}
@@ -158,6 +162,7 @@
 {"example":["Run"],"line":"The record types that hold the shared header.","place_id":"record-types","shape":"words"}
 {"example":["units/*.timer"],"line":"The files that declare the recurring runs.","place_id":"recurring-runs","shape":"paths"}
 {"example":"refactors.json","line":"The record of each refactor's contract test.","one":true,"place_id":"refactor-records","shape":"paths"}
+{"example":["example.com/project/internal/backends.Register"],"line":"The functions that register a plug-in in a slot, each as import/path.Func or import/path.Type.Method.","place_id":"register-functions","shape":"words"}
 {"example":"gate/registry.json","line":"The project's registry of its rules, as JSON.","one":true,"place_id":"registry-file","shape":"paths"}
 {"example":[".github/workflows/release.yml"],"line":"The workflows that push the release tag.","place_id":"release-workflows","shape":"paths"}
 {"example":["internal/ui/**"],"line":"The code that draws the terminal output.","place_id":"rendering","shape":"paths"}
@@ -199,6 +204,7 @@
 {"example":"eslint-suppressions.json","line":"The ESLint suppressions file.","one":true,"place_id":"suppressions-file","shape":"paths"}
 {"example":"signed.json","line":"The record of the surfaces signed.","one":true,"place_id":"surface-signatures","shape":"paths"}
 {"example":["app/**/page.tsx"],"line":"The files that each draw one surface a person sees.","place_id":"surfaces","shape":"paths"}
+{"example":"src/global.css","line":"The CSS file that configures Tailwind.","one":true,"place_id":"tailwind-entry","shape":"paths"}
 {"example":"template/","line":"The folder of the template's files.","one":true,"place_id":"template-folder","shape":"words"}
 {"example":"docs/register.md","line":"The register of bugs and gaps.","one":true,"place_id":"tickets","shape":"paths"}
 {"example":"tokens.gen.css","line":"The file generated from the tokens.","one":true,"place_id":"token-output","shape":"paths"}

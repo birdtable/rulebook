@@ -246,6 +246,7 @@
 {"description":"A program with no state to lose, so the rule on crash injection does not bind it.","dimension_id":"mark","name":"stateless","position":32,"tag_id":"stateless"}
 {"description":"A program that uses Postgres.","dimension_id":"store","name":"postgres","position":1,"tag_id":"store.postgres"}
 {"description":"**/*_test.go **/*.test.* **/*.spec.*","dimension_id":"path","tag_id":"path.s-14"}
+{"description":"**/*.astro","dimension_id":"path","tag_id":"path.s-81"}
 {"description":"Code that does the wrong thing, or loses or mixes up data.","dimension_id":"subject","name":"Bugs","position":1,"tag_id":"subject.bugs"}
 {"description":"Keeping secrets safe, keeping out whoever should not get in, and trusting nothing from outside unchecked.","dimension_id":"subject","name":"Security","position":2,"tag_id":"subject.security"}
 {"description":"How tests are written and run, and whether they can be trusted.","dimension_id":"subject","name":"Testing","position":3,"tag_id":"subject.testing"}

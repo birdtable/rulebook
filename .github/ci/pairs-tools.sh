@@ -91,6 +91,8 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
     sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
   fi
   sample ts-server ts code,tests,ts,cli,service,web,react,astro,gates,supply,arch cli,service,web-app,site
+  # The layer rows are in a preset only where the layers are named: here as the pair of arch.layers.1 lies.
+  name_places "$work/ts-server" '{"views":["src/views/**"],"routes":["src/routes/**"],"layers":{"core":["internal/core/**"],"domain":["internal/model/**"]}}'
   every_library ts-server
   if has golangci-lint; then
     sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli

@@ -1,0 +1,5 @@
+---
+const ready = true;
+---
+<!-- A script without is:inline is processed by Astro. -->
+{ready && <script>document.documentElement.dataset.ready = "true";</script>}

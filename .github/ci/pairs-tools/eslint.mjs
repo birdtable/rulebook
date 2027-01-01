@@ -9,6 +9,8 @@
 // The typed rules keep every project they have read, and one process over every binding runs out of memory, so
 // the bindings are run in slices, each in a process of its own: a fourth argument is a slice's first binding.
 //
+// A pair's side is one file, which lies at the binding's pair_path, or a folder, which is the project's files.
+//
 // A rule's options are the preset's entry. A rule that is not yet active has no entry, and there the binding's own
 // severity and value are used, the data the preset is written from.
 //
@@ -28,6 +30,7 @@ const PLUGINS = {
   "@eslint-react": "@eslint-react/eslint-plugin",
   "@tanstack/query": "@tanstack/eslint-plugin-query",
   "@typescript-eslint": "typescript-eslint",
+  "better-tailwindcss": "eslint-plugin-better-tailwindcss",
   "check-file": "eslint-plugin-check-file",
   i18next: "eslint-plugin-i18next",
   "import-x": "eslint-plugin-import-x",
@@ -145,31 +148,79 @@ const marked = (binding) => {
   return [level(binding.severity), { ...(paths && { paths: paths.map(say) }), ...(patterns && { patterns: patterns.map(say) }) }];
 };
 
+const places = new Map(
+  fs
+    .readFileSync(path.join(root, "rulebook", "places.jsonl"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+    .map((p) => [p.place_id, p]),
+);
+
+// filled is the binding with each place it fills set to that place's example, a path of the side's project. Only a
+// row the preset does not hold needs it: the preset's own entries are filled by gragas.
+const filled = (binding, cwd) => {
+  if (binding.fills === undefined) return binding;
+  const options = structuredClone(binding.options);
+  for (const [pointer, id] of Object.entries(binding.fills)) {
+    const example = places.get(id)?.example;
+    if (typeof example !== "string") throw new Error(`the place ${id} has no one path as its example`);
+    const keys = pointer.slice(1).split("/");
+    const last = keys.pop();
+    keys.reduce((at, key) => at[key], options)[last] = path.join(cwd, example);
+  }
+  return { ...binding, options };
+};
+
 const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
 
 // lay writes one side at its path, in its own project.
 const lay = (dir, side, { at, content, folder }) => {
   const cwd = path.join(dir, side);
-  // A side that is a folder is a whole project, with its manifest and what it has installed.
+  fs.mkdirSync(cwd, { recursive: true });
+  const tsconfig = {
+    compilerOptions: { strict: true, jsx: "preserve", target: "es2022", module: "preserve" },
+    include: ["**/*.ts", "**/*.tsx"],
+  };
+  fs.writeFileSync(path.join(cwd, "tsconfig.json"), JSON.stringify(tsconfig));
+  // import-x/no-extraneous-dependencies reads nothing without a package.json.
+  fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "pair", private: true }));
+  // A side that is a folder is a whole project, with what it has installed. Copied after the two files above, so
+  // that a side's own tsconfig.json or package.json stands.
   if (folder !== undefined) fs.cpSync(folder, cwd, { recursive: true });
   else {
     const target = path.join(cwd, at);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, content);
   }
-  const tsconfig = {
-    compilerOptions: { strict: true, jsx: "preserve", target: "es2022", module: "preserve" },
-    include: ["**/*.ts", "**/*.tsx"],
-  };
-  fs.writeFileSync(path.join(cwd, "tsconfig.json"), JSON.stringify(tsconfig));
-  if (folder === undefined) fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "pair", private: true }));
+  // The Tailwind rules turn themselves off where the project has no tailwindcss.
+  const tailwind = path.resolve(path.dirname(preset), "node_modules", "tailwindcss");
+  if (fs.existsSync(tailwind)) {
+    fs.mkdirSync(path.join(cwd, "node_modules"), { recursive: true });
+    fs.symlinkSync(tailwind, path.join(cwd, "node_modules", "tailwindcss"));
+  }
   return cwd;
+};
+
+// A built file names the repository's root from where it stands, .gragas/presets/eslint/, and here it stands beside
+// the packages it imports. So each project gets a copy with its own folder written as that root.
+const ROOT = 'import.meta.dirname + "/../../.."';
+const presetFor = (cwd) => {
+  const text = fs.readFileSync(preset, "utf8");
+  if (!text.includes(ROOT)) {
+    // Zones without the root text are looked for from the preset's folder, and no side is ever red.
+    if (/\bzones["']?\s*:/.test(text)) throw new Error(`the preset has zones and not the root text ${ROOT}: it is of an older eslint plugin`);
+    return path.resolve(preset);
+  }
+  const copy = path.resolve(path.dirname(preset), `rooted-${path.relative(work, cwd).replaceAll(path.sep, "-")}.mjs`);
+  fs.writeFileSync(copy, text.replaceAll(ROOT, JSON.stringify(cwd)));
+  return copy;
 };
 
 // shipped is ESLint over the preset as it ships, in one project.
 const shipped = (cwd) => ({
   cwd,
-  overrideConfigFile: path.resolve(preset),
+  overrideConfigFile: presetFor(cwd),
   // Typed rules read the pair's own project.
   overrideConfig: [
     {
@@ -179,7 +230,7 @@ const shipped = (cwd) => ({
   ],
 });
 
-const lint = async (binding, cwd, rule, at) => {
+const lint = async (binding, cwd, rule, at, linted = [at]) => {
   const { rule: key, mark } = named(binding.entry);
   const options = { ...shipped(cwd), ruleFilter: ({ ruleId }) => ruleId === key };
   // A linter setting is no rule: its finding carries no rule id, and every rule stays on so that a directive
@@ -200,13 +251,13 @@ const lint = async (binding, cwd, rule, at) => {
     options.overrideConfig.push({
       files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
       plugins: await plugin(key),
-      rules: { [key]: mark === undefined ? bindingEntry(binding) : marked(binding) },
+      rules: { [key]: mark === undefined ? bindingEntry(filled(binding, cwd)) : marked(binding) },
     });
   }
   const eslint = new ESLint(options);
   const entry = await held(eslint);
   if (!holds(entry)) throw new Error(`the preset has no entry for ${binding.entry} on ${at}`);
-  const results = await eslint.lintFiles([at]);
+  const results = await eslint.lintFiles(linted);
   return { entry, messages: results.flatMap((r) => r.messages) };
 };
 
@@ -238,10 +289,17 @@ const sides = (binding) => {
   if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("the rule's line has no pair of that number");
   const from = path.join(root, "rulebook", "pairs", binding.rule_id, String(binding.pair));
   const files = fs.readdirSync(from);
-  const further = files.map((f) => f.slice(0, f.indexOf("."))).filter((side) => /^bad-\d+$/.test(side));
+  const further = files.map((f) => f.split(".")[0]).filter((side) => /^bad-\d+$/.test(side));
   return Object.fromEntries(
     ["bad", "good", ...further.sort()].map((side) => {
-      if (files.includes(side)) return [side, { at: binding.pair_path, folder: path.join(from, side) }];
+      if (files.includes(side)) {
+        const folder = path.join(from, side);
+        if (fs.existsSync(path.join(folder, binding.pair_path))) return [side, { at: binding.pair_path, folder }];
+        // A rule about a file's name: the good project holds the right names instead, and each of them is linted.
+        if (side !== "good") throw new Error(`the ${side} side has no ${binding.pair_path}`);
+        const held = fs.globSync("**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}", { cwd: folder, exclude: ["**/node_modules/**"] });
+        return [side, { at: binding.pair_path, folder, linted: held.sort() }];
+      }
       const file = files.find((f) => f.slice(0, f.indexOf(".")) === side);
       if (file === undefined) throw new Error(`the pair has no ${side} file`);
       return [side, { at: binding.pair_path, content: fs.readFileSync(path.join(from, file), "utf8") }];
@@ -303,7 +361,7 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
     let entry;
     for (const side of Object.keys(sided)) {
       const cwd = lay(path.join(work, String(index)), side, sided[side]);
-      ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at));
+      ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at, sided[side].linted));
     }
     const { good, ...bads } = found;
     console.log(`  options: ${JSON.stringify(entry)}`);
