@@ -1,4 +1,5 @@
 {"example":"access-patterns.json","line":"The list of access patterns, each with its function.","one":true,"place_id":"access-patterns","shape":"paths"}
+{"example":["src/actor.ts"],"exempts":true,"line":"The module that makes the service's actor.","place_id":"actor-module","shape":"paths"}
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
 {"example":"gate/calls.json","line":"The allow file of the exceptions a checker reads.","one":true,"place_id":"allow-file","shape":"paths"}
 {"example":["allowed-console.json"],"line":"The lists of allowed entries, as JSON arrays.","place_id":"allowed-lists","shape":"paths"}
