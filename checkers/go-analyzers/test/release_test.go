@@ -130,7 +130,7 @@ func TestTheFlagsOfTheFileReachGoVet(t *testing.T) {
 // everyFlag gives each rule that needs a flag a value of its form.
 const everyFlag = `{"on": [
 	"manageddouble", "eventfamily", "outboxpayload", "permissionstring", "reportfield",
-	"sharedexport", "registrycall", "promptflag", "statewriter", "writehandle",
+	"sharedexport", "registrycall", "promptflag", "terminalquery", "statewriter", "writehandle",
 	"versionfield"
 ], "flags": {
 	"manageddouble.managed": "example.com/project/store.Store",
@@ -141,6 +141,7 @@ const everyFlag = `{"on": [
 	"sharedexport.exports": "example.com/project/shared.Name",
 	"registrycall.register": "example.com/project/registry.Add",
 	"promptflag.prompts": "example.com/project/ask.Confirm:1",
+	"terminalquery.rendering": "example.com/project/internal/ui$,example.com/project/internal/ui/",
 	"statewriter.writers": "example.com/project/state.Path@example.com/project/write",
 	"writehandle.handle": "example.com/project/store.Open", "writehandle.writers": "example.com/project",
 	"versionfield.write": "example.com/project/store.Write:2"

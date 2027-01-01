@@ -31,6 +31,7 @@ package internal/selfexpect
 package internal/sharedexport
 package internal/spec
 package internal/statewriter
+package internal/terminalquery
 package internal/testenv
 package internal/versionfield
 package internal/wallclock

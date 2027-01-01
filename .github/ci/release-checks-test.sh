@@ -183,6 +183,45 @@ row 2030-06-07T08:09:10Z unset
 expect 1 "a malformed hash" fixed_history "$rec" "$work/masked3"
 echo '{}' >"$rec/rulebook/tested_tools.jsonl"
 expect 1 "an extra changed file" records_only "$rec"
+
+# A proof in a build clone: what it leaves is out of records_only's sight, and one file more than the two is not.
+made=$(mktemp -d "$work/made.XXXXXX")
+git -C "$made" init -q
+mkdir -p "$made/rulebook/proof" "$made/checkers/one/dist" "$made/node_modules/eslint"
+echo a >"$made/rulebook/history.jsonl"
+echo '{}' >"$made/rulebook/rulebook.json"
+git -C "$made" add rulebook
+git -C "$made" -c user.name=tester -c user.email=tester@example.org commit -q -m base
+echo b >"$made/rulebook/history.jsonl"
+echo '{"changed":true}' >"$made/rulebook/rulebook.json"
+echo '{}' >"$made/rulebook/proof/grid.json"
+echo built >"$made/checkers/one/dist/index.js"
+echo installed >"$made/node_modules/eslint/index.js"
+ln -s .. "$made/node_modules/gragas-rules"
+expect 1 "a proof's files, not kept out" records_only "$made"
+keep_proof_out "$made" one
+expect 0 "a proof's files, kept out" records_only "$made"
+echo '{}' >"$made/rulebook/proof/other.json"
+expect 1 "one file more than the two, beside the grid" records_only "$made"
+
+# The rules a build proves.
+rows=$(mktemp -d "$work/rows.XXXXXX")
+mkdir -p "$rows/rulebook/lang/ts/rules"
+printf '%s\n' '{"name":"mine"}' '{"name":"go-analyzers"}' '{"name":"theirs","from":"elsewhere"}' >"$rows/rulebook/checkers.jsonl"
+# rule <id> <status> <checker>
+rule() { printf '{"id":"%s","status":"%s","bindings":[{"checker":"%s","severity":"%s","rung":%s},{"tool":"tsc"}]}\n' "$1" "$2" "$3" "${4:-error}" "${5:-1}"; }
+{
+	rule a.1 active mine
+	rule a.2 trial mine
+	rule a.3 retired mine
+	rule a.4 active go-analyzers
+	rule a.5 active theirs
+	rule a.6 proposed mine
+	rule a.7 active mine off
+	rule a.8 active mine error 6
+} >"$rows/rulebook/lang/ts/rules/a.jsonl"
+proved() { [ "$(proved_rules "$rows")" = $'a.1 mine\na.2 mine\na.6 mine' ]; }
+expect 0 "every binding gragas holds to a proof" proved
 printf '      pr-title: A title\n' >"$work/title.yml"
 expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
 echo 'name: sample' >"$work/title.yml"
@@ -260,8 +299,9 @@ expect 1 "a tag that states two" tag_fingerprint "$rules" twice
 # plants, so without this a renamed file would show only in a real release.
 named_in_tree() {
 	local names path missing=0
-	# The repository's own name, as an API address holds it, is no path of the book.
-	names=$(sed 's#birdtable/rulebook##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
+	# The repository's own name, as an API address holds it, is no path of the book, and the proof grid is a file a
+	# build makes in its clone, never one of the tree.
+	names=$(sed 's#birdtable/rulebook##g; s#rulebook/proof/grid\.json##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
 	for path in $(LC_ALL=C sort -u <<<"$names"); do
 		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
 	done
@@ -270,6 +310,8 @@ named_in_tree() {
 expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/ci/tag-scan.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
+echo 'cp rulebook/checkers.jsonl rulebook/proof/other.json' >"$work/names"
+expect 1 "another file of the proof folder is still held" named_in_tree "$work/names"
 echo 'curl https://api.github.com/repos/birdtable/rulebook/actions/runs; cp rulebook/rulebook.json out/' >"$work/names"
 expect 0 "the repository's own name is no book path" named_in_tree "$work/names"
 
