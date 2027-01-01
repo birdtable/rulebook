@@ -1,4 +1,1 @@
-const preview = {
-  parameters: { a11y: { test: "todo" } },
-};
-export default preview;
+export default { parameters: { a11y: { test: "todo" } } };
