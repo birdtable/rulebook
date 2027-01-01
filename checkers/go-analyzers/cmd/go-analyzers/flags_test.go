@@ -13,6 +13,7 @@ import (
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/permissionstring"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/reportfield"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/sharedexport"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/terminalquery"
 )
 
 // TestAFlagSetWrongIsAnError: a flag that is half of a pair or malformed stops
@@ -38,6 +39,7 @@ func TestAFlagSetWrongIsAnError(t *testing.T) {
 		{manageddouble.Analyzer, map[string]string{"managed": "x.Store, y.Queue"}},
 		{manageddouble.Analyzer, map[string]string{"managed": "Store"}},
 		{fixedfake.Analyzer, map[string]string{"fakes": ""}},
+		{terminalquery.Analyzer, map[string]string{"rendering": "example.com/project/internal/ui$,"}},
 		{fixedfake.Analyzer, map[string]string{"fakes": "fake, stub"}},
 	} {
 		for name, value := range c.set {

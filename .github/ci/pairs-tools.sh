@@ -90,7 +90,7 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
   if has golangci-lint; then
     sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
   fi
-  sample ts-server ts code,tests,ts,service,web,react,astro,gates,supply,arch service,web-app,site
+  sample ts-server ts code,tests,ts,cli,service,web,react,astro,gates,supply,arch cli,service,web-app,site
   every_library ts-server
   if has golangci-lint; then
     sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli

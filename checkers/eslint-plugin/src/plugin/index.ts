@@ -12,6 +12,7 @@ import { registeredEvents } from "../registered-events/index.ts";
 import { routePermissions } from "../route-permissions/index.ts";
 import { runtimeGlobals } from "../runtime-globals/index.ts";
 import { storyStates } from "../story-states/index.ts";
+import { terminalQuestion } from "../terminal-question/index.ts";
 
 // plugin holds every rule of the package by the name a config sets it under,
 // as `rulebook/<name>`. It is a plain value: importing it reads nothing and
@@ -35,5 +36,6 @@ export const plugin = {
     "route-permissions": routePermissions,
     "story-states": storyStates,
     "parsed-signatures": parsedSignatures,
+    "terminal-question": terminalQuestion,
   },
 } satisfies ESLint.Plugin;
