@@ -1,0 +1,4 @@
+.menu {
+  /* biome-ignore lint/complexity/noImportantStyles: the vendor sheet wins without it */
+  color: red !important;
+}
