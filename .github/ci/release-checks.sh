@@ -218,6 +218,28 @@ planned_number() {
 	echo "${found##*/}"
 }
 
+# proved_rules <root>: "<rule id> <checker>" for each binding gragas release holds to a proof: its checker is one
+# of the rulebook's own, its rule isn't retired, and it is neither at off nor a review's (rung 6). go-analyzers is
+# Go source a project builds itself, and no proof loads it.
+proved_rules() {
+	local own
+	own=$(jq -cs '[.[] | select(.from == null and .name != "go-analyzers") | .name]' "$1/rulebook/checkers.jsonl") || return 1
+	jq -r --argjson own "$own" 'select(.status != "retired") | .id as $id | .bindings[]?
+		| select(.checker != null and (.checker | IN($own[])) and .severity != "off" and (.rung // 0) < 6)
+		| "\($id) \(.checker)"' "$1"/rulebook/*/*/rules/*.jsonl
+}
+
+# keep_proof_out <clone> <checker>...: the clone's own exclude file takes exactly what a proof of those checkers
+# leaves there, so records_only sees every other file as before. The files stay on disk, where gragas reads them.
+keep_proof_out() {
+	local clone=$1 name
+	shift
+	{
+		printf '/node_modules/\n/rulebook/proof/grid.json\n'
+		for name in "$@"; do printf '/checkers/%s/dist/\n' "$name"; done
+	} >>"$clone/.git/info/exclude"
+}
+
 # records_only <clone>: the changed files are history.jsonl and rulebook.json, no more and no fewer. The pull
 # request and the texts' sum cover only these.
 records_only() {

@@ -128,6 +128,21 @@ machine() {
 	printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
 }
 
+# kept_answers <home>: how many answers of plugins the checks in that home have kept for the next one.
+kept_answers() {
+	local kept=${1:?the home whose answers are counted}/.cache/gragas/answers n=0
+	[ ! -d "$kept" ] || n=$(find "$kept" -type f | wc -l)
+	echo "$((n))"
+}
+
+# forget_answers <home>: takes those answers out, so that the next check asks every plugin again, and prints how many
+# there were. A build with other linker flags is no other build to gragas under -trimpath, so it would answer from
+# what the first one kept.
+forget_answers() {
+	kept_answers "$1"
+	rm -rf "${1:?the home whose answers go}/.cache/gragas/answers"
+}
+
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
 # gg_base, where set, stands for that assignment: empty gives no base ref. names_file, where set, is the list of
 # names it is given.

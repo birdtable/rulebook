@@ -32,6 +32,7 @@ sample_places() {
 	*,react,*) echo '{"views":["src/views/**"],"routes":["src/routes/**"],'"$layers"'}' ;;
 	*,astro,*) echo '{"views":["src/pages/**"],'"$layers"'}' ;;
 	*,service,*) echo '{"event-readers":["src/consumers/**"]}' ;;
+	*,cli,*) echo '{"rendering":["internal/ui/**"]}' ;;
 	esac
 }
 
@@ -69,7 +70,9 @@ sample() {
 		places=$(sample_places "$3")
 		[ -z "$places" ] || name_places "$folder" "$places"
 	else
-		case ,$3, in *,react,*) name_places "$folder" ;; esac
+		# The two places React's ast-grep rules wait for, the core's folder, which the ESLint rule of the rulebook's
+		# own checker waits for (its pair sits under internal/core/), and the one of the cli's terminal questions.
+		case ,$3, in *,react,*) name_places "$folder" '{"views":["src/views/**"],"routes":["src/routes/**"],"layers":{"core":["internal/core/**"]},"rendering":["internal/ui/**"]}' ;; esac
 	fi
 	configure "$folder" "$part"
 	[ -z "${every_place:-}" ] || script_folders "$folder"

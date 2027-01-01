@@ -183,6 +183,45 @@ row 2030-06-07T08:09:10Z unset
 expect 1 "a malformed hash" fixed_history "$rec" "$work/masked3"
 echo '{}' >"$rec/rulebook/tested_tools.jsonl"
 expect 1 "an extra changed file" records_only "$rec"
+
+# A proof in a build clone: what it leaves is out of records_only's sight, and one file more than the two is not.
+made=$(mktemp -d "$work/made.XXXXXX")
+git -C "$made" init -q
+mkdir -p "$made/rulebook/proof" "$made/checkers/one/dist" "$made/node_modules/eslint"
+echo a >"$made/rulebook/history.jsonl"
+echo '{}' >"$made/rulebook/rulebook.json"
+git -C "$made" add rulebook
+git -C "$made" -c user.name=tester -c user.email=tester@example.org commit -q -m base
+echo b >"$made/rulebook/history.jsonl"
+echo '{"changed":true}' >"$made/rulebook/rulebook.json"
+echo '{}' >"$made/rulebook/proof/grid.json"
+echo built >"$made/checkers/one/dist/index.js"
+echo installed >"$made/node_modules/eslint/index.js"
+ln -s .. "$made/node_modules/gragas-rules"
+expect 1 "a proof's files, not kept out" records_only "$made"
+keep_proof_out "$made" one
+expect 0 "a proof's files, kept out" records_only "$made"
+echo '{}' >"$made/rulebook/proof/other.json"
+expect 1 "one file more than the two, beside the grid" records_only "$made"
+
+# The rules a build proves.
+rows=$(mktemp -d "$work/rows.XXXXXX")
+mkdir -p "$rows/rulebook/lang/ts/rules"
+printf '%s\n' '{"name":"mine"}' '{"name":"go-analyzers"}' '{"name":"theirs","from":"elsewhere"}' >"$rows/rulebook/checkers.jsonl"
+# rule <id> <status> <checker>
+rule() { printf '{"id":"%s","status":"%s","bindings":[{"checker":"%s","severity":"%s","rung":%s},{"tool":"tsc"}]}\n' "$1" "$2" "$3" "${4:-error}" "${5:-1}"; }
+{
+	rule a.1 active mine
+	rule a.2 trial mine
+	rule a.3 retired mine
+	rule a.4 active go-analyzers
+	rule a.5 active theirs
+	rule a.6 proposed mine
+	rule a.7 active mine off
+	rule a.8 active mine error 6
+} >"$rows/rulebook/lang/ts/rules/a.jsonl"
+proved() { [ "$(proved_rules "$rows")" = $'a.1 mine\na.2 mine\na.6 mine' ]; }
+expect 0 "every binding gragas holds to a proof" proved
 printf '      pr-title: A title\n' >"$work/title.yml"
 expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
 echo 'name: sample' >"$work/title.yml"
@@ -260,8 +299,9 @@ expect 1 "a tag that states two" tag_fingerprint "$rules" twice
 # plants, so without this a renamed file would show only in a real release.
 named_in_tree() {
 	local names path missing=0
-	# The repository's own name, as an API address holds it, is no path of the book.
-	names=$(sed 's#birdtable/rulebook##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
+	# The repository's own name, as an API address holds it, is no path of the book, and the proof grid is a file a
+	# build makes in its clone, never one of the tree.
+	names=$(sed 's#birdtable/rulebook##g; s#rulebook/proof/grid\.json##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
 	for path in $(LC_ALL=C sort -u <<<"$names"); do
 		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
 	done
@@ -270,6 +310,8 @@ named_in_tree() {
 expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/ci/tag-scan.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
+echo 'cp rulebook/checkers.jsonl rulebook/proof/other.json' >"$work/names"
+expect 1 "another file of the proof folder is still held" named_in_tree "$work/names"
 echo 'curl https://api.github.com/repos/birdtable/rulebook/actions/runs; cp rulebook/rulebook.json out/' >"$work/names"
 expect 0 "the repository's own name is no book path" named_in_tree "$work/names"
 
@@ -297,14 +339,14 @@ expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
 expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 
 # A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of eight versions.
-two_files="actionlint@6.1.0 sha256:716759b2ad73b5582e1c2d6f6844d69212d62d156b8426579de82627a397f3a8
-agnix@5.0.2 sha256:75ba4abd56749873abb48732e623d21ce2140afdc3c6df605bf7ff2334275d9d
-ast-grep@5.0.1 sha256:5b5c286c45561909c152a9d50bd5d8cebdf8eb57367d2667c737c168b9db533d
-eslint@5.2.0 sha256:3b6c9147a81603a289bdca8a9fac90e6b43504a49de84d6555138726de2abb61
-golangci-lint@8.0.0 sha256:48219b4456b202a7e9e79cca145e69aac42362f68cb17bd2a544ddd0c35869b1
-markdownlint-cli2@4.0.1 sha256:956c76b4139f972e66af405bd16bec3190e6ab7fde29abc4672219211522a7fb
-tsc@5.0.1 sha256:65cbf70f44e785c067d8bf079769888bf1f80828ec69ce1d68bc38081f5eee40
-zizmor@5.1.0 sha256:b03c4950212a14b4fab9a371d176da70723fc93f151e8e8402fc45462a193fe0"
+two_files="actionlint@6.1.0 sha256:45dd3c9e9f943541c697340e9f4c6a628516d5d4f9a6f4e406b60db418f34bca
+agnix@5.0.2 sha256:3350e7e37907f144d07f5a43ae1f1d81e3cdef7212fa85b991fe41048b197f8c
+ast-grep@5.0.1 sha256:1672342ea50364c1c24f3638bd61ecc6d53bcd8a4026603622ad72e62237c7b4
+eslint@5.2.0 sha256:b45d9d134b883b1b0404b0351c5e73776ae504283290663dc72ad818f1f1575a
+golangci-lint@8.0.0 sha256:624f131221f0e3027b92e7831670a4001cd3915d0f6dc48e490cf63bd443fb3b
+markdownlint-cli2@4.0.1 sha256:9c4cc3538c343660dab10bae290522fe3ea41c9000a7d5601be0b04286cc808b
+tsc@5.0.2 sha256:65ad4004481e0e679124af540cebc6334bebedca44ffca91141dedfdc9b84a10
+zizmor@5.1.0 sha256:7288bcead185fe72fda0c0b98799c6a57515f0bca91fc76c033ddc8dc0a63337"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
 	local ref rest pins

@@ -134,8 +134,10 @@ var needs = []struct{ rule, flag string }{
 	{"arch.shared.15", "sharedexport.exports"},
 	{"arch.ports.16", "registrycall.register"},
 	{"cli.environment.14", "promptflag.prompts"},
+	{"cli.environment.3", "terminalquery.rendering"},
 	{"daemon.units.4", "statewriter.writers"},
 	{"arch.ports.14", "writehandle.handle"},
+	{"store.schemas.2", "versionfield.write"},
 }
 
 // unheld says, for each such analyzer that words turns on and gives no flag,

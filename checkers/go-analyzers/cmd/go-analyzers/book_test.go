@@ -18,6 +18,9 @@ import (
 // book is the rulebook this module stands in.
 const book = "../../../../rulebook"
 
+// pairModule is the module every pair of the tool go is.
+const pairModule = "example.com/project"
+
 type goRow struct {
 	rule, entry, pairPath string
 	pair                  int
@@ -37,10 +40,17 @@ func TestTheBooksPairs(t *testing.T) {
 		t.Run(row.rule, func(t *testing.T) {
 			analyzer := analyzerNamed(t, row.entry)
 			for name := range row.flags {
-				place := row.fills["/flags/"+name]
+				place, form, _ := strings.Cut(row.fills["/flags/"+name], "|")
 				example, ok := examples[place]
 				if !ok {
 					t.Fatalf("the flag %s is filled by the place %q, which has no example", name, place)
+				}
+				switch form {
+				case "":
+				case "imports":
+					example = imports(t, example)
+				default:
+					t.Fatalf("the flag %s is filled by the form %q, which this test does not know", name, form)
 				}
 				setFlag(t, analyzer, name, strings.Join(example, ","))
 			}
@@ -59,6 +69,21 @@ func TestTheBooksPairs(t *testing.T) {
 			}
 		})
 	}
+}
+
+// imports is the folders of a place, each written folder/**, as the import paths a fill place|imports gives in the
+// pairs' module: the folder's own package, then all below it.
+func imports(t *testing.T, folders []string) []string {
+	t.Helper()
+	var paths []string
+	for _, folder := range folders {
+		name, ok := strings.CutSuffix(folder, "/**")
+		if !ok || strings.ContainsAny(name, "*?[{") {
+			t.Fatalf("%q is no folder/**, so it has no import path", folder)
+		}
+		paths = append(paths, pairModule+"/"+name+"$", pairModule+"/"+name+"/")
+	}
+	return paths
 }
 
 // lines hands each line of a table of the book to row.

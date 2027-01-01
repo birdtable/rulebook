@@ -36,7 +36,9 @@ import (
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/selfexpect"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/sharedexport"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/statewriter"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/terminalquery"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/testenv"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/versionfield"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/wallclock"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/writehandle"
 )
@@ -60,9 +62,11 @@ var analyzers = []*analysis.Analyzer{
 	sharedexport.Analyzer,     // arch.shared.15
 	registrycall.Analyzer,     // arch.ports.16
 	promptflag.Analyzer,       // cli.environment.14
+	terminalquery.Analyzer,    // cli.environment.3
 	statewriter.Analyzer,      // daemon.units.4
 	moveflush.Analyzer,        // store.state-files.4
 	writehandle.Analyzer,      // arch.ports.14
+	versionfield.Analyzer,     // store.schemas.2
 	selectinsert.Analyzer,     // postgres.schema.3
 	bodycap.Analyzer,          // daemon.resilience.1
 }
