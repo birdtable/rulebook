@@ -26,3 +26,12 @@ a:focus-visible {
 :focus-visible {
   outline: var(--ring);
 }
+
+/* The row only holds the button that takes focus: the button keeps its ring. */
+tr:has(.row-button:focus-visible) {
+  outline: none;
+}
+
+.row-button:focus-visible {
+  outline: 2px solid currentColor;
+}

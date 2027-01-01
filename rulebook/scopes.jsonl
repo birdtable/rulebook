@@ -73,3 +73,4 @@
 {"description":"[] [] [\"web-app\",\"tanstack-form\"]","scope_id":"s-78"}
 {"description":"[] [] [\"library\" \"own-adapter\"]","scope_id":"s-79"}
 {"description":"[] [] [\"shared-look-owner\"]","scope_id":"s-80"}
+{"description":"[] [\"**/*.astro\"] [\"web-app\" \"site\"]","scope_id":"s-81"}

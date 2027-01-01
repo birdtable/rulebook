@@ -107,3 +107,6 @@
 {"is_excluded":false,"scope_id":"s-79","tag_id":"kind.library"}
 {"is_excluded":false,"scope_id":"s-79","tag_id":"own-adapter"}
 {"is_excluded":false,"scope_id":"s-80","tag_id":"shared-look-owner"}
+{"is_excluded":false,"scope_id":"s-81","tag_id":"kind.web-app"}
+{"is_excluded":false,"scope_id":"s-81","tag_id":"kind.site"}
+{"is_excluded":false,"scope_id":"s-81","tag_id":"path.s-81"}

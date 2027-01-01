@@ -5,3 +5,8 @@ button:focus {
 a:focus-visible {
   outline: var(--ring);
 }
+
+/* No ring on the button: the row may not drop its outline for it. */
+tr:has(.row-button:focus-visible) {
+  outline: none;
+}

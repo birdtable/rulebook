@@ -2,6 +2,7 @@
 import type { ESLint } from "eslint";
 import { cachePolicy } from "../cache-policy/index.ts";
 import { comparesContract } from "../compares-contract/index.ts";
+import { inlineDirective } from "../inline-directive/index.ts";
 import { knownMessageKeys } from "../known-message-keys/index.ts";
 import { moduleBoundary } from "../module-boundary/index.ts";
 import { noWarnSeverity } from "../no-warn-severity/index.ts";
@@ -36,6 +37,7 @@ export const plugin = {
     "route-permissions": routePermissions,
     "story-states": storyStates,
     "parsed-signatures": parsedSignatures,
+    "inline-directive": inlineDirective,
     "terminal-question": terminalQuestion,
   },
 } satisfies ESLint.Plugin;
