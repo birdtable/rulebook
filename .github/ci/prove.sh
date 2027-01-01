@@ -183,6 +183,10 @@ prove_tool() {
     echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
   fi
   mapfile -t rules < <(provable "$tool" | shard_of "$shard" "$shards")
+  # An entry that names no rule of the tool would prove nothing apart.
+  for rule in $(sed -n -E "s/^$tool ([^ ]+)$/\\1/p" .github/ci/netblock.txt 2>/dev/null); do
+    provable "$tool" | grep -q -x -F -- "$rule" || { echo "netblock.txt names no rule of $tool: $rule"; return 1; }
+  done
   if [ "${#rules[@]}" = 0 ]; then
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
   fi
@@ -216,20 +220,30 @@ prove_tool() {
     sandbox netblock || return 1
     run_prove "$grid" "$report" "$tool" "${blocked[@]}" || failed=1
     sandbox none || return 1
-    [ -s "$grid" ] || return 1
-    if [ -s "$first" ]; then
+    # Where the run behind the block wrote no grid, the cells already proven are still handed on, and this is red.
+    if [ -s "$first" ] && [ -s "$grid" ]; then
       merge_grids "$first" "$grid" >"$first.both" || return 1
       mv "$first.both" "$grid"
+    elif [ -s "$first" ]; then
+      cp "$first" "$grid"
     fi
+    [ -s "$grid" ] || return 1
   fi
   echo "--- $grid"
   cat "$grid"
+  # An example no-cell.txt lists, as join-cells.sh reads it, owes no pass while its cell says "not run".
+  local listed='[]'
+  if [ -f .github/ci/no-cell.txt ]; then
+    listed=$(jq -Rn --arg t "$tool" '[inputs | select(test("^[^#]")) | split(" ")
+      | select(length >= 5 and .[0] == $t) | .[1]]' .github/ci/no-cell.txt) || return 1
+  fi
   echo "--- cells of those rules: binding, tool version, result, reason"
   for rule in "$@"; do
     jq -r --arg p "$rule#" --arg t "$tool" '.cells[] | select(.tool == $t and (.binding | startswith($p)))
       | "\(.binding) \(.tool_version) \(.result) \(.reason // "")"' "$grid"
-    if ! jq -e --arg p "$rule#" --arg t "$tool" '[.cells[] | select(.tool == $t and (.binding | startswith($p)) and .reason != "no pair")]
-      | length > 0 and all(.result == "pass")' "$grid" >/dev/null; then
+    if ! jq -e --arg p "$rule#" --arg t "$tool" --argjson l "$listed" '[.cells[]
+      | select(.tool == $t and (.binding | startswith($p)) and .reason != "no pair")]
+      | length > 0 and all(.result == "pass" or (.result == "not run" and (.binding as $b | $l | index($b))))' "$grid" >/dev/null; then
       echo "NOT PROVEN: $rule under $tool"; failed=1
     fi
   done
@@ -237,9 +251,13 @@ prove_tool() {
   # gragas also proves placed pairs of rules that are not judged here, so only the judged rules' cells count.
   passed=$(jq --arg t "$tool" '[.cells[] | select(.tool == $t and .result == "pass"
     and (.binding | split("#")[0] as $id | $ARGS.positional | index($id)))] | length' "$grid" --args "$@")
-  echo "cells that pass: $passed, cases: $want"
-  if [ "$passed" != "$want" ]; then
-    echo "NOT PROVEN: $passed cells pass, not the $want cases"; failed=1
+  local excused
+  excused=$(jq --arg t "$tool" --argjson l "$listed" '[.cells[] | select(.tool == $t and .result == "not run"
+    and (.binding as $b | $l | index($b)) and (.binding | split("#")[0] as $id | $ARGS.positional | index($id)))]
+    | length' "$grid" --args "$@")
+  echo "cells that pass: $passed, listed in no-cell.txt: $excused, cases: $want"
+  if [ "$((passed + excused))" != "$want" ]; then
+    echo "NOT PROVEN: $passed cells pass and $excused are listed, not the $want cases"; failed=1
   fi
   keep_grid "$grid" || failed=1
   return "$failed"
