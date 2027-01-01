@@ -43,6 +43,15 @@ git -C "$work/clone" config user.name 'github-actions[bot]'
 git -C "$work/clone" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git clone -q . "$work/checkers-src"
 (cd "$work/checkers-src" && bash .github/ci/checkers-build.sh "$work/checkers")
+# gragas holds each checker it is given to the checkout's own folder, and no built dist is committed: as in
+# release.sh, the clone gets it, and the clone's own exclude file keeps it out of what changed.
+for dir in "$work"/checkers/*/; do
+	name=$(basename "$dir")
+	[ ! -d "$dir/dist" ] || {
+		cp -R "$dir/dist" "$work/clone/checkers/$name/dist"
+		echo "/checkers/$name/dist/" >>"$work/clone/.git/info/exclude"
+	}
+done
 mkdir "$work/home"
 
 # review <checker> [--apply]: the folders as release.sh gives them to gragas.

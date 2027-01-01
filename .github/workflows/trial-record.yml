@@ -1,6 +1,6 @@
-# A trial, never landed, by a push of this trial branch alone: checkers-node.sh and six quick checks as ci.yml has
-# them, and the recording of checker reviews (.github/ci/trial-record.sh), which runs only after checkers-node is green
-# and prints the lines added to history.jsonl. It reads the repository, holds no secret and pushes nothing.
+# A trial, never landed, by a push of this trial branch alone: the recording of checker reviews
+# (.github/ci/trial-record.sh), which prints the lines added to history.jsonl. The checker tests and quick checks
+# ran green on the same tree in the push before. It reads the repository, holds no secret and pushes nothing.
 name: trial-record
 on:
   push:
@@ -8,24 +8,7 @@ on:
 permissions:
   contents: read
 jobs:
-  checkers-node:
-    uses: birdtable/ci/.github/workflows/content.yml@main
-    with:
-      validate: 'true'
-      tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-node.sh"}]'
-      links: false
-      secrets-range: false
-  quick:
-    uses: birdtable/ci/.github/workflows/content.yml@main
-    with:
-      validate: 'true'
-      tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/trial-quick.sh"}]'
-      links: false
-      secrets-range: false
   record:
-    needs: [checkers-node]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
