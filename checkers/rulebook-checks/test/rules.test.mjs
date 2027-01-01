@@ -1,7 +1,7 @@
 // What the config and the pin say of a finding, by the rows gragas's own tests hold its Go code to:
 // internal/pathglob/pathglob_test.go, and skip_covers_test.go, skip_alias_test.go, pin_layout_test.go,
 // pin_skip_refusals_test.go, pin_writable_test.go and applies_test.go in internal/core/project, as of gragas commit
-// 13120e1d999b8d8e2fccf82eed7246bca3758807. A row that changes there changes here.
+// 6a00c2a3a6d664fa889587b324412dcf9c40e123. A row that changes there changes here.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
