@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The example pairs of the tools no plugin runs: knip, jscpd, syncpack, stylelint and commitlint from the lock file
 # in other-tools/, squawk, lychee, goreleaser and changie from their releases, checked against the sha256 tools.yaml
-# pins. Each side runs through the tool itself, held to the bound entry: the bad side must end non-zero or make
+# pins, and the Go analyzers of checkers/go-analyzers, built from this commit. Each side runs through the tool itself, held to the bound entry: the bad side must end non-zero or make
 # the thing the rule asks for go missing, and the good side must not. The bindings and pairs are read from the
 # rulebook, never listed here: those of active must rules, and a tool of theirs that no job runs is red. Run from the repository's root by ci.yml and
 # pairs.yml, on the node tools.yaml pins. Nothing from the event reaches this script.
@@ -38,8 +38,12 @@ done
 side() {
 	local folder=$1 which=$2 tool=$3 entry=$4 value=$5 path=$6 src
 	mkdir -p "$folder/$(dirname "$path")"
-	src=$(find "$pair_folder" -maxdepth 1 -name "$which.*")
-	cp "$src" "$folder/$path"
+	if [ -d "$pair_folder/$which" ]; then
+		cp -R "$pair_folder/$which/." "$folder"
+	else
+		src=$(find "$pair_folder" -maxdepth 1 -name "$which.*")
+		cp "$src" "$folder/$path"
+	fi
 	code=0 found=no
 	cd "$folder"
 	case $tool in
@@ -90,6 +94,19 @@ side() {
 		changie batch 1.0.0 >out.txt 2>&1 || code=$?
 		grep -qs 'the pair note' .changes/1.0.0.md || found=yes
 		;;
+	go)
+		# The analyzers as this commit holds them, with each flag a binding fills given its place's example, as
+		# gragas fills it from a project's place. A report names its rule.
+		[ -x "$work/go-analyzers" ] ||
+			(cd "$root/checkers/go-analyzers" && GOFLAGS=-mod=readonly go build -o "$work/go-analyzers" ./cmd/go-analyzers)
+		cat "$root"/rulebook/*/*/rules/*.jsonl | jq -s --arg entry "$entry" --slurpfile places "$root/rulebook/places.jsonl" \
+			'{on: [$entry], flags: ([.[].bindings[]? | select(.tool == "go" and .entry == $entry) | .fills // {} | to_entries[]
+				| .value as $place | {key: "\($entry).\(.key | ltrimstr("/flags/"))",
+					value: ($places[] | select(.place_id == $place) | .example | join(","))}] | from_entries)}' >go-analyzers.json
+		"$work/go-analyzers" ./... >out.txt 2>&1 || code=$?
+		local rule=${pair_folder%/*}
+		! grep -qF "(${rule##*/})" out.txt || found=yes
+		;;
 	*)
 		echo "no runner for $tool" >out.txt
 		code=127
@@ -131,7 +148,7 @@ goreleaser_side() {
 
 list=$(jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
 	| select(.pair != null and .severity != "off" and .severity != "warn")
-	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
+	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie", "go"))
 	| "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl)
 
 failed=0 ran=0
@@ -160,7 +177,7 @@ done 3<<<"$list"
 for tool in $tools; do
 	case $tool in
 	ast-grep | eslint | golangci-lint | tsc | review | gragas | actionlint | agnix | zizmor | rulebook-checks | dependency-cruiser) ;;
-	knip | jscpd | syncpack | stylelint | commitlint | squawk | lychee | goreleaser | changie) ;;
+	knip | jscpd | syncpack | stylelint | commitlint | squawk | lychee | goreleaser | changie | go) ;;
 	*) echo "NOT PROVEN: no job runs the pairs of $tool"; failed=1 ;;
 	esac
 done

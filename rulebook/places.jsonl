@@ -53,6 +53,7 @@
 {"example":"reports/eslint-printed.json","line":"The config ESLint prints for the files, as the run made it.","one":true,"place_id":"eslint-printed","shape":"paths"}
 {"example":"reports/eslint.json","line":"ESLint's report, as the run made it.","one":true,"place_id":"eslint-report","shape":"paths"}
 {"example":"events/catalogue.json","line":"The catalogue of event families.","one":true,"place_id":"event-catalogue","shape":"paths"}
+{"example":["example.com/shop/events"],"line":"The generated packages of the events as the public contract defines them, by import path.","place_id":"event-packages","shape":"words"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
 {"example":"events/subscriptions.json","line":"The list of which domain subscribes to which event family.","one":true,"place_id":"event-subscriptions","shape":"paths"}
@@ -107,6 +108,7 @@
 {"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
+{"example":["example.com/shop/internal/outbox.Write#1"],"line":"The functions that write an outbox row, each as import/path.Func#n, where n counts the payload's argument from 1.","place_id":"outbox-writes","shape":"words"}
 {"example":"readers.txt","line":"The list of the commands whose output a program reads.","one":true,"place_id":"output-readers","shape":"paths"}
 {"example":"events/examples.json","line":"The example file with a sample of each outward event.","one":true,"place_id":"outward-event-examples","shape":"paths"}
 {"example":"events/types.json","line":"The closed list of a daemon's outward events, each with its version.","one":true,"place_id":"outward-events","shape":"paths"}
