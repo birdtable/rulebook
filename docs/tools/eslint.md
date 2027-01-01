@@ -235,6 +235,18 @@ export default [
 ];
 ```
 
+`no-restricted-syntax` is replaced the same way. Its setting is the severity and then one object for each banned
+selector, so a project's own selector goes after the preset's:
+
+```js
+const [level, ...banned] = preset.findLast((c) => c.rules?.["no-restricted-syntax"]).rules["no-restricted-syntax"];
+
+// in the project's own object, after `preset`
+"no-restricted-syntax": [level, ...banned, { selector: "LabeledStatement", message: "no labels here." }],
+```
+
+ESLint gives no message when a setting is replaced: the preset's bans just stop being reported.
+
 The book binds its import bans one named entry at a time (`no-restricted-imports:<name>`), and the ESLint
 plugin merges them into the rule's one setting. The module that owns a job (the shared client, the identity owner) takes
 a waiver on the import line, `// eslint-disable-next-line no-restricted-imports -- <waiver id>: <reason>`, never on
