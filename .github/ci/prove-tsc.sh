@@ -3,16 +3,13 @@
 # Both run and print, and the job is red if either is. typescript comes from the lock file in pairs-tools/ with no
 # install script run. gragas's cache and the pairs stand on an ext4 disk that folds
 # case, mounted here with sudo, which alone tells forceConsistentCasingInFileNames apart (prove.sh,
-# casing_pairs). Run from the repository's root by ci.yml and pairs.yml, on the node tools.yaml pins. Nothing from the
-# event reaches this script.
+# casing_pairs). Run from the repository's root by ci.yml and pairs.yml, on the node tools.yaml pins, which it
+# fetches where the runner's is another. Nothing from the event reaches this script.
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
-want=$(pin node)
-if [ "$(node --version)" != "v$want" ]; then
-  echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
-fi
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
+pinned_node "$work"
 # tsc asks whether its own file answers to its whole path with the case swapped, so every folder above it must:
 # digits alone down to the folder that folds, and everything below it inherits that.
 truncate -s 2G "$work/casefold.img"
