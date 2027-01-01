@@ -1,6 +1,7 @@
 // ts.lint-config.6: the config that lints a plain script declares the runtime's
 // globals, or names them in a `/* global */` comment of its own. A plain script
 // is known by its name; only the project knows which folders hold the browser's.
+// Where it names none, a script may run in either, and either's global will do.
 import path from "node:path";
 import type { Rule } from "eslint";
 
@@ -45,6 +46,9 @@ export const runtimeGlobals: Rule.RuleModule = {
         let scope = context.sourceCode.getScope(program);
         while (scope.upper) {
           scope = scope.upper;
+        }
+        if (!options.browser?.length && scope.set.has("window")) {
+          return;
         }
         for (const name of inBrowser ? ["window"] : (options.globals ?? ["process"])) {
           if (!scope.set.has(name)) {
