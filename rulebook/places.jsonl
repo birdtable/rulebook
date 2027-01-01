@@ -13,6 +13,7 @@
 {"example":"banned.json","line":"The list of the banned and watched libraries.","one":true,"place_id":"banned-libraries","shape":"paths"}
 {"example":["commands.json"],"line":"The files that record the behaviour a user sees.","place_id":"behaviour-records","shape":"paths"}
 {"example":["cmd/*"],"line":"The folders that are each one program.","place_id":"binary-folders","shape":"paths"}
+{"example":["**/bootstrap/**"],"exempts":true,"line":"The files of the shared bootstrap, which may import the plumbing libraries.","place_id":"bootstrap","shape":"paths"}
 {"example":["brand.json"],"line":"The brand record.","place_id":"brand","shape":"paths"}
 {"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}
 {"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"}
@@ -38,6 +39,7 @@
 {"example":"shared.manifest.json","line":"The manifest of path and hash of the shared files.","one":true,"place_id":"copy-manifest","shape":"paths"}
 {"example":["internal/core/**"],"line":"The Go files of the core.","place_id":"core-sources","shape":"paths"}
 {"example":["docs/appd.md"],"line":"The daemons' notes.","place_id":"daemon-notes","shape":"paths"}
+{"example":["**/toolkit/**"],"exempts":true,"line":"The files of the shared data toolkit.","place_id":"data-toolkit","shape":"paths"}
 {"example":"docs/decisions","line":"The folder of the decision records.","one":true,"place_id":"decision-records","shape":"paths"}
 {"example":["docs/decisions/**"],"line":"The files that hold the decision records.","place_id":"decisions","shape":"paths"}
 {"example":["go.mod","package.json"],"line":"The dependency manifests: go.mod and package.json files.","place_id":"dependency-manifests","shape":"paths"}
