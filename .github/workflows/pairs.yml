@@ -111,26 +111,13 @@ jobs:
   # One artifact a tool, pairs-ran-<tool>, only where every job above ended success. release.sh reads them.
   record:
     needs: [pairs, ast-grep-whole, eslint, gragas-pairs, record-pairs, other-pairs, folders, rulebook-checks-pairs, go-pairs]
-    if: >-
-      needs.pairs.result == 'success' &&
-      needs.ast-grep-whole.result == 'success' &&
-      needs.eslint.result == 'success' &&
-      needs.gragas-pairs.result == 'success' &&
-      needs.record-pairs.result == 'success' &&
-      needs.other-pairs.result == 'success' &&
-      needs.folders.result == 'success' &&
-      needs.rulebook-checks-pairs.result == 'success' &&
-      needs.go-pairs.result == 'success'
     strategy:
       matrix:
         tool: [actionlint, agnix, ast-grep, changie, commitlint, dependency-cruiser, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - run: echo "$GITHUB_SHA" >commit.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: pairs-ran-${{ matrix.tool }}
-          path: commit.txt
-          if-no-files-found: error
-          overwrite: true
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: mkdir -p dist/pairs-ran && echo "$GITHUB_SHA" >dist/pairs-ran/commit.txt
+      validate-artifact: dist/pairs-ran
+      validate-artifact-name: pairs-ran-${{ matrix.tool }}
+      links: false
+      secrets-range: false

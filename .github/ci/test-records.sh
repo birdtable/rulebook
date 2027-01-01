@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Makes the recorded runs of the test-records writers' example pairs: each side's own row is run on a copy of it, and
-# the record is written below $RUNNER_TEMP/records, which the job uploads. A side that has a history.sh, or a golden
-# that is read from HEAD, gets a repository of its own. On a hosted runner alone.
+# the record is written below $RUNNER_TEMP/records. A side that has a history.sh, or a golden
+# that is read from HEAD, gets a repository of its own. A throwaway workflow on a trial branch runs it: the tree that
+# is released holds none. On a hosted runner alone.
 set -euo pipefail
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "test-records: runs on a hosted runner alone" >&2; exit 2; }
 root=$PWD

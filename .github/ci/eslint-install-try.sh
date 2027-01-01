@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The page's own install commands on a release release.sh really built: an empty project for each of pnpm and npm, the
-# page's whole eslint.config.js; then the page's gragas steps in the same project, read from the page, after which
+# page's whole eslint.config.js, the plugins and then the release by its
+# tag's commit; then the page's gragas steps in the same project, read from the page, after which
 # gragas has built the preset the config imports, and one good file is clean and one bad file found. Then
 # the override the page gives for npm's plain ci.
 # No package's install script runs. The release is read
@@ -114,6 +115,16 @@ add() {
 	read -r -a words <<<"$line"
 	[ "${words[0]}" = "$1" ] || { echo "::error file=$page::no $1 command"; return 1; }
 	[ "$1" != pnpm ] || words[0]=$pnpm
+	(cd "$2" && "${words[@]}" --ignore-scripts) || return 1
+	# The release by its tag's commit, from the repository that holds the built tag in the place of the public one.
+	line=$(bash .github/ci/eslint-page.sh release "$1")
+	[ -z "${3:-}" ] || line=${line// --legacy-peer-deps/}
+	[[ $line == *" gragas-rules@git+https://github.com/birdtable/rulebook.git#<commit>" ]] ||
+		{ echo "::error file=$page::no $1 command that installs the release by its commit"; return 1; }
+	line=${line%git+https://*}git+file://$tagged#$(git -C "$tagged" rev-parse "v$built^{commit}")
+	echo "swap: the release is installed from $tagged at the commit of v$built"
+	read -r -a words <<<"$line"
+	[ "$1" != pnpm ] || words[0]=$pnpm
 	(cd "$2" && "${words[@]}" --ignore-scripts)
 }
 
@@ -195,7 +206,9 @@ checked() {
 			continue
 		fi
 		if [[ $line == *'t2:<hash>'* ]]; then
-			[ -n "$hash" ] || { echo "::error::$row: the plan of init printed no hash"; return 1; }
+			[ -n "$hash" ] || {
+				release_differs "$folder" "$tagged" "v$built"
+				echo "::error::$row: the plan of init printed no hash"; return 1; }
 			line=${line/'t2:<hash>'/$hash}
 		fi
 		if [[ $line == *'sha256:<digest>'* ]]; then
@@ -238,7 +251,8 @@ checked() {
 			[ -z "$at" ] || one=$(grep -o -e 'sha256:[0-9a-f]\{64\}' <<<"$at")
 			;;
 		"gragas init "*)
-			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || [[ $line != *--apply ]] || { echo "$shown"; return 1; }
+			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || [[ $line != *--apply ]] ||
+				{ echo "$shown"; release_differs "$folder" "$tagged" "v$built"; return 1; }
 			echo "$shown"
 			[ -n "$hash" ] || hash=$(grep -o -e 't2:[0-9a-f]\{64\}' <<<"$(tr -s '[:space:]' ' ' <<<"$shown")" | head -n 1) || hash=""
 			;;

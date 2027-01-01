@@ -20,9 +20,7 @@ TypeScript parser, so a project registers none of them again. In a project graga
 gragas builds the preset into the project, and the preset brings no plugin, so one command installs ESLint and
 every plugin the preset imports, each at an exact version. The versions are those of the line the ESLint plugin of
 gragas prints at `gragas init`; `globals` is for the config below. The project's `package.json` says
-`"type": "module"`. A project needs no installed `gragas-rules`: the pin in the lock holds the version. If yours has
-it, take it out of `package.json` before you run `gragas init` or `gragas upgrade`, since `gragas upgrade` takes the
-version of an installed package first.
+`"type": "module"`.
 
 With pnpm:
 
@@ -72,6 +70,31 @@ None of these packages needs its install script for the preset, so you can add `
 The React plugins are installed in a project without React as well. `@vitest/eslint-plugin` needs Node 22 or
 later.
 
+## The release itself
+
+The preset loads the rulebook's own checker from the release, so the project installs the release too, by the commit
+its tag names, and `gragas init` is told with `--installed` to take the release from that package. This shows the
+commit of the release that `--version` names:
+
+```sh
+git ls-remote https://github.com/birdtable/rulebook 'refs/tags/v7.0.0^{}'
+```
+
+With pnpm:
+
+```sh
+pnpm add --save-dev --save-exact gragas-rules@git+https://github.com/birdtable/rulebook.git#<commit>
+```
+
+With npm:
+
+```sh
+npm install --save-dev --save-exact --legacy-peer-deps gragas-rules@git+https://github.com/birdtable/rulebook.git#<commit>
+```
+
+`gragas upgrade` takes the version of the installed package, so to move to a newer release install its commit first
+and then run `gragas upgrade`.
+
 ## Check the install with gragas
 
 In your project, with the packages installed, keep `node_modules/` in `.gitignore` and run these, with your own
@@ -80,7 +103,7 @@ parts and kinds.
 ```sh
 git init
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:ts,kind:cli
+  --tags part:ts,kind:cli --installed gragas-rules
 ```
 
 The release's plugins are not approved on this machine yet, so gragas writes nothing: the plan names them and prints
@@ -105,7 +128,7 @@ until `--publisher birdtable` says yes to them. Read the grants, type the line, 
 gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0.0 \
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:ts,kind:cli --publisher birdtable --apply
+  --tags part:ts,kind:cli --installed gragas-rules --publisher birdtable --apply
 gragas fetch --apply
 ```
 

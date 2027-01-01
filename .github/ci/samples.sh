@@ -201,6 +201,9 @@ eslint_pairs() {
 	cp .github/ci/pairs-tools/{package.json,package-lock.json,eslint.mjs} "$node/"
 	cp "$work/$1/.gragas/presets/eslint/eslint.config.mjs" "$node/"
 	npm ci --prefix "$node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+	# The preset imports the rulebook's own checker through the release's package: the one the sample installed is set
+	# beside the others, after npm ci, which empties node_modules.
+	cp -R "$work/$1/node_modules/gragas-rules" "$node/node_modules/"
 	PAIR_PARTS=$2 node "$node/eslint.mjs" "$node/eslint.config.mjs" "$node/run" "$root" || end=1
 	got "$3" "$end" -
 }

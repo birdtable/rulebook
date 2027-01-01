@@ -74,6 +74,13 @@ stamped "$work/stamped/gragas" ""
 gragas=$work/stamped/gragas
 fetch_tools
 
+# installed_release <folder>: a project with ESLint rules has a package.json and the release before init.
+installed_release() {
+	echo '{"name":"made-up","private":true}' >"$1/package.json"
+	echo 'node_modules/' >"$1/.gitignore"
+	release_package "$1"
+}
+
 # listed <folder> <out>: the ids of the rules in force for the project's files, one to a line.
 listed() {
 	gg "$1" query --json --size-guard 1000000 --file go.mod --file main.go --file internal/a/a.go \
@@ -99,8 +106,13 @@ project() (
 	committed "$folder" empty
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
 		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${2//,/,part:},kind:${3//,/,kind:}" --publisher birdtable)
+	case ,$2, in *,ts,*)
+		installed_release "$folder"
+		words+=(--installed gragas-rules)
+		;;
+	esac
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	gg "$folder" init "${words[@]}" --apply || { release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
 	if [ -n "$4" ]; then
 		listed "$folder" "$work/$1.kinds"
@@ -133,8 +145,13 @@ library_project() (
 	committed "$folder" empty
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
 		${hash:+--content-hash} ${hash:+"$hash"} --tags "$made_of" --publisher birdtable)
+	case ,$made_of, in *,part:ts,*)
+		installed_release "$folder"
+		words+=(--installed gragas-rules)
+		;;
+	esac
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	gg "$folder" init "${words[@]}" --apply || { release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
 	if [ "$4" = go ]; then
 		{
@@ -142,8 +159,10 @@ library_project() (
 			for dependency in $2; do printf '\nrequire %s %s\n' "${dependency%@*}" "${dependency##*@}"; done
 		} >"$folder/go.mod"
 	else
-		jq -n --arg deps "$2" '{name: "made-up", private: true,
-			dependencies: ($deps | split(" ") | map(select(. != "") | {(.): "1.0.0"}) | add // {})}' >"$folder/package.json"
+		# What the release's install wrote stays.
+		jq --arg deps "$2" '.dependencies = ($deps | split(" ") | map(select(. != "") | {(.): "1.0.0"}) | add // {})' \
+			"$folder/package.json" >"$work/package.json"
+		cp "$work/package.json" "$folder/package.json"
 	fi
 	committed "$folder" dependencies
 	# check ends 1 on findings that are no concern here: what it says of the tag is read, not its end

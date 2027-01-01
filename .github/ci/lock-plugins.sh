@@ -3,6 +3,8 @@
 # that tools.yaml pins, and prints what changed, each digest and the new plugins/lock.json. A person
 # takes the result from the log: nothing is pushed or uploaded, and nothing is approved.
 #
+# A throwaway workflow on a trial branch runs it: the tree that is released holds none.
+#
 # It starts from no lock because gragas refuses a version that is locked at other files. It changes
 # the checkout it runs in, so it runs on a runner alone.
 #

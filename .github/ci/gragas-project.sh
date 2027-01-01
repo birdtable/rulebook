@@ -336,9 +336,14 @@ set_up() {
 	read -r -a follows <<<"$(follow_words "$parts" "$kinds")"
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
 		${hash:+--content-hash} ${hash:+"$hash"} "${follows[@]}" --publisher birdtable)
+	if [ "$part" = ts ]; then
+		release_package "$folder"
+		words+=(--installed gragas-rules)
+	fi
 	approve_release "$folder" "${words[@]}"
 	# the screen is kept: one try takes its workflow from it.
-	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen"
+	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen" ||
+		{ release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
 	if [ "$2" = react ]; then react_package "$folder"; fi
@@ -364,6 +369,17 @@ exempt_tiers() {
 		reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile",
 		exit: "go.mod", owner: "try", expires: "2027-06-30"}') || return 1
 	jq '{exemptions: [.]}' <<<"$row" >"$1/gate/exemptions.json"
+}
+
+# release_package <folder>: the ESLint page's own npm command for the release, by the commit of the built tag, from
+# the repository that holds it. A project with ESLint rules has it before init, which is then told --installed gragas-rules.
+release_package() {
+	local line words
+	line=$(bash .github/ci/eslint-page.sh release npm)
+	[[ $line == *" gragas-rules@git+https://"* ]] || { echo "::error file=docs/tools/eslint.md::no npm command for the release"; return 1; }
+	line=${line%git+https://*}git+file://$from#$(git -C "$from" rev-parse "v$version^{commit}")
+	read -r -a words <<<"$line"
+	(cd "$1" && "${words[@]}" --ignore-scripts --no-audit --no-fund)
 }
 
 # eslint_package <folder>: the ESLint page's own npm command.

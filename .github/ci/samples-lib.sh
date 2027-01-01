@@ -55,8 +55,12 @@ sample() {
 	committed "$folder" sample
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
 		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${3//,/,part:},kind:${4//,/,kind:}" --publisher birdtable)
+	if [ "$part" = ts ]; then
+		release_package "$folder"
+		words+=(--installed gragas-rules)
+	fi
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	gg "$folder" init "${words[@]}" --apply || { release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
 	case ,$3, in

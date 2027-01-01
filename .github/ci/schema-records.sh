@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Makes the recorded runs of the schema writer's example pair against a real Postgres, and holds what each side's
 # queries counted to what the example is built to show. The server is a container that publishes no port and takes no
-# secret. The records are written to $RUNNER_TEMP/records, which the job uploads. On a hosted runner alone.
+# secret. The records are written to $RUNNER_TEMP/records. A throwaway workflow on a
+# trial branch runs it: the tree that is released holds none. On a hosted runner alone.
 set -euo pipefail
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "schema-records: runs on a hosted runner alone" >&2; exit 2; }
 image=postgres@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325 # 17-alpine

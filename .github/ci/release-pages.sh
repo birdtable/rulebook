@@ -35,6 +35,7 @@ rewrite() {
 		-e "s#(--version )$v#\1$version#g" \
 		-e "s#(\"version\": ?\")$v(\")#\1$version\2#g" \
 		-e "s#(Parts of )$v#\1$version#g" \
+		-e "s#(refs/tags/v)$v(\^\{\})#\1$version\2#g" \
 		-e "s#^(Release )$v( locks these plugins)#\1$version\2#" \
 		"$1/$2" |
 		LOCK=$lock awk -F'|' '
@@ -76,7 +77,8 @@ agree() {
 		"README.md:^go install github\.com/birdtable/gragas/cmd/gragas@v$v\$" \
 		"README.md:--version $v" "README.md:\"version\": ?\"$v\"" "README.md:Parts of $v" \
 		"README.md:^Release $v locks these plugins" \
-		"docs/tools/eslint.md:^This release needs gragas $v or later\." "docs/tools/eslint.md:--version $v"; do
+		"docs/tools/eslint.md:^This release needs gragas $v or later\." "docs/tools/eslint.md:--version $v" \
+		"docs/tools/eslint.md:refs/tags/v$v\^\{\}"; do
 		if ! grep -q -E -e "${want#*:}" "$1/${want%%:*}"; then
 			echo "::error file=${want%%:*}::no line of the page matches: ${want#*:}"
 			red=1
@@ -149,6 +151,7 @@ plant README.md "s#^\| eslint \| $v \|#| eslint | 0.0.1 |#"
 plant README.md "/^\| zizmor \|/d"
 plant docs/tools/eslint.md "s#^(This release needs gragas )$v#\10.0.1#"
 plant docs/tools/eslint.md "s#(--version )$v( \\\\)\$#\10.0.1\2#"
+plant docs/tools/eslint.md "s#(refs/tags/v)$v#\10.0.1#"
 
 
 # A page ahead of the last release says so between the two marks, and what write gives holds none of that.

@@ -449,6 +449,19 @@ expect 0 "a rule of a Go analyzer waits for its pairs" go_waits
 go_named() { echo '{"artifacts":[{"name":"pairs-ran-go","expired":false}]}' | pairs_names; }
 expect 1 "a pairs record that names go" go_named
 
+# release_differs names what a placed release adds, lacks or holds differently, and leaves its node_modules out.
+tagged=$work/differs-tag placed=$work/differs-app/node_modules/gragas-rules
+mkdir -p "$tagged/a" "$placed/a" "$placed/node_modules/other"
+echo '{"devDependencies":{"gragas-rules":"x"}}' >"$work/differs-app/package.json"
+echo one >"$tagged/kept" && echo two >"$tagged/a/changed" && echo three >"$tagged/a/gone"
+git init -q "$tagged" && git -C "$tagged" add . && git -C "$tagged" -c user.name=tester -c user.email=tester@example.org commit -q -m one
+git -C "$tagged" tag v1.0.0
+cp "$tagged/kept" "$placed/kept" && echo other >"$placed/a/changed" && echo new >"$placed/new" && echo dep >"$placed/node_modules/other/f"
+differs() {
+	[ "$(release_differs "$work/differs-app" "$tagged" v1.0.0 | tail -n +2)" = $'added: new\ndifferent: a/changed\nmissing: a/gone' ]
+}
+expect 0 "a placed release's differences are named" differs
+
 # rules_held is tried by a file of its own, and so are the files a project is set up with and the judgement of a
 # proof.
 bash .github/ci/rule-gate-test.sh

@@ -29,6 +29,10 @@ Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 go install github.com/birdtable/gragas/cmd/gragas@v0.13.0
 ```
 
+A project with the part `ts` first installs the release by its commit, as
+[the ESLint page](docs/tools/eslint.md#the-release-itself) says, and keeps `--installed gragas-rules` in the lines below;
+a project without it leaves that flag out.
+
 Then run this in the project, naming in `--tags` the [parts](#parts) you follow and the [kinds](#kinds) of
 program it is. The line here is for a command-line program written in Go and TypeScript.
 Without `--apply`, as here, it only shows the plan. Tell gragas which git to run first: `programs.git` in its
@@ -37,7 +41,8 @@ settings file, or `GRAGAS_GIT`.
 ```sh
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli \
+  --installed gragas-rules
 ```
 
 Where the release's plugins are not approved on this machine yet, gragas writes nothing: the plan names them
@@ -58,7 +63,8 @@ gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli --publisher birdtable --apply
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli \
+  --installed gragas-rules --publisher birdtable --apply
 gragas fetch --apply
 ```
 
