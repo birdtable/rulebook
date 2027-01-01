@@ -1,0 +1,14 @@
+[
+  {
+    "name": "key",
+    "sources": [
+      "https://example.com/key"
+    ]
+  },
+  {
+    "name": "unit",
+    "sources": [
+      "https://example.com/unit"
+    ]
+  }
+]

@@ -21,6 +21,8 @@
 {"example":"CHANGELOG.md","line":"The changelog of the releases.","one":true,"place_id":"changelog","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
+{"example":["internal/cli/**"],"exempts":true,"line":"The packages that declare the commands, the root command's too.","place_id":"command-packages","shape":"paths"}
+{"example":"README.md","line":"The README that holds the table of commands.","one":true,"place_id":"command-readme","shape":"paths"}
 {"example":"commands.json","line":"The table of commands, each with whether it runs several steps.","one":true,"place_id":"command-table","shape":"paths"}
 {"example":"docs/command-tree.json","line":"The command tree written as JSON.","one":true,"place_id":"command-tree","shape":"paths"}
 {"example":"verbs.json","line":"The file of the verbs a command may use.","one":true,"place_id":"command-verbs","shape":"paths"}
@@ -42,6 +44,7 @@
 {"example":["Dockerfile"],"line":"The Dockerfiles.","place_id":"dockerfiles","shape":"paths"}
 {"example":["docs/**"],"line":"The files of the documentation folder.","place_id":"docs-folder","shape":"paths"}
 {"example":"docs/README.md","line":"The index of the documents.","one":true,"place_id":"docs-index","shape":"paths"}
+{"example":"doctor.json","line":"The doctor command's lines: each piece, whether it can fail, and its fix.","one":true,"place_id":"doctor-lines","shape":"paths"}
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
 {"example":["src/domains/*"],"line":"The folders that are each one domain.","place_id":"domain-modules","shape":"paths"}
 {"example":"duplicates.baseline","line":"The duplicates allowed so far.","one":true,"place_id":"duplicate-baseline","shape":"paths"}
@@ -67,6 +70,7 @@
 {"example":["1.25","1.26"],"line":"The Go versions the project supports.","place_id":"go-versions","shape":"words"}
 {"example":"cmd/{command}/testdata/{kind}.golden","line":"Where the golden output of a command is kept.","one":true,"place_id":"golden-files","shape":"paths"}
 {"example":["internal/health/**"],"line":"The Go files that hold the daemon's health document.","place_id":"health-document","shape":"paths"}
+{"example":"topics.json","line":"The help topics, each with its sources.","one":true,"place_id":"help-topics","shape":"paths"}
 {"example":["docs/how-to/**"],"line":"The how-to guides.","place_id":"howto","shape":"paths"}
 {"example":["decisions.md"],"line":"The files whose headings give out ids.","place_id":"id-files","shape":"paths"}
 {"example":["**/identity/**"],"exempts":true,"line":"The files of the identity owner, which may use the identity and token libraries.","place_id":"identity-owner","shape":"paths"}
@@ -85,6 +89,7 @@
 {"example":["src/api/**"],"line":"The files of the paths in live use.","place_id":"live-paths","shape":"paths"}
 {"example":["getSession"],"line":"The functions that must not read an ended item.","place_id":"live-reads","shape":"words"}
 {"example":"template.lock","line":"The record of the files a template wrote, with their hashes.","one":true,"place_id":"lock","shape":"paths"}
+{"example":["ui/*"],"line":"The folders of the terminal look's components, one each.","place_id":"look-components","shape":"paths"}
 {"example":["internal/cli/ui/**"],"exempts":true,"line":"The package of the terminal look and its generated file.","place_id":"look-module","shape":"paths"}
 {"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}
 {"example":"template/managed.txt","line":"The files the template manages.","one":true,"place_id":"managed-list","shape":"paths"}
@@ -118,6 +123,7 @@
 {"example":"product.txt","line":"The file of product words, one a line.","one":true,"place_id":"product-words","shape":"paths"}
 {"example":"profile-headings.json","line":"The fixed headings of a profile page.","one":true,"place_id":"profile-headings","shape":"paths"}
 {"example":["profiles/*.md"],"line":"The profile pages of the projects.","place_id":"profiles","shape":"paths"}
+{"example":"cmd/{program}","line":"The folder of a program's own Go files and tests.","one":true,"place_id":"program-folder","shape":"paths"}
 {"example":"infra/app.ts","line":"The one file that writes the program names.","one":true,"place_id":"program-name-home","shape":"paths"}
 {"example":"program.txt","line":"The file of the programs' names, one a line.","one":true,"place_id":"program-names","shape":"paths"}
 {"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
@@ -134,6 +140,7 @@
 {"example":"gate/registry.json","line":"The project's registry of its rules, as JSON.","one":true,"place_id":"registry-file","shape":"paths"}
 {"example":[".github/workflows/release.yml"],"line":"The workflows that push the release tag.","place_id":"release-workflows","shape":"paths"}
 {"example":["docs/decisions/resident.md"],"line":"The decisions that keep a daemon resident.","place_id":"resident-decisions","shape":"paths"}
+{"example":["internal/cli/root.go"],"line":"The Go files of the root command, without the generated join.","place_id":"root-command","shape":"paths"}
 {"example":["src/routes/__root.tsx"],"exempts":true,"line":"The root route file.","place_id":"root-route","shape":"paths"}
 {"example":"src/routeTree.gen.ts","line":"The generated route tree.","one":true,"place_id":"route-tree","shape":"paths"}
 {"example":["src/routes/**"],"line":"The route files.","place_id":"routes","shape":"paths"}
@@ -146,6 +153,7 @@
 {"example":["src/lib/source/**"],"exempts":true,"line":"The folder of the backend adapter.","place_id":"service-adapter","shape":"paths"}
 {"example":["deploy"],"line":"The folders of the service manager's files.","place_id":"service-unit-folders","shape":"paths"}
 {"example":["db/session.test.sql"],"line":"The tests that read the session settings back.","place_id":"session-tests","shape":"paths"}
+{"example":"installs.json","line":"The pieces setup installs, as a JSON list of names.","one":true,"place_id":"setup-pieces","shape":"paths"}
 {"example":"gen/schema.json","line":"The generated shape of the data.","one":true,"place_id":"shape","shape":"paths"}
 {"example":["src/shared/**"],"line":"The shared presentation and utility code.","place_id":"shared-code","shape":"paths"}
 {"example":"catalogue.md","line":"The file that lists the shared parts.","one":true,"place_id":"shared-listing","shape":"paths"}
