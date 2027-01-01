@@ -65,6 +65,10 @@
       "types": "./dist/compares-contract/index.d.ts",
       "import": "./dist/compares-contract/index.js"
     },
+    "./inline-directive": {
+      "types": "./dist/inline-directive/index.d.ts",
+      "import": "./dist/inline-directive/index.js"
+    },
     "./terminal-question": {
       "types": "./dist/terminal-question/index.d.ts",
       "import": "./dist/terminal-question/index.js"
@@ -82,6 +86,7 @@
     "@types/estree": "1.0.10",
     "@types/node": "24.19.4",
     "@typescript-eslint/parser": "8.74.0",
+    "astro-eslint-parser": "3.2.0",
     "eslint": "10.16.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

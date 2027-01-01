@@ -1,6 +1,7 @@
 {"matcher_kind":"path","pattern":"**/*_test.go","tag_id":"path.s-14"}
 {"matcher_kind":"path","pattern":"**/*.test.*","tag_id":"path.s-14"}
 {"matcher_kind":"path","pattern":"**/*.spec.*","tag_id":"path.s-14"}
+{"matcher_kind":"path","pattern":"**/*.astro","tag_id":"path.s-81"}
 {"matcher_kind":"file_present","pattern":"**/go.mod","tag_id":"go"}
 {"matcher_kind":"file_present","pattern":"**/tsconfig.json","tag_id":"ts"}
 {"matcher_kind":"file_present","pattern":"**/pyproject.toml","tag_id":"py"}

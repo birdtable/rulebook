@@ -8,6 +8,14 @@
   {
    "number": 2,
    "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
   }
  ],
  "bindings": [
@@ -44,6 +52,64 @@
     "path": "^(infra|stacks)/"
    },
    "pair_path": "infra/queue.js"
+  },
+  {
+   "tool": "eslint",
+   "target": "source",
+   "entry": "import-x/no-restricted-paths",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "internal/model/order.ts",
+   "misses": "Only two layers are held, core and domain: a domain file that imports a core file is reported, and a third layer is not judged, nor the levels inside a module. An import that the resolver cannot resolve is skipped with no word. JavaScript and TypeScript files only.",
+   "options": {
+    "zones": [
+     {
+      "target": [
+       null
+      ],
+      "from": [
+       null
+      ],
+      "message": "arch.layers.1: the domain layer imports no core code, for imports run one way."
+     }
+    ]
+   },
+   "fills": {
+    "/zones/0/target/0": "layers.domain",
+    "/zones/0/from/0": "layers.core"
+   }
+  },
+  {
+   "tool": "golangci-lint",
+   "target": "source",
+   "entry": "depguard",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "internal/model/order.go",
+   "misses": "Only two layers are held, core and domain: a Go file of the domain that imports a package of the core is reported, and a third layer is not judged, nor the levels inside a module. The import path is the module of the nearest go.mod and the layer's folder. A folder internal/model deeper in the tree, such as tools/internal/model, is judged as the domain too.",
+   "options": {
+    "rules": {
+     "layers-domain": {
+      "files": [
+       null
+      ],
+      "deny": [
+       {
+        "pkg": null,
+        "desc": "arch.layers.1: the domain layer imports no core code, for imports run one way."
+       }
+      ]
+     }
+    }
+   },
+   "fills": {
+    "/rules/layers-domain/files/0": "layers.domain|files",
+    "/rules/layers-domain/deny/0/pkg": "layers.core|imports"
+   }
   }
  ]
 }

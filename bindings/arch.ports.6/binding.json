@@ -1,0 +1,66 @@
+{
+ "id": "arch.ports.6",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "golangci-lint",
+   "target": "source",
+   "entry": "depguard",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/ledger/ledger.go",
+   "misses": "Refuses the imports of database/sql and net/http in the named Go folders outside their adapters, tests included. One file let through by name is not a folder, so it stays a finding. A folder written folder/** is matched as **/folder/**, so a folder of the same path deeper in the tree is let through too.",
+   "shown_by": [
+    {
+     "path": "go.mod"
+    }
+   ],
+   "options": {
+    "rules": {
+     "owner-sql": {
+      "files": [
+       null,
+       null
+      ],
+      "deny": [
+       {
+        "pkg": "database/sql",
+        "desc": "arch.ports.6: only the storage adapter touches the database"
+       }
+      ]
+     },
+     "owner-http": {
+      "files": [
+       null,
+       null
+      ],
+      "deny": [
+       {
+        "pkg": "net/http",
+        "desc": "arch.ports.6: only the adapter of an outside service speaks HTTP"
+       }
+      ]
+     }
+    }
+   },
+   "fills": {
+    "/rules/owner-sql/files/0": "go-folders|files",
+    "/rules/owner-sql/files/1": "!storage-adapter|files",
+    "/rules/owner-http/files/0": "go-folders|files",
+    "/rules/owner-http/files/1": "!http-adapter|files"
+   }
+  }
+ ],
+ "holds": "NOT TO BE LAID IN YET: gragas refuses a suffix on an excluded place, so '!place|files' can't be filled."
+}

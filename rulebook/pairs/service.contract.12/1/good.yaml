@@ -1,0 +1,12 @@
+openapi: 3.1.0
+info:
+  title: pair
+  version: "1"
+paths:
+  /orders:
+    get:
+      summary: List the orders.
+      operationId: listOrders
+      responses:
+        "200":
+          description: ok
