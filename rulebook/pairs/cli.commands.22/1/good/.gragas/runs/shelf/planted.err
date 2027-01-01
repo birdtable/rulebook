@@ -1,0 +1,3 @@
+  failed     shelf.txt does not hold the note, though the step that writes it exited 0
+
+    shelf keep --apply
