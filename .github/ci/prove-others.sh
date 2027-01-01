@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# gragas prove for every rule with a pair under a tool that no other proving job runs. The npm tools come from
-# the lock file in other-tools/ with no install script run, lychee, goreleaser and changie from their releases,
-# checked against the sha256 tools.yaml pins, and go is a copy of the pinned one. Every tool is run, and the
-# script is red if any of them is; the log ends with one line a tool. Run from the repository's root by ci.yml as
+# gragas prove for every rule with a pair under a tool that no other proving job runs, but for the plugins that
+# give no findings, for which gragas makes no cell (join-cells.sh). The npm tools come from the lock file in
+# other-tools/ with no install script run, lychee from its release, checked against the sha256 tools.yaml pins,
+# and go is a copy of the pinned one. Every tool is run, and the script is red if any of them is; the log ends with one line a tool. Run from the repository's root by ci.yml as
 # the validate command of its own call, after prepare.sh, on the node tools.yaml pins. Nothing from the event
 # reaches this script.
 set -eo pipefail
@@ -43,14 +43,12 @@ npm_tool spectral @stoplight/spectral-cli
 npm_tool squawk squawk-cli
 npm_tool stylelint stylelint
 npm_tool syncpack syncpack
-release_tool "$work" changie 'https://github.com/miniscruff/changie/releases/download/v{v}/changie_{v}_linux_amd64.tar.gz'
-release_tool "$work" goreleaser 'https://github.com/goreleaser/goreleaser/releases/download/v{v}/goreleaser_Linux_x86_64.tar.gz'
 release_tool "$work" lychee 'https://github.com/lycheeverse/lychee/releases/download/lychee-v{v}/lychee-x86_64-unknown-linux-gnu.tar.gz'
 
 grid=rulebook/proof/grid.json
 failed=0
 lines=()
-for tool in changie commitlint cspell go goreleaser html-validate jscpd knip lychee markdownlint-cli2 spectral squawk \
+for tool in commitlint cspell go html-validate jscpd knip lychee markdownlint-cli2 spectral squawk \
   stylelint syncpack; do
   # A grid of the tool before this one must not be counted for it.
   rm -f "$grid"
@@ -72,4 +70,5 @@ for tool in changie commitlint cspell go goreleaser html-validate jscpd knip lyc
   lines+=("$tool: asked $asked, passing $passing, failing $failing, not run $((asked - passing - failing))")
 done
 printf '%s\n' "${lines[@]}"
+sed -n '/^[^#]/s/$/: not asked here, its plugin gives no findings; its pairs run in their own job/p' .github/ci/no-findings.txt
 exit "$failed"

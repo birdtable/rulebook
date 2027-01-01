@@ -9,7 +9,17 @@ cp .github/ci/prove.sh .github/ci/join-cells.sh .github/ci/release-checks.sh "$w
 mkdir "$work/book/.github/ci/pairs-tools"
 echo '{"devDependencies":{"eslint":"1"}}' >"$work/book/.github/ci/pairs-tools/package.json"
 cd "$work/book"
-echo '{"plugins":[{"name":"eslint"}]}' >plugins/lock.json
+echo '{"plugins":[{"name":"eslint","version":"1"},{"name":"goreleaser","version":"1"}]}' >plugins/lock.json
+mkdir -p plugins/eslint/1 plugins/goreleaser/1
+echo '{"name":"eslint","provides":["plan","findings"]}' >plugins/eslint/1/plugin.json
+echo '{"name":"goreleaser","provides":["plan","entries"]}' >plugins/goreleaser/1/plugin.json
+# silent <status> <severity>: the rule of the tool whose plugin gives no findings.
+silent() {
+	printf '{"id":"x.y.4","status":"%s","strength":"must","bindings":[{"tool":"goreleaser","pair":1,"severity":"%s"}]}\n' "$@" \
+		>rulebook/a/b/rules/d.jsonl
+}
+silent active error
+echo goreleaser >.github/ci/no-findings.txt
 echo '{"checker_proof":"sandboxed"}' >rulebook/rulebook.json
 printf '{"id":"x.y.%s","status":"%s","bindings":[{"tool":"eslint","pair":1}]}\n' 1 active 2 trial 3 proposed >rulebook/a/b/rules/c.jsonl
 git init -q .
@@ -40,6 +50,26 @@ if [ "$(jq -c '[.grid.cells[].binding]' "$work/out/proofs.json")" != '["x.y.1#0"
 	exit 1
 fi
 echo "join-cells-test: ok: a proposed rule's cell is not taken"
+if ! grep -q -x -F "no cell asked, its plugin gives no findings: x.y.4 under goreleaser" "$work/said"; then
+	cat "$work/said"; echo "::error::join-cells-test: the rule of a plugin that gives no findings was not named"; exit 1
+fi
+echo "join-cells-test: ok: a plugin that gives no findings is asked no cell, and its rule is named"
+if [ "$(jq -c .unasked "$work/out/proofs.json")" != '[{"tool":"goreleaser","rule":"x.y.4","pairs":1}]' ]; then
+	echo "::error::join-cells-test: proofs.json lists $(jq -c .unasked "$work/out/proofs.json") as unasked"
+	exit 1
+fi
+echo "join-cells-test: ok: the pair with no cell stands beside the grid"
+full="$(cell x.y.1 pass),$(cell x.y.2 pass)"
+: >.github/ci/no-findings.txt
+judge 1 "a tool without findings that is not named" "$full" ""
+printf 'eslint\ngoreleaser\n' >.github/ci/no-findings.txt
+judge 1 "a named tool that gives findings" "$full" ""
+echo goreleaser >.github/ci/no-findings.txt
+silent active warn
+judge 1 "a pair with no cell that no job runs, by its severity" "$full" ""
+silent trial error
+judge 1 "a pair with no cell that no job runs, of a trial rule" "$full" ""
+silent active error
 judge 1 "an asked rule with no cell" "$(cell x.y.1 pass)" ""
 judge 1 "an asked rule whose cell fails" "$(cell x.y.1 pass)" "$(cell x.y.2 fail)"
 judge 1 "two grids that disagree on a cell" "$(cell x.y.1 pass),$(cell x.y.2 pass)" "$(cell x.y.1 fail)"
@@ -53,7 +83,10 @@ both="$(cell x.y.1 pass)"
 judge 1 "a cell of another tool version than the pin" "$both" "$(cell x.y.2 pass 2)"
 judge 1 "a cell that did not reach its level" "$both" "$(cell x.y.2 pass 1 none)"
 
+judge 0 "a sandboxed cell serves where isolated is asked" "$both" "$(cell x.y.2 pass 1 sandboxed)"
+
 echo 'eslint x.y.2#0 1 https://example.org/run it cannot be run' >.github/ci/no-cell.txt
+judge 1 "a list entry whose cell fails" "$both" "$(cell x.y.2 fail)"
 judge 0 "a listed example needs no passing cell" "$both" "$(cell x.y.2 "not run")"
 if [ "$(jq -c '[.grid.cells[].binding]' "$work/out/proofs.json")" != '["x.y.1#0"]' ]; then
 	echo "::error::join-cells-test: the listed cell was carried"

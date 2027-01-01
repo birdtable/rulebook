@@ -49,6 +49,27 @@ for tool in golangci-lint tsc; do
 	judge 1 "$tool: of two examples, one comes back as no pair" "$tool" "$pass" "$none"
 done
 
+# A rule netblock.txt names is proven apart, with the sandbox set for that run alone.
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\necho "$2 $(jq -r ".sandbox // \\"unset\\"" "$HOME/.config/gragas/settings.json")" >>"$RUNNER_TEMP/asked"\ncp "$GRID.$2" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+mkdir -p "$work/home/.config/gragas"
+echo '{"version":1}' >"$work/home/.config/gragas/settings.json"
+printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"eslint","pair":1}]}\n' 1 2 >rulebook/a/b/rules/c.jsonl
+echo 'eslint x.y.2' >.github/ci/netblock.txt
+printf '{"cells":[%s]}\n' "$(cell x.y.1 eslint pass)" >"$work/grid.x.y.1"
+printf '{"cells":[%s]}\n' "$(cell x.y.2 eslint pass)" >"$work/grid.x.y.2"
+rm -rf dist "$work/asked"
+HOME="$work/home" PATH="$work/bin:$PATH" GRID="$work/grid" RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; set -e; prove_tool eslint' _ "$root" >"$work/said" 2>&1 ||
+	{ cat "$work/said"; echo "::error::prove-test: a rule proven with the sandbox set came back red"; exit 1; }
+if [ "$(tr '\n' ' ' <"$work/asked")" != "x.y.1 unset x.y.2 netblock " ] ||
+	[ "$(jq -r .sandbox "$work/home/.config/gragas/settings.json")" != none ] ||
+	[ "$(jq '.cells | length' dist/grid/grid.json)" != 2 ]; then
+	cat "$work/said"; echo "::error::prove-test: the sandbox was not set for the named rule alone: $(cat "$work/asked")"
+	exit 1
+fi
+echo "prove-test: ok: a rule netblock.txt names is proven apart, with the sandbox set, and its cells join the rest"
+rm .github/ci/netblock.txt "$work/asked"
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+
 # gragas runs a named rule's own examples alone, so ast-grep's run names every judged rule.
 printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\necho "$@" >"$RUNNER_TEMP/asked"\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
 printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"ast-grep","pair":1,"pair_path":"a.ts"}]}\n' 1 2 >rulebook/a/b/rules/c.jsonl
@@ -120,6 +141,15 @@ drift() {
 		"$work/drift/.github/workflows/"
 	[ -z "${4:-}" ] || { grep -v -F -- "$4" "$root/.github/workflows/release.yml" >"$work/drift/.github/workflows/release.yml"; }
 	awk "$3" "$root/.github/workflows/ci.yml" >"$work/drift/.github/workflows/ci.yml"
+	cp -R "$root/tools.yaml" "$root/plugins" "$root/rulebook" "$work/drift/"
+	local lock
+	for lock in pairs-tools other-tools prove-cruiser prove-tools; do
+		mkdir -p "$work/drift/.github/ci/$lock"
+		cp "$root/.github/ci/$lock/package.json" "$work/drift/.github/ci/$lock/"
+	done
+	if [ -n "${5:-}" ]; then
+		jq "$5" "$root/.github/ci/other-tools/package.json" >"$work/drift/.github/ci/other-tools/package.json"
+	fi
 	(cd "$work/drift" && bash "$root/.github/ci/proofs-drift.sh") >"$work/said" 2>&1 || got=1
 	if [ "$got" != "$want" ]; then
 		cat "$work/said"
@@ -132,6 +162,9 @@ drift 0 "proofs.yml is ci.yml's proving jobs" '{ print }'
 drift 1 "a proving command changed in ci.yml alone" '{ sub(/prove-record.sh$/, "prove-record.sh x"); print }'
 drift 1 "a proving job of ci.yml that proofs.yml lacks" '{ print } /^jobs:$/ { print "  more:\n    with:\n      validate-artifact: dist/grid" }'
 drift 1 "a shard the release does not name" '{ print }' 'eslint (3) / validate'
+drift 1 "a release that does not name the job of rulebook-checks' pairs" '{ print }' 'rulebook-checks-pairs / validate'
+drift 1 "a release that does not name the job of the other pairs" '{ print }' 'other-pairs / validate'
+drift 1 "a package locked at another version than its plugin pins" '{ print }' '' '.dependencies.knip = "0.0.0"'
 
 cd "$root"
 if ! grep -q -E '^        part: \[.*[[ ]golangci-lint[],]' .github/workflows/ci.yml; then
@@ -142,7 +175,7 @@ if ! grep -q -F 'validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint' 
 	echo "::error file=.github/workflows/pairs.yml::the release head does not run the folder examples"
 	exit 1
 fi
-for job in golangci golangci-whole eslint eslint-whole rule-gate tsc pairs-tools record-pairs cruiser others proofs-drift; do
+for job in golangci golangci-whole eslint eslint-whole rule-gate tsc pairs-tools record-pairs cruiser others proofs-drift other-pairs rulebook-checks-pairs; do
 	if ! sed -n '/^  verdict:/,$p' .github/workflows/ci.yml | grep -E '^    needs: ' | grep -q -E "[[ ]${job}[],]"; then
 		echo "::error file=.github/workflows/ci.yml::verdict does not need $job"
 		exit 1

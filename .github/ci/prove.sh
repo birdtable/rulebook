@@ -98,6 +98,37 @@ only_records() {
   done
 }
 
+# sandbox <none or netblock>: the sandbox of the settings file prepare.sh wrote.
+sandbox() {
+  local file=$HOME/.config/gragas/settings.json set
+  set=$(jq --arg s "$1" '.sandbox = $s' "$file") || return 1
+  printf '%s\n' "$set" >"$file"
+}
+
+# run_prove <grid> <report> <tool> <rule>...: one run of gragas prove over those rules, and what it said. Red
+# where it wrote no grid.
+run_prove() {
+  local grid=$1 report=$2 tool=$3 code=0 limit=0
+  shift 3
+  local -a how=(--json)
+  if [ "$tool" = ast-grep ]; then how=() limit=50m; fi
+  # A grid left by an earlier run must never stand for this one.
+  rm -f "$grid"
+  echo "gragas prove $* --level isolated --apply ${how[*]}"
+  if [ "${#how[@]}" = 0 ]; then
+    timeout -k 10s "$limit" gragas prove "$@" --level isolated --apply 2>&1 || code=$?
+  else
+    gragas prove "$@" --level isolated --apply "${how[@]}" >"$report" || code=$?
+    cat "$report"
+    echo
+  fi
+  echo "gragas prove: exit $code"
+  if [ "$code" = 124 ] || [ "$code" = 137 ]; then echo "TIMED OUT at $limit, or killed"; fi
+  if [ ! -s "$grid" ]; then
+    echo "no grid was written"; return 1
+  fi
+}
+
 # whole_list <tool> <shards> <the shards' result> <workflow> <job>: green only when the workflow's job of that
 # name runs the shards 1 to <shards>, all of them passed, and their cases add up to the whole list's.
 whole_list() {
@@ -143,7 +174,7 @@ keep_grid() {
 # examples, and the run is green only when as many cells pass as the shard holds cases. No rule file is
 # written: a proof is of the tree as committed.
 prove_tool() {
-  local tool=$1 shard=${2:-1} shards=${3:-1} grid=rulebook/proof/grid.json report code=0 failed=0 rule list
+  local tool=$1 shard=${2:-1} shards=${3:-1} grid=rulebook/proof/grid.json report failed=0 rule list
   local -a rules
   # gragas writes only an active or a trial rule into a tool's config, so prove cannot run another rule's
   # binding over its pair: those are named here and not proven.
@@ -163,27 +194,33 @@ prove_tool() {
     mapfile -t whole < <(provable "$tool")
     echo "shard $shard of $shards: $want of the list's $(cases "$tool" "${whole[@]}") cases"
   fi
-  local -a named=("${rules[@]}") how=(--json)
-  local limit=0
-  if [ "$tool" = ast-grep ]; then how=() limit=50m; fi
   set -- "${rules[@]}"
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"
   gragas version
-  # A grid left by an earlier run must never stand for this one.
-  rm -f "$grid"
-  echo "gragas prove ${named[*]} --level isolated --apply ${how[*]}"
-  if [ "${#how[@]}" = 0 ]; then
-    timeout -k 10s "$limit" gragas prove "${named[@]}" --level isolated --apply 2>&1 || code=$?
+  # The rules netblock.txt names are proven in a run of their own, with the sandbox set, so that a runner that
+  # cannot set the block reddens their cells alone.
+  local -a open=() blocked=()
+  for rule in "$@"; do
+    if grep -q -x -F -- "$tool $rule" .github/ci/netblock.txt 2>/dev/null; then blocked+=("$rule"); else open+=("$rule"); fi
+  done
+  if [ "${#blocked[@]}" = 0 ]; then
+    run_prove "$grid" "$report" "$tool" "${open[@]}" || return 1
   else
-    gragas prove "${named[@]}" --level isolated --apply "${how[@]}" >"$report" || code=$?
-    cat "$report"
-    echo
-  fi
-  echo "gragas prove: exit $code"
-  if [ "$code" = 124 ] || [ "$code" = 137 ]; then echo "TIMED OUT at $limit, or killed"; fi
-  if [ ! -s "$grid" ]; then
-    echo "no grid was written"; return 1
+    local first=${RUNNER_TEMP:?}/prove-$tool-open.grid
+    rm -f "$first"
+    if [ "${#open[@]}" != 0 ]; then
+      run_prove "$grid" "$report" "$tool" "${open[@]}" || return 1
+      cp "$grid" "$first"
+    fi
+    sandbox netblock || return 1
+    run_prove "$grid" "$report" "$tool" "${blocked[@]}" || failed=1
+    sandbox none || return 1
+    [ -s "$grid" ] || return 1
+    if [ -s "$first" ]; then
+      merge_grids "$first" "$grid" >"$first.both" || return 1
+      mv "$first.both" "$grid"
+    fi
   fi
   echo "--- $grid"
   cat "$grid"
@@ -206,4 +243,22 @@ prove_tool() {
   fi
   keep_grid "$grid" || failed=1
   return "$failed"
+}
+
+# other_pairs: the pairs prove-other.sh runs through the tools themselves, as
+# "<rule> <tool> <pair> <entry> <pair_path> <value>".
+other_pairs() {
+  jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
+    | select(.pair != null and .severity != "off" and .severity != "warn")
+    | select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
+    | "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl
+}
+
+# unasked_pairs <book's folder> <no-findings.txt>: [{tool, rule, pairs}] of the pairs of active and trial rules
+# that get no cell, since their tool's plugin gives no findings.
+unasked_pairs() {
+  cat "$1"/rulebook/*/*/rules/*.jsonl | jq -cs --rawfile named "$2" '($named | split("\n") | map(select(test("^[^#]")))) as $n
+    | [.[] | select(.status == "active" or .status == "trial") | .id as $id | .bindings[]?
+      | select(.pair != null and (.tool | IN($n[]))) | {tool, rule: $id}]
+    | group_by([.tool, .rule]) | map(.[0] + {pairs: length})'
 }

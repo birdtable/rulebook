@@ -11,11 +11,11 @@
     "cspell": "10.4.0",
     "html-validate": "11.29.0",
     "jscpd": "5.4.4",
-    "knip": "6.57.0",
+    "knip": "6.56.0",
     "markdownlint-cli2": "0.24.0",
     "markdownlint-cli2-formatter-json": "0.0.10",
     "squawk-cli": "2.75.0",
     "stylelint": "18.2.0",
-    "syncpack": "15.6.0"
+    "syncpack": "15.5.0"
   }
 }

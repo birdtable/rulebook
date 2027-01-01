@@ -4,13 +4,16 @@
 # examples, where two grids disagree on a cell, or where a cell was made with another version of its tool than
 # the tree pins or did not reach its level. It gets the files and the source commit, and no token.
 # Run from the repository's root by the `join` job of birdtable/ci's proof-join.yml. It writes one file,
-# proofs.json: the source commit and the joined grid, which release.sh holds to its own source.
+# proofs.json: the source commit, the joined grid and the unasked pairs, which release.sh holds to its own source.
 #
 # It asks for every example of a tool whose plugin plugins/lock.json holds, and of gragas's own record- ones,
-# which alone prove runs (prove.sh, only_records). The others it names, and asks no cell for. An example that
-# gragas or a plugin cannot run stands in .github/ci/no-cell.txt, one a line:
+# which alone prove runs (prove.sh, only_records). The others it names, and asks no cell for; so too the examples
+# of a locked plugin that gives no findings, for which gragas makes no cell: .github/ci/no-findings.txt names
+# those tools, exact both ways, and each such pair has to be one a job runs through the tool itself. proofs.json
+# lists them beside the grid, as unasked. An example that gragas or a plugin cannot run stands in .github/ci/no-cell.txt, one a line:
 #   <tool> <rule>#<digest> <pair> <address of the run that shows it> <cause>
-# and the list is exact: an entry whose cell passes, or that no grid holds, or that is not asked for, is red.
+# and the list is exact: an entry whose cell is not "not run", or that no grid holds, or that is not asked for,
+# is red.
 #
 # usage: PROOF_PARTS=<folder> PROOF_SOURCE=<commit> PROOF_OUT=<empty folder> bash .github/ci/join-cells.sh
 set -euo pipefail
@@ -30,9 +33,34 @@ all=$(merge_grids "${grids[@]}") || fail "the grids differ beside their cells"
 
 # Every binding with a pair of an active or trial rule, as "<tool> <rule> <examples> <asked or not> <checker or not>".
 locked=$(jq -c '[.plugins[].name]' plugins/lock.json)
-asked=$(jq -rs --argjson locked "$locked" '
+# The locked plugins of a bound tool whose manifest does not provide findings. The folder is the one the lock's
+# digest names: gragas refuses another in the proving jobs, and the release approves at that digest.
+bound=$(cat rulebook/*/*/rules/*.jsonl | jq -r 'select(.status == "active" or .status == "trial") | .bindings[]?
+  | select(.pair != null) | .tool' | LC_ALL=C sort -u)
+plugins=$(jq -r '.plugins[] | "\(.name) \(.version)"' plugins/lock.json)
+without=()
+while read -r name version; do
+  grep -q -x -F -- "$name" <<<"$bound" || continue
+  manifest=plugins/$name/$version/plugin.json
+  jq -e . "$manifest" >/dev/null || fail "$manifest is not read"
+  jq -e '(.provides // []) | index("findings")' "$manifest" >/dev/null || without+=("$name")
+done <<<"$plugins"
+listed_tools=$(sed -n '/^[^#]/p' .github/ci/no-findings.txt | LC_ALL=C sort)
+found=$(printf '%s\n' "${without[@]}" | sed '/^$/d' | LC_ALL=C sort)
+[ "$listed_tools" = "$found" ] ||
+  fail "no-findings.txt names [${listed_tools//$'\n'/ }], and the locked plugins of bound tools that give no findings are [${found//$'\n'/ }]"
+silent=$(jq -Rsc 'split("\n") | map(select(. != ""))' <<<"$listed_tools")
+unasked=$(unasked_pairs . .github/ci/no-findings.txt)
+# pairs-run.mjs runs every binding of rulebook-checks; prove-other.sh runs what other_pairs lists.
+others=$(other_pairs)
+untaken=$(jq -r '.[] | select(.tool != "rulebook-checks") | "\(.rule) \(.tool) \(.pairs)"' <<<"$unasked" |
+  while read -r rule tool count; do
+    [ "$(grep -c -F -- "$rule $tool " <<<"$others")" = "$count" ] || echo "$rule under $tool"
+  done)
+[ -z "$untaken" ] || fail "no job runs these pairs, and they get no cell: ${untaken//$'\n'/, }"
+asked=$(jq -rs --argjson locked "$locked" --argjson silent "$silent" '
   [.[] | select(.status == "active" or .status == "trial") | .id as $id | .bindings[]? | select(.pair != null)
-    | {id: $id, tool, checker: (.checker != null), asked: (if .tool == "gragas" then ((.entry // "") | startswith("record-")) else IN(.tool; $locked[]) end)}]
+    | {id: $id, tool, checker: (.checker != null), asked: (if .tool == "gragas" then ((.entry // "") | startswith("record-")) elif IN(.tool; $silent[]) then "silent" else IN(.tool; $locked[]) end)}]
   | group_by([.tool, .id, .asked])[] | "\(.[0].tool) \(.[0].id) \(length) \(.[0].asked) \(any(.[]; .checker))"' rulebook/*/*/rules/*.jsonl)
 [ -n "$asked" ] || fail "the book asks for no cell"
 
@@ -50,8 +78,8 @@ if [ -f .github/ci/no-cell.txt ]; then
     | if length < 5 then error("an entry of no-cell.txt is not: tool rule#digest pair run cause") else {tool: .[0], binding: .[1]} end]' .github/ci/no-cell.txt)
 fi
 unneeded=$(jq -r --argjson cells "$cells" '.[] | . as $e | [$cells[] | select(.tool == $e.tool and .binding == $e.binding)]
-  | select(length == 0 or any(.result == "pass")) | "\($e.tool) \($e.binding)"' <<<"$listed")
-[ -z "$unneeded" ] || fail "no-cell.txt names what is not a cell without a pass: $(tr '\n' ' ' <<<"$unneeded")"
+  | select(length == 0 or any(.result != "not run")) | "\($e.tool) \($e.binding)"' <<<"$listed")
+[ -z "$unneeded" ] || fail "no-cell.txt names what is not a cell that was not run: $(tr '\n' ' ' <<<"$unneeded")"
 cells=$(jq --argjson listed "$listed" '[.[] | select({tool, binding} as $k | $listed | index($k) | not)]' <<<"$cells")
 
 # pin <tool>: the version of the tool the tree pins, and nothing for one it pins none of.
@@ -77,6 +105,10 @@ pin() {
 failed=0
 checker_level=$(jq -r '.checker_proof // "sandboxed"' rulebook/rulebook.json)
 while read -r tool rule want is_asked checker; do
+  if [ "$is_asked" = silent ]; then
+    echo "no cell asked, its plugin gives no findings: $rule under $tool"
+    continue
+  fi
   if [ "$is_asked" != true ]; then
     echo "no cell asked, no plugin locked or no proof runs it: $rule under $tool"
     continue
@@ -99,13 +131,16 @@ while read -r tool rule want is_asked checker; do
   fi
   level=isolated
   [ "$checker" != true ] || level=$checker_level
-  if ! jq -e --arg l "$level" 'all(.reached_level == $l)' <<<"$of_rule" >/dev/null; then
+  # sandboxed is the stricter of the two, so it serves where isolated is asked.
+  if ! jq -e --arg l "$level" 'all(.reached_level == $l or ($l == "isolated" and .reached_level == "sandboxed"))' \
+    <<<"$of_rule" >/dev/null; then
     echo "NOT PROVEN: $rule under $tool: a cell did not reach $level"
     failed=1
   fi
 done <<<"$asked"
 [ "$failed" = 0 ] || fail "a rule that is asked for is not proven"
 
-jq --arg source "$PROOF_SOURCE" --argjson cells "$cells" '{source: $source, grid: (.cells = $cells)}' \
+jq --arg source "$PROOF_SOURCE" --argjson cells "$cells" --argjson unasked "$unasked" \
+  '{source: $source, grid: (.cells = $cells), unasked: $unasked}' \
   <<<"$all" >"$PROOF_OUT/proofs.json"
 echo "joined $(jq '.grid.cells | length' "$PROOF_OUT/proofs.json") cells of $PROOF_SOURCE from ${#grids[@]} grids"
