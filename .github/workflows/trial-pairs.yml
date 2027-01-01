@@ -1,0 +1,33 @@
+# One trial of three jobs, each with the line ci.yml or pairs.yml gives it. By a push of this trial branch alone.
+# Never landed. It reads the repository and holds no secret.
+name: trial-pairs
+on:
+  push:
+    branches: [trial/reviewed-pairs-3]
+permissions:
+  contents: read
+jobs:
+  gragas-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/prove-gragas.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  pairs-tools:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/pairs-tools.sh hook-folder
+      validate-minutes: 15
+      links: false
+      secrets-range: false
+  cruiser:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 8m .github/ci/prove-cruiser.sh
+      validate-minutes: 10
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-cruiser
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
