@@ -1,0 +1,131 @@
+# One trial of listing, samples and pairs, at most five jobs at once. By a push of one trial branch alone.
+# Never landed. It reads the repository, holds no secret.
+name: trial-three
+on:
+  push:
+    branches: [trial/three]
+permissions:
+  contents: read
+jobs:
+  golangci-folders:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 25m .github/ci/trial-golangci-lint-folders.sh 1 1
+      validate-minutes: 30
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  eslint-folders:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 15m .github/ci/trial-eslint-folders.sh 1 1
+      validate-minutes: 20
+      links: false
+      secrets-range: false
+  listing:
+    needs: [golangci-folders, eslint-folders]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 28m bash .github/ci/listing.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  samples:
+    needs: [golangci-folders, eslint-folders]
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [go, ts, react, astro]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m bash .github/ci/samples.sh ${{ matrix.shard }}
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  folders:
+    needs: [listing, samples]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint
+      validate-minutes: 15
+      links: false
+      secrets-range: false
+  eslint:
+    needs: [listing, samples]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/pairs-tools.sh eslint
+      validate-minutes: 15
+      links: false
+      secrets-range: false
+  gragas-pairs:
+    needs: [listing, samples]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/prove-gragas.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  record-pairs:
+    needs: [listing, samples]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 20m .github/ci/prove-record.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  other-pairs:
+    needs: [listing, samples]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/prove-other.sh
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  pairs:
+    needs: [folders, eslint, gragas-pairs, record-pairs, other-pairs]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 28m .github/ci/prove-golangci-lint.sh
+      tools-file: tools.yaml
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}, {"run":".github/ci/prove-cruiser.sh"}]'
+      links: false
+      secrets-range: false
+  rulebook-checks-pairs:
+    needs: [folders, eslint, gragas-pairs, record-pairs, other-pairs]
+    if: ${{ !cancelled() }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      extra-checks: '[{"run":".github/ci/prove-rulebook-checks.sh"}]'
+      links: false
+      secrets-range: false
+  ast-grep:
+    needs: [folders, eslint, gragas-pairs, record-pairs, other-pairs]
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [1, 2, 3, 4]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-minutes: 60
+      links: false
+      secrets-range: false
