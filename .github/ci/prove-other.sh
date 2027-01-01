@@ -3,8 +3,10 @@
 # in other-tools/, squawk, lychee, goreleaser and changie from their releases, checked against the sha256 tools.yaml
 # pins. Each side runs through the tool itself, held to the bound entry: the bad side must end non-zero or make
 # the thing the rule asks for go missing, and the good side must not. The bindings and pairs are read from the
-# rulebook, never listed here: those of active must rules, and a tool of theirs that no job runs is red. Run from the repository's root by ci.yml and
-# pairs.yml, on the node tools.yaml pins. Nothing from the event reaches this script.
+# rulebook, never listed here: those of active and trial must rules decide the job, and those of proposed must rules
+# are run and reported without deciding it. A tool of an active must rule that no job runs is red, and one of a trial
+# must rule is named. Run from the repository's root by ci.yml and pairs.yml, on the node tools.yaml pins. Nothing
+# from the event reaches this script.
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
@@ -20,8 +22,8 @@ mkdir "$work/npm"
 cp .github/ci/other-tools/package.json .github/ci/other-tools/package-lock.json "$work/npm/"
 npm ci --prefix "$work/npm" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
 PATH=$work/npm/node_modules/.bin:$PATH
-tools=$(jq -r 'select(.status == "active" and .strength == "must") | .bindings[]?
-	| select(.pair != null and .severity != "off" and .severity != "warn") | .tool' rulebook/*/*/rules/*.jsonl | sort -u)
+tools=$(jq -r 'select((.status | IN("active", "trial")) and .strength == "must") | .status as $status | .bindings[]?
+	| select(.pair != null and .severity != "off" and .severity != "warn") | "\($status) \(.tool)"' rulebook/*/*/rules/*.jsonl | sort -u)
 for tool in squawk lychee goreleaser changie; do
 	case $tool in
 	squawk) url='https://github.com/sbdchd/squawk/releases/download/v{v}/squawk-linux-x64' ;;
@@ -38,8 +40,13 @@ done
 side() {
 	local folder=$1 which=$2 tool=$3 entry=$4 value=$5 path=$6 src
 	mkdir -p "$folder/$(dirname "$path")"
-	src=$(find "$pair_folder" -maxdepth 1 -name "$which.*")
-	cp "$src" "$folder/$path"
+	# A side is one file, or a folder that holds the files by their paths.
+	if [ -d "$pair_folder/$which" ]; then
+		cp -R "$pair_folder/$which/." "$folder/"
+	else
+		src=$(find "$pair_folder" -maxdepth 1 -name "$which.*")
+		cp "$src" "$folder/$path"
+	fi
 	code=0 found=no
 	cd "$folder"
 	case $tool in
@@ -65,7 +72,8 @@ side() {
 		[ "$code" = 0 ] || ! grep -q zod out.txt || found=yes
 		;;
 	stylelint)
-		jq -n --arg e "$entry" --argjson v "$value" '{rules: {($e): $v}}' >config.json
+		# A binding with no value turns the rule on. Stylelint reads null as off.
+		jq -n --arg e "$entry" --argjson v "$value" '{rules: {($e): (if $v == null then true else $v end)}}' >config.json
 		stylelint --config config.json "$path" >out.txt 2>&1 || code=$?
 		! grep -q -- "$entry" out.txt || found=yes
 		;;
@@ -129,17 +137,22 @@ goreleaser_side() {
 	esac
 }
 
-list=$(jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
+list=$(jq -r 'select((.status | IN("active", "trial", "proposed")) and .strength == "must") | .status as $status | .id as $rule | .bindings[]?
 	| select(.pair != null and .severity != "off" and .severity != "warn")
 	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
-	| "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl)
+	| "\($status) \($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl)
 
-failed=0 ran=0
+failed=0 ran=0 decided=0 reported=0
 # On a descriptor of its own, so that no tool reads the rest of the list as its input.
-while read -r rule tool pair entry path value <&3; do
+while read -r status rule tool pair entry path value <&3; do
 	ran=$((ran + 1))
 	pair_folder=$root/rulebook/pairs/$rule/$pair
 	head="$rule pair $pair $tool $entry:"
+	if [ "$status" = proposed ]; then
+		reported=$((reported + 1)) head="(proposed, not deciding) $head"
+	else
+		decided=$((decided + 1))
+	fi
 	for which in bad good; do
 		folder=$work/sides/$rule/$pair/$which
 		side "$folder" "$which" "$tool" "$entry" "$value" "$path"
@@ -151,20 +164,24 @@ while read -r rule tool pair entry path value <&3; do
 		else
 			echo "NOT PROVEN: $head $which side ends $code, reported: $found"
 			cat "$folder/out.txt"
-			failed=1
+			[ "$status" = proposed ] || failed=1
 		fi
 	done
 done 3<<<"$list"
 
-# Every bound tool is run by some job: a new one with no runner is red here.
-for tool in $tools; do
+# Every tool bound to an active must rule is run by some job: a new one with no runner is red here. One bound to a
+# trial rule alone is named and does not decide.
+while read -r status tool; do
 	case $tool in
-	ast-grep | eslint | golangci-lint | tsc | review | gragas | actionlint | agnix | zizmor | rulebook-checks | dependency-cruiser) ;;
+	ast-grep | eslint | go | golangci-lint | tsc | review | gragas | actionlint | agnix | zizmor | rulebook-checks | dependency-cruiser) ;;
 	knip | jscpd | syncpack | stylelint | commitlint | squawk | lychee | goreleaser | changie) ;;
-	*) echo "NOT PROVEN: no job runs the pairs of $tool"; failed=1 ;;
+	*)
+		echo "NOT PROVEN: no job runs the pairs of $tool, bound to a must rule that is $status"
+		[ "$status" = trial ] || failed=1
+		;;
 	esac
-done
-echo "pairs run: $ran"
+done <<<"$tools"
+echo "pairs run: $ran ($decided of active and trial rules, which decide; $reported of proposed rules, which do not)"
 listed=$(grep -c . <<<"$list") || true
 [ "$ran" -gt 0 ] && [ "$ran" = "$listed" ] || { echo "::error::$ran of $listed pairs were read"; exit 1; }
 exit "$failed"

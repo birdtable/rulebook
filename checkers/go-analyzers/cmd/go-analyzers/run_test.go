@@ -176,13 +176,14 @@ func TestUnheldNamesEachRuleWhoseFlagIsNotGiven(t *testing.T) {
 	for _, n := range needs {
 		analyzer, _, _ := strings.Cut(n.flag, ".")
 		words = append(words, "-"+analyzer+"=true")
-		if n.flag != "promptflag.prompts" && n.flag != "writehandle.handle" {
+		if n.flag != "promptflag.prompts" && n.flag != "terminalquery.rendering" && n.flag != "writehandle.handle" {
 			words = append(words, "-"+n.flag+"=x")
 		}
 	}
 	got := unheld(append(words, "-promptflag.prompts="))
 	want := []string{
 		"cli.environment.14 checked nothing: -promptflag.prompts is not set",
+		"cli.environment.3 checked nothing: -terminalquery.rendering is not set",
 		"arch.ports.14 checked nothing: -writehandle.handle is not set",
 	}
 	if !slices.Equal(got, want) {
@@ -191,7 +192,7 @@ func TestUnheldNamesEachRuleWhoseFlagIsNotGiven(t *testing.T) {
 	if off := unheld([]string{"-noassert=true"}); len(off) != 0 {
 		t.Errorf("an analyzer that is off is named: %q", off)
 	}
-	if err := known(append(words, "-promptflag.prompts=", "-writehandle.handle=x")); err != nil {
+	if err := known(append(words, "-promptflag.prompts=", "-terminalquery.rendering=x", "-writehandle.handle=x")); err != nil {
 		t.Errorf("a rule needs a flag nobody has: %v", err)
 	}
 }

@@ -64,6 +64,10 @@
     "./compares-contract": {
       "types": "./dist/compares-contract/index.d.ts",
       "import": "./dist/compares-contract/index.js"
+    },
+    "./terminal-question": {
+      "types": "./dist/terminal-question/index.d.ts",
+      "import": "./dist/terminal-question/index.js"
     }
   },
   "scripts": {

@@ -28,12 +28,53 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  # The one grant of actions: read and pull-requests: read. proof-join.yml's fetch job takes them, and runs
+  # nothing of this repository's. It joins the grids of the run that proved the release's commit.
+  results:
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    uses: birdtable/ci/.github/workflows/proof-join.yml@54d946078b519938b8fda827e099a7fc2b531dd4
+    with:
+      workflow: .github/workflows/ci.yml
+      by-hand-workflow: .github/workflows/proofs.yml
+      source-script: .github/ci/release-source.sh
+      join-script: .github/ci/join-cells.sh
+      # Every job that has to be green, by its full name: a shard left out is red (.github/ci/proofs-drift.sh).
+      proofs: |
+        [{"job": "proof (1) / validate", "artifact": "grid-ast-grep-1", "file": "grid.json"},
+         {"job": "proof (2) / validate", "artifact": "grid-ast-grep-2", "file": "grid.json"},
+         {"job": "proof (3) / validate", "artifact": "grid-ast-grep-3", "file": "grid.json"},
+         {"job": "proof (4) / validate", "artifact": "grid-ast-grep-4", "file": "grid.json"},
+         {"job": "proof-whole / validate"},
+         {"job": "golangci (1) / validate", "artifact": "grid-golangci-lint-1", "file": "grid.json"},
+         {"job": "golangci (2) / validate", "artifact": "grid-golangci-lint-2", "file": "grid.json"},
+         {"job": "golangci (3) / validate", "artifact": "grid-golangci-lint-3", "file": "grid.json"},
+         {"job": "golangci-whole / validate"},
+         {"job": "eslint (1) / validate", "artifact": "grid-eslint-1", "file": "grid.json"},
+         {"job": "eslint (2) / validate", "artifact": "grid-eslint-2", "file": "grid.json"},
+         {"job": "eslint (3) / validate", "artifact": "grid-eslint-3", "file": "grid.json"},
+         {"job": "eslint (4) / validate", "artifact": "grid-eslint-4", "file": "grid.json"},
+         {"job": "eslint-whole / validate"},
+         {"job": "tsc / validate", "artifact": "grid-tsc", "file": "grid.json"},
+         {"job": "cruiser / validate", "artifact": "grid-cruiser", "file": "grid.json"},
+         {"job": "others / validate", "artifact": "grid-others", "file": "grid.json"},
+         {"job": "proofs-drift / validate"},
+         {"job": "rulebook-checks-pairs / validate"},
+         {"job": "other-pairs / validate"},
+         {"job": "lint / validate", "artifact": "grid-lint", "file": "grid.json"},
+         {"job": "record-pairs / validate", "artifact": "grid-record", "file": "grid.json"}]
   release:
+    needs: [results]
     permissions:
       contents: write
       pull-requests: write
     uses: birdtable/ci/.github/workflows/tag-push.yml@main
     with:
+      # The name is written out, as in release-dry.yml: a sha256 that is missing is then red.
+      input-artifact: proof-joined
+      input-sha256: ${{ needs.results.outputs.sha256 }}
       tasks: |
         release
       task-vars: |

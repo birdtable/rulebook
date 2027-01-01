@@ -153,7 +153,7 @@ Release 7.0.0 locks these plugins from
 | ast-grep | 5.0.1 |
 | golangci-lint | 8.0.0 |
 | markdownlint-cli2 | 4.0.1 |
-| tsc | 5.0.1 |
+| tsc | 5.0.2 |
 | actionlint | 6.1.0 |
 | agnix | 5.0.2 |
 | zizmor | 5.1.0 |
@@ -164,6 +164,17 @@ Release 7.0.0 locks these plugins from
 | jscpd | 4.0.0 |
 | claude-code | 1.0.0 |
 | rulebook-checks | 1.0.0 |
+| changie | 1.0.0 |
+| cspell | 4.0.0 |
+| gitleaks | 6.0.0 |
+| go | 5.0.2 |
+| goreleaser | 1.0.0 |
+| html-validate | 4.0.1 |
+| lychee | 5.0.0 |
+| prettier | 4.0.0 |
+| spectral | 4.0.0 |
+| squawk | 5.0.0 |
+| stylelint | 4.1.0 |
 
 ## What it holds
 
@@ -214,6 +225,9 @@ service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, 
 
 Some rules are bound only to a tool that none of the plugins above serves, so gragas does not check them:
 `gragas coverage` is the way to see which.
+
+<!-- no-cell -->
+<!-- /no-cell -->
 
 ## The Go analyzers
 
