@@ -86,6 +86,24 @@ node_tools() {
   PATH="$2/bin:$PATH"
 }
 
+# lay_checkers <work folder>: the checkers of the rulebook's own that a binding names, laid out as release.sh's
+# prove_checkers does: built in a clone of the checkout, so that no node_modules lands in checkers/, with dist/
+# alone copied in, and reached through the rulebook's own name. gragas leaves a binding whose checker it cannot
+# load out of the run. Needs release-checks.sh, for proved_rules.
+lay_checkers() {
+  local names name
+  names=$(proved_rules . | cut -d' ' -f2 | LC_ALL=C sort -u) || return 1
+  [ -n "$names" ] || return 0
+  git clone -q . "$1/checkers-src"
+  mkdir "$1/checkers"
+  (cd "$1/checkers-src" && bash .github/ci/checkers-build.sh "$1/checkers")
+  for name in $names; do
+    [ ! -d "$1/checkers/$name/dist" ] || cp -R "$1/checkers/$name/dist" "checkers/$name/dist"
+  done
+  mkdir -p node_modules
+  ln -s .. node_modules/gragas-rules
+}
+
 # only_records: every gragas binding but a record- one loses its pair number in the job's checkout, so that
 # prove_tool gragas judges the record- pairs alone. The other gragas pairs get no cell from prove
 # (prove-gragas.sh).

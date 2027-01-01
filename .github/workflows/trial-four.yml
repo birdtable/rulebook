@@ -48,8 +48,26 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
+  # Shards 2 and 3 of ci.yml's ESLint job, which lay out our own checkers. A wave of their own.
+  eslint:
+    needs: [others, rulebook-checks-pairs, other-pairs, proofs-drift, validate]
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [2, 3]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 15m .github/ci/prove-eslint.sh ${{ matrix.shard }} 4
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-eslint-${{ matrix.shard }}
+      validate-minutes: 20
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   join:
-    needs: [others, rulebook-checks-pairs, other-pairs, proofs-drift]
+    needs: [others, rulebook-checks-pairs, other-pairs, proofs-drift, eslint]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -222,6 +222,32 @@ rule() { printf '{"id":"%s","status":"%s","bindings":[{"checker":"%s","severity"
 } >"$rows/rulebook/lang/ts/rules/a.jsonl"
 proved() { [ "$(proved_rules "$rows")" = $'a.1 mine\na.2 mine\na.6 mine' ]; }
 expect 0 "every binding gragas holds to a proof" proved
+
+# own_proven: the grid's cells judge the proof of our own checkers, since prove ends on findings for each of them.
+ob=$work/ownbook
+mkdir -p "$ob/rulebook/a/b/rules"
+echo '{"name":"mine"}' >"$ob/rulebook/checkers.jsonl"
+echo '{"id":"o.1","status":"active","bindings":[{"tool":"eslint","checker":"mine","pair":1},{"tool":"eslint","checker":"mine","pair":2},{"tool":"ast-grep","pair":1}]}' \
+	>"$ob/rulebook/a/b/rules/c.jsonl"
+echo '{"ended":"findings"}' >"$ob/findings"
+echo '{"ended":"failed"}' >"$ob/failed"
+# ocell <digest> <result> [<level>]
+ocell() { printf '{"binding":"o.1#%s","tool":"eslint","result":"%s"%s}' "$1" "$2" "${3-,\"reached_level\":\"isolated\"}"; }
+# own_case <exit> <report> <cell>...
+own_case() {
+	local code=$1 report=$2 cells
+	shift 2
+	cells=$(IFS=,; echo "$*")
+	printf '{"cells":[%s]}\n' "$cells" >"$ob/grid"
+	own_proven "$ob" "$code" "$ob/$report" "$ob/grid"
+}
+expect 0 "prove ends 0 and each binding has its passing cell" own_case 0 findings "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 0 "prove ends on findings, and the cells pass" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 1 "prove failed, under the same exit" own_case 1 failed "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 1 "prove was not ready" own_case 4 findings "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 1 "a cell of our checker is missing" own_case 1 findings "$(ocell 0 pass)"
+expect 1 "a cell of our checker failed" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 fail)"
+expect 1 "a cell with no level" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 pass '')"
 printf '      pr-title: A title\n' >"$work/title.yml"
 expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
 echo 'name: sample' >"$work/title.yml"
