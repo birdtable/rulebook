@@ -1,0 +1,80 @@
+{
+  "contract": 4,
+  "needs": [
+    "off-entries",
+    "built-results",
+    "compare-unseen",
+    "installed-at",
+    "installed-link",
+    "version-ends-at"
+  ],
+  "kind": "tool",
+  "name": "html-validate",
+  "version": "4.0.1",
+  "tool": "html-validate",
+  "tool_versions": ">=11.29.0 <12.0.0",
+  "targets": [
+    "source"
+  ],
+  "provides": [
+    "plan",
+    "entries",
+    "findings",
+    "build",
+    "compare"
+  ],
+  "delivery": "extend",
+  "extends": true,
+  "warning": true,
+  "config": {
+    "files": [".htmlvalidate.json", ".htmlvalidate.mjs", ".htmlvalidate.cjs", ".htmlvalidate.js"],
+    "beside": ["html-validate.config.mjs", "html-validate.config.cjs", "html-validate.config.js", "html-validate.config.mts", "html-validate.config.cts", "html-validate.config.ts"]
+  },
+  "config_loads_code": true,
+  "code_configs": [
+    "package.json"
+  ],
+  "build": {
+    "names": [
+      ".htmlvalidate.mjs",
+      "htmlvalidate.shown.json"
+    ],
+    "inputs": [],
+    "mark": true
+  },
+  "wiring": {
+    "run_line": "node_modules/.bin/html-validate .",
+    "install": [
+      "npm",
+      "install",
+      "--save-dev",
+      "--save-exact",
+      "html-validate@11.29.0"
+    ]
+  },
+  "installed_at": ["node_modules/.pnpm/html-validate@{version}/node_modules/html-validate"],
+  "installed_link": "node_modules/html-validate",
+  "version_ends_at": "_",
+  "resolve_from": "node_modules",
+  "locate": {
+    "manifest": "package.json",
+    "name": "/name",
+    "version": "/version"
+  },
+  "programs": [
+    {
+      "id": "html-validate",
+      "versions": ">=11.29.0 <12.0.0",
+      "version_argv": [
+        "--version"
+      ],
+      "manifest": "node_modules/html-validate/package.json",
+      "script_at": "/bin/html-validate",
+      "interpreter": "node"
+    }
+  ],
+  "waive": {
+    "comment": "<!-- [html-validate-disable-next {entry} -- gragas waiver {waiver}] -->"
+  },
+  "wasm": "sha256:339f7d9a8e64cfdff0341ee7f0742fee37d3b38cf0fbdd98886a3054d52130c6"
+}

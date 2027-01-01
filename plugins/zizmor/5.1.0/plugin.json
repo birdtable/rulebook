@@ -2,7 +2,8 @@
   "contract": 4,
   "needs": [
     "off-entries",
-    "judges"
+    "judges",
+    "config-at-repository"
   ],
   "kind": "tool",
   "name": "zizmor",
@@ -81,6 +82,7 @@
     "run_line": "zizmor --offline --strict-collection --config .gragas/presets/zizmor/zizmor.yml ."
   },
   "config": {
+    "at_repository": true,
     "files": [
       ".github/zizmor.yml",
       ".github/zizmor.yaml",
@@ -108,5 +110,5 @@
       "path": ".tools/bin/zizmor"
     }
   ],
-  "wasm": "sha256:63d324ea95190a1e66c453a685440a80f1fc51528a0411594471a94a0462db42"
+  "wasm": "sha256:d2a8e34ba44a1571e94bb889b850af3030788fa20077af9cfc18a96cfa3aa2d8"
 }

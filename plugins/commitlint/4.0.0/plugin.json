@@ -1,6 +1,6 @@
 {
   "contract": 4,
-  "needs": ["compare-unseen", "off-entries"],
+  "needs": ["compare-unseen", "off-entries", "installed-at", "installed-link", "version-ends-at"],
   "kind": "tool",
   "name": "commitlint",
   "version": "4.0.0",
@@ -19,6 +19,15 @@
   "delivery": "extend",
   "extends": true,
   "warning": true,
+  "config": {
+    "files": [
+      ".commitlintrc", ".commitlintrc.json", ".commitlintrc.yaml", ".commitlintrc.yml",
+      ".commitlintrc.js", ".commitlintrc.cjs", ".commitlintrc.mjs",
+      "commitlint.config.js", "commitlint.config.cjs", "commitlint.config.mjs",
+      ".commitlintrc.ts", ".commitlintrc.cts", ".commitlintrc.mts",
+      "commitlint.config.ts", "commitlint.config.cts", "commitlint.config.mts"
+    ]
+  },
   "config_loads_code": true,
   "code_configs": [
     "package.json",
@@ -52,6 +61,9 @@
       "@commitlint/cli@21.3.0"
     ]
   },
+  "installed_at": ["node_modules/.pnpm/@commitlint+cli@{version}/node_modules/@commitlint/cli"],
+  "installed_link": "node_modules/@commitlint/cli",
+  "version_ends_at": "_",
   "resolve_from": "node_modules",
   "locate": {
     "manifest": "package.json",
@@ -78,5 +90,5 @@
     "inputs": [],
     "mark": false
   },
-  "wasm": "sha256:940b1dcf1b2aa6e0070d95cd0e108c43a8ba91157360cb882f76e26cb0b67452"
+  "wasm": "sha256:a6fcc145d6290a0fd4d7a36df665b84d3637ec9a36364f2c66fb64f24a2a798f"
 }
