@@ -22,6 +22,7 @@
 {"example":"CHANGELOG.md","line":"The changelog of the releases.","one":true,"place_id":"changelog","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
+{"example":["internal/cli/**"],"line":"The files of the commands, where a store or config import is refused.","place_id":"command-files","shape":"paths"}
 {"example":["internal/cli/**"],"exempts":true,"line":"The packages that declare the commands, the root command's too.","place_id":"command-packages","shape":"paths"}
 {"example":"README.md","line":"The README that holds the table of commands.","one":true,"place_id":"command-readme","shape":"paths"}
 {"example":"commands.json","line":"The table of commands, each with whether it runs several steps.","one":true,"place_id":"command-table","shape":"paths"}
