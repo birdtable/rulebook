@@ -108,10 +108,10 @@ Each file of `files` is written before the first step:
 The record does not hold `files`: a listing shows each file's path and digest, and never its mode. What a case started
 with is in the case file, in the tree the record names.
 
-`testdata/cases` holds, for each of twenty-eight rules, a case whose command keeps the rule and one whose command breaks it,
+`testdata/cases` holds, for each of twenty-nine rules, a case whose command keeps the rule and one whose command breaks it,
 each in the part such a run can show. A rule whose judge needs a terminal has cases at one too, `holds-<name>.json` and
 `breaks-<name>.json`; cli.environment.5 has only the holding one, since its breaking run is the piped one.
-The pair `columns` of cli.environment.2 is piped.
+The pair `columns` of cli.environment.2 is piped. cli.environment.4 has cases at a terminal alone, the holding one and a\nbreaking one each for an animation, a banner and a question. The breaking run of cli.commands.12 at a terminal waits and\noffers nothing, so it ends at the deadline: the driver records nothing and gives that as its reason.
 
 ## What it does not see
 

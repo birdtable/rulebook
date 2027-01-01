@@ -1,6 +1,8 @@
 package steps_test
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -70,5 +72,45 @@ func TestTheCasesOfACommandThatNeedsAFile(t *testing.T) {
 		if got := !slices.Equal(lines(at[5]), lines(at[7])); got != again {
 			t.Errorf("%s: the second --apply changed the files: %v, want %v", side, got, again)
 		}
+	}
+}
+
+// A bare call at a terminal offers a menu and ends on an answer. The breaking side waits and offers nothing, so its
+// run ends at the deadline and there is nothing to record.
+func TestABareCallAtATerminalOffersAMenu(t *testing.T) {
+	at := sideOf(t, "cli.commands.12", "holds-terminal")
+	if at[2].Exit != 0 || !shows(at) || !strings.Contains(screen(at), "choose a number, or q: ") {
+		t.Errorf("the bare call ended %d with %q, want a menu and exit 0", at[2].Exit, screen(at))
+	}
+	text, err := os.ReadFile(filepath.Join("..", "..", "testdata", "cases", "cli.commands.12", "breaks-terminal.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := casefile.Read(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := steps.Take(t.Context(), shelf(t), c); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("the call that only waits: %v, want the deadline", err)
+	}
+}
+
+// With CI set a run at a terminal is plain. Each breaking side shows one of the three things and nothing else.
+func TestTheCasesWithCISetTellTheSidesApart(t *testing.T) {
+	marks := []string{"\r", "keeps one note", "name of the note? "}
+	for side, want := range map[string]string{
+		"holds-terminal": "", "breaks-animation": marks[0], "breaks-banner": marks[1], "breaks-question": marks[2],
+	} {
+		t.Run(side, func(t *testing.T) {
+			at := sideOf(t, "cli.environment.4", side)
+			if !shows(at) || !strings.Contains(screen(at), "ready") {
+				t.Fatalf("the run wrote %q, want its result at a terminal", screen(at))
+			}
+			for _, mark := range marks {
+				if got := strings.Contains(screen(at), mark); got != (mark == want) {
+					t.Errorf("%q in %q: %v, want %v", mark, screen(at), got, mark == want)
+				}
+			}
+		})
 	}
 }

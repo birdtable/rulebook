@@ -33,6 +33,7 @@ const (
 const (
 	banner = "shelf\nkeeps one note\nin one file\n\n"
 	ask    = "name of the note? "
+	menu   = "shelf\n  1 list\n  2 status\nchoose a number, or q: "
 	redraw = "\rloading 50%\rloading 100%\n"
 	// widest is the most columns a line takes at any terminal.
 	widest = 96
@@ -92,6 +93,14 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		fmt.Fprint(os.Stderr, "no command \"satus\", did you mean status?\nrun: shelf status\n")
 		return 2, nil
 	case "cli.commands.12":
+		// at a terminal it offers a menu and takes an answer; the breaking side waits for one and offers nothing
+		if onTerminal() {
+			if !bad {
+				fmt.Print(menu)
+			}
+			_, err := fmt.Scanln(new(string))
+			return 0, err
+		}
 		if bad {
 			return 0, nil
 		}
@@ -149,6 +158,22 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		} else {
 			fmt.Print(short)
 		}
+	case "cli.environment.4", "cli.environment.4-animation", "cli.environment.4-banner", "cli.environment.4-question":
+		// CI set means plain, also at a terminal; each breaking side does one of the three even so
+		loud := onTerminal() && os.Getenv("CI") == ""
+		if loud || bad && rule == "cli.environment.4-banner" {
+			fmt.Print(banner)
+		}
+		if loud || bad && rule == "cli.environment.4-animation" {
+			fmt.Print(redraw)
+		}
+		if loud || bad && rule == "cli.environment.4-question" {
+			fmt.Print(ask)
+			if _, err := fmt.Scanln(new(string)); err != nil {
+				return 0, err
+			}
+		}
+		fmt.Println("ready")
 	case "cli.environment.5":
 		// at a terminal it may ask, and with none it must not
 		if onTerminal() {

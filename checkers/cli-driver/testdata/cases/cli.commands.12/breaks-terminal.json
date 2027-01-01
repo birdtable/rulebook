@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [],
+  "env": {
+    "TERM": "xterm"
+  },
+  "seconds": 5,
+  "files": [
+    {
+      "path": "home/behaviour",
+      "content": "cli.commands.12 breaks\n"
+    }
+  ],
+  "terminal": {
+    "cols": 80,
+    "rows": 24,
+    "answers": [
+      {
+        "await": "choose a number, or q: ",
+        "send": "q\r"
+      }
+    ]
+  }
+}
