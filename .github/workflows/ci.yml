@@ -155,6 +155,19 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
+  # gragas prove over the examples of every tool with no proving job of its own (.github/ci/prove-others.sh).
+  others:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 14m .github/ci/prove-others.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-others
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   # proofs.yml makes the same proofs by hand. This holds its jobs to the ones here (.github/ci/proofs-drift.sh).
   proofs-drift:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
@@ -224,7 +237,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs, cruiser, proofs-drift]
+    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs, cruiser, others, proofs-drift]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

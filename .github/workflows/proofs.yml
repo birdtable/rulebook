@@ -103,6 +103,17 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
+  others:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 14m .github/ci/prove-others.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-others
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   proofs-drift:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
