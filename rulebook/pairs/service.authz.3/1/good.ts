@@ -1,6 +1,5 @@
 export const a = { actor: identity.subject };
-export const c = { actor: "system", subject: "nightly-rollup" };
-export const b = { createdBy: "svc:nightly-rollup" };
+export const c = { updatedBy: identity.subject };
 const body = await response.json();
 expect(body.createdBy).toBe(identity.subject);
 body.createdBy = identity.subject;
