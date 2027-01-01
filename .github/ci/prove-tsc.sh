@@ -23,15 +23,17 @@ chmod 700 /0/1
 mkdir -m 700 /0/1/9
 : >/0/1/case
 if [ ! -e /0/1/CASE ]; then echo "::error::/0/1 tells case apart, so it cannot show a casing pair"; exit 1; fi
-# gragas runs tsc from its cache, so the cache goes there before a plugin is approved into it. Go's build cache
+# gragas's scratch folders are in its cache, so the cache goes there before a plugin is approved into it. Go's build cache
 # follows XDG_CACHE_HOME when it is not named, so it is named where it is.
 go_cache=$(go env GOCACHE)
 export GOCACHE="$go_cache" XDG_CACHE_HOME=/0/1/9
 bash .github/ci/prepare.sh now
 PATH="${RUNNER_TEMP:?}/gragas:$PATH"
-# tsc still runs from outside the checkout, as a pinned find asks.
+# tsc runs from outside the checkout, as a pinned find asks, and stands on the disk that folds case: it asks its
+# own file's path whether the disk does.
 node_tools .github/ci/pairs-tools "$work"
-bin=$work/node_modules/typescript/bin/tsc
+cp -R "$work/node_modules" /0/1/
+bin=/0/1/node_modules/typescript/bin/tsc
 read -r _ version < <(node "$bin" --version)
 echo "tsc $version"
 name_tool tsc "$version" "$bin"
@@ -45,8 +47,7 @@ set -e
 jq '.presets_in_tree = true' rulebook/rulebook.json >"$work/rulebook.json"
 cp "$work/rulebook.json" rulebook/rulebook.json
 gragas preset --apply
-cp -R "$work/node_modules" /0/1/
-RUNNER_TEMP=/0/1 bash .github/ci/tsc-pairs.sh /0/1/node_modules/typescript/bin/tsc | tee "$work/tsc-pairs.txt" || code=1
+RUNNER_TEMP=/0/1 bash .github/ci/tsc-pairs.sh "$bin" | tee "$work/tsc-pairs.txt" || code=1
 # Here every pair is shown: one counted as not shown is red.
 if ! grep -q '^tsc pairs: .*, 0 of them not shown on this disk$' "$work/tsc-pairs.txt"; then
   echo "::error::a tsc pair was not shown on the disk that folds case"; code=1

@@ -173,7 +173,7 @@ done 3<<<"$list"
 # trial rule alone is named and does not decide.
 while read -r status tool; do
 	case $tool in
-	ast-grep | eslint | go | golangci-lint | tsc | review | gragas | actionlint | agnix | zizmor | rulebook-checks | dependency-cruiser) ;;
+	ast-grep | eslint | go | golangci-lint | tsc | review | gragas | actionlint | agnix | zizmor | rulebook-checks | dependency-cruiser | spectral | html-validate) ;;
 	knip | jscpd | syncpack | stylelint | commitlint | squawk | lychee | goreleaser | changie) ;;
 	*)
 		echo "NOT PROVEN: no job runs the pairs of $tool, bound to a must rule that is $status"

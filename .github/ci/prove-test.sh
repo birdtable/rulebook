@@ -93,6 +93,21 @@ echo "prove-test: ok: netblock.txt naming no rule is red"
 rm .github/ci/netblock.txt
 printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
 
+# spectral is asked for the level sandboxed with the network blocked, and the next tool for neither.
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\necho "$* $(jq -r .sandbox "$HOME/.config/gragas/settings.json")" >>"$RUNNER_TEMP/asked"\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+printf '{"id":"x.y.1","status":"active","bindings":[{"tool":"spectral","pair":1},{"tool":"eslint","pair":1}]}\n' >rulebook/a/b/rules/c.jsonl
+printf '{"cells":[%s,%s]}\n' "$(cell x.y.1 spectral pass)" "$(cell x.y.1 eslint pass)" >"$work/grid"
+echo '{"version":1,"sandbox":"none"}' >"$work/home/.config/gragas/settings.json"
+rm -rf dist "$work/asked"
+HOME="$work/home" PATH="$work/bin:$PATH" GRID="$work/grid" RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; set -e; prove_tool spectral; prove_tool eslint' _ "$root" >"$work/said" 2>&1 ||
+	{ cat "$work/said"; echo "::error::prove-test: spectral and the tool after it came back red"; exit 1; }
+if [ "$(tr '\n' ';' <"$work/asked")" != "prove x.y.1 --level sandboxed --apply --json netblock;prove x.y.1 --level isolated --apply --json none;" ]; then
+	echo "::error::prove-test: spectral's level and sandbox are not its own alone: $(cat "$work/asked")"
+	exit 1
+fi
+echo "prove-test: ok: spectral alone is asked for sandboxed, with the network blocked"
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+
 # gragas runs a named rule's own examples alone, so ast-grep's run names every judged rule.
 printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\necho "$@" >"$RUNNER_TEMP/asked"\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
 printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"ast-grep","pair":1,"pair_path":"a.ts"}]}\n' 1 2 >rulebook/a/b/rules/c.jsonl
@@ -130,6 +145,17 @@ if whole two; then
 	exit 1
 fi
 echo "prove-test: ok: the whole list is held to its own job's shards"
+
+# ESLint's rules are dealt by their number of examples: every rule in one shard, and one with more than all the
+# others together stands alone.
+printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"eslint","pair":1}]}\n' 1 2 4 5 >rulebook/a/b/rules/c.jsonl
+printf '{"id":"x.y.3","status":"trial","bindings":[%s]}\n' "$(printf '{"tool":"eslint","pair":%s},' 1 2 3 4)"'{"tool":"eslint","pair":5}' >>rulebook/a/b/rules/c.jsonl
+dealt() { bash -c '. "$1/.github/ci/prove.sh"; deal eslint "$2" 2' _ "$root" "$1" | tr '\n' ' '; }
+if [ "$(dealt 1)/$(dealt 2)" != "x.y.3 /x.y.1 x.y.2 x.y.4 x.y.5 " ]; then
+	echo "::error::prove-test: ESLint's rules were dealt as $(dealt 1)/$(dealt 2)"
+	exit 1
+fi
+echo "prove-test: ok: ESLint's rules are dealt by their examples, each to one shard"
 
 # prove-record.sh proves the record- pairs alone: every other gragas binding leaves the run.
 printf '{"id":"x.y.1","bindings":[{"tool":"gragas","entry":"record-dry-run","pair":1},{"tool":"gragas","entry":"computed","pair":2},{"tool":"gragas","pair":3},{"tool":"tsc","pair":4}]}\n' >rulebook/a/b/rules/c.jsonl
