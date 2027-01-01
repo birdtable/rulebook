@@ -14,8 +14,8 @@ These four are bound to `postgres.migrations.6`, and Squawk runs each by default
 | `adding-foreign-key-constraint` | A foreign key added without `NOT VALID`. |
 | `require-lock-timeout` | A statement that takes a lock with no lock timeout set before it. |
 
-Four more are bound to `postgres.migrations.2`, as warnings. That rule is proposed, so no preset holds an entry
-for it.
+Six more are bound to `postgres.migrations.2`. No preset holds them while that rule is proposed, and they warn
+while it is on trial. A step that has its written plan takes an exemption whose reason names the plan.
 
 | Squawk rule | What it reports |
 |---|---|
@@ -23,8 +23,12 @@ for it.
 | `ban-drop-column` | A dropped column. |
 | `changing-column-type` | A changed column type. |
 | `ban-truncate-cascade` | A `TRUNCATE` with `CASCADE`. |
+| `ban-drop-database` | A dropped database. |
+| `ban-drop-schema` | A dropped schema. |
 
 ## What no rule here holds
 
 `postgres.migrations.6` also asks that the lock timeout is read back before the step runs. Squawk reads the SQL and
 not the database, so the migration's runner has to do that.
+
+`postgres.migrations.2` asks for a written plan. Squawk reports the step and not whether a plan was written.
