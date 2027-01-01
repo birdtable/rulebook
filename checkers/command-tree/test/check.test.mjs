@@ -36,6 +36,7 @@ const places = {
 	verbs: "verbs.json",
 	journeys: "journeys.json",
 	golden: "cmd/{command}/testdata/{kind}.golden",
+	generated: "generated.json",
 	components: "ui/bar",
 	programFolder: "cmd/{program}/",
 	"positional-words": [],
@@ -106,6 +107,7 @@ const grouped = {
 	[tree]: treeOf([built("p key"), built("p key add", { positionals: "<id> [--out <dir>]", json_kind: "status" }), built("p key show", { positionals: "<rule>" })]),
 	"README.md": "| Command |\n| --- |\n| `p key` |\n| `p help` |\n\ntext\n\n| Setting | Is |\n| --- | --- |\n| color | on |\n",
 	"verbs.json": "{}",
+	"generated.json": "[]",
 };
 
 test("a tree with no built command is not judged", () => {
@@ -137,6 +139,33 @@ test("a group carries no verb, a flag's value is no positional, the program name
 test("a command's or a group's help may name other commands", () => {
 	const files = { ...grouped, "cmd/key/testdata/help.golden": "p key add  Add\np key show  Show\n", "cmd/key/add/testdata/help.golden": "p key add x\np key show x\n" };
 	assert.deepEqual(found("cli-output-11", files), []);
+});
+
+test("a program with no group has no subject to judge, and no topic at all is a finding for each group", () => {
+	assert.deepEqual(unjudged("cli-commands-19-4", { [tree]: treeOf([built("p a")]), "topics.json": "[]" }), ["the command groups of docs/command-tree.json holds nothing to judge"]);
+	const two = { [tree]: treeOf([built("p key add"), built("p key show"), built("p unit add")]), "topics.json": "[]" };
+	assert.deepEqual(found("cli-commands-19-4", two), ["key is a group of commands and has no help topic", "unit is a group of commands and has no help topic"]);
+});
+
+test("a command named for a system is no group of it, the group the tree writes is read too", () => {
+	assert.deepEqual(found("cli-commands-27-2", { [tree]: treeOf([built("p show linux")]) }), []);
+	assert.deepEqual(found("cli-commands-27-2", { [tree]: treeOf([built("p key macos add"), built("p a", { group: "linux" })]) }), [
+		"p key macos add sits in a group named for a system (macos)",
+		"p a sits in a group named for a system (linux)",
+	]);
+});
+
+test("a list of generated files of another form is not judged", () => {
+	const list = (text) => ({ ...grouped, "testdata/all.golden": "p key add\np key show\n", "generated.json": text });
+	assert.deepEqual(unjudged("cli-output-11", list('{"testdata/all.golden":1}')), ["generated.json is not a list of files"]);
+	assert.deepEqual(unjudged("cli-output-11", list('"testdata/all.golden"')), ["generated.json is not a list of files"]);
+	assert.equal(found("cli-output-11", list('["testdata"]')).length, 1);
+});
+
+test("a conformance call counts after a text that holds a comment's mark, and no method's declaration does", () => {
+	const program = (body) => ({ [tree]: treeOf([built("p a")]), "cmd/p/p_test.go": `package main\n${body}\n` });
+	for (const body of ['const u = "https://a/*"\nfunc T() { x.Conformance(t) }', "const r = '\"'\nfunc T() { Conformance(t) }", "const q = `/*`\nfunc T() { Conformance(t) }"]) assert.deepEqual(found("cli-environment-13", program(body)), [], body);
+	for (const body of ["func (s suite) Conformance(t *T) {}", "/* Conformance(t)", "const q = `\nConformance(t)\n`"]) assert.equal(found("cli-environment-13", program(body)).length, 1, body);
 });
 
 test("an input that is a folder is matched", () => {

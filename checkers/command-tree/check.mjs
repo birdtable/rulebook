@@ -223,6 +223,12 @@ export const ENTRIES = {
 	"cli-commands-19-3": (x) => {
 		for (const t of some(json(x.files, x.set.topics), x.set.topics)) if (!t.sources?.length) x.at(x.set.topics, JSON.stringify(t.name), `help topic ${t.name} has no sources`);
 	},
+	"cli-commands-19-4": (x) => {
+		// A group of commands is a subject the program manages. No topic at all is the same finding, for each of them.
+		const topics = new Set(json(x.files, x.set.topics).map((t) => t.name));
+		const subjects = new Set(x.tree().filter((c) => c.words.length > 1).map((c) => c.words[0]));
+		for (const s of some([...subjects], `the command groups of ${x.set.tree}`)) if (!topics.has(s)) x.at(x.set.topics, "", `${s} is a group of commands and has no help topic`);
+	},
 	"cli-commands-20-1": (x) => {
 		const cmds = x.tree();
 		const rows = commandRows(read(x.files, x.set.readme), cmds);
@@ -265,7 +271,11 @@ export const ENTRIES = {
 		for (const c of row(x, ["root", "group"])) if (c.root && c.group === x.set.ownerGroup) x.inTree(c, `${c.path} needs root and sits in the owner group`);
 	},
 	"cli-commands-27-2": (x) => {
-		for (const c of row(x, ["group"])) if (x.set.systems.includes(c.group)) x.inTree(c, `${c.path} sits in a group named for a system (${c.group})`);
+		// The group the tree writes, where it writes one, and the groups its path goes through.
+		for (const c of x.tree()) {
+			const group = [c.group, ...c.words.slice(0, -1)].find((g) => x.set.systems.includes(g));
+			if (group) x.inTree(c, `${c.path} sits in a group named for a system (${group})`);
+		}
 	},
 	"cli-commands-27-3": (x) => {
 		for (const c of row(x, ["root", "group"])) if (!c.root && c.group === x.set.rootGroup) x.inTree(c, `${c.path} needs no root and sits in the root group`);
@@ -321,23 +331,27 @@ export const ENTRIES = {
 		const helps = [...new Set(cmds.flatMap((c) => c.words.map((_, i) => glob(goldenOf(x.set, { words: c.words.slice(0, i + 1) }, "help")))))];
 		const goldens = Object.keys(x.files).filter((p) => p.endsWith(".golden")).map((p) => [p, x.files[p]]);
 		some(goldens, "the golden files");
+		const generated = json(x.files, x.set.generated);
+		if (!Array.isArray(generated)) throw new NotJudged(`${x.set.generated} is not a list of files`);
 		for (const [path, text] of goldens) {
-			if (helps.some((r) => r.test(path))) continue;
+			if (helps.some((r) => r.test(path)) || generated.includes(path)) continue;
 			const lines = text.split("\n").map((l) => `${l.trim()} `);
 			// A line names its longest command alone: `p key list` is not `p key` too.
 			const longest = (l) => cmds.filter((c) => l.startsWith(`${c.path} `)).sort((a, b) => b.path.length - a.path.length)[0];
 			const shown = [...new Set(lines.map(longest).filter(Boolean))];
-			if (shown.length > 1) x.at(path, shown[1].path, `${path} lists ${shown.length} commands; only a group's own help does`);
+			if (shown.length > 1) x.at(path, shown[1].path, `${path} lists ${shown.length} commands; only a group's own help and a generated file do`);
 		}
 	},
 	"cli-environment-13": (x) => {
-		const call = new RegExp(`\\b${x.set.conformance.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\(`);
+		// A call, and not the function's own declaration.
+		const name = x.set.conformance.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		const call = new RegExp(`\\b${name}\\((?<!\\bfunc\\s+(?:\\([^)]*\\)\\s*)?${name}\\()`);
 		for (const program of new Set(x.tree().map((c) => c.path.split(" ")[0]))) {
-			const folder = x.set.programFolder.replaceAll("{program}", program);
+			const folder = `${x.set.programFolder.replaceAll("{program}", program).replace(/\/$/, "")}/`;
 			const sources = Object.keys(x.files).filter((p) => p.startsWith(folder) && p.endsWith(".go")).sort();
 			if (!sources.length) throw new NotJudged(`no Go files under ${folder}`);
 			const tests = sources.filter((p) => p.endsWith("_test.go"));
-			if (!tests.some((p) => call.test(x.files[p]))) x.at(tests[0] ?? sources[0], "", `${program} has no test that calls ${x.set.conformance}`);
+			if (!tests.some((p) => call.test(goCode(x.files[p])))) x.at(tests[0] ?? sources[0], "", `${program} has no test that calls ${x.set.conformance}`);
 		}
 	},
 	"cli-look-8": (x) => {
@@ -405,6 +419,10 @@ export const ENTRIES = {
 		}
 	},
 };
+
+// A Go file without its comments and with its texts empty: what they say calls nothing. One left open runs to its end.
+const GO_TEXT = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|`[^`]*(?:`|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g;
+const goCode = (text) => text.replace(GO_TEXT, (held) => (held.startsWith("/") ? " " : '""'));
 
 // The first cells of the tables that name this program's commands; a README's other tables are not read.
 function commandRows(text, cmds) {
