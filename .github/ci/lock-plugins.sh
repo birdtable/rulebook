@@ -15,10 +15,10 @@ fail() {
 }
 [ "${GITHUB_ACTIONS:-}" = true ] || fail "this changes plugins/ and runs on a hosted runner alone"
 
-# The plugins the lock holds, those a binding names, and go, whose rows wait for its lock line.
+# The plugins the lock holds, those a binding names, and go and prettier, whose rows wait for their lock line.
 plugins="actionlint agnix ast-grep changie claude-code commitlint cspell dependency-cruiser eslint gitleaks go
-golangci-lint goreleaser html-validate jscpd knip lychee markdownlint-cli2 rulebook-checks spectral squawk
-stylelint syncpack tsc zizmor"
+golangci-lint goreleaser html-validate jscpd knip lychee markdownlint-cli2 prettier rulebook-checks spectral
+squawk stylelint syncpack tsc zizmor"
 
 re='^gragas-plugins: \{commit: ([0-9a-f]{40})\}$'
 n=$(grep -c -E -- "$re" tools.yaml) || true
@@ -45,7 +45,8 @@ for name in $plugins; do
 	echo "::endgroup::"
 done
 
-git add -A plugins
+# -f: a plugin's testdata may hold a .gitignore that names one of its own files.
+git add -A -f plugins
 echo "== changed files"
 git diff --cached --stat=200 -- plugins
 echo "== digests"
