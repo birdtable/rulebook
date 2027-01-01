@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"fmt"
@@ -237,5 +238,53 @@ func TestARecordedRunTellsACommandThatIsNotSafeToRunTwice(t *testing.T) {
 		if got := !slices.Equal(listed[0], listed[1]); got != again {
 			t.Errorf("%s: the second --apply changed the files: %v, want %v\n%q\n%q", side, got, again, listed[0], listed[1])
 		}
+	}
+}
+
+// A case with a terminal is taken through the built driver: its command finds that size, and run.json states it for the
+// three steps that ran there, each with one output.
+func TestACaseAtATerminalIsRecordedByTheBuiltDriver(t *testing.T) {
+	shelf, driver := testkit.Build("internal/shelf"), testkit.Build("cmd/cli-driver")
+	if shelf.Path() == "" || driver.Path() == "" {
+		t.Fatal(shelf.Run().Stderr, driver.Run().Stderr)
+	}
+	top := t.TempDir()
+	casePath, out := filepath.Join(top, "case.json"), filepath.Join(top, "runs", "size")
+	text := `{"format":1,"tool":"shelf","version":"1.0.0","args":["size"],"env":{"TERM":"xterm"},"seconds":60,"terminal":{"cols":61,"rows":23}}`
+	if err := os.WriteFile(casePath, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := driver.Run("apply", "--case", casePath, "--program", shelf.Path(), "--out", out); r.Code != 0 {
+		t.Fatalf("the driver ended with exit %d and %q", r.Code, r.Stderr)
+	}
+	whole, err := os.ReadFile(filepath.Join(out, "run.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Commands []struct {
+			Terminal jsontext.Value `json:"terminal"`
+			Outputs  []struct {
+				Name string `json:"name"`
+			} `json:"outputs"`
+		} `json:"commands"`
+	}
+	if err := json.Unmarshal(whole, &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Commands) != 7 {
+		t.Fatalf("there are %d commands, want 7", len(got.Commands))
+	}
+	for i, c := range got.Commands {
+		want, outputs := "", 2
+		if i%2 == 1 {
+			want, outputs = `{"cols":61,"rows":23,"streams":["stdin","stdout","stderr"]}`, 1
+		}
+		if string(c.Terminal) != want || len(c.Outputs) != outputs {
+			t.Errorf("command %d says the terminal %q and names %d outputs, want %q and %d", i+1, c.Terminal, len(c.Outputs), want, outputs)
+		}
+	}
+	if body, err := os.ReadFile(filepath.Join(out, "2.out")); err != nil || string(body) != "61 by 23\r\n" {
+		t.Errorf("2.out holds %q, %v; want 61 by 23", body, err)
 	}
 }
