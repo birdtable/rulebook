@@ -1,5 +1,6 @@
 // Runs every ESLint example pair through ESLint with the preset as it ships, narrowed to the binding's one rule:
-// the bad file must be found by that rule and by nothing else, and the good file must be clean. The bindings and
+// the bad file must be found by that rule and by nothing else, and the good file must be clean. Each further bad
+// file of a pair, bad-2 and on, is run by itself and must be found too. The bindings and
 // their pairs are read from the rulebook, never listed here. pairs-tools.sh copies this file and the preset beside
 // the installed packages, which both import.
 //
@@ -239,8 +240,9 @@ const sides = (binding) => {
   if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("the rule's line has no pair of that number");
   const from = path.join(root, "rulebook", "pairs", binding.rule_id, String(binding.pair));
   const files = fs.readdirSync(from);
+  const further = files.map((f) => f.slice(0, f.indexOf("."))).filter((side) => /^bad-\d+$/.test(side));
   return Object.fromEntries(
-    ["bad", "good"].map((side) => {
+    ["bad", "good", ...further.sort()].map((side) => {
       const file = files.find((f) => f.slice(0, f.indexOf(".")) === side);
       if (file === undefined) throw new Error(`the pair has no ${side} file`);
       return [side, { at: binding.pair_path, content: fs.readFileSync(path.join(from, file), "utf8") }];
@@ -300,14 +302,18 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
     const sided = sides(binding);
     const found = {};
     let entry;
-    for (const side of ["bad", "good"]) {
+    for (const side of Object.keys(sided)) {
       const cwd = lay(path.join(work, String(index)), side, sided[side]);
       ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at));
     }
-    const { bad, good } = found;
-    const shown = fires(bad, binding.entry);
+    const { good, ...bads } = found;
     console.log(`  options: ${JSON.stringify(entry)}`);
-    console.log(`  bad:  ${shown ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
+    let shown = true;
+    for (const [side, bad] of Object.entries(bads)) {
+      const ok = fires(bad, binding.entry);
+      shown &&= ok;
+      console.log(`  ${side}:  ${ok ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
+    }
     console.log(`  good: ${good.length === 0 ? "clean" : `NOT CLEAN ${good.map(show).join(" | ")}`}`);
     if (shown && good.length === 0) proved++;
     else red.push(name);
