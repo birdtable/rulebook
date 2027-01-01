@@ -1,0 +1,26 @@
+# One trial of two jobs: checkers-node.sh as ci.yml has it, and six of ci.yml's quick checks in turn
+# (.github/ci/trial-quick.sh). By a push of this trial branch alone. Never landed. It reads the repository and
+# holds no secret.
+name: trial-twenty-three
+on:
+  push:
+    branches: [trial/twenty-three]
+permissions:
+  contents: read
+jobs:
+  checkers-node:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      extra-checks: '[{"run":".github/ci/checkers-node.sh"}]'
+      links: false
+      secrets-range: false
+  quick:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      extra-checks: '[{"run":".github/ci/trial-quick.sh"}]'
+      links: false
+      secrets-range: false
