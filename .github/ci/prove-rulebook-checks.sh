@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# The pairs of rulebook-checks, which gragas proves none of, since the plugin gives it no findings. pairs.yml runs
-# this as an extra check, so that node is the one tools.yaml pins; any other node is red. From the repository's root.
+# The pairs of rulebook-checks, which gragas proves none of, since the plugin gives it no findings. ci.yml and
+# proofs.yml run this as their call's command and pairs.yml as an extra check, on the node tools.yaml pins. From the
+# repository's root.
 set -eo pipefail
 . .github/ci/pins.sh
-want=$(pin node)
-if [ "$(node --version)" != "v$want" ]; then
-  echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
-fi
+pinned_node "$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/node.XXXXXX")"
 node checkers/rulebook-checks/test/pairs-run.mjs

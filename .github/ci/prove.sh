@@ -207,3 +207,21 @@ prove_tool() {
   keep_grid "$grid" || failed=1
   return "$failed"
 }
+
+# other_pairs: the pairs prove-other.sh runs through the tools themselves, as
+# "<rule> <tool> <pair> <entry> <pair_path> <value>".
+other_pairs() {
+  jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
+    | select(.pair != null and .severity != "off" and .severity != "warn")
+    | select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
+    | "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl
+}
+
+# unasked_pairs <book's folder> <no-findings.txt>: [{tool, rule, pairs}] of the pairs of active and trial rules
+# that get no cell, since their tool's plugin gives no findings.
+unasked_pairs() {
+  cat "$1"/rulebook/*/*/rules/*.jsonl | jq -cs --rawfile named "$2" '($named | split("\n") | map(select(test("^[^#]")))) as $n
+    | [.[] | select(.status == "active" or .status == "trial") | .id as $id | .bindings[]?
+      | select(.pair != null and (.tool | IN($n[]))) | {tool, rule: $id}]
+    | group_by([.tool, .rule]) | map(.[0] + {pairs: length})'
+}

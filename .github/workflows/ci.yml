@@ -210,6 +210,15 @@ jobs:
       validate-minutes: 25
       links: false
       secrets-range: false
+  # The pairs of rulebook-checks, which gragas proves none of (.github/ci/prove-rulebook-checks.sh).
+  rulebook-checks-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 5m .github/ci/prove-rulebook-checks.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   # The pairs of the tools no plugin runs, each through the tool itself (.github/ci/prove-other.sh).
   other-pairs:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
@@ -238,7 +247,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs, cruiser, others, proofs-drift]
+    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, rulebook-checks-pairs, other-pairs, pairs-tools, record-pairs, cruiser, others, proofs-drift]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

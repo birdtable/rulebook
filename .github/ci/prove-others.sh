@@ -70,4 +70,5 @@ for tool in commitlint cspell go html-validate jscpd knip lychee markdownlint-cl
   lines+=("$tool: asked $asked, passing $passing, failing $failing, not run $((asked - passing - failing))")
 done
 printf '%s\n' "${lines[@]}"
+sed -n '/^[^#]/s/$/: not asked here, its plugin gives no findings; its pairs run in their own job/p' .github/ci/no-findings.txt
 exit "$failed"

@@ -141,6 +141,8 @@ drift 0 "proofs.yml is ci.yml's proving jobs" '{ print }'
 drift 1 "a proving command changed in ci.yml alone" '{ sub(/prove-record.sh$/, "prove-record.sh x"); print }'
 drift 1 "a proving job of ci.yml that proofs.yml lacks" '{ print } /^jobs:$/ { print "  more:\n    with:\n      validate-artifact: dist/grid" }'
 drift 1 "a shard the release does not name" '{ print }' 'eslint (3) / validate'
+drift 1 "a release that does not name the job of rulebook-checks' pairs" '{ print }' 'rulebook-checks-pairs / validate'
+drift 1 "a release that does not name the job of the other pairs" '{ print }' 'other-pairs / validate'
 drift 1 "a package locked at another version than its plugin pins" '{ print }' '' '.dependencies.knip = "0.0.0"'
 
 cd "$root"
@@ -152,7 +154,7 @@ if ! grep -q -F 'validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint' 
 	echo "::error file=.github/workflows/pairs.yml::the release head does not run the folder examples"
 	exit 1
 fi
-for job in golangci golangci-whole eslint eslint-whole rule-gate tsc pairs-tools record-pairs cruiser others proofs-drift; do
+for job in golangci golangci-whole eslint eslint-whole rule-gate tsc pairs-tools record-pairs cruiser others proofs-drift other-pairs rulebook-checks-pairs; do
 	if ! sed -n '/^  verdict:/,$p' .github/workflows/ci.yml | grep -E '^    needs: ' | grep -q -E "[[ ]${job}[],]"; then
 		echo "::error file=.github/workflows/ci.yml::verdict does not need $job"
 		exit 1

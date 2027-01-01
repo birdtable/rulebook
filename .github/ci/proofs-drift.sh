@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # proofs.yml makes by hand the proofs ci.yml makes. Red unless each of its jobs is ci.yml's job of that name
-# without the condition, and every job of ci.yml that hands out a grid, or checks the shards of one, is there.
+# without the condition, and every job of ci.yml that hands out a grid, or checks the shards of one, is there, as
+# are the two that run the pairs no cell is made for.
 # Red too where a plugin a pair is asked of pins an npm package that no lock folder of the release holds at
 # that version: its cells would be missing, or their age not compared. From the repository's root.
 set -euo pipefail
@@ -21,7 +22,7 @@ for id in $(ids "$by_hand"); do
 	fi
 done
 for id in $(ids "$ci"); do
-	if job "$ci" "$id" | grep -q -E 'dist/grid|-whole:$|^  proofs-drift:$' && ! ids "$by_hand" | grep -q -x "$id"; then
+	if job "$ci" "$id" | grep -q -E 'dist/grid|-whole:$|^  (proofs-drift|other-pairs|rulebook-checks-pairs):$' && ! ids "$by_hand" | grep -q -x "$id"; then
 		echo "::error file=$by_hand::ci.yml's proving job $id is not here"; red=1
 	fi
 done

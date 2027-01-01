@@ -129,10 +129,7 @@ goreleaser_side() {
 	esac
 }
 
-list=$(jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
-	| select(.pair != null and .severity != "off" and .severity != "warn")
-	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
-	| "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl)
+list=$(other_pairs)
 
 failed=0 ran=0
 # On a descriptor of its own, so that no tool reads the rest of the list as its input.
