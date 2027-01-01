@@ -38,8 +38,9 @@ git rm -r -q plugins
 # Each one is tried, so that one run names every plugin that is refused.
 refused=
 for name in $plugins; do
-	version=$(find "$source/plugins/$name" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n 1)
-	[ -n "$version" ] || fail "$name: no version folder at $sha"
+	# The plugin's folder holds other folders too. With two versions a person chooses, so the job ends.
+	version=$(find "$source/plugins/$name" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$') || true
+	[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "$name: not exactly one version folder at $sha"
 	echo "::group::$name $version"
 	"$work/engine/gragas" plugin add "$source/plugins/$name/$version" --apply || refused="$refused $name@$version"
 	echo "::endgroup::"
