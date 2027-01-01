@@ -102,6 +102,8 @@ jobs:
       validate: timeout 28m .github/ci/prove-golangci-lint.sh
       tools-file: tools.yaml
       extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}, {"run":".github/ci/prove-cruiser.sh"}]'
+      # Beside the validate job: two of the three at a time, so that this wave stays under five jobs.
+      max-jobs: 2
       links: false
       secrets-range: false
   rulebook-checks-pairs:
@@ -114,8 +116,9 @@ jobs:
       extra-checks: '[{"run":".github/ci/prove-rulebook-checks.sh"}]'
       links: false
       secrets-range: false
+  # A wave of its own.
   ast-grep:
-    needs: [folders, eslint, gragas-pairs, record-pairs, other-pairs]
+    needs: [pairs, rulebook-checks-pairs]
     if: ${{ !cancelled() }}
     strategy:
       fail-fast: false

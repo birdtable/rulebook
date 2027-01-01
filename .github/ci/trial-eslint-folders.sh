@@ -15,11 +15,8 @@ if [ "$1" = whole ]; then
   whole_list eslint "$2" "$3" .github/workflows/ci.yml eslint
   exit
 fi
-want=$(pin node)
-if [ "$(node --version)" != "v$want" ]; then
-  echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
-fi
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
+pinned_node "$work"
 node_tools .github/ci/pairs-tools "$work"
 version=$(jq -r .version "$work/node_modules/eslint/package.json")
 echo "eslint $version"
