@@ -33,7 +33,7 @@
     "options": {
       "places": {
         "tree": null,
-        "positional-words": []
+        "positional-words": ["name"]
       }
     },
     "fills": {
