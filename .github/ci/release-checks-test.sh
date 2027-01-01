@@ -372,9 +372,9 @@ expect 1 "a tag that states two" tag_fingerprint "$rules" twice
 # plants, so without this a renamed file would show only in a real release.
 named_in_tree() {
 	local names path missing=0
-	# The repository's own name, as an API address holds it, is no path of the book, and the proof grid is a file a
-	# build makes in its clone, never one of the tree.
-	names=$(sed 's#birdtable/rulebook##g; s#rulebook/proof/grid\.json##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
+	# The repository's own name, as an API address holds it, is no path of the book. The proof grid and its folder, where
+	# the name ends at its closing quote, are made by a build in its clone and are never in the tree.
+	names=$(sed 's#birdtable/rulebook##g; s#rulebook/proof/grid\.json##g; s#rulebook/proof"#"#g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
 	for path in $(LC_ALL=C sort -u <<<"$names"); do
 		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
 	done
@@ -385,6 +385,8 @@ echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
 echo 'cp rulebook/checkers.jsonl rulebook/proof/other.json' >"$work/names"
 expect 1 "another file of the proof folder is still held" named_in_tree "$work/names"
+echo 'mkdir -p "$clone/rulebook/proof"; cp rulebook/checkers.jsonl out/' >"$work/names"
+expect 0 "the folder a build makes for the grid" named_in_tree "$work/names"
 echo 'curl https://api.github.com/repos/birdtable/rulebook/actions/runs; cp rulebook/rulebook.json out/' >"$work/names"
 expect 0 "the repository's own name is no book path" named_in_tree "$work/names"
 
