@@ -55,8 +55,8 @@ const CASES = [
   {
     rule: "code.naming.2",
     entry: "check-file/folder-naming-convention",
-    bad: "src/PriceList/index.ts",
-    good: "src/price-list/index.ts",
+    bad: "src/domains/PriceList/index.ts",
+    good: "src/domains/price-list/index.ts",
     content: "export const size = 1;\n",
   },
 ];
