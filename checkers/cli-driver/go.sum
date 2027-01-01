@@ -1,5 +1,5 @@
-github.com/birdtable/go-console/ptytest v0.1.0 h1:kaGTqm4skG55YTWR6G+urDDErm7xc+gKpYI3BfJ5RvA=
-github.com/birdtable/go-console/ptytest v0.1.0/go.mod h1:eyLnDy9A0PJb07fC6HpPWEmDW8cXcgv+QAEJ62C9D8A=
+github.com/birdtable/go-console/ptytest v0.2.0 h1:n0EiUl2lToPgMiVw8IqrfM/A+3DNdGTg3TvMHQipQXM=
+github.com/birdtable/go-console/ptytest v0.2.0/go.mod h1:eyLnDy9A0PJb07fC6HpPWEmDW8cXcgv+QAEJ62C9D8A=
 github.com/birdtable/go-files v0.37.0 h1:7mX7eVegfOMm+6cGe1cY5zgkvE0hWcUDA/epejJzwu4=
 github.com/birdtable/go-files v0.37.0/go.mod h1:AxFbIfcaHk7Q8v9/UVt/DPly74qUtg352PQ0Nbm9Qd8=
 github.com/birdtable/go-proc v0.56.0 h1:ZRS++GK1zk3/viyOb6Z1xy1J+MLeS9i9UqMp0DDs55Q=
