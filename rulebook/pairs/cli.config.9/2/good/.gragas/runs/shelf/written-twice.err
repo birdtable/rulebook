@@ -1,0 +1,3 @@
+  failed     color is set at one.toml:3 and at two.toml:7
+
+    shelf keep --apply

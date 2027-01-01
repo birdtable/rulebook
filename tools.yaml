@@ -44,18 +44,29 @@ gragas-plugins: {commit: dac0206afcd07b8a3ab12ec07203fb384a39b099}
 # line here. A bundle not tagged yet reads `object: untagged` and names the
 # commit that holds it: CI approves it by its digest, a release refuses it.
 plugins:
-  actionlint@6.1.0: {tag: actionlint/v6.1.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:0f5e7f553124ec2af131fc0055eb8afd378bb40ad26bf3dd1ebc3c6467b03c1c"}
-  agnix@5.0.2: {tag: agnix/v5.0.2, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:6fa9a31c76f1933a3d32a6be8336ed172a43f8308d10cbe6c687de2bde716f54"}
-  ast-grep@5.0.1: {tag: ast-grep/v5.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:410641c3eabd80dc2cb86a07c8cf1dd47dfed9a89065739bbfc7630bb5b482e7"}
+  actionlint@6.1.0: {tag: actionlint/v6.1.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:3ef59f09cf71bbee5694b2f00ddb49df6da783cf89d69d4949bc5fbccb4f9800"}
+  agnix@5.0.2: {tag: agnix/v5.0.2, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:989bfc5ba2cf7094e703d27343488b7955cc2797b8f3c486cc89c3a74c447d6b"}
+  ast-grep@5.0.1: {tag: ast-grep/v5.0.1, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:12c64decaf47f5a9c7290680bc300da26739313a97c356de42334299e0f79704"}
+  changie@1.0.0: {tag: changie/v1.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:816589a3325acf848eadf4020c5eaeb470b74f5983dc288a73babe13001d697c"}
   claude-code@1.0.0: {tag: claude-code/v1.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:36f0a1291fc8ce02abb35945a03e3a57c7c9d8e31b2496ba16320b5974b45aed"}
-  commitlint@4.0.0: {tag: commitlint/v4.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:a616e4c7afc592f45ed434019a0c800beeca4420e215d56d27f932fb2d63bd8b"}
-  dependency-cruiser@5.0.0: {tag: dependency-cruiser/v5.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:686cdc7678427dcc479eb07894b0f1489bd4f1491c2e551716413a5f2faa24b1"}
-  eslint@5.2.0: {tag: eslint/v5.2.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83"}
-  golangci-lint@8.0.0: {tag: golangci-lint/v8.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:f2cda4a08141a836925edb30f0ca0b4aaccb3710f270ddfc8e8a7e7cd2f074aa"}
-  jscpd@4.0.0: {tag: jscpd/v4.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:a6385a15029b16eabb22a3a7ef5b7c9aeb8748df10260364231f6808be273aaa"}
-  knip@4.0.0: {tag: knip/v4.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:f0ccc11df849584928d5859fddd9c9cdec2a8d78ce7f52c3bb8a97bb6c753ceb"}
-  markdownlint-cli2@4.0.1: {tag: markdownlint-cli2/v4.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:180c43923e928ebcb19955664ee91e22f2475cc681708dc0ec55b6b9ba63b119"}
-  rulebook-checks@1.0.0: {tag: rulebook-checks/v1.0.0, object: untagged, commit: 476c56cabb0b4498f0b2d52939abe1a7f7478c85, digest: "sha256:9bcee42e73b16e1d4580da1e126eb56669c63d3c649d586893c1191798d74c87"}
-  syncpack@4.0.1: {tag: syncpack/v4.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:dc245c7640b3374a1fd5ac366133b84003d21a42893000f4abcd95c40696e7c5"}
-  tsc@5.0.1: {tag: tsc/v5.0.1, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:5d8ca10d2119383d1b638d58707aef57c44f889344965325f48aed6d87c9e815"}
-  zizmor@5.1.0: {tag: zizmor/v5.1.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:df644f6f1916a99b73938169fce0486fd5052eed6f4e560c5b7ade6d935576c9"}
+  commitlint@4.0.0: {tag: commitlint/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:30344f67153ab3b4a863228c7989b492f330c0a193987dd93087dd9b83dcaea7"}
+  cspell@4.0.0: {tag: cspell/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:56270740fe473274ccfe8bda1180d2f162d817d58c5126ceeaf4954377ff2e16"}
+  dependency-cruiser@5.0.0: {tag: dependency-cruiser/v5.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:faa9ee258e3ad304b4486d50ef2acb448014ac909b82f834d303554b19f097eb"}
+  eslint@5.2.0: {tag: eslint/v5.2.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:1b1f5e5d636940dfa1700b3fda1abd9077385a951af180c6d339f3f907abb034"}
+  gitleaks@6.0.0: {tag: gitleaks/v6.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:41fa70a82caeee410d41b1ffcd70acdfa079e30539a8cd7cb00e1e17a4a1bb66"}
+  go@5.0.2: {tag: go/v5.0.2, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:b76fa0389edc319ede4d36ff93217105c31402251e74d8d985acfd268b8363a7"}
+  golangci-lint@8.0.0: {tag: golangci-lint/v8.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:79209649cb77743d5b2f59701730aead82cd05b0181994a7717c756e5145a493"}
+  goreleaser@1.0.0: {tag: goreleaser/v1.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:91f652e983f2dbe5260b00a0fd77ce74cea0278a0ba5bbb74cc8fb827f72f657"}
+  html-validate@4.0.1: {tag: html-validate/v4.0.1, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:5a6d735cda09606683e875e116f313c49f01067df8a0220b167318764c0cd4fa"}
+  jscpd@4.0.0: {tag: jscpd/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:92f4f6148bb019356d6ab95a9e223680419b23726d16e1af038220a3cb0d99ae"}
+  knip@4.0.0: {tag: knip/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:3883978199d037ccb5d9764789040279f9f8937868f6cb8c702a5981de62d4ec"}
+  lychee@5.0.0: {tag: lychee/v5.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:81571bf04a241fab2820ad64dc732a37c48dae0089af4893869cc3f722d671ec"}
+  markdownlint-cli2@4.0.1: {tag: markdownlint-cli2/v4.0.1, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:78bffa66d9de6de8ae7dc6d20d4c236e2eda40b84e736ac25b595dba4c3012e3"}
+  prettier@4.0.0: {tag: prettier/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:66b1998fda9f1af3ef95b886d5762aca74e6de549158bdd1bf29e73d877a0094"}
+  rulebook-checks@1.0.0: {tag: rulebook-checks/v1.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:bb22a328a2c4d143003ddf7a26511ebf66937fc1242739aa5ce9001f794cae5d"}
+  spectral@4.0.0: {tag: spectral/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:ebefbc7ecb12602a07916f95e79538bdd6ac6dc5702b2806135721638fba520e"}
+  squawk@5.0.0: {tag: squawk/v5.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:4e3c47de5d3085e57324bafcc3e16219e328366f574cbcaa34f30a0031004edc"}
+  stylelint@4.1.0: {tag: stylelint/v4.1.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:52fbd29844e5fbbbd344b6c4c7ea2a170a2951c7eb701c4f09c593b96d7829b5"}
+  syncpack@4.0.1: {tag: syncpack/v4.0.1, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:c74f45e4ac489e37b1d8c25f0af27af1ff01b57949fd29d1454a1775e3d463bc"}
+  tsc@5.0.2: {tag: tsc/v5.0.2, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:501aec4daee8a5ab6ad4f627be39f5ce42fcbe8cb7fbda1170b700251eec368a"}
+  zizmor@5.1.0: {tag: zizmor/v5.1.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:0b66a5960f69196f680e1970080bf477a14169c6387d27280c5f5837aaf13b26"}

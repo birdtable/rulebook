@@ -57,6 +57,6 @@ func run(pass *analysis.Pass) (any, error) {
 }
 
 func init() {
-	Analyzer.Flags.StringVar(&publish, "publish", "", "the publishing functions, import/path.Func#argument of the event name, comma separated")
+	Analyzer.Flags.StringVar(&publish, "publish", "", "the publishing functions, import/path.Func:argument of the event name, comma separated")
 	Analyzer.Flags.StringVar(&families, "families", "", "the event families this service owns, comma separated")
 }

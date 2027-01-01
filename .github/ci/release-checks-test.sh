@@ -316,6 +316,20 @@ two_files_sum() {
 }
 expect 0 "a release's two files sum as gragas sums them" two_files_sum
 
+# go-pairs runs the Go analyzers over their examples and proves no rule: a rule held by them waits, with go named,
+# and a record under that name is refused.
+gobook=$work/gobook
+mkdir -p "$gobook/book/x/y/rules" "$gobook/pairs/x.a.1/1"
+echo '{"id":"x.a.1","status":"active","strength":"must","bindings":[{"tool":"go","pair":1,"rung":1}]}' >"$gobook/book/x/y/rules/a.jsonl"
+: >"$gobook/proven"
+go_waits() {
+	standing_of aaaa "$gobook/pairs" "$gobook/proven" "$gobook/book" "$pairs_tools" |
+		jq -e '.rules[0] | .pairs == "later" and .tools == ["go"]'
+}
+expect 0 "a rule of a Go analyzer waits for its pairs" go_waits
+go_named() { echo '{"artifacts":[{"name":"pairs-ran-go","expired":false}]}' | pairs_names; }
+expect 1 "a pairs record that names go" go_named
+
 # rules_held is tried by a file of its own, and so are the files a project is set up with and the judgement of a
 # proof.
 bash .github/ci/rule-gate-test.sh
