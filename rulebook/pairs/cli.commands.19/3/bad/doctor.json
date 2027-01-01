@@ -1,0 +1,7 @@
+[
+  {
+    "piece": "unit",
+    "can_fail": true,
+    "fix": "p setup --apply"
+  }
+]
