@@ -27,6 +27,10 @@ sha=$(sed -n -E "s#$re#\1#p" tools.yaml)
 
 work=$(mktemp -d)
 bash .github/ci/gragas-build.sh "$work/engine"
+# plugin add writes who made the change, so the runner's settings name git, as prepare.sh writes them.
+umask 022
+mkdir -p "$HOME/.config/gragas"
+jq -n --arg git "$(command -v git)" '{version: 1, programs: {git: $git}}' >"$HOME/.config/gragas/settings.json"
 source=$work/plugins-source
 git init -q "$source"
 git -C "$source" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$sha"
