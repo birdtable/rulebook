@@ -21,6 +21,7 @@ silent() {
 silent active error
 echo goreleaser >.github/ci/no-findings.txt
 echo '{"checker_proof":"sandboxed"}' >rulebook/rulebook.json
+: >rulebook/checkers.jsonl
 printf '{"id":"x.y.%s","status":"%s","bindings":[{"tool":"eslint","pair":1}]}\n' 1 active 2 trial 3 proposed >rulebook/a/b/rules/c.jsonl
 git init -q .
 git add -A
@@ -84,6 +85,17 @@ judge 1 "a cell of another tool version than the pin" "$both" "$(cell x.y.2 pass
 judge 1 "a cell that did not reach its level" "$both" "$(cell x.y.2 pass 1 none)"
 
 judge 0 "a sandboxed cell serves where isolated is asked" "$both" "$(cell x.y.2 pass 1 sandboxed)"
+
+# Our own checkers load at isolated alone, so that is what their cells owe; another rulebook's owes the book's level.
+printf '{"name":"mine"}\n{"name":"theirs","from":"other"}\n' >rulebook/checkers.jsonl
+checked() {
+	printf '{"id":"x.y.%s","status":"%s","bindings":[{"tool":"eslint","pair":1%s}]}\n' 1 active '' 2 trial ",\"checker\":\"$1\"" 3 proposed '' >rulebook/a/b/rules/c.jsonl
+}
+checked mine
+judge 0 "an isolated cell of our own checker passes" "$both" "$(cell x.y.2 pass)"
+checked theirs
+judge 1 "an isolated cell of another rulebook's checker does not" "$both" "$(cell x.y.2 pass)"
+checked mine
 
 echo 'eslint x.y.2#0 1 https://example.org/run it cannot be run' >.github/ci/no-cell.txt
 judge 1 "a list entry whose cell fails" "$both" "$(cell x.y.2 fail)"
