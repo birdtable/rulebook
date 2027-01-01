@@ -75,6 +75,6 @@ func converted(info *types.Info, e ast.Expr) ast.Expr {
 }
 
 func init() {
-	Analyzer.Flags.StringVar(&checks, "checks", "", "the permission checks, import/path.Func#argument of the permission, comma separated")
+	Analyzer.Flags.StringVar(&checks, "checks", "", "the permission checks, import/path.Func:argument of the permission, comma separated")
 	Analyzer.Flags.StringVar(&registry, "registry", "", "the generated registry packages, comma separated")
 }
