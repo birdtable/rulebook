@@ -147,23 +147,21 @@ const marked = (binding) => {
 const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
 
 // lay writes one side at its path, in its own project.
-const lay = (dir, side, { at, content }) => {
+const lay = (dir, side, { at, content, folder }) => {
   const cwd = path.join(dir, side);
-  const target = path.join(cwd, at);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, content);
+  // A side that is a folder is a whole project, with its manifest and what it has installed.
+  if (folder !== undefined) fs.cpSync(folder, cwd, { recursive: true });
+  else {
+    const target = path.join(cwd, at);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  }
   const tsconfig = {
     compilerOptions: { strict: true, jsx: "preserve", target: "es2022", module: "preserve" },
     include: ["**/*.ts", "**/*.tsx"],
   };
   fs.writeFileSync(path.join(cwd, "tsconfig.json"), JSON.stringify(tsconfig));
-  // import-x/no-extraneous-dependencies reads nothing without a package.json, and reports only a package it can
-  // resolve: each side is a project that declares no dependency and has one installed.
-  fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "pair", private: true }));
-  const unlisted = path.join(cwd, "node_modules", "unlisted-package");
-  fs.mkdirSync(unlisted, { recursive: true });
-  fs.writeFileSync(path.join(unlisted, "package.json"), JSON.stringify({ name: "unlisted-package", version: "1.0.0" }));
-  fs.writeFileSync(path.join(unlisted, "index.js"), "export const size = 1;\n");
+  if (folder === undefined) fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "pair", private: true }));
   return cwd;
 };
 
@@ -241,6 +239,7 @@ const sides = (binding) => {
   const files = fs.readdirSync(from);
   return Object.fromEntries(
     ["bad", "good"].map((side) => {
+      if (files.includes(side)) return [side, { at: binding.pair_path, folder: path.join(from, side) }];
       const file = files.find((f) => f.slice(0, f.indexOf(".")) === side);
       if (file === undefined) throw new Error(`the pair has no ${side} file`);
       return [side, { at: binding.pair_path, content: fs.readFileSync(path.join(from, file), "utf8") }];
