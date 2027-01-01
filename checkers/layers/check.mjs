@@ -7,6 +7,7 @@ import { family } from "./family.mjs";
 import { enforced } from "./enforced.mjs";
 import { composition } from "./composition.mjs";
 import { domains } from "./domains.mjs";
+import { moduleGraph } from "./graph.mjs";
 import { newWays } from "./new-ways.mjs";
 import { corePure, oneAdapter, publicEntry, storeSeam } from "./imported.mjs";
 
@@ -15,6 +16,7 @@ export const DEFAULTS = {
 	skipped: ["generated", "node_modules", "testdata", "vendor"],
 	sources: [".astro", ".cjs", ".cts", ".go", ".js", ".jsx", ".mjs", ".mts", ".svelte", ".ts", ".tsx", ".vue"],
 	portsFolder: "ports",
+	"graph-binds-from": 6,
 	"core-layer": "core",
 	"entry-layer": "entry",
 	tests: ["**/*_test.go", "**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**"],
@@ -40,6 +42,7 @@ export const ENTRIES = {
 	"arch-ports-1": corePure,
 	"arch-ports-6": oneAdapter,
 	"arch-layers-5": publicEntry,
+	"arch-layers-8": moduleGraph,
 	"store-seams-1": storeSeam,
 };
 

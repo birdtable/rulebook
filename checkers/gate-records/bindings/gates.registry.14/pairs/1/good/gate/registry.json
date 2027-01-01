@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "id": "shop.money.1",
+      "status": "active",
+      "check": "lint/no-float",
+      "zero_by": "the first release",
+      "prevents": "a total off by a cent",
+      "plant": "gate/plants/money.ts"
+    },
+    {
+      "id": "shop.money.2",
+      "status": "retired"
+    }
+  ]
+}

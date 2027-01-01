@@ -24,6 +24,8 @@ row in `rulebook/checkers.jsonl`.
 | `web-budget` | the checks that a web program's budgets only shrink |
 | `docs` | the checks of a project's documents and the files they name |
 | `change-records` | the checks that a change brings its record: intake, signatures, documents, contract tests, ids, budgets |
+| `dependency-records` | the checks of dependency records: age waivers, pilots, peer ranges, the ban and test-only lists, a shared package's manifest |
+| `measure-records` | the checks of the records of gate costs, shape rule rates and pilot lists |
 | `command-tree` | the checks of a program's stored command tree and the files beside it |
 | `copied-files` | the checks of copied and generated files |
 | `contracts` | the checks of a program's committed API and event contract: its schemas, its readers and its pins |

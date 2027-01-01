@@ -38,7 +38,8 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
 | `layers` | layer name to its path patterns; `dir/**` and `dir/...` are a folder and everything below it |
 | `module-manifests` | the module manifests; a module is the folder of one, named as the folder |
 | `composition` | the file that puts the program together |
-| `module-graph` | JSON, `modules`: the names of the modules the program composes |
+| `module-graph` | JSON, `modules`: the names of the modules the program composes; for arch.layers.8 also `edges`, a list of `[from, to]` module names, and `foundation`, the names of the foundation modules, every other being business |
+| `changes` | the gate-change records, JSON with the list `changes`: a new edge's record is `{"adds": "from -> to"}` |
 | `app-shell`, `app-router` | the app shell's files, and those of its router |
 | `module-entries`, `module-pages` | the modules' public entries, and their pages |
 | `domain-modules` | the patterns of the domain folders, listed as data |
@@ -60,6 +61,11 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
   indirect requirement of `go.mod` needs no row.
 - arch.layers.5: a relative path that goes to a public entry across modules passes, and what that entry re-exports
   is not read. A test helper entry is not told apart. Code under no module manifest is in no module.
+- arch.layers.8: it judges from 6 modules on, the `graph-binds-from` option. A declared edge that no import uses
+  passes, so a declared list is not held equal to the imports. A file under no module manifest is in no module,
+  and a package name the report does not resolve to a tracked file is no edge. Test files are not read. That
+  the commit's message names a new edge is not read: the record is. A record is known by its `adds` alone. Where the graph file is not at the merge base,
+  or declares no `edges` there, no edge is told as new: a note says so.
 - store.seams.1: only the clients of the `storage-clients` option. A file or socket opened directly is not seen.
 - arch.ports.1, arch.ports.6, arch.layers.5, store.seams.1: files of the `tests` option are not read.
 - arch.layers.14: a family written one row a package (`src/pkg/a`, `src/pkg/b`, no `src/pkg/**`) passes, though

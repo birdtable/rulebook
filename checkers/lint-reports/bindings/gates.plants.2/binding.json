@@ -1,0 +1,41 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "lint-reports/lint-warn",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "made/printed.json",
+    "options": {
+      "places": {}
+    },
+    "fills": {
+      "/made/printed": "eslint-printed"
+    },
+    "unbound": "Needs the printed config the project's CI makes, and for lint-plants the place plants, which the rulebook-checks plugin does not write yet.",
+    "misses": "Reads the printed ESLint config of one file, so a rule set for other files only, and Biome, golangci-lint and Stylelint, are not seen. A plant is a tracked file the list names for the rule: that the rule fires on it at error, and that a clean file has no finding, is not run."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "lint-reports/lint-plants",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "files/plants.json",
+    "options": {
+      "places": {
+        "plants": null
+      }
+    },
+    "fills": {
+      "/made/printed": "eslint-printed",
+      "/places/plants": "lint-plants-list"
+    },
+    "unbound": "Needs the printed config the project's CI makes, and for lint-plants the place plants, which the rulebook-checks plugin does not write yet.",
+    "misses": "Reads the printed ESLint config of one file, so a rule set for other files only, and Biome, golangci-lint and Stylelint, are not seen. A plant is a tracked file the list names for the rule: that the rule fires on it at error, and that a clean file has no finding, is not run."
+  }
+]

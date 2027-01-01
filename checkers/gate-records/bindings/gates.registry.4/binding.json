@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-owner",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/registry.json",
+    "options": {
+      "places": {
+        "registry": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file"
+    },
+    "unbound": "Needs the place registry, which the rulebook-checks plugin does not write yet.",
+    "misses": "Reads the owner or card a row names. Cards and rosters kept in other files are not read, so a rule a card claims and its row does not is not seen. An id that stands twice is registry-links' to find."
+  }
+]

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { check, ENTRIES } from "../check.mjs";
 
-const OPTIONS = { configs: ["*.config.*"], outputs: ["dist", "coverage"] };
+const OPTIONS = { configs: ["*.config.*"], outputs: ["dist", "coverage"], plants: "plants.json" };
 
 function tree(folder, at = "") {
 	const out = {};
@@ -84,4 +84,30 @@ test("a root config renamed among several is named", () => {
 		base: { files: { "a.config.js": "", "b.config.js": "" } },
 	});
 	assert.match(got.notJudged[0]?.reason ?? "", /b\.config\.js/);
+});
+
+test("a rule at warn and a rule that is on with no planted file are found", () => {
+	const made = (rules) => named({ "printed.json": JSON.stringify({ rules }) });
+	const files = (plants) => ({ "plants.json": JSON.stringify({ plants }), "p/a.ts": "" });
+	const messages = (entry, rules, plants = []) => run(entry, files(plants), made(rules)).findings.map((f) => f.message);
+	assert.deepEqual(messages("lint-warn", { a: ["warn"], b: 1, c: [2], d: "off" }).map((m) => m.split(" ")[0]), ["a", "b"]);
+	assert.match(messages("lint-plants", { a: [2], b: "off" })[0], /^a is on and has no plant/);
+	assert.match(messages("lint-plants", { a: "error" }, [{ rule: "a", plant: "p/gone.ts" }])[0], /not a tracked file/);
+	assert.deepEqual(messages("lint-plants", { a: [2], b: 0 }, [{ rule: "a", plant: "p/a.ts" }]), []);
+	assert.equal(run("lint-plants", { "plants.json": "{}" }, made({ a: 2 })).notJudged.length, 1);
+});
+
+test("lint-fatal finds one parse error a file, over every file, and a report it cannot read is not judged", () => {
+	const files = { "src/a.ts": "", "src/b.ts": "" };
+	const of = (report) => run("lint-fatal", files, named({ "report.json": report }));
+	const parse = (line) => ({ ruleId: null, fatal: true, severity: 2, line, message: "Parsing error" });
+	const rows = [
+		{ filePath: "/w/shop/src/a.ts", messages: [{ ruleId: "eqeqeq", severity: 2, line: 1, message: "m" }, parse(3), parse(4)] },
+		{ filePath: "/w/shop/src/b.ts", messages: [parse()] },
+	];
+	assert.deepEqual(of(JSON.stringify(rows)).findings.map((f) => [f.path, f.line]), [["src/a.ts", 3], ["src/b.ts", 1]]);
+	for (const unread of ["no JSON", "{}", "[]", '[{"messages":[]}]', '[{"filePath":"/w/else/c.ts","messages":[]}]', '[{"filePath":"/w/shop/src/a.ts"}]']) {
+		const got = of(unread);
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1], unread);
+	}
 });

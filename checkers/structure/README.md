@@ -34,6 +34,7 @@ The rulebook's checks of a project's folders, owners, lists and dependencies. `c
 | `brandNames`, `brandedSources`, `brandConfig` | the file of brand literals, the sources to read, the one file that holds them |
 | `programNames`, `infraSources`, `programNameHome` | the file of the program's name, the infrastructure sources, the one file that writes it |
 | `binaries`, `closures` | the patterns of the binaries' main folders, and JSON: folder to its allow file |
+| `dataFiles`, `dataSchemas` | the patterns of the data files (a list), and JSON: pattern to its schema file |
 
 `arch-decisions-2`, `arch-structure-1` and `arch-structure-2` are not judged where a source file is passed over now,
 by `skipped` or `sources`, that the settings at the merge base read; nor, for the first two, where `forbidden` lost a
@@ -56,6 +57,13 @@ such a name that the tree tracks.
 
 ## Misses
 
+- `store-schemas-1` does not validate a data file against its schema: that needs a JSON Schema validator built
+  in, and none is. It reads JSON and JSONL; another form is not judged. Object schemas are looked for under
+  `properties`, `patternProperties`, `$defs`, `definitions`, `items`, `prefixItems`, `anyOf`, `oneOf` and
+  `additionalProperties`, not under `allOf` or the conditions, and a `$ref` to another file is not followed. A
+  placeholder is declared by the `placeholders` option, its whole text. `%s`, `$name`, `{0}`, `{ name }` and ICU forms
+  with a comma are not seen, a branch of `anyOf` under a parent closed by `unevaluatedProperties` is still found
+  open, and a change that adds to the option is not compared with the merge base.
 - `arch-ports-16` reads `<package folder>.Register(` as text: an import under another name and a generic call with
   type arguments are not seen.
 - `go-concurrency-6` takes a test file with `goleak.` for the leak check and any `-race` for the race run; it does not

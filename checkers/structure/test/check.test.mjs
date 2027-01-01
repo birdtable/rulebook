@@ -25,6 +25,8 @@ function read(dir) {
 
 // Where each rule's files lie in its pair.
 const places = {
+	dataFiles: ["data/**"],
+	dataSchemas: "schemas.json",
 	doors: "doors.json",
 	generatedFiles: "generated.json",
 	lists: "lists.json",
@@ -289,4 +291,23 @@ test("a wildcard at the root does not cover every page folder", () => {
 		files: { "embed.go": "//go:embed *.txt\n", "a.txt": "", "web/dist/index.html": "" },
 	});
 	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});
+
+test("a data file with no schema, an open schema and a logic delimiter are each found", () => {
+	const files = {
+		"schemas.json": '{"data/a.json":"schema.json"}',
+		"schema.json": '{"type":"object","additionalProperties":false,"properties":{"rows":{"type":"array","items":{"type":"object"}}}}',
+		"data/a.json": '{"rows":[{"text":"Hello {name}"},{"text":"${x}"}]}',
+		"data/b.jsonl": '{"text":"a < b"}\n{"text":"<br/>"}\n',
+	};
+	const out = check({ entries: [{ entry: "store-schemas-1", places, options: { placeholders: ["{name}", ""] } }], files });
+	assert.deepEqual(out.findings.map((f) => f.path), ["schema.json", "data/a.json", "data/b.jsonl", "data/b.jsonl"]);
+	assert.deepEqual(out.notJudged, []);
+});
+
+test("a data file or a schema that is not JSON is not judged", () => {
+	const files = { "schemas.json": '{"data/*":"schema.json"}', "schema.json": "{", "data/a.yaml": "a: 1\n" };
+	const out = check({ entries: [{ entry: "store-schemas-1", places }], files });
+	assert.deepEqual(out.findings, []);
+	assert.deepEqual(out.notJudged.map((n) => n.reason), ["schema.json is not JSON", "data/a.yaml is not JSON"]);
 });

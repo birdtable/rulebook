@@ -1,0 +1,9 @@
+{
+  "pack": "web",
+  "rows": [
+    {
+      "id": "web.forms.1",
+      "plant": "gate/plants/form.tsx"
+    }
+  ]
+}

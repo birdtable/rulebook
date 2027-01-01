@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "id": "shop.money.1",
+      "plant": "gate/plants/money.ts",
+      "zero_by": "shop.money.9"
+    },
+    {
+      "id": "shop.money.1",
+      "note": "See `gate/plants/gone.ts`."
+    }
+  ]
+}

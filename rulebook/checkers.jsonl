@@ -6,6 +6,7 @@
 {"licence":"Apache-2.0","name":"contracts","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"copied-files","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"coverage-floor","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
+{"licence":"Apache-2.0","name":"dependency-records","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"design-values","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"docs","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"env-files","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
@@ -18,6 +19,7 @@
 {"licence":"Apache-2.0","name":"layers","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"licence-exceptions","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"lint-reports","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
+{"licence":"Apache-2.0","name":"measure-records","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"name-lists","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"project-config","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}
 {"licence":"Apache-2.0","name":"rulebook-checks","publisher":"birdtable","tests":"test","tool":"rulebook-checks"}

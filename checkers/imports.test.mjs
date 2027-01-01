@@ -157,21 +157,21 @@ test("a checker listed as a program still is one", () => {
 
 test("every copy of read.mjs is the same file", () => {
 	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("read.mjs"));
-	assert.deepEqual(copies, ["baselines", "change-records", "gate-records", "web-budget"]);
+	assert.deepEqual(copies, ["baselines", "change-records", "dependency-records", "gate-records", "web-budget"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "read.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
 });
 
 test("every copy of go-mod.mjs is the same file", () => {
 	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("go-mod.mjs"));
-	assert.deepEqual(copies, ["change-records", "layers", "structure"]);
+	assert.deepEqual(copies, ["change-records", "gate-records", "layers", "structure"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "go-mod.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
 });
 
 test("every copy of input.mjs is the same file", () => {
 	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("input.mjs"));
-	assert.deepEqual(copies, ["baselines", "built-web", "change-records", "command-tree", "contracts", "copied-files", "design-values", "docs", "env-files", "fuzz-targets", "gate-records", "gate-steps", "infra-plan", "layers", "licence-exceptions", "lint-reports", "name-lists", "project-config", "sql-files", "structure", "stylesheets", "unit-files", "web-budget", "web-source"]);
+	assert.deepEqual(copies, ["baselines", "built-web", "change-records", "command-tree", "contracts", "copied-files", "dependency-records", "design-values", "docs", "env-files", "fuzz-targets", "gate-records", "gate-steps", "infra-plan", "layers", "licence-exceptions", "lint-reports", "measure-records", "name-lists", "project-config", "sql-files", "structure", "stylesheets", "unit-files", "web-budget", "web-source"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "input.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
 });

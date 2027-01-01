@@ -19,5 +19,6 @@
 	{"entry":"sst-constructs-2","pair":"sst.constructs.2/1","path":"infra/api.ts"},
 	{"entry":"web-content-7","pair":"web.content.7/1","path":"src/page.ts"},
 	{"entry":"arch-ports-16","pair":"arch.ports.16/1","path":"internal/core/core.go"},
-	{"entry":"go-concurrency-6","pair":"go.concurrency.6/1","path":"internal/app/run.go"}
+	{"entry":"go-concurrency-6","pair":"go.concurrency.6/1","path":"internal/app/run.go"},
+	{"entry":"store-schemas-1","pair":"store.schemas.1/1","path":"data/labels.json"}
 ]
