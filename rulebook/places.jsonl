@@ -33,6 +33,7 @@
 {"example":"infra/budget.json:/limit","line":"Where the cluster's connection limit is written.","one":true,"place_id":"connection-limit","shape":"words"}
 {"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"}
 {"example":["pins/*.json"],"line":"The pins of the examples taken from other programs.","place_id":"consumer-pins","shape":"paths"}
+{"example":"^defineRoute$","line":"The function that builds a route contract, as one regular expression over the name it is called by.","one":true,"place_id":"contract-builder","shape":"words"}
 {"example":"api/readers.txt","line":"The file that says owned or independent: who reads the contract.","one":true,"place_id":"contract-readers","shape":"paths"}
 {"example":"copies.json","line":"The list of copies that are kept independent.","one":true,"place_id":"copies","shape":"paths"}
 {"example":"shared.manifest.json","line":"The manifest of path and hash of the shared files.","one":true,"place_id":"copy-manifest","shape":"paths"}
@@ -135,9 +136,11 @@
 {"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
 {"example":"record.json","line":"The project's record.","one":true,"place_id":"project-record","shape":"paths"}
+{"example":["src/events/publish/**","internal/publish/**","publish/**"],"exempts":true,"line":"The package that validates an event and sends it.","place_id":"publisher-files","shape":"paths"}
 {"example":"tests/quarantine.json","line":"The file of the tests in quarantine.","one":true,"place_id":"quarantine-file","shape":"paths"}
 {"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
+{"example":"(^|\\.)(PutEventsCommand|PutEvents|put_events)$","line":"What sends an event on the bus with no check of it, as one regular expression over the name it is called by.","one":true,"place_id":"raw-publish","shape":"words"}
 {"example":"test/readers.txt","line":"The file of the readers' names, one a line.","one":true,"place_id":"reader-names","shape":"paths"}
 {"example":"Header","line":"The one shared header type.","one":true,"place_id":"record-header","shape":"words"}
 {"example":["Run"],"line":"The record types that hold the shared header.","place_id":"record-types","shape":"words"}
