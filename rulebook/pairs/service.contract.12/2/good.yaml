@@ -6,7 +6,7 @@ paths:
   /orders:
     get:
       operationId: listOrders
-      summary: List the orders of openapi.yaml, e.g. the open ones.
+      summary: List the orders of openapi.yaml, e.g. Open ones.
       responses:
         "200":
           description: The orders.

@@ -1,1 +1,3 @@
-export const orderPlaced = (user: User) => ({ type: "order.placed", userId: user.id });
+export const signedIn = (user: User) => ({ type: "user.signedIn", userId: user.id });
+
+export const bySubject = (subjectEmail: string) => users.findOne({ subjectEmail });
