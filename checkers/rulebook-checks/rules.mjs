@@ -129,25 +129,49 @@ const isPlace = (folder) =>
 	typeof folder === "string" && !/[:*?\\]/.test(folder) && !EDGE.test(folder) && !CONTROL.test(folder) && folder.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 
 const DAYS = ["until", "review_by"];
-const TEXTS = ["rule", "reason", "owner", "approved_by", ...DAYS];
+const TEXTS = ["rule", "tag", "reason", "owner", "approved_by", ...DAYS];
+// dimension:name, neither half blank, and no space about the dimension.
+const isTag = (tag) => {
+	const [dimension, ...name] = tag.split(":");
+	return !BLANK.test(dimension) && !EDGE.test(dimension) && !BLANK.test(name.join(":"));
+};
 
 // One line of skip, by its place in the list, which is the only name it has.
 function skipOf(held, n, said) {
 	const refuse = (why) => new Stop(`skip ${n} of ${said} ${why}: gragas check says how to mend it`);
-	if (!isObject(held)) throw refuse("is not an object that holds rule");
-	members(held, ["rule"], ["in", ...TEXTS], refuse);
+	if (!isObject(held)) throw refuse("is not an object that holds rule or tag");
+	members(held, [], ["in", ...TEXTS], refuse);
+	if (Object.hasOwn(held, "rule") === Object.hasOwn(held, "tag")) throw refuse("needs a rule or a tag, and holds one of them only");
 	for (const name of TEXTS.filter((one) => Object.hasOwn(held, one))) {
 		const text = held[name];
 		if (typeof text !== "string" || BLANK.test(text) || CONTROL.test(text)) throw refuse(`has a ${name} that is not one line of text`);
 		if (DAYS.includes(name) && !isDay(text)) throw refuse(`has a ${name} that is not a day, written YYYY-MM-DD`);
 	}
-	const { rule, until, in: places } = held;
+	const { rule, tag, until, in: places } = held;
+	if (tag !== undefined && !isTag(tag)) throw refuse("has a tag that is not dimension:name");
+	if (until === undefined && held.reason === undefined) throw refuse("has no until, and so needs a reason");
 	if (until !== undefined && (held.reason === undefined || held.owner === undefined)) throw refuse("has until, and so needs a reason and an owner");
 	if (places !== undefined) {
 		if (!Array.isArray(places) || places.length === 0 || !places.every(isPlace)) throw refuse("has an in that is not a list of files or folders of the project, with no pattern");
 		if (new Set(places).size !== places.length) throw refuse("names a folder twice in its in");
 	}
 	return { n, rule, in: places, until };
+}
+
+// The entries of rulebooks, each held to its form, and the publishers of the first. The publishers of a later entry are
+// read and not taken: left out, a check is refused, and never run on a yes that was another rulebook's.
+function publishersIn(rulebooks, refuse) {
+	const ofEntry = (reason) => refuse(`has an entry of rulebooks that ${reason}`);
+	const names = new Set();
+	const all = rulebooks.map((entry, i) => {
+		members(entry, ["name", "source"], ["version", "places", "publishers", "take"], ofEntry);
+		if (names.has(entry.name)) throw ofEntry("names a rulebook a second time");
+		names.add(entry.name);
+		if (i > 0 && Object.hasOwn(entry, "places")) throw ofEntry("has places, which stand in the first entry only");
+		if (rulebooks.length > 1 && !isWord(entry.version)) throw ofEntry("has no version, and is one of several");
+		return publishersOf(entry, ofEntry);
+	});
+	return all[0];
 }
 
 // The publishers of checks and the skips the pin's text holds. The pin is read whole or not at all: read in part, it
@@ -169,11 +193,10 @@ export function pinOf(text, said) {
 	if (pin.format !== FORMAT) throw refuse(`has a format that is not ${FORMAT}, the one this program reads`);
 	members(pin, ["format", "rulebooks", "tags"], ["skip"], refuse);
 	const { rulebooks, skip = [] } = pin;
-	if (!Array.isArray(rulebooks) || rulebooks.length !== 1 || !isObject(rulebooks[0])) throw refuse("has rulebooks that are not a list of one object");
-	const ofEntry = (reason) => refuse(`has an entry of rulebooks that ${reason}`);
-	members(rulebooks[0], ["name", "source"], ["version", "places", "publishers"], ofEntry);
+	if (!Array.isArray(rulebooks) || rulebooks.length === 0 || !rulebooks.every(isObject)) throw refuse("has rulebooks that are not a list of objects, at least one");
+	const publishers = publishersIn(rulebooks, refuse);
 	if (!Array.isArray(skip)) throw refuse("has a skip that is not a list");
-	return { publishers: publishersOf(rulebooks[0], ofEntry), skips: skip.map((held, i) => skipOf(held, i + 1, said)) };
+	return { publishers, skips: skip.map((held, i) => skipOf(held, i + 1, said)) };
 }
 
 // Why checks may have run beside the pin with this text, null for one that is no text, or "" where none could: this
