@@ -63,7 +63,7 @@ cases() {
 
 # The tsc pairs whose two sides differ in the casing of a path alone, as "<rule> <pair>". Only a disk that folds
 # case tells the option apart: on one that does not, tsc finds no file at the other casing whatever it says.
-# prove-tsc.sh makes such a disk and runs every tsc pair through tsc on it.
+# prove-tsc.sh makes such a disk, keeps gragas's cache on it, and runs every tsc pair through tsc on it too.
 casing_pairs=("ts.compiler.3 8")
 casing_pair() {
   local each
@@ -73,22 +73,17 @@ casing_pair() {
   return 1
 }
 
-# elsewhere <tool>: for tsc, the casing pairs above. Its binding leaves the job's checkout, and tsc-pairs.sh runs it.
-elsewhere() {
-  local rule pair file
-  if [ "$1" = tsc ]; then
-    # The whole binding leaves the job's checkout: one with no pair would be a cell that is not a pass.
-    for rule in "${casing_pairs[@]}"; do
-      read -r rule pair <<<"$rule"
-      for file in rulebook/*/*/rules/*.jsonl; do
-        jq -c --arg r "$rule" --argjson n "$pair" 'if .id == $r and has("bindings") then
-          .bindings |= map(select(.tool != "tsc" or .pair != $n)) else . end' "$file" >"${RUNNER_TEMP:?}/elsewhere.jsonl"
-        cmp -s "$RUNNER_TEMP/elsewhere.jsonl" "$file" && continue
-        cp "$RUNNER_TEMP/elsewhere.jsonl" "$file"
-        echo "run by tsc-pairs.sh, not by prove: $rule pair $pair"
-      done
-    done
-  fi
+# node_tools <lock folder> <work folder>: its packages, installed with no install script run, in the work
+# folder and in the checkout's node_modules, where a proof is keyed; and a copy of node in the work folder,
+# first on PATH, since the PATH gragas hands to a run does not reach the folder setup-node installs into.
+node_tools() {
+  cp "$1/package.json" "$1/package-lock.json" "$2/"
+  npm ci --prefix "$2" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+  mkdir -p node_modules
+  cp -R "$2/node_modules/." node_modules/
+  mkdir "$2/bin"
+  install -m 755 "$(command -v node)" "$2/bin/node"
+  PATH="$2/bin:$PATH"
 }
 
 # only_records: every gragas binding but a record- one loses its pair number in the job's checkout, so that
@@ -103,15 +98,15 @@ only_records() {
   done
 }
 
-# whole_list <tool> <shards> <the shards' result> <workflow>: green only when the workflow runs the shards
-# 1 to <shards>, all of them passed, and their cases add up to the whole list's.
+# whole_list <tool> <shards> <the shards' result> <workflow> <job>: green only when the workflow's job of that
+# name runs the shards 1 to <shards>, all of them passed, and their cases add up to the whole list's.
 whole_list() {
-  local tool=$1 shards=$2 result=$3 workflow=$4 all sum=0 k n want
+  local tool=$1 shards=$2 result=$3 workflow=$4 job=$5 all sum=0 k n want
   local -a rules part
   [ "$result" = success ] || { echo "::error::the shards ended $result, not success"; return 1; }
   want=$(seq -s ', ' 1 "$shards")
-  grep -q -x -F -- "        shard: [$want]" "$workflow" || { echo "::error file=$workflow::the shards run are not [$want]"; return 1; }
-  elsewhere "$tool"
+  sed -n "/^  $job:\$/,/^  [a-z-]*:\$/p" "$workflow" | grep -q -x -F -- "        shard: [$want]" ||
+    { echo "::error file=$workflow::the shards $job runs are not [$want]"; return 1; }
   mapfile -t rules < <(provable "$tool")
   all=$(cases "$tool" "${rules[@]}")
   for ((k = 1; k <= shards; k++)); do
@@ -124,9 +119,9 @@ whole_list() {
   [ "$all" -gt 0 ] && [ "$sum" = "$all" ]
 }
 
-# prove_tool <tool> [<shard> <shards>]: with a shard, only its rules are proven: the other bindings of <tool>
-# lose their pair number in the job's checkout, which leaves them out of the run, and the run is green only
-# when as many cells pass as the shard holds cases.
+# prove_tool <tool> [<shard> <shards>]: with a shard, only its rules are named to prove, which runs their
+# examples, and the run is green only when as many cells pass as the shard holds cases. No rule file is
+# written: a proof is of the tree as committed.
 prove_tool() {
   local tool=$1 shard=${2:-1} shards=${3:-1} grid=rulebook/proof/grid.json report code=0 failed=0 rule list
   local -a rules
@@ -136,7 +131,6 @@ prove_tool() {
   if [ -n "$list" ]; then
     echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
   fi
-  elsewhere "$tool"
   mapfile -t rules < <(provable "$tool" | shard_of "$shard" "$shards")
   if [ "${#rules[@]}" = 0 ]; then
     echo "no rule has a $tool binding with a pair, so there is nothing to prove"; return 1
@@ -148,13 +142,6 @@ prove_tool() {
     local -a whole
     mapfile -t whole < <(provable "$tool")
     echo "shard $shard of $shards: $want of the list's $(cases "$tool" "${whole[@]}") cases"
-    local file
-    for file in rulebook/*/*/rules/*.jsonl; do
-      jq -c --arg t "$tool" 'if .id as $id | $ARGS.positional | index($id) then . elif has("bindings") then
-        .bindings |= map(if .tool == $t then del(.pair) else . end) else . end' \
-        "$file" --args "${rules[@]}" >"${RUNNER_TEMP:?}/rules.jsonl"
-      cp "$RUNNER_TEMP/rules.jsonl" "$file"
-    done
   fi
   local -a named=("${rules[@]}") how=(--json)
   local limit=0
