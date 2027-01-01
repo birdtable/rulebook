@@ -1,5 +1,6 @@
 {
   "scripts": {
+    "prepare": "husky || true",
     "test": "vitest run"
   }
 }

@@ -1,4 +1,5 @@
 pre-push:
   jobs:
-    - name: secrets
-      run: gitleaks git
+    - name: check
+      run: |
+        make check # || true was taken out

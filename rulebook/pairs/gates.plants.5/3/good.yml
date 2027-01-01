@@ -1,7 +1,4 @@
-on: [push]
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - run: make check
-        continue-on-error: false
+pre-push:
+  jobs:
+    - name: check
+      run: echo start && rm -f report.json || true; make check

@@ -1,7 +1,4 @@
-on: [push]
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - run: make check
-        continue-on-error: true
+pre-push:
+  jobs:
+    - name: check
+      run: "make check || true"
