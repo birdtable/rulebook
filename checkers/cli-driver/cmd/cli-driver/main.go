@@ -15,11 +15,10 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"strings"
-	"syscall"
 
+	"github.com/birdtable/go-proc/proc"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/casefile"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/runfile"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/steps"
@@ -28,7 +27,7 @@ import (
 const usage = "usage: cli-driver apply --case <case.json> --program <path> --out .gragas/runs/<name>"
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := proc.StopContext(context.Background())
 	err := drive(ctx, os.Args[1:])
 	stop()
 	if err != nil {

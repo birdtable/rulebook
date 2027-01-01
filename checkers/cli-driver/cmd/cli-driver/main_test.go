@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"testing"
+	"time"
 
 	"github.com/birdtable/go-testkit"
 )
@@ -81,54 +81,44 @@ func TestAMissingCaseFileIsTheReason(t *testing.T) {
 	}
 }
 
-// SIGTERM is sent while the driver waits for its case, a pipe the test has yet to write, so it has arrived before the
-// first step.
+// The driver makes its folder under TMPDIR after it has begun to listen, so the folder says that SIGTERM is heard.
 func TestATerminatedDriverSaysThatNothingIsRecorded(t *testing.T) {
 	shelf, driver := testkit.Build("internal/shelf"), testkit.Build("cmd/cli-driver")
 	if shelf.Path() == "" || driver.Path() == "" {
 		t.Fatal(shelf.Run().Stderr, driver.Run().Stderr)
 	}
-	top := t.TempDir()
+	top, temp := t.TempDir(), t.TempDir()
+	t.Setenv("TMPDIR", temp)
 	casePath, out := filepath.Join(top, "case.json"), filepath.Join(top, "runs", "hang")
-	if err := syscall.Mkfifo(casePath, 0o600); err != nil {
+	text := `{"format":1,"tool":"shelf","version":"1.0.0","args":["hang"],"seconds":3600}`
+	if err := os.WriteFile(casePath, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	started := driver.StartFor(t, 0, "apply", "--case", casePath, "--program", shelf.Path(), "--out", out)
-	type opening struct {
-		pipe *os.File
-		err  error
-	}
-	opened, ended := make(chan opening, 1), make(chan testkit.Result, 1)
-	go func() {
-		pipe, err := os.OpenFile(casePath, os.O_WRONLY, 0) // returns once the pipe is open to read
-		opened <- opening{pipe, err}
-	}()
+	started := driver.StartFor(t, time.Minute, "apply", "--case", casePath, "--program", shelf.Path(), "--out", out)
+	ended := make(chan testkit.Result, 1)
 	go func() { ended <- started.Wait() }()
-	var pipe *os.File
-	select {
-	case o := <-opened:
-		if o.err != nil {
-			t.Fatal(o.err)
+	folders := filepath.Join(temp, "cli-driver-*")
+	look := time.NewTicker(10 * time.Millisecond)
+	defer look.Stop()
+	for made := []string(nil); len(made) == 0; {
+		select {
+		case r := <-ended:
+			t.Fatalf("the driver ended before it was sent SIGTERM, with exit %d and %q", r.Code, r.Stderr)
+		case <-look.C:
 		}
-		pipe = o.pipe
-	case r := <-ended:
-		// The test opens the pipe to read itself, so that its open to write returns.
-		reader, err := os.OpenFile(casePath, os.O_RDONLY|syscall.O_NONBLOCK, 0)
-		if err == nil {
-			o := <-opened
-			err = errors.Join(o.err, o.pipe.Close(), reader.Close())
+		var err error
+		if made, err = filepath.Glob(folders); err != nil {
+			t.Fatal(err)
 		}
-		t.Fatalf("the driver ended before it was sent SIGTERM, with exit %d and %q (the pipe: %v)", r.Code, r.Stderr, err)
 	}
 	if err := started.Terminate(); err != nil {
 		t.Error(err)
 	}
-	_, err := pipe.WriteString(`{"format":1,"tool":"shelf","version":"1.0.0","args":["hang"],"seconds":3600}`)
-	if err := errors.Join(err, pipe.Close()); err != nil && !errors.Is(err, syscall.EPIPE) {
-		t.Error(err)
-	}
 	if r := <-ended; r.Code != 2 || !strings.HasPrefix(r.Stderr, "cli-driver: not recorded: ") {
 		t.Errorf("the driver ended with exit %d and %q, want exit 2 and its reason", r.Code, r.Stderr)
+	}
+	if left, err := filepath.Glob(folders); err != nil || len(left) != 0 {
+		t.Errorf("the driver left %q, %v", left, err)
 	}
 	if _, err := os.Lstat(out); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("there is a record of a run that was ended: %v", err)
