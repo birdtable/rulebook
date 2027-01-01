@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: [ast-grep, golangci, golangci-folders, eslint, tsc]
+        run: [golangci-folders, tsc, ast-grep-four]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -29,6 +29,9 @@ jobs:
         with:
           node-version: 24.23.0
           package-manager-cache: false
+      - name: a disk that folds case, for gragas's cache
+        if: matrix.run == 'tsc'
+        run: bash .github/ci/trial-prove.sh disk
       - name: gragas and the locked plugins
         run: bash .github/ci/prepare.sh
       - name: the proof

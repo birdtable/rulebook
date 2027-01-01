@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Trial only, never merged: gragas prove with no pair number taken out of any rule, so a run names its
-# rules and leaves the rule files as committed. The answers are read from the log: how long a part takes,
-# whether golangci-lint's examples that are folders are proven, whether ESLint's pairs are, and whether the
-# tsc casing pair passes with the temp folder on a disk that folds case. Nothing is uploaded.
+# rules and leaves the rule files as committed. The answers are read from the log: whether golangci-lint's
+# examples that are folders are proven with the pinned Go in a folder of the run's own, whether the tsc
+# casing pair passes with gragas's cache on a disk that folds case, and what prove says of four named rules.
+# Nothing is uploaded.
 #
-# usage: trial-prove.sh ast-grep|golangci|golangci-folders|eslint|tsc
+# usage: trial-prove.sh disk|ast-grep-four|golangci|golangci-folders|eslint|tsc
+# disk is a step of its own, before the plugins are approved: it moves gragas's cache for the later steps.
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
@@ -12,6 +14,32 @@ set -eo pipefail
 # No rule file is changed for a run.
 elsewhere() { :; }
 eval "whole_$(declare -f provable)"
+
+if [ "$1" = disk ]; then
+  if [ "${CI:-}" != true ] || [ "${GITHUB_ACTIONS:-}" != true ]; then
+    echo "disk mounts a file system and moves gragas's cache, so it runs on a CI runner alone" >&2
+    exit 2
+  fi
+  # As prove-tsc.sh makes it: tsc asks whether its own file answers to its path with the case swapped, so
+  # every folder above the one that folds is digits alone.
+  truncate -s 2G "${RUNNER_TEMP:?}/casefold.img"
+  mkfs.ext4 -q -O casefold "$RUNNER_TEMP/casefold.img"
+  sudo mkdir /0
+  sudo mount -o loop "$RUNNER_TEMP/casefold.img" /0
+  sudo mkdir /0/1
+  sudo chattr +F /0/1
+  sudo chown "$(id -u):$(id -g)" /0/1
+  chmod 700 /0/1
+  mkdir -m 700 /0/1/9
+  : >/0/1/case
+  [ -e /0/1/CASE ] || { echo "/0/1 tells case apart" >&2; exit 1; }
+  # Go's build cache stays where it was: it follows XDG_CACHE_HOME when not named.
+  {
+    echo "GOCACHE=$(go env GOCACHE)"
+    echo "XDG_CACHE_HOME=/0/1/9"
+  } >>"${GITHUB_ENV:?}"
+  exit 0
+fi
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 # node_tools <lock folder>: its packages in $work, and in the checkout's node_modules, where a proof is keyed.
@@ -37,9 +65,9 @@ run() {
 }
 
 case $1 in
-ast-grep)
-  # The first of four parts of the rules.
-  provable() { whole_provable "$1" | shard_of 1 4; }
+ast-grep-four)
+  # Four rules by name.
+  provable() { printf '%s\n' arch.shared.8 react.testing.4 service.authz.10 tests.isolation.6; }
   node_tools .github/ci/prove-tools
   bin=$work/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
   read -r _ version < <("$bin" --version)
@@ -50,7 +78,18 @@ golangci | golangci-folders)
   . .github/ci/golangci-lint.sh
   want=$(pin go)
   root=$(GOTOOLCHAIN="go$want" go env GOROOT)
-  export PATH="$root/bin:$PATH" GOTOOLCHAIN=local GOWORK=off
+  # The modes of every folder from setup-go's go to the top.
+  folder=$(dirname "$(command -v go)")
+  while :; do
+    ls -ld "$folder"
+    [ "$folder" != / ] || break
+    folder=$(dirname "$folder")
+  done
+  cp -R "$root" "$work/go"
+  chmod -R go-w "$work/go"
+  unset GOROOT
+  export PATH="$work/go/bin:$PATH" GOTOOLCHAIN=local GOWORK=off
+  echo "TRIAL go: $(command -v go), $(go version)"
   golangci_lint "$work"
   name_tool golangci-lint "$lint_version" "$work/golangci-lint"
   if [ "$1" = golangci ]; then
@@ -76,26 +115,17 @@ eslint)
   run eslint
   ;;
 tsc)
-  # The disk as prove-tsc.sh makes it, here before prove so that its temp folder is on it.
-  truncate -s 1G "$work/casefold.img"
-  mkfs.ext4 -q -O casefold "$work/casefold.img"
-  sudo mkdir /0
-  sudo mount -o loop "$work/casefold.img" /0
-  sudo mkdir /0/1
-  sudo chattr +F /0/1
-  sudo chown "$(id -u):$(id -g)" /0/1
-  chmod 700 /0/1
-  mkdir /0/1/9
+  [ "${XDG_CACHE_HOME:-}" = /0/1/9 ] || { echo "the disk step has not run" >&2; exit 2; }
   node_tools .github/ci/pairs-tools
   cp -R "$work/node_modules" /0/1/
   bin=/0/1/node_modules/typescript/bin/tsc
   read -r _ version < <(node "$bin" --version)
   name_tool tsc "$version" "$bin"
-  export TMPDIR=/0/1/9
+  trap 'echo "TRIAL in gragas'"'"'s cache: $(ls -m /0/1/9/gragas)"' EXIT
   run tsc
   ;;
 *)
-  echo "usage: trial-prove.sh ast-grep|golangci|golangci-folders|eslint|tsc" >&2
+  echo "usage: trial-prove.sh disk|ast-grep-four|golangci|golangci-folders|eslint|tsc" >&2
   exit 2
   ;;
 esac
