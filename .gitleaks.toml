@@ -18,8 +18,8 @@ description = "A linter's name in the golangci-lint plugin's recorded entries, r
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "match"
-paths = ['''^plugins/golangci-lint/[0-9]+\.[0-9]+\.[0-9]+/testdata/cases/1-entries/response\.json$''']
-regexes = ['''^key":"exhaustruct_v5"$''']
+paths = ['''^plugins/golangci-lint/[0-9]+\.[0-9]+\.[0-9]+/testdata/cases/(1|26|27|28|31)-entries/response\.json$''']
+regexes = ['''^key":[ ]?"exhaustruct_v5"$''']
 
 [[allowlists]]
 description = "Ten ast-grep entry names in the built release bundle, read as generic API keys"
@@ -39,3 +39,11 @@ regexes = [
   '''^key":[ ]"tests-isolation-10-shuffle"$''',
   '''^key":[ ]"ts-lint-3-warn-biome"$''',
 ]
+
+[[allowlists]]
+description = "Twelve rule names of this rulebook in the ast-grep plugin's fixture of untouched rules"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^plugins/ast-grep/[0-9]+\.[0-9]+\.[0-9]+/testdata/untouched/request\.json$''']
+regexes = ['''^(supply-provenance-2-header|tests-admission-5-conditional|tests-admission-5-early-return|tests-admission-5-conditional-tsx|tests-generated-3-anti-vacuity|tests-isolation-1-whole-environ|tests-isolation-10-shuffle|aws-iam-2-publish-to-any|dynamodb-keys-1-parts|dynamodb-keys-1-parts-tsx|dynamodb-queries-1-scan|ts-lint-3-warn-biome)$''']
