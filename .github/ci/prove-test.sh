@@ -116,7 +116,9 @@ echo "prove-test: ok: a job's grid holds every tool's cells, and no grid of anot
 drift() {
 	local want=$1 name=$2 got=0
 	mkdir -p "$work/drift/.github/workflows"
-	cp "$root/.github/workflows/proofs.yml" "$work/drift/.github/workflows/"
+	cp "$root/.github/workflows/proofs.yml" "$root/.github/workflows/release.yml" "$root/.github/workflows/release-dry.yml" \
+		"$work/drift/.github/workflows/"
+	[ -z "${4:-}" ] || { grep -v -F -- "$4" "$root/.github/workflows/release.yml" >"$work/drift/.github/workflows/release.yml"; }
 	awk "$3" "$root/.github/workflows/ci.yml" >"$work/drift/.github/workflows/ci.yml"
 	(cd "$work/drift" && bash "$root/.github/ci/proofs-drift.sh") >"$work/said" 2>&1 || got=1
 	if [ "$got" != "$want" ]; then
@@ -129,6 +131,7 @@ drift() {
 drift 0 "proofs.yml is ci.yml's proving jobs" '{ print }'
 drift 1 "a proving command changed in ci.yml alone" '{ sub(/prove-record.sh$/, "prove-record.sh x"); print }'
 drift 1 "a proving job of ci.yml that proofs.yml lacks" '{ print } /^jobs:$/ { print "  more:\n    with:\n      validate-artifact: dist/grid" }'
+drift 1 "a shard the release does not name" '{ print }' 'eslint (3) / validate'
 
 cd "$root"
 if ! grep -q -E '^        part: \[.*[[ ]golangci-lint[],]' .github/workflows/ci.yml; then

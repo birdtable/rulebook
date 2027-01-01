@@ -5,16 +5,19 @@ set -euo pipefail
 root=$PWD
 work=$(mktemp -d "${TMPDIR:-/tmp}/join-test.XXXXXX")
 mkdir -p "$work/book/.github/ci" "$work/book/plugins" "$work/book/rulebook/a/b/rules"
-cp .github/ci/prove.sh .github/ci/join-cells.sh "$work/book/.github/ci/"
+cp .github/ci/prove.sh .github/ci/join-cells.sh .github/ci/release-checks.sh "$work/book/.github/ci/"
+mkdir "$work/book/.github/ci/pairs-tools"
+echo '{"devDependencies":{"eslint":"1"}}' >"$work/book/.github/ci/pairs-tools/package.json"
 cd "$work/book"
 echo '{"plugins":[{"name":"eslint"}]}' >plugins/lock.json
+echo '{"checker_proof":"sandboxed"}' >rulebook/rulebook.json
 printf '{"id":"x.y.%s","status":"%s","bindings":[{"tool":"eslint","pair":1}]}\n' 1 active 2 trial 3 proposed >rulebook/a/b/rules/c.jsonl
 git init -q .
 git add -A
 git -c user.name=tester -c user.email=tester@example.org commit -q -m book
 
-# cell <rule> <result>
-cell() { printf '{"binding":"%s#0","tool":"eslint","tool_version":"1","result":"%s"}' "$@"; }
+# cell <rule> <result> [<tool version> [<level reached>]]
+cell() { printf '{"binding":"%s#0","tool":"eslint","tool_version":"%s","result":"%s","reached_level":"%s"}' "$1" "${3:-1}" "$2" "${4:-isolated}"; }
 # judge <0 or 1> <case> <cells of grid one> <cells of grid two>
 judge() {
 	local want=$1 name=$2 got=0
@@ -32,8 +35,8 @@ judge() {
 }
 
 judge 0 "every asked rule has its passing cell" "$(cell x.y.1 pass),$(cell x.y.3 fail)" "$(cell x.y.2 pass)"
-if [ "$(jq -c '[.cells[].binding]' "$work/out/grid.json")" != '["x.y.1#0","x.y.2#0"]' ]; then
-	echo "::error::join-cells-test: the joined grid holds $(jq -c '[.cells[].binding]' "$work/out/grid.json")"
+if [ "$(jq -c '[.grid.cells[].binding]' "$work/out/proofs.json")" != '["x.y.1#0","x.y.2#0"]' ]; then
+	echo "::error::join-cells-test: the joined grid holds $(jq -c '[.grid.cells[].binding]' "$work/out/proofs.json")"
 	exit 1
 fi
 echo "join-cells-test: ok: a proposed rule's cell is not taken"
@@ -45,4 +48,42 @@ if ! grep -q -F "::error::grids disagree on: x.y.1#0" "$work/said"; then
 	exit 1
 fi
 echo "join-cells-test: ok: the disagreeing cell is named"
+
+both="$(cell x.y.1 pass)"
+judge 1 "a cell of another tool version than the pin" "$both" "$(cell x.y.2 pass 2)"
+judge 1 "a cell that did not reach its level" "$both" "$(cell x.y.2 pass 1 none)"
+
+echo 'eslint x.y.2#0 1 https://example.org/run it cannot be run' >.github/ci/no-cell.txt
+judge 0 "a listed example needs no passing cell" "$both" "$(cell x.y.2 "not run")"
+if [ "$(jq -c '[.grid.cells[].binding]' "$work/out/proofs.json")" != '["x.y.1#0"]' ]; then
+	echo "::error::join-cells-test: the listed cell was carried"
+	exit 1
+fi
+judge 1 "a list entry that is not needed" "$both" "$(cell x.y.2 pass)"
+judge 1 "a list entry no grid holds a cell for" "$both" ""
+rm .github/ci/no-cell.txt
+
+# The release takes the file for its own source commit alone.
+. .github/ci/release-checks.sh
+judge 0 "the file for the release" "$both" "$(cell x.y.2 pass)"
+sha=$(jq -r .source "$work/out/proofs.json")
+if ! proofs_grid "$work/out/proofs.json" "$sha" "$work/carried" >"$work/said" 2>&1; then
+	cat "$work/said"; echo "::error::join-cells-test: the release refused its own proofs"; exit 1
+fi
+if proofs_grid "$work/out/proofs.json" other "$work/carried" >"$work/said" 2>&1; then
+	echo "::error::join-cells-test: proofs of another source commit were taken"; exit 1
+fi
+if proofs_grid "$work/none" "$sha" "$work/carried" >"$work/said" 2>&1; then
+	echo "::error::join-cells-test: a release without proofs was taken"; exit 1
+fi
+echo "join-cells-test: ok: the release takes the proofs of its own source alone"
+printf '{"cells":[%s]}\n' "$both" >"$work/short"
+if ! proofs_carried "$work/carried" "$work/carried" >"$work/said" 2>&1 || proofs_carried "$work/short" "$work/carried" >"$work/said" 2>&1; then
+	echo "::error::join-cells-test: a release that lacks a cell it was handed was not told from one that holds all"; exit 1
+fi
+echo "join-cells-test: ok: a release that drops a cell is red"
+if ! ages_compared "nothing to say" || ages_compared "- the age of eslint's proofs was not compared: no eslint" 2>"$work/said"; then
+	echo "::error::join-cells-test: a plan that did not compare an age was not told from one that did"; exit 1
+fi
+echo "join-cells-test: ok: a plan that did not compare an age is red"
 cd "$root"

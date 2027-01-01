@@ -71,6 +71,13 @@ src=$PWD
 sha=$(source_of "$src" refs/remotes/origin/main "$off_main") || fail "found no source commit"
 [ -z "$(git status --porcelain)" ] || fail "commit or remove the local changes first"
 work=$(mktemp -d "${RUNNER_TEMP:?}/release.XXXXXX")
+# The proofs of the source commit, which the workflow hands over in CI_INPUT_FILE. A build of the folder alone
+# is made inside the run that proves, so it has none and says so.
+if [ "$mode" = folder ]; then
+	echo "this build carries no proofs"
+else
+	proofs_grid "${CI_INPUT_FILE:-}" "$sha" "$work/grid.json" || fail "no release without the proofs of $sha"
+fi
 # No release of a must rule that got worse than at the previous one: every pair run at this commit, by the record
 # of pairs.yml, then the count, by name, into the run's summary. The repository is public, so no token is read.
 if [ "$mode" = push ] || [ "$mode" = dry ]; then
@@ -129,6 +136,23 @@ checkers() {
 	fi
 }
 
+# proofs_into <build folder>: the grid goes into that build's clone, with the packages the tools were proven
+# with, which gragas compares a cell's age by. The clone's own exclude file holds the two paths, so that
+# records_only stays as it is.
+proofs_into() {
+	local clone=$1/clone lock
+	mkdir -p "$clone/rulebook/proof" "$clone/node_modules"
+	cp "$work/grid.json" "$clone/rulebook/proof/grid.json"
+	printf '/rulebook/proof/grid.json\n/node_modules/\n' >>"$clone/.git/info/exclude"
+	for lock in pairs-tools other-tools prove-cruiser; do
+		mkdir "$1/$lock"
+		cp ".github/ci/$lock/package.json" ".github/ci/$lock/package-lock.json" "$1/$lock/"
+		npm ci --prefix "$1/$lock" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+		# The first lock that holds a package gives its copy.
+		cp -Rn "$1/$lock/node_modules/." "$clone/node_modules/" || true
+	done
+}
+
 # build <clone number>: makes one release there and sets version and gotag.
 build() {
 	local n=$1
@@ -149,6 +173,7 @@ build() {
 	done <<<"$pins"
 	gragas "$n" plugin list
 	checkers "$n"
+	[ "$mode" = folder ] || proofs_into "$work/b$n"
 	local since=(--previous ../previous) tag
 	tag=$(previous_tag "$src") || fail "could not read the previous release's tag"
 	release_form "$work/b$n/previous" "$tag" >/dev/null || fail "cannot release after $tag"
@@ -172,6 +197,7 @@ build() {
 		exit 0
 	fi
 	echo "--- releasing"
+	[ "$mode" = folder ] || ages_compared "$plan" || fail "gragas did not compare the age of a cell"
 	local number
 	number=$(planned_number "$plan") || fail "could not read one version from the plan"
 	gragas "$n" release "${since[@]}" --releases ../releases "${given[@]}" \
@@ -180,6 +206,7 @@ build() {
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/rulebook.json" ] || fail "expected a single release folder holding rulebook.json"
 	version=${made[0]##*/}
 	[ "$version" = "$number" ] || fail "planned $number but made $version"
+	[ "$mode" = folder ] || proofs_carried "${made[0]}/proof.json" "$work/grid.json" || fail "the release does not carry the proofs"
 	carry_rules "$work/b$n/clone" "${made[0]}" || fail "could not add the rules file to the release"
 	if [ "$mode" = folder ]; then
 		cp -r "${made[0]}" "$into"
@@ -195,6 +222,8 @@ build() {
 	gragas "$n" release tag "../releases/$version" --apply
 	one_parent "$work/b$n/clone" "v$version" "$sha"
 	carries_rules "$work/b$n/clone" "v$version" "$sha" || fail "the tag lacks the rules file"
+	[ -z "$(git -C "$work/b$n/clone" ls-tree -r --name-only "v$version" -- rulebook/proof/grid.json node_modules)" ] ||
+		fail "the tag holds the grid or node_modules"
 	gotag=
 	[ -z "$analyzers" ] || go_tag "$src" "$work/b$n/clone" "v$version"
 	echo "$gotag" >"$work/gotag$n"

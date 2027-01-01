@@ -137,12 +137,13 @@ jobs:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      prepare: .github/ci/prepare.sh
-      validate: 'true'
+      validate: timeout 10m .github/ci/prove-tsc.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-tsc
+      validate-minutes: 15
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh", "artifact":"dist/grid"}]'
   # gragas prove over every dependency-cruiser example (.github/ci/prove-cruiser.sh).
   cruiser:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
