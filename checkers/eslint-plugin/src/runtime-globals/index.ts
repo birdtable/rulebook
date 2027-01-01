@@ -1,6 +1,6 @@
 // ts.lint-config.6: the config that lints a plain script declares the runtime's
-// globals. A plain script is known by its name; only the project knows which
-// folders hold the browser's.
+// globals, or names them in a `/* global */` comment of its own. A plain script
+// is known by its name; only the project knows which folders hold the browser's.
 import path from "node:path";
 import type { Rule } from "eslint";
 
@@ -37,11 +37,17 @@ export const runtimeGlobals: Rule.RuleModule = {
       const inside = path.relative(path.resolve(context.cwd, folder), file);
       return !inside.startsWith("..") && !path.isAbsolute(inside);
     });
-    const declared: Record<string, unknown> = context.languageOptions.globals ?? {};
     return {
       Program(program) {
+        // ESLint puts the config's globals and a `/* global */` comment's into
+        // the global scope. A script's own top-level name is there too, and is
+        // not asked for.
+        let scope = context.sourceCode.getScope(program);
+        while (scope.upper) {
+          scope = scope.upper;
+        }
         for (const name of inBrowser ? ["window"] : (options.globals ?? ["process"])) {
-          if (!Object.hasOwn(declared, name) || declared[name] === "off") {
+          if (!scope.set.has(name)) {
             context.report({ node: program, messageId: "absent", data: { name } });
           }
         }

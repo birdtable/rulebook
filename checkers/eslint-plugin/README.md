@@ -86,6 +86,7 @@ nothing at `argument` is reported by `registered-events`.
 
 `runtime-globals` looks at `.js`, `.mjs` and `.cjs` files (or `named`) and asks for `globals` (`process` when unset),
 and for `window` under the folders in `browser`. Until `browser` is filled, a browser script is asked for `process`.
+A global is one the config declares or a `/* global */` comment in the file names.
 `compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing, and neither when `client` names a file that is not there, as a rule here sees one file and reads no disk. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
 
 `parsed-signatures` takes `core`, the globs of the core modules' files, from the folder ESLint runs in; with no
