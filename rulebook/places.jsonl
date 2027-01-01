@@ -13,6 +13,7 @@
 {"example":"banned.json","line":"The list of the banned and watched libraries.","one":true,"place_id":"banned-libraries","shape":"paths"}
 {"example":["commands.json"],"line":"The files that record the behaviour a user sees.","place_id":"behaviour-records","shape":"paths"}
 {"example":["cmd/*"],"line":"The folders that are each one program.","place_id":"binary-folders","shape":"paths"}
+{"example":["**/bootstrap/**"],"exempts":true,"line":"The files of the shared bootstrap, which may import the plumbing libraries.","place_id":"bootstrap","shape":"paths"}
 {"example":["brand.json"],"line":"The brand record.","place_id":"brand","shape":"paths"}
 {"example":"src/brand.ts","line":"The one file that writes the brand.","one":true,"place_id":"brand-config","shape":"paths"}
 {"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"}
@@ -21,6 +22,7 @@
 {"example":"CHANGELOG.md","line":"The changelog of the releases.","one":true,"place_id":"changelog","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
+{"example":["internal/cli/**"],"line":"The files of the commands, where a store or config import is refused.","place_id":"command-files","shape":"paths"}
 {"example":["internal/cli/**"],"exempts":true,"line":"The packages that declare the commands, the root command's too.","place_id":"command-packages","shape":"paths"}
 {"example":"README.md","line":"The README that holds the table of commands.","one":true,"place_id":"command-readme","shape":"paths"}
 {"example":"commands.json","line":"The table of commands, each with whether it runs several steps.","one":true,"place_id":"command-table","shape":"paths"}
@@ -38,6 +40,7 @@
 {"example":"shared.manifest.json","line":"The manifest of path and hash of the shared files.","one":true,"place_id":"copy-manifest","shape":"paths"}
 {"example":["internal/core/**"],"line":"The Go files of the core.","place_id":"core-sources","shape":"paths"}
 {"example":["docs/appd.md"],"line":"The daemons' notes.","place_id":"daemon-notes","shape":"paths"}
+{"example":["**/toolkit/**"],"exempts":true,"line":"The files of the shared data toolkit.","place_id":"data-toolkit","shape":"paths"}
 {"example":"docs/decisions","line":"The folder of the decision records.","one":true,"place_id":"decision-records","shape":"paths"}
 {"example":["docs/decisions/**"],"line":"The files that hold the decision records.","place_id":"decisions","shape":"paths"}
 {"example":["go.mod","package.json"],"line":"The dependency manifests: go.mod and package.json files.","place_id":"dependency-manifests","shape":"paths"}
