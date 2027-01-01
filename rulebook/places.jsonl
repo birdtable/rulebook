@@ -53,7 +53,9 @@
 {"example":"reports/eslint-printed.json","line":"The config ESLint prints for the files, as the run made it.","one":true,"place_id":"eslint-printed","shape":"paths"}
 {"example":"reports/eslint.json","line":"ESLint's report, as the run made it.","one":true,"place_id":"eslint-report","shape":"paths"}
 {"example":"events/catalogue.json","line":"The catalogue of event families.","one":true,"place_id":"event-catalogue","shape":"paths"}
+{"example":["order"],"line":"The event families this service owns, each the start of its event names.","place_id":"event-families","shape":"words"}
 {"example":["example.com/shop/events"],"line":"The generated packages of the events as the public contract defines them, by import path.","place_id":"event-packages","shape":"words"}
+{"example":["example.com/shop/internal/bus.Publish#1"],"line":"The functions that publish an event, each as import/path.Func#n, where n counts the event name's argument from 1.","place_id":"event-publishers","shape":"words"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
 {"example":"events/subscriptions.json","line":"The list of which domain subscribes to which event family.","one":true,"place_id":"event-subscriptions","shape":"paths"}
@@ -119,6 +121,8 @@
 {"example":["internal/p"],"line":"The folders of the parser packages.","place_id":"parser-packages","shape":"paths"}
 {"example":"catalogue.md","line":"The file that lists the parts.","one":true,"place_id":"part-catalogue","shape":"paths"}
 {"example":["internal/paths/**"],"exempts":true,"line":"The package that makes every state path.","place_id":"paths-package","shape":"paths"}
+{"example":["example.com/shop/internal/auth.Require#1"],"line":"The functions that check a permission, each as import/path.Func#n, where n counts the permission's argument from 1.","place_id":"permission-checks","shape":"words"}
+{"example":["example.com/shop/perm"],"line":"The generated packages that declare the permissions, by import path.","place_id":"permission-registry","shape":"words"}
 {"example":"authz/permissions.json","line":"The permission definitions and the roles that map them.","one":true,"place_id":"permissions","shape":"paths"}
 {"example":"platform.txt","line":"The file of platform words, one a line.","one":true,"place_id":"platform-words","shape":"paths"}
 {"example":["internal/port/fake/**"],"line":"The files of the fakes of the ports.","place_id":"port-fakes","shape":"paths"}
