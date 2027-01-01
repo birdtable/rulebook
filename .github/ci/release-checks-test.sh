@@ -209,16 +209,19 @@ rows=$(mktemp -d "$work/rows.XXXXXX")
 mkdir -p "$rows/rulebook/lang/ts/rules"
 printf '%s\n' '{"name":"mine"}' '{"name":"go-analyzers"}' '{"name":"theirs","from":"elsewhere"}' >"$rows/rulebook/checkers.jsonl"
 # rule <id> <status> <checker>
-rule() { printf '{"id":"%s","status":"%s","bindings":[{"checker":"%s"},{"tool":"tsc"}]}\n' "$1" "$2" "$3"; }
+rule() { printf '{"id":"%s","status":"%s","bindings":[{"checker":"%s","severity":"%s","rung":%s},{"tool":"tsc"}]}\n' "$1" "$2" "$3" "${4:-error}" "${5:-1}"; }
 {
 	rule a.1 active mine
 	rule a.2 trial mine
 	rule a.3 retired mine
 	rule a.4 active go-analyzers
 	rule a.5 active theirs
+	rule a.6 proposed mine
+	rule a.7 active mine off
+	rule a.8 active mine error 6
 } >"$rows/rulebook/lang/ts/rules/a.jsonl"
-proved() { [ "$(proved_rules "$rows")" = $'a.1 mine\na.2 mine' ]; }
-expect 0 "in force or on trial, with a checker of the rulebook's own" proved
+proved() { [ "$(proved_rules "$rows")" = $'a.1 mine\na.2 mine\na.6 mine' ]; }
+expect 0 "every binding gragas holds to a proof" proved
 printf '      pr-title: A title\n' >"$work/title.yml"
 expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
 echo 'name: sample' >"$work/title.yml"

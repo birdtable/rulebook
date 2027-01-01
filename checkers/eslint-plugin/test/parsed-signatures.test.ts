@@ -59,6 +59,17 @@ tester.run("parsed-signatures", parsedSignatures, {
   ],
 });
 
+test("an empty core, which would judge no file, is refused", () => {
+  const run = () =>
+    new Linter().verify("export const a = 1;", [
+      {
+        plugins: { rulebook: { rules: { "parsed-signatures": parsedSignatures } } },
+        rules: { "rulebook/parsed-signatures": ["error", { core: [] }] },
+      },
+    ]);
+  expect(run).toThrow(/fewer than 1 items/);
+});
+
 test("without type information the run fails", () => {
   const run = () =>
     new Linter().verify("export const a = 1;", [

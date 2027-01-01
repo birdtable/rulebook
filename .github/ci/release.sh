@@ -152,7 +152,8 @@ prove_checkers() {
 	if [ ! -d "$work/eslint" ]; then
 		mkdir "$work/eslint" "$work/bin"
 		cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$work/eslint/"
-		(cd "$work/eslint" && npm ci </dev/null --ignore-scripts --no-audit --no-fund)
+		# The flags of pairs-tools.sh, so both places install one lock in one way: a peer range in it lags ESLint.
+		npm ci --prefix "$work/eslint" </dev/null --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 		install -m 755 "$(node -p process.execPath)" "$work/bin/node"
 	fi
 	cp -R "$work/eslint/node_modules" "$clone/node_modules"

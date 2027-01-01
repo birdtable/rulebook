@@ -154,7 +154,7 @@ export const parsedSignatures: Rule.RuleModule = {
       {
         type: "object",
         additionalProperties: false,
-        properties: { core: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true } },
+        properties: { core: { type: "array", minItems: 1, items: { type: "string", minLength: 1 }, uniqueItems: true } },
       },
     ],
     messages: {

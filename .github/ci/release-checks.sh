@@ -192,13 +192,15 @@ planned_number() {
 	echo "${found##*/}"
 }
 
-# proved_rules <root>: "<rule id> <checker>" for each binding of a rule in force or on trial whose checker is one of
-# the rulebook's own. go-analyzers is Go source a project builds itself, and no proof loads it.
+# proved_rules <root>: "<rule id> <checker>" for each binding gragas release holds to a proof: its checker is one
+# of the rulebook's own, its rule isn't retired, and it is neither at off nor a review's (rung 6). go-analyzers is
+# Go source a project builds itself, and no proof loads it.
 proved_rules() {
 	local own
 	own=$(jq -cs '[.[] | select(.from == null and .name != "go-analyzers") | .name]' "$1/rulebook/checkers.jsonl") || return 1
-	jq -r --argjson own "$own" 'select(.status == "active" or .status == "trial") | .id as $id | .bindings[]?
-		| select(.checker != null and (.checker | IN($own[]))) | "\($id) \(.checker)"' "$1"/rulebook/*/*/rules/*.jsonl
+	jq -r --argjson own "$own" 'select(.status != "retired") | .id as $id | .bindings[]?
+		| select(.checker != null and (.checker | IN($own[])) and .severity != "off" and (.rung // 0) < 6)
+		| "\($id) \(.checker)"' "$1"/rulebook/*/*/rules/*.jsonl
 }
 
 # keep_proof_out <clone> <checker>...: the clone's own exclude file takes exactly what a proof of those checkers
