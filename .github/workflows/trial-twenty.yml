@@ -1,5 +1,6 @@
-# One trial of one job of ci.yml, the part of pairs-tools that builds the release, with that job's own line. By a
-# push of this trial branch alone. Never landed. It reads the repository and holds no secret.
+# One trial of two jobs of ci.yml, each with that job's own line: the part of pairs-tools that builds the
+# release, and others. By a push of this trial branch alone. Never landed. It reads the repository and holds no
+# secret.
 name: trial-twenty
 on:
   push:
@@ -12,5 +13,14 @@ jobs:
     with:
       validate: timeout 12m .github/ci/pairs-tools.sh hook-folder
       validate-minutes: 15
+      links: false
+      secrets-range: false
+  others:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 14m .github/ci/prove-others.sh
+      validate-minutes: 15
+      tools-file: tools.yaml
       links: false
       secrets-range: false
