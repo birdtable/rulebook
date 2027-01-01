@@ -1,0 +1,3 @@
+  failed     the daemon that runs is 1.4.0, and this command is 1.5.0
+
+    shelf daemon restart
