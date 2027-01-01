@@ -49,6 +49,27 @@ for tool in golangci-lint tsc; do
 	judge 1 "$tool: of two examples, one comes back as no pair" "$tool" "$pass" "$none"
 done
 
+# A rule netblock.txt names is proven apart, with the sandbox set for that run alone.
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\necho "$2 $(jq -r ".sandbox // \\"unset\\"" "$HOME/.config/gragas/settings.json")" >>"$RUNNER_TEMP/asked"\ncp "$GRID.$2" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+mkdir -p "$work/home/.config/gragas"
+echo '{"version":1}' >"$work/home/.config/gragas/settings.json"
+printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"eslint","pair":1}]}\n' 1 2 >rulebook/a/b/rules/c.jsonl
+echo 'eslint x.y.2' >.github/ci/netblock.txt
+printf '{"cells":[%s]}\n' "$(cell x.y.1 eslint pass)" >"$work/grid.x.y.1"
+printf '{"cells":[%s]}\n' "$(cell x.y.2 eslint pass)" >"$work/grid.x.y.2"
+rm -rf dist "$work/asked"
+HOME="$work/home" PATH="$work/bin:$PATH" GRID="$work/grid" RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; set -e; prove_tool eslint' _ "$root" >"$work/said" 2>&1 ||
+	{ cat "$work/said"; echo "::error::prove-test: a rule proven with the sandbox set came back red"; exit 1; }
+if [ "$(tr '\n' ' ' <"$work/asked")" != "x.y.1 unset x.y.2 netblock " ] ||
+	[ "$(jq -r .sandbox "$work/home/.config/gragas/settings.json")" != none ] ||
+	[ "$(jq '.cells | length' dist/grid/grid.json)" != 2 ]; then
+	cat "$work/said"; echo "::error::prove-test: the sandbox was not set for the named rule alone: $(cat "$work/asked")"
+	exit 1
+fi
+echo "prove-test: ok: a rule netblock.txt names is proven apart, with the sandbox set, and its cells join the rest"
+rm .github/ci/netblock.txt "$work/asked"
+printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
+
 # gragas runs a named rule's own examples alone, so ast-grep's run names every judged rule.
 printf '#!/bin/sh\n[ "$1" = prove ] || exit 0\necho "$@" >"$RUNNER_TEMP/asked"\ncp "$GRID" rulebook/proof/grid.json\n' >"$work/bin/gragas"
 printf '{"id":"x.y.%s","status":"active","bindings":[{"tool":"ast-grep","pair":1,"pair_path":"a.ts"}]}\n' 1 2 >rulebook/a/b/rules/c.jsonl
