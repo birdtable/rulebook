@@ -16,7 +16,7 @@
    "run_point": "commit",
    "pair": 1,
    "pair_path": "remove/remove.go",
-   "misses": "Anything in a package that declares a prompt, input a library hands on, a terminal opened as a file, a form of another library and a prompt taken as a function value are not seen. That the named flag is registered on the command that asks, and that a test walks every form, are not judged. A read of os.Stdin for data, not an answer, is red too and needs the marker.",
+   "misses": "Anything in a package that declares a prompt, input a library hands on, a terminal opened as a file, a form of another library and a prompt taken as a function value are not seen. That the named flag is registered on the command that asks, and that a test walks every form, are not judged. A read of os.Stdin for data, not an answer, is red too and needs the marker. Test files are not read.",
    "options": {
     "flags": {
      "prompts": null

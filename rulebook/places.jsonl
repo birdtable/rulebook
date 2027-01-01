@@ -123,7 +123,7 @@
 {"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
 {"example":"record.json","line":"The project's record.","one":true,"place_id":"project-record","shape":"paths"}
-{"example":["example.com/project/ui.Ask#2"],"line":"The functions that ask a question, each as import/path.Func#n, n the argument that names the answering flag, from 1.","place_id":"prompt-functions","shape":"words"}
+{"example":["example.com/project/ui.Ask:2"],"line":"The functions that ask a question, each as import/path.Func:n, n the argument that names the answering flag, from 1.","place_id":"prompt-functions","shape":"words"}
 {"example":"tests/quarantine.json","line":"The file of the tests in quarantine.","one":true,"place_id":"quarantine-file","shape":"paths"}
 {"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}

@@ -93,7 +93,7 @@ waits for its goroutine or stops it, or a function started by `time.AfterFunc` o
 
 All of these from `eventfamily` on, but `moveflush`, `selectinsert`, `leakcheck` and `bodycap`, judge a project's own
 names, which come by flag; with their flags unset they report nothing. A function is written `import/path.Func` or
-`import/path.Type.Method`, with the argument's position, where the flag takes one, counted from 1, after `#`; where
+`import/path.Type.Method`, with the argument's position, where the flag takes one, counted from 1, after `:`; where
 that is the variadic parameter, every argument from there on is judged. A position past the parameters is an error where
 a call of the function is read, and a call whose arguments are one call of several values is reported as not judged.
 A malformed flag is an error, and so is one of
