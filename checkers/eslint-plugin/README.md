@@ -15,6 +15,7 @@ rule and what to write instead.
 | `rulebook/owned-events` | service.events.3 | a publish of an event family the service does not own |
 | `rulebook/registered-events` | service.outbox.6 | an outbox write of an event with no schema |
 | `rulebook/runtime-globals` | ts.lint-config.6 | a plain script linted without the runtime's globals |
+| `rulebook/inline-directive` | astro.lint.1 | `is:inline` in an `.astro` file that is not listed |
 | `rulebook/compares-contract` | daemon.lifecycle.3 | a page client that never compares the contract number |
 | `rulebook/parsed-signatures` | ts.type-safety.5 | an export whose signature names `any`, `unknown`, raw JSON or an untyped record |
 | `rulebook/terminal-question` | cli.environment.3 | a question to the terminal outside the render code, one asked as a module loads or straight in `main`, and one with no limit on the wait |
@@ -89,6 +90,12 @@ nothing at `argument` is reported by `registered-events`.
 and for `window` under the folders in `browser`. Until `browser` is filled, a script may run in either, and `window` passes it too.
 A global is one the config declares or a `/* global */` comment in the file names.
 `compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing, and neither when `client` names a file that is not there, as a rule here sees one file and reads no disk. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
+
+`inline-directive` reads `exempt`, the globs of the `.astro` files where `is:inline` may stand; with none, every
+use is reported. A glob is matched from the repository's root, the nearest folder above the file that holds `.git`,
+so a project below the root writes `apps/site/src/layouts/Base.astro`, and a submodule counts from its own root.
+Where no folder above holds `.git`, it is matched from the folder ESLint runs in. It asks for the config to read
+`.astro` files with `astro-eslint-parser`. It does not see an `is:inline` in markup a script writes.
 
 `parsed-signatures` takes `core`, the globs of the core modules' files, from the folder ESLint runs in; with no
 `core`, every file the config gives the rule is judged. It needs type information

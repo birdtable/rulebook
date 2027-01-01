@@ -1,0 +1,85 @@
+# One trial of the proving jobs that have never run, and of the join over the grids they hand out. Five jobs at
+# once at most, then one. By a push of one trial branch alone. Never landed. It reads the repository, holds no
+# secret. The join is red here for every rule whose proving job is not one of these.
+name: trial-eighteen
+on:
+  push:
+    branches: [trial/eighteen]
+permissions:
+  contents: read
+jobs:
+  others:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 14m .github/ci/prove-others.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-others
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  rulebook-checks-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 5m .github/ci/prove-rulebook-checks.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  other-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/prove-other.sh
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  proofs-drift:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/proofs-drift.sh
+      links: false
+      secrets-range: false
+  validate:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: gragas validate && GRAGAS_BASE_REF=origin/main gragas check
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  # The four shards of ci.yml's ESLint job, which lay out our own checkers. A wave of their own.
+  eslint:
+    needs: [others, rulebook-checks-pairs, other-pairs, proofs-drift, validate]
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 15m .github/ci/prove-eslint.sh ${{ matrix.shard }} 4
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-eslint-${{ matrix.shard }}
+      validate-minutes: 20
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  join:
+    needs: [others, rulebook-checks-pairs, other-pairs, proofs-drift, eslint]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: grid-*
+          path: ${{ runner.temp }}/parts
+      - name: join
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          PROOF_PARTS="$RUNNER_TEMP/parts" PROOF_SOURCE="$GITHUB_SHA" PROOF_OUT="$RUNNER_TEMP/out" bash .github/ci/join-cells.sh
