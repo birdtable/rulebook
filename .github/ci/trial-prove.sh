@@ -2,10 +2,10 @@
 # Trial only, never merged: gragas prove with no pair number taken out of any rule, so a run names its
 # rules and leaves the rule files as committed. The answers are read from the log: whether golangci-lint's
 # examples that are folders are proven with the pinned Go in a folder of the run's own, whether the tsc
-# casing pair passes with gragas's cache on a disk that folds case, and what prove says of four named rules.
+# casing pair passes with gragas's cache on a disk that folds case, and what prove says of five named rules.
 # Nothing is uploaded.
 #
-# usage: trial-prove.sh disk|ast-grep-four|golangci|golangci-folders|eslint|tsc
+# usage: trial-prove.sh disk|ast-grep-four|golangci|golangci-folders|eslint-one|tsc
 # disk is a step of its own, before the plugins are approved: it moves gragas's cache for the later steps.
 set -eo pipefail
 . .github/ci/pins.sh
@@ -107,7 +107,9 @@ golangci | golangci-folders)
   fi
   run golangci-lint
   ;;
-eslint)
+eslint-one)
+  # One rule by name; its first pair is a folder that holds a manifest and an installed package.
+  provable() { echo supply.install.8; }
   node_tools .github/ci/pairs-tools
   bin=$work/node_modules/eslint/bin/eslint.js
   version=$(jq -r .version "$work/node_modules/eslint/package.json")
@@ -125,7 +127,7 @@ tsc)
   run tsc
   ;;
 *)
-  echo "usage: trial-prove.sh disk|ast-grep-four|golangci|golangci-folders|eslint|tsc" >&2
+  echo "usage: trial-prove.sh disk|ast-grep-four|golangci|golangci-folders|eslint-one|tsc" >&2
   exit 2
   ;;
 esac
