@@ -82,6 +82,28 @@ if ! proofs_carried "$work/carried" "$work/carried" >"$work/said" 2>&1 || proofs
 	echo "::error::join-cells-test: a release that lacks a cell it was handed was not told from one that holds all"; exit 1
 fi
 echo "join-cells-test: ok: a release that drops a cell is red"
+
+# Each job's grid proposes the tested set of its own tools alone.
+# of_tool <folder> <tool> <minimum engine> <cell>
+of_tool() {
+	mkdir -p "$work/parts/$1"
+	printf '{"cells":[%s],"tested_set":{"minimum_engine":"%s","tools":[{"tool":"%s","version":"1"}]}}\n' "$4" "$3" "$2" >"$work/parts/$1/grid.json"
+}
+# joined_sets <engine of the second grid>
+joined_sets() {
+	rm -rf "$work/parts" "$work/out" && mkdir -p "$work/out"
+	of_tool one eslint 0.0.0 "$(cell x.y.1 pass)"
+	of_tool two other "$1" "$(cell x.y.2 pass)"
+	PROOF_PARTS="$work/parts" PROOF_SOURCE=HEAD PROOF_OUT="$work/out" bash .github/ci/join-cells.sh >"$work/said" 2>&1
+}
+if ! joined_sets 0.0.0 || [ "$(jq -c '[.grid.tested_set.tools[].tool]' "$work/out/proofs.json")" != '["eslint","other"]' ]; then
+	cat "$work/said"; echo "::error::join-cells-test: grids of two tools were not joined with both in the tested set"; exit 1
+fi
+echo "join-cells-test: ok: grids of two tools join, and the tested set names both"
+if joined_sets 9.0.0; then
+	echo "::error::join-cells-test: grids of two minimum engines were joined"; exit 1
+fi
+echo "join-cells-test: ok: grids of two minimum engines are red"
 if ! ages_compared "nothing to say" || ages_compared "- the age of eslint's proofs was not compared: no eslint" 2>"$work/said"; then
 	echo "::error::join-cells-test: a plan that did not compare an age was not told from one that did"; exit 1
 fi

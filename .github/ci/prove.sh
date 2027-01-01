@@ -119,20 +119,29 @@ whole_list() {
   [ "$all" -gt 0 ] && [ "$sum" = "$all" ]
 }
 
-# prove_tool <tool> [<shard> <shards>]: with a shard, only its rules are named to prove, which runs their
-# examples, and the run is green only when as many cells pass as the shard holds cases. No rule file is
-# written: a proof is of the tree as committed.
-# The grids of one job go into one file, which ci.yml hands to the release. They are of one tree, so all but
-# their cells must be alike.
+# merge_grids <grid>...: one grid of all their cells. gragas proposes the tested set from the cells a run made,
+# so each grid names only its own tools and adapters there: those lists are joined. Anything else beside the
+# cells, and the minimum engine, has to be the same in every grid.
+merge_grids() {
+  jq -s 'if (map(del(.cells, .tested_set)) | unique | length) != 1 or (map(.tested_set.minimum_engine) | unique | length) != 1
+    then error("grids differ beside their cells") else . as $all | .[0] + {cells: (map(.cells) | add)}
+    | if .tested_set == null then . else .tested_set = (reduce ("adapters", "tools", "plugins", "kits") as $k
+        ({minimum_engine: .tested_set.minimum_engine}; ([$all[].tested_set[$k] // [] | .[]] | unique) as $v
+        | if $k == "tools" or ($v | length) > 0 then .[$k] = $v else . end)) end end' "$@"
+}
+
+# The grids of one job go into one file, which ci.yml hands to the release.
 keep_grid() {
   local out=dist/grid/grid.json
   mkdir -p dist/grid
   if [ ! -e "$out" ]; then cp "$1" "$out"; return; fi
-  jq -s 'if (.[0] | del(.cells)) != (.[1] | del(.cells)) then error("two grids of one job differ beside their cells")
-    else .[0] + {cells: (.[0].cells + .[1].cells)} end' "$out" "$1" >"$out.new" || return 1
+  merge_grids "$out" "$1" >"$out.new" || return 1
   mv "$out.new" "$out"
 }
 
+# prove_tool <tool> [<shard> <shards>]: with a shard, only its rules are named to prove, which runs their
+# examples, and the run is green only when as many cells pass as the shard holds cases. No rule file is
+# written: a proof is of the tree as committed.
 prove_tool() {
   local tool=$1 shard=${2:-1} shards=${3:-1} grid=rulebook/proof/grid.json report code=0 failed=0 rule list
   local -a rules

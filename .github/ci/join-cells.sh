@@ -26,8 +26,7 @@ git diff --quiet "$PROOF_SOURCE" HEAD -- . ':!.github' || fail "the checkout dif
 grids=()
 while IFS= read -r file; do grids+=("$file"); done < <(find "$PROOF_PARTS" -type f -name grid.json | LC_ALL=C sort)
 [ "${#grids[@]}" -gt 0 ] || fail "no grid under $PROOF_PARTS"
-# A field beside the cells is not one this script knows how to join, so the grids must agree on it.
-[ "$(jq -cS 'del(.cells)' "${grids[@]}" | LC_ALL=C sort -u | grep -c .)" = 1 ] || fail "the grids differ beside their cells"
+all=$(merge_grids "${grids[@]}") || fail "the grids differ beside their cells"
 
 # Every binding with a pair of an active or trial rule, as "<tool> <rule> <examples> <asked or not> <checker or not>".
 locked=$(jq -c '[.plugins[].name]' plugins/lock.json)
@@ -107,6 +106,6 @@ while read -r tool rule want is_asked checker; do
 done <<<"$asked"
 [ "$failed" = 0 ] || fail "a rule that is asked for is not proven"
 
-jq -s --arg source "$PROOF_SOURCE" --argjson cells "$cells" '{source: $source, grid: (.[0] | .cells = $cells)}' \
-  "${grids[0]}" >"$PROOF_OUT/proofs.json"
+jq --arg source "$PROOF_SOURCE" --argjson cells "$cells" '{source: $source, grid: (.cells = $cells)}' \
+  <<<"$all" >"$PROOF_OUT/proofs.json"
 echo "joined $(jq '.grid.cells | length' "$PROOF_OUT/proofs.json") cells of $PROOF_SOURCE from ${#grids[@]} grids"
