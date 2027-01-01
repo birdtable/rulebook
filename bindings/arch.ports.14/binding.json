@@ -28,6 +28,5 @@
     "/flags/writers": "write-packages"
    }
   }
- ],
- "holds": "NOT TO BE LAID IN YET: the go module is not built."
+ ]
 }

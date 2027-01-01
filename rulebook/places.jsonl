@@ -123,6 +123,7 @@
 {"example":"projects.json","line":"The list of the projects.","one":true,"place_id":"project-list","shape":"paths"}
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
 {"example":"record.json","line":"The project's record.","one":true,"place_id":"project-record","shape":"paths"}
+{"example":["example.com/project/ui.Ask#2"],"line":"The functions that ask a question, each as import/path.Func#n, n the argument that names the answering flag, from 1.","place_id":"prompt-functions","shape":"words"}
 {"example":"tests/quarantine.json","line":"The file of the tests in quarantine.","one":true,"place_id":"quarantine-file","shape":"paths"}
 {"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
@@ -159,6 +160,7 @@
 {"example":"skip.txt","line":"The files a template update leaves alone.","one":true,"place_id":"skip-list","shape":"paths"}
 {"example":"specs.lock","line":"The lock of the API specs.","one":true,"place_id":"spec-lock","shape":"paths"}
 {"example":["db/schema.sql"],"line":"The SQLite schema files.","place_id":"sqlite-schema","shape":"paths"}
+{"example":["example.com/project/paths.Ledger@example.com/project/ledger"],"line":"Each function that makes a state file's path, with its one writer, as import/path.Func@import/path.","place_id":"state-writers","shape":"words"}
 {"example":"board.md","line":"The generated status board.","one":true,"place_id":"status-board","shape":"paths"}
 {"example":["internal/testenv/**","test/helpers/**"],"exempts":true,"line":"The test helpers that hand each spec its own store.","place_id":"store-helpers","shape":"paths"}
 {"example":"eslint-suppressions.json","line":"The ESLint suppressions file.","one":true,"place_id":"suppressions-file","shape":"paths"}
@@ -179,4 +181,6 @@
 {"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
 {"example":"dist/","line":"The one folder the web build writes its output to.","one":true,"place_id":"web-output","shape":"words"}
 {"example":".github/workflows","line":"The folder of the CI workflows.","one":true,"place_id":"workflows","shape":"paths"}
+{"example":["example.com/project/db.Open"],"line":"What opens storage for writing, and the write handle's type, each as import/path.Name or import/path.Type.Method.","place_id":"write-handle","shape":"words"}
 {"example":["internal/fsio/**"],"exempts":true,"line":"The package of the one file write helper.","place_id":"write-helper","shape":"paths"}
+{"example":["example.com/project/executor"],"exempts":true,"line":"The executor's and the store adapters' packages, and the one that puts the program together.","place_id":"write-packages","shape":"words"}

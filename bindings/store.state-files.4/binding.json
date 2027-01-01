@@ -18,6 +18,5 @@
    "pair_path": "keep/move.go",
    "misses": "A copy in another package, a move split between a function and a literal in it, a path built twice, a call through a variable, a goroutine and a dropped Sync error are not seen, nor is a removal past 4 calls deep. It reads source order and does not tie the copy to its source, so an unrelated read, write and removal in one function is red and needs the marker."
   }
- ],
- "holds": "NOT TO BE LAID IN YET: the go module is not built."
+ ]
 }
