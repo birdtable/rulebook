@@ -1,0 +1,35 @@
+# One trial of three jobs, each with the line ci.yml or pairs.yml gives it. By a push of this trial branch
+# alone. Never landed. It reads the repository and holds no secret.
+name: trial-twenty-two
+on:
+  push:
+    branches: [trial/twenty-two]
+permissions:
+  contents: read
+jobs:
+  go-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: 'true'
+      tools-file: tools.yaml
+      extra-checks: '[{"run":".github/ci/checkers-go.sh"}]'
+      links: false
+      secrets-range: false
+  eslint-2:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 15m .github/ci/prove-eslint.sh 2 4
+      validate-minutes: 20
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  eslint-4:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 15m .github/ci/prove-eslint.sh 4 4
+      validate-minutes: 20
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
