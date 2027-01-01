@@ -280,6 +280,21 @@ expect 0 "the joined cells pass: dist and the link are laid out, and no tool run
 expect 0 "a cell of ours is missing from the joined grid" laid_refused "$(ocell 0 pass)"
 expect 0 "a cell of ours failed in the joined grid" laid_refused "$(ocell 0 pass)" "$(ocell 1 fail)"
 expect 0 "a cell of ours in the joined grid has no level" laid_refused "$(ocell 0 pass)" "$(ocell 1 pass '')"
+
+# A grid does not say which binding of a rule a cell is of, so the rule's plain cells are counted with ours.
+mb=$work/mixedbook
+mkdir -p "$mb/rulebook/a/b/rules"
+cp "$ob/rulebook/checkers.jsonl" "$mb/rulebook/"
+echo '{"id":"o.1","status":"active","bindings":[{"tool":"eslint","pair":1},{"tool":"eslint","pair":2},{"tool":"eslint","checker":"mine","pair":3}]}' \
+	>"$mb/rulebook/a/b/rules/c.jsonl"
+mixed_case() {
+	local cells
+	cells=$(IFS=,; echo "$*")
+	printf '{"cells":[%s]}\n' "$cells" >"$mb/grid"
+	own_cells "$mb" "$mb/grid" "$mb/unproven"
+}
+expect 0 "a rule of plain pairs and one of ours, each with its cell" mixed_case "$(ocell 0 pass)" "$(ocell 1 pass)" "$(ocell 2 pass)"
+expect 1 "one cell short in a rule of plain pairs and one of ours" mixed_case "$(ocell 0 pass)" "$(ocell 1 pass)"
 printf '      pr-title: A title\n' >"$work/title.yml"
 expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
 echo 'name: sample' >"$work/title.yml"

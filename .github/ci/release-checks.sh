@@ -230,13 +230,16 @@ proved_rules() {
 }
 
 # own_cells <rulebook folder> <grid> <file it writes>: each binding of proved_rules has its cell in the grid,
-# and each cell passes at isolated, the level our own checkers load at, or above.
+# and each cell passes at isolated, the level our own checkers load at, or above. A cell does not say which
+# binding of its rule and tool it is of, so all of them are counted and all their cells judged.
 own_cells() {
 	local own want
 	own=$(jq -cs '[.[] | select(.from == null and .name != "go-analyzers") | .name]' "$1/rulebook/checkers.jsonl") || return 1
 	want=$(jq -cs --argjson own "$own" '[.[] | select(.status != "retired") | .id as $id | .bindings[]?
-		| select(.checker != null and (.checker | IN($own[])) and .severity != "off" and (.rung // 0) < 6) | {rule: $id, tool}]
-		| group_by([.rule, .tool]) | map(.[0] + {n: length})' "$1"/rulebook/*/*/rules/*.jsonl) || return 1
+		| select(.severity != "off" and (.rung // 0) < 6)
+		| {rule: $id, tool, own: (.checker != null and (.checker | IN($own[]))), pair} | select(.own or .pair != null)]
+		| group_by([.rule, .tool]) | map(select(any(.[]; .own)) | {rule: .[0].rule, tool: .[0].tool, n: length})' \
+		"$1"/rulebook/*/*/rules/*.jsonl) || return 1
 	jq -r --argjson want "$want" '. as $grid | if ($want | length) == 0 then empty else
 		$want[] | . as $w | [$grid.cells[] | select(.tool == $w.tool and (.binding | startswith($w.rule + "#")) and .reason != "no pair")]
 		| select(length < $w.n or (all(.result == "pass" and (.reached_level | IN("isolated", "sandboxed"))) | not))
