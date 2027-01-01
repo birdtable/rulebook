@@ -233,6 +233,7 @@ jobs:
   # for sample projects on the release of this commit. It approves plugins, so it runs on a hosted runner alone.
   # It is a call of its own because it takes longer than an extra check may, and one for each part of the
   # script, side by side. The script is red where this list is not its own.
+  # The two hook parts have longer: the hook's secret scan reads the release's plugin binaries whole.
   pairs-tools:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     strategy:
@@ -241,8 +242,8 @@ jobs:
         part: [hook-folder, hook-tag, golangci-lint, eslint, install-pnpm, install-npm, install-npm-override]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 12m .github/ci/pairs-tools.sh ${{ matrix.part }}
-      validate-minutes: 15
+      validate: timeout ${{ startsWith(matrix.part, 'hook-') && '20m' || '12m' }} .github/ci/pairs-tools.sh ${{ matrix.part }}
+      validate-minutes: ${{ startsWith(matrix.part, 'hook-') && 25 || 15 }}
       links: false
       secrets-range: false
   verdict:
