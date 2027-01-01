@@ -62,7 +62,6 @@ plugins:
   knip@4.0.0: {tag: knip/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:3883978199d037ccb5d9764789040279f9f8937868f6cb8c702a5981de62d4ec"}
   lychee@5.0.0: {tag: lychee/v5.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:81571bf04a241fab2820ad64dc732a37c48dae0089af4893869cc3f722d671ec"}
   markdownlint-cli2@4.0.1: {tag: markdownlint-cli2/v4.0.1, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:78bffa66d9de6de8ae7dc6d20d4c236e2eda40b84e736ac25b595dba4c3012e3"}
-  prettier@4.0.0: {tag: prettier/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:66b1998fda9f1af3ef95b886d5762aca74e6de549158bdd1bf29e73d877a0094"}
   rulebook-checks@1.0.0: {tag: rulebook-checks/v1.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:bb22a328a2c4d143003ddf7a26511ebf66937fc1242739aa5ce9001f794cae5d"}
   spectral@4.0.0: {tag: spectral/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:ebefbc7ecb12602a07916f95e79538bdd6ac6dc5702b2806135721638fba520e"}
   squawk@5.0.0: {tag: squawk/v5.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:4e3c47de5d3085e57324bafcc3e16219e328366f574cbcaa34f30a0031004edc"}

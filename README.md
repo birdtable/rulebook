@@ -171,7 +171,6 @@ Release 7.0.0 locks these plugins from
 | goreleaser | 1.0.0 |
 | html-validate | 4.0.1 |
 | lychee | 5.0.0 |
-| prettier | 4.0.0 |
 | spectral | 4.0.0 |
 | squawk | 5.0.0 |
 | stylelint | 4.1.0 |
