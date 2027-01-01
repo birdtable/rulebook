@@ -1,13 +1,18 @@
-# gitleaks' own rules, and two allowances.
+# gitleaks' own rules, and three allowances.
 #
-# The golangci-lint plugin's recorded entries list holds linter names as
+# The golangci-lint plugin's recorded entries lists hold linter names as
 # {"key":"<linter>"}, and generic-api-key reads the long one, exhaustruct_v5, as
-# a key. It holds only where all three are so: that rule, that one recorded
-# response.json in any version of the plugin, and that one name, written out.
+# a key. It holds only where all three are so: that rule, the recorded
+# response.json of cases 1, 26, 27, 28 and 31 entries in any version of the
+# plugin, and that one name, written out.
 #
 # The second is for the built release bundle: ten ast-grep entry names, each
 # written out whole, under that rule and in two places alone: bundle.json at the
 # root, and built/bundle.json, where hooks/pre-push lays a release it scans.
+#
+# The third is for the ast-grep plugin's fixture of untouched rules: twelve rule
+# names of this rulebook, each written out whole, under that rule and in that one
+# request.json in any version of the plugin.
 title = "rulebook"
 
 [extend]
@@ -18,8 +23,8 @@ description = "A linter's name in the golangci-lint plugin's recorded entries, r
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "match"
-paths = ['''^plugins/golangci-lint/[0-9]+\.[0-9]+\.[0-9]+/testdata/cases/1-entries/response\.json$''']
-regexes = ['''^key":"exhaustruct_v5"$''']
+paths = ['''^plugins/golangci-lint/[0-9]+\.[0-9]+\.[0-9]+/testdata/cases/(1|26|27|28|31)-entries/response\.json$''']
+regexes = ['''^key":[ ]?"exhaustruct_v5"$''']
 
 [[allowlists]]
 description = "Ten ast-grep entry names in the built release bundle, read as generic API keys"
@@ -39,3 +44,11 @@ regexes = [
   '''^key":[ ]"tests-isolation-10-shuffle"$''',
   '''^key":[ ]"ts-lint-3-warn-biome"$''',
 ]
+
+[[allowlists]]
+description = "Twelve rule names of this rulebook in the ast-grep plugin's fixture of untouched rules"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''^plugins/ast-grep/[0-9]+\.[0-9]+\.[0-9]+/testdata/untouched/request\.json$''']
+regexes = ['''^(supply-provenance-2-header|tests-admission-5-conditional|tests-admission-5-early-return|tests-admission-5-conditional-tsx|tests-generated-3-anti-vacuity|tests-isolation-1-whole-environ|tests-isolation-10-shuffle|aws-iam-2-publish-to-any|dynamodb-keys-1-parts|dynamodb-keys-1-parts-tsx|dynamodb-queries-1-scan|ts-lint-3-warn-biome)$''']
