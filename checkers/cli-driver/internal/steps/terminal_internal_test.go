@@ -3,6 +3,7 @@ package steps
 import (
 	"context"
 	"errors"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -33,6 +34,43 @@ func TestACommandAtATerminalIsRecordedAsOneStream(t *testing.T) {
 	}
 	if s.Exit != 3 || !strings.Contains(string(s.Stdout), "no command") || s.Stderr != nil || s.Terminal == nil {
 		t.Errorf("exit %d, terminal %v, stdout %q, stderr %q; want 3 and the words of stderr in stdout", s.Exit, s.Terminal, s.Stdout, s.Stderr)
+	}
+}
+
+// The record states the size of the case's terminal, so that size is what the program has to find.
+func TestACommandAtATerminalFindsItsSize(t *testing.T) {
+	s, err := atTerminal(t.Context(), atShelf(t, time.Minute, MaxOutput), []string{"size"}, casefile.Terminal{Cols: 61, Rows: 23})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(s.Stdout); got != "61 by 23\r\n" {
+		t.Errorf("the program found %q, want 61 by 23", got)
+	}
+}
+
+// Opening /dev/tty shows nothing where the tests have no terminal themselves, so the session is read.
+func TestACommandAtATerminalHasASessionOfItsOwn(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the session is read from /proc")
+	}
+	s, err := atTerminal(t.Context(), atShelf(t, time.Minute, MaxOutput), []string{"session"}, sized)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ids := strings.Fields(string(s.Stdout)); s.Exit != 0 || len(ids) != 2 || ids[0] != ids[1] {
+		t.Errorf("exit %d and %q, want the process id twice", s.Exit, s.Stdout)
+	}
+}
+
+// Unlike a piped step, a step at a terminal is recorded where the program left a process in its group.
+func TestAProcessLeftInTheGroupAtATerminalIsRecorded(t *testing.T) {
+	for _, command := range []string{"leave", "leave-holding"} {
+		t.Run(command, func(t *testing.T) {
+			s, err := atTerminal(t.Context(), atShelf(t, time.Minute, MaxOutput), []string{command}, sized)
+			if err != nil || s.Exit != 0 {
+				t.Errorf("step %+v, error %v; want a record with exit 0", s, err)
+			}
+		})
 	}
 }
 

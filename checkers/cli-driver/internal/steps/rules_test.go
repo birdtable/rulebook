@@ -98,7 +98,8 @@ var keptBy = map[string]func(at []steps.Step) bool{
 	},
 }
 
-// keptAt is the same for a rule's cases at a terminal, whose files are holds-<name>.json and breaks-<name>.json.
+// keptAt is the same for the cases beside a rule's first two, whose files are holds-<name>.json and
+// breaks-<name>.json. All but line-width-piped run at a terminal.
 var keptAt = map[string]struct {
 	rule, name string
 	kept       func(at []steps.Step) bool
@@ -110,7 +111,10 @@ var keptAt = map[string]struct {
 		return shows(at) && !strings.Contains(screen(at), "\x1b[")
 	}},
 	"narrow-lines": {"cli.environment.2", "terminal", func(at []steps.Step) bool { return shows(at) && within(at, 60) }},
-	"line-width":   {"cli.environment.2", "wide", func(at []steps.Step) bool { return shows(at) && within(at, 96) }},
+	"line-width":   {"cli.environment.2", "wide", func(at []steps.Step) bool { return shows(at) && within(at, 60) }},
+	"line-width-piped": {"cli.environment.2", "columns", func(at []steps.Step) bool {
+		return at[2].Terminal == nil && screen(at) != "" && within(at, 96)
+	}},
 	"piped-no-question": {"cli.environment.5", "terminal", func(at []steps.Step) bool {
 		return at[2].Exit == 0 && strings.Contains(screen(at), "name of the note? ") && strings.Contains(screen(at), "ready")
 	}},
@@ -168,6 +172,13 @@ func hasKeys(out []byte, keys ...string) bool {
 func plain(at []steps.Step) bool {
 	out := string(at[2].Stdout) + string(at[2].Stderr)
 	return out != "" && !strings.ContainsAny(out, "\x1b\r")
+}
+
+// The bad side of cli.environment.5 is red by its colour too, so its question is held by name.
+func TestTheBreakingPipedRunAsks(t *testing.T) {
+	if at := sideOf(t, "cli.environment.5", "breaks"); !strings.Contains(screen(at), "name of the note? ") {
+		t.Errorf("the piped run wrote %q, want the question", at[2].Stdout)
+	}
 }
 
 func TestTheCasesOfARuleTellItsSidesApart(t *testing.T) {

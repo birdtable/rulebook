@@ -7,7 +7,7 @@
   ],
   "env": {
     "TERM": "xterm",
-    "COLUMNS": "200"
+    "COLUMNS": "90"
   },
   "seconds": 60,
   "files": [
@@ -17,7 +17,7 @@
     }
   ],
   "terminal": {
-    "cols": 200,
+    "cols": 60,
     "rows": 24
   }
 }

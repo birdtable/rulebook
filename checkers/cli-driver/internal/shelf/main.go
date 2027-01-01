@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -10,7 +11,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
+
+	"golang.org/x/term"
 )
 
 func main() {
@@ -95,6 +99,30 @@ func run(command string, apply bool) error {
 	case "flood": // writes one byte more than an output may hold
 		_, err := os.Stdout.Write(make([]byte, 16<<20+1))
 		return err
+	case "size": // the size of the terminal it writes to
+		cols, rows, err := term.GetSize(int(os.Stdout.Fd()))
+		if err != nil {
+			return err
+		}
+		fmt.Println(cols, "by", rows)
+		return nil
+	case "session": // its own id and its session's, as Linux states them
+		stat, err := os.ReadFile("/proc/self/stat")
+		if err != nil {
+			return err
+		}
+		// the fields after the name in brackets are the state, the parent, the group and the session
+		fields := strings.Fields(string(stat[bytes.LastIndexByte(stat, ')')+1:]))
+		fmt.Println(os.Getpid(), fields[3])
+		return nil
+	case "leave-holding": // as leave, and the process it started holds its output
+		self, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		child := exec.Command(self, "hang")
+		child.Stdout = os.Stdout
+		return child.Start()
 	case "die": // ends with no exit code
 		self, err := os.FindProcess(os.Getpid())
 		if err != nil {

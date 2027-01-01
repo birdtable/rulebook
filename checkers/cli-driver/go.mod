@@ -7,6 +7,7 @@ require (
 	github.com/birdtable/go-files v0.37.0
 	github.com/birdtable/go-proc v0.56.0
 	github.com/birdtable/go-testkit v0.18.0
+	golang.org/x/term v0.47.0
 )
 
 require (
@@ -16,6 +17,5 @@ require (
 	github.com/charmbracelet/x/xpty v0.1.4 // indirect
 	github.com/creack/pty v1.1.24 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/term v0.47.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 )

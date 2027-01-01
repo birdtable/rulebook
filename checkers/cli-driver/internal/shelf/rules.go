@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"golang.org/x/term"
 )
 
 // A case that names a behaviour in home/behaviour, as "<rule> holds" or "<rule> breaks", gets a program that keeps
@@ -125,8 +127,15 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 			fmt.Println("ready")
 		}
 	case "cli.environment.2":
+		// the terminal's width wins, else COLUMNS
 		width := 0
-		if columns := os.Getenv("COLUMNS"); columns != "" {
+		if onTerminal() {
+			n, _, err := term.GetSize(int(os.Stdout.Fd()))
+			if err != nil {
+				return 0, err
+			}
+			width = n
+		} else if columns := os.Getenv("COLUMNS"); columns != "" {
 			n, err := strconv.Atoi(columns)
 			if err != nil {
 				return 0, err

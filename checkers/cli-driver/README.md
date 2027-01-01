@@ -39,9 +39,11 @@ answers are typed there. The case sets `TERM`.
 
 - What the command wrote is one stream, as the terminal gave it: stdout and stderr in the order they arrived, a newline
   as `\r\n`, and what was typed echoed unless the command turns echo off.
-- The terminal is not the command's controlling terminal, so a command that opens `/dev/tty` does not reach it.
-- The command's process group is ended with it. A process it left running that let go of the terminal is not reported,
-  unlike one left by a piped run.
+- The command has a session of its own with no controlling terminal, so `/dev/tty` does not open, as in a piped step.
+- The command's process group is killed when the command ends, and nothing says whether a process was left in it: the
+  run is recorded, also when that process held the terminal. What it would still have written is in no listing and not
+  on the screen. So a run at a terminal says nothing of a command that leaves work behind, and no rule that reads the
+  listings (cli.commands.2, cli.commands.4) is to be judged by one.
 
 Each answer is typed once its `await` has been written, in their order:
 
@@ -60,9 +62,10 @@ and moved in whole, so a run that broke off has none.
 Nothing is recorded when
 
 - a step reaches the deadline, or ends with no exit code
-- at a terminal, the command ends before a prompt it was to answer, or a process it started still holds the terminal
-- a step may have left a process running when it exited, or a process that left its tree still holds its output: what
-  such a process would have written is in no listing. Let the command wait for what it starts, then run the driver
+- at a terminal, the command ends before a prompt it was to answer, or a process that left its group still holds the
+  terminal
+- a piped step may have left a process running when it exited, or a process that left its tree still holds its output:
+  what such a process would have written is in no listing. Let the command wait for what it starts, then run the driver
   again. In a container, start it with an init that reaps (`docker run --init`)
 - a listing fails, for example at a file nobody can read
 - an output is over 16 MiB, `run.json` is over 1 MiB, or all of them are over 64 MiB together
@@ -108,6 +111,7 @@ with is in the case file, in the tree the record names.
 `testdata/cases` holds, for each of twenty-eight rules, a case whose command keeps the rule and one whose command breaks it,
 each in the part such a run can show. A rule whose judge needs a terminal has cases at one too, `holds-<name>.json` and
 `breaks-<name>.json`; cli.environment.5 has only the holding one, since its breaking run is the piped one.
+The pair `columns` of cli.environment.2 is piped.
 
 ## What it does not see
 
