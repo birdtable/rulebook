@@ -1,9 +1,10 @@
 {"example":"access-patterns.json","line":"The list of access patterns, each with its function.","one":true,"place_id":"access-patterns","shape":"paths"}
+{"example":["src/actor.ts"],"exempts":true,"line":"The module that makes the service's actor.","place_id":"actor-module","shape":"paths"}
 {"example":["infra/alarms.ts"],"exempts":true,"line":"The shared alarm component.","place_id":"alarm-component","shape":"paths"}
 {"example":"gate/calls.json","line":"The allow file of the exceptions a checker reads.","one":true,"place_id":"allow-file","shape":"paths"}
 {"example":["allowed-console.json"],"line":"The lists of allowed entries, as JSON arrays.","place_id":"allowed-lists","shape":"paths"}
 {"example":["api/*.json"],"line":"The API contract and the schema files of its answers, as JSON.","place_id":"answer-schemas","shape":"paths"}
-{"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network.","place_id":"api-client","shape":"paths"}
+{"example":["**/gateway/**"],"exempts":true,"line":"The files of the one client module, which may reach the network, and of the build tools that do.","place_id":"api-client","shape":"paths"}
 {"example":["oasdiff:breaking"],"line":"The command that compares the public API with the last release, as one word with a colon for each space (oasdiff:breaking); a second word is another command, and an npm script with a colon in its name can't be named.","place_id":"api-compare","shape":"words"}
 {"example":"api/openapi.json","line":"The API contract as one JSON file, which carries the contract's number.","one":true,"place_id":"api-contract","shape":"paths"}
 {"example":["src/shell/router.ts"],"line":"The files of the app router.","place_id":"app-router","shape":"paths"}
@@ -20,6 +21,7 @@
 {"example":"brand.txt","line":"The file of brand literals, one a line.","one":true,"place_id":"brand-names","shape":"paths"}
 {"example":["src/**"],"line":"The files that must not write a brand literal.","place_id":"branded-sources","shape":"paths"}
 {"example":"gate/budgets.json","line":"The time budgets of the tests.","one":true,"place_id":"budgets-file","shape":"paths"}
+{"example":["**/cache/policy.ts"],"exempts":true,"line":"The one file of the cache freshness settings.","place_id":"cache-policy","shape":"paths"}
 {"example":"CHANGELOG.md","line":"The changelog of the releases.","one":true,"place_id":"changelog","shape":"paths"}
 {"example":["**/shared/client/**"],"exempts":true,"line":"The files of the shared client constructor, where retry lives.","place_id":"client-constructor","shape":"paths"}
 {"example":"closures.json","line":"The table of each program's folder and its allow file.","one":true,"place_id":"closure-table","shape":"paths"}
