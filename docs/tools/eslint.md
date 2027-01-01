@@ -211,41 +211,40 @@ The plugin's README names two rarer ones.
 
 These depend on the project's own module names and paths, or on a setting the generator cannot write yet, so a
 project adds them after `preset`. ESLint replaces a rule's setting where a later object sets the rule again and
-does not merge the two, so a project's own ban extends the preset's setting: set `no-restricted-imports` afresh
-and every ban of the preset is lost. The names below are examples; put the project's own.
+does not merge the two. The preset sets `no-restricted-imports` and `no-restricted-syntax` in several objects, one
+for each set of files, so no one object holds the whole list. A project's own ban is added to each of those objects,
+in its place: each keeps its files and its own list. The names below are examples; put the project's own.
 
 ```js
 import preset from "./.gragas/presets/eslint/eslint.config.mjs";
 
-const [severity, held] = preset.findLast((c) => c.rules?.["no-restricted-imports"]).rules["no-restricted-imports"];
+// adds to the setting of one rule in every object of the preset that sets it
+const extend = (config, name, add) =>
+  config.map((entry) => {
+    const setting = entry.rules?.[name];
+    if (!Array.isArray(setting)) return entry;
+    return { ...entry, rules: { ...entry.rules, [name]: add(setting) } };
+  });
+
+const imports = extend(preset, "no-restricted-imports", ([severity, held]) => [
+  severity,
+  { ...held, patterns: [...(held?.patterns ?? []), { group: ["../../*"], message: "import a module through its public entry." }] },
+]);
+const rulebook = extend(imports, "no-restricted-syntax", (setting) => [
+  ...setting,
+  { selector: "LabeledStatement", message: "no labels here." },
+]);
 
 export default [
-  ...preset,
-  {
-    linterOptions: { reportUnusedDisableDirectives: "error" },
-    rules: {
-      "no-restricted-imports": [severity, {
-        paths: held.paths,
-        patterns: [...(held.patterns ?? []), { group: ["../../*"], message: "import a module through its public entry." }],
-      }],
-    },
-  },
+  ...rulebook,
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
   // the one folder that may read the environment (service.config.1)
   { files: ["src/config/**"], rules: { "no-restricted-properties": "off" } },
 ];
 ```
 
-`no-restricted-syntax` is replaced the same way. Its setting is the severity and then one object for each banned
-selector, so a project's own selector goes after the preset's:
-
-```js
-const [level, ...banned] = preset.findLast((c) => c.rules?.["no-restricted-syntax"]).rules["no-restricted-syntax"];
-
-// in the project's own object, after `preset`
-"no-restricted-syntax": [level, ...banned, { selector: "LabeledStatement", message: "no labels here." }],
-```
-
-ESLint gives no message when a setting is replaced: the preset's bans just stop being reported.
+The project's ban holds on the files where the preset sets the rule. ESLint gives no message when a setting is
+replaced: a later object that sets one of these two rules afresh stops the preset's bans of it being reported.
 
 The book binds its import bans one named entry at a time (`no-restricted-imports:<name>`), and the ESLint
 plugin merges them into the rule's one setting. The module that owns a job (the shared client, the identity owner) takes
