@@ -51,10 +51,10 @@
 {"example":["README.md","docs/**"],"line":"The documents.","place_id":"documents","shape":"paths"}
 {"example":["src/domains/*"],"line":"The folders that are each one domain.","place_id":"domain-modules","shape":"paths"}
 {"example":"duplicates.baseline","line":"The duplicates allowed so far.","one":true,"place_id":"duplicate-baseline","shape":"paths"}
-{"example":["web/dist"],"line":"The folders a built page is embedded from.","place_id":"embedded-pages","shape":"paths"}
+{"example":["web/dist"],"line":"The folders a built page is embedded from, which a build writes.","place_id":"embedded-pages","shape":"words"}
 {"example":["cmd/**"],"line":"The folders of the programs' entry points.","place_id":"entry-points","shape":"paths"}
-{"example":"reports/eslint-printed.json","line":"The config ESLint prints for the files, as the run made it.","one":true,"place_id":"eslint-printed","shape":"paths"}
-{"example":"reports/eslint.json","line":"ESLint's report, as the run made it.","one":true,"place_id":"eslint-report","shape":"paths"}
+{"example":"reports/eslint-printed.json","line":"The config ESLint prints for the files, as the run made it.","one":true,"place_id":"eslint-printed","shape":"words"}
+{"example":"reports/eslint.json","line":"ESLint's report, as the run made it.","one":true,"place_id":"eslint-report","shape":"words"}
 {"example":"events/catalogue.json","line":"The catalogue of event families.","one":true,"place_id":"event-catalogue","shape":"paths"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
