@@ -1,0 +1,1 @@
+await publishOrderPlaced(order);

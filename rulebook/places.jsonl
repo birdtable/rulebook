@@ -35,6 +35,7 @@
 {"example":"infra/budget.json:/limit","line":"Where the cluster's connection limit is written.","one":true,"place_id":"connection-limit","shape":"words"}
 {"example":["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"],"line":"For each service, where its concurrency and its pool size are written.","place_id":"connection-users","shape":"words"}
 {"example":["pins/*.json"],"line":"The pins of the examples taken from other programs.","place_id":"consumer-pins","shape":"paths"}
+{"example":"defineRoute","line":"The function that builds a route contract, as the one name it is called by.","one":true,"place_id":"contract-builder","shape":"words"}
 {"example":"api/readers.txt","line":"The file that says owned or independent: who reads the contract.","one":true,"place_id":"contract-readers","shape":"paths"}
 {"example":"copies.json","line":"The list of copies that are kept independent.","one":true,"place_id":"copies","shape":"paths"}
 {"example":"shared.manifest.json","line":"The manifest of path and hash of the shared files.","one":true,"place_id":"copy-manifest","shape":"paths"}
@@ -56,6 +57,9 @@
 {"example":"reports/eslint-printed.json","line":"The config ESLint prints for the files, as the run made it.","one":true,"place_id":"eslint-printed","shape":"words"}
 {"example":"reports/eslint.json","line":"ESLint's report, as the run made it.","one":true,"place_id":"eslint-report","shape":"words"}
 {"example":"events/catalogue.json","line":"The catalogue of event families.","one":true,"place_id":"event-catalogue","shape":"paths"}
+{"example":["order"],"line":"The event families this service owns, each the start of its event names.","place_id":"event-families","shape":"words"}
+{"example":["example.com/shop/events"],"line":"The generated packages of the events as the public contract defines them, by import path.","place_id":"event-packages","shape":"words"}
+{"example":["example.com/shop/internal/bus.Publish:1"],"line":"The functions that publish an event, each as import/path.Func:n, where n counts the event name's argument from 1.","place_id":"event-publishers","shape":"words"}
 {"example":["src/consumers/**","internal/consumers/**"],"line":"The files that read events from another program.","place_id":"event-readers","shape":"paths"}
 {"example":["events/*.json"],"line":"The committed schema files of the event payloads.","place_id":"event-schemas","shape":"paths"}
 {"example":"events/subscriptions.json","line":"The list of which domain subscribes to which event family.","one":true,"place_id":"event-subscriptions","shape":"paths"}
@@ -110,6 +114,7 @@
 {"example":"no-docs.json","line":"The record of the changes that need no document.","one":true,"place_id":"no-docs","shape":"paths"}
 {"example":["infra/mail.ts"],"line":"The infrastructure files of the consumers that call an outside API.","place_id":"outbound-consumers","shape":"paths"}
 {"example":["internal/outbox/**"],"exempts":true,"line":"The package that writes the outbox.","place_id":"outbox-package","shape":"paths"}
+{"example":["example.com/shop/internal/outbox.Write:1"],"line":"The functions that write an outbox row, each as import/path.Func:n, where n counts the payload's argument from 1.","place_id":"outbox-writes","shape":"words"}
 {"example":"readers.txt","line":"The list of the commands whose output a program reads.","one":true,"place_id":"output-readers","shape":"paths"}
 {"example":"events/examples.json","line":"The example file with a sample of each outward event.","one":true,"place_id":"outward-event-examples","shape":"paths"}
 {"example":"events/types.json","line":"The closed list of a daemon's outward events, each with its version.","one":true,"place_id":"outward-events","shape":"paths"}
@@ -120,6 +125,8 @@
 {"example":["internal/p"],"line":"The folders of the parser packages.","place_id":"parser-packages","shape":"paths"}
 {"example":"catalogue.md","line":"The file that lists the parts.","one":true,"place_id":"part-catalogue","shape":"paths"}
 {"example":["internal/paths/**"],"exempts":true,"line":"The package that makes every state path.","place_id":"paths-package","shape":"paths"}
+{"example":["example.com/shop/internal/auth.Require:1"],"line":"The functions that check a permission, each as import/path.Func:n, where n counts the permission's argument from 1.","place_id":"permission-checks","shape":"words"}
+{"example":["example.com/shop/perm"],"line":"The generated packages that declare the permissions, by import path.","place_id":"permission-registry","shape":"words"}
 {"example":"authz/permissions.json","line":"The permission definitions and the roles that map them.","one":true,"place_id":"permissions","shape":"paths"}
 {"example":"platform.txt","line":"The file of platform words, one a line.","one":true,"place_id":"platform-words","shape":"paths"}
 {"example":["internal/port/fake/**"],"line":"The files of the fakes of the ports.","place_id":"port-fakes","shape":"paths"}
@@ -133,6 +140,7 @@
 {"example":"project.json","line":"The file of the project's kind, framework and exceptions.","one":true,"place_id":"project-parameters","shape":"paths"}
 {"example":"record.json","line":"The project's record.","one":true,"place_id":"project-record","shape":"paths"}
 {"example":["example.com/project/ui.Ask:2"],"line":"The functions that ask a question, each as import/path.Func:n, n the argument that names the answering flag, from 1.","place_id":"prompt-functions","shape":"words"}
+{"example":["src/events/publish/**","internal/publish/**","publish/**"],"exempts":true,"line":"The package that validates an event and sends it.","place_id":"publisher-files","shape":"paths"}
 {"example":"tests/quarantine.json","line":"The file of the tests in quarantine.","one":true,"place_id":"quarantine-file","shape":"paths"}
 {"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
