@@ -4,11 +4,13 @@
 # pairs.yml. It calls prepare.sh itself, since it is an extra check, where nothing else does. Nothing from the
 # event reaches this script.
 set -eo pipefail
+. .github/ci/pins.sh
 . .github/ci/prove.sh
 bash .github/ci/prepare.sh now
 PATH="${RUNNER_TEMP:?}/gragas:$PATH"
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
+pinned_node "$work"
 cp .github/ci/prove-cruiser/package.json .github/ci/prove-cruiser/package-lock.json "$work/"
 npm ci --prefix "$work" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
 # The plugin reads the package below the checkout's node_modules, so it stands there too. The program still runs
