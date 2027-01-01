@@ -8,6 +8,7 @@
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
+. .github/ci/release-checks.sh
 if [ "$1" = whole ]; then
   whole_list eslint "$2" "$3" .github/workflows/ci.yml eslint
   exit
@@ -15,6 +16,7 @@ fi
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 pinned_node "$work"
 node_tools .github/ci/pairs-tools "$work"
+lay_checkers "$work"
 version=$(jq -r .version "$work/node_modules/eslint/package.json")
 echo "eslint $version"
 name_tool eslint "$version" "$work/node_modules/eslint/bin/eslint.js"
