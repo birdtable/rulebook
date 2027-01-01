@@ -263,7 +263,7 @@ prove_tool() {
   return "$failed"
 }
 
-# other_pairs: the pairs prove-other.sh runs through the tools themselves, as
+# other_pairs: the pairs of rules in force that prove-other.sh runs through the tools themselves, as
 # "<rule> <tool> <pair> <entry> <pair_path> <value>".
 other_pairs() {
   jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?

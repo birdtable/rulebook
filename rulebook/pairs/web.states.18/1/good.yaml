@@ -1,0 +1,14 @@
+openapi: 3.1.0
+info:
+  title: Orders
+  version: "1"
+paths:
+  /orders/{id}:
+    put:
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: If-Match, in: header, required: true, schema: {type: string}}
+      responses:
+        "204": {description: no}
+        "404": {description: no}
+        "412": {description: no}
