@@ -144,7 +144,7 @@ proofs_into() {
 	mkdir -p "$clone/rulebook/proof" "$clone/node_modules"
 	cp "$work/grid.json" "$clone/rulebook/proof/grid.json"
 	printf '/rulebook/proof/grid.json\n/node_modules/\n' >>"$clone/.git/info/exclude"
-	for lock in pairs-tools other-tools prove-cruiser; do
+	for lock in pairs-tools other-tools prove-cruiser prove-tools; do
 		mkdir "$1/$lock"
 		cp ".github/ci/$lock/package.json" ".github/ci/$lock/package-lock.json" "$1/$lock/"
 		npm ci --prefix "$1/$lock" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/

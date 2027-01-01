@@ -120,6 +120,15 @@ drift() {
 		"$work/drift/.github/workflows/"
 	[ -z "${4:-}" ] || { grep -v -F -- "$4" "$root/.github/workflows/release.yml" >"$work/drift/.github/workflows/release.yml"; }
 	awk "$3" "$root/.github/workflows/ci.yml" >"$work/drift/.github/workflows/ci.yml"
+	cp -R "$root/tools.yaml" "$root/plugins" "$root/rulebook" "$work/drift/"
+	local lock
+	for lock in pairs-tools other-tools prove-cruiser prove-tools; do
+		mkdir -p "$work/drift/.github/ci/$lock"
+		cp "$root/.github/ci/$lock/package.json" "$work/drift/.github/ci/$lock/"
+	done
+	if [ -n "${5:-}" ]; then
+		jq "$5" "$root/.github/ci/other-tools/package.json" >"$work/drift/.github/ci/other-tools/package.json"
+	fi
 	(cd "$work/drift" && bash "$root/.github/ci/proofs-drift.sh") >"$work/said" 2>&1 || got=1
 	if [ "$got" != "$want" ]; then
 		cat "$work/said"
@@ -132,6 +141,7 @@ drift 0 "proofs.yml is ci.yml's proving jobs" '{ print }'
 drift 1 "a proving command changed in ci.yml alone" '{ sub(/prove-record.sh$/, "prove-record.sh x"); print }'
 drift 1 "a proving job of ci.yml that proofs.yml lacks" '{ print } /^jobs:$/ { print "  more:\n    with:\n      validate-artifact: dist/grid" }'
 drift 1 "a shard the release does not name" '{ print }' 'eslint (3) / validate'
+drift 1 "a package locked at another version than its plugin pins" '{ print }' '' '.dependencies.knip = "0.0.0"'
 
 cd "$root"
 if ! grep -q -E '^        part: \[.*[[ ]golangci-lint[],]' .github/workflows/ci.yml; then
