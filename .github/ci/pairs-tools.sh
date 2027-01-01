@@ -124,6 +124,12 @@ cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json 
 # The preset imports its plugins itself, so it is loaded from beside them.
 cp "$ts_built/eslint/eslint.config.mjs" "$work/node/"
 npm ci --prefix "$work/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+# The preset imports the rulebook's own checker through the rulebook's package. It is built as a release holds it
+# and set beside the other packages, after npm ci, which empties node_modules.
+bash .github/ci/checkers-build.sh "$work/node-checkers"
+mkdir "$work/node/node_modules/gragas-rules"
+cp package.json "$work/node/node_modules/gragas-rules/"
+cp -R "$work/node-checkers" "$work/node/node_modules/gragas-rules/checkers"
 
 echo "commit $(git rev-parse HEAD)"
 if has golangci-lint; then echo "golangci-lint $lint_version"; fi

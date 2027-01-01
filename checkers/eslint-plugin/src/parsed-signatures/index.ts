@@ -1,6 +1,7 @@
 // ts.type-safety.5: what a module exports names no any, unknown, raw JSON or
-// untyped record. The config points the rule at the core modules. It reads
-// types, not text, so an alias over a record is seen as the record.
+// untyped record. `core` names the core modules' files; left out, every file
+// the config gives the rule is one. It reads types, not text, so an alias over a record is seen as the record.
+import path from "node:path";
 import type { Rule } from "eslint";
 import type ts from "typescript";
 
@@ -149,7 +150,13 @@ export const parsedSignatures: Rule.RuleModule = {
     docs: {
       description: `an exported signature that names no parsed type (${rule})`,
     },
-    schema: [],
+    schema: [
+      {
+        type: "object",
+        additionalProperties: false,
+        properties: { core: { type: "array", minItems: 1, items: { type: "string", minLength: 1 }, uniqueItems: true } },
+      },
+    ],
     messages: {
       unparsed: "{{where}} is {{what}}: parse it at the adapter into a named type (" + rule + ")",
     },
@@ -160,6 +167,11 @@ export const parsedSignatures: Rule.RuleModule = {
     if (!program || !toTS || !toES) {
       // No types is no answer: the run fails, it does not pass.
       throw new Error(`rulebook/parsed-signatures needs type information: set parserOptions.projectService (${rule})`);
+    }
+    const core = (context.options[0] as { core?: string[] } | undefined)?.core;
+    const own = path.relative(context.cwd, context.filename);
+    if (core && !core.some((glob) => path.matchesGlob(own, glob))) {
+      return {};
     }
     const checker = program.getTypeChecker();
     const find = judge(checker, program);

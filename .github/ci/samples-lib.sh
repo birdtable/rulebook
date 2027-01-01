@@ -69,7 +69,9 @@ sample() {
 		places=$(sample_places "$3")
 		[ -z "$places" ] || name_places "$folder" "$places"
 	else
-		case ,$3, in *,react,*) name_places "$folder" ;; esac
+		# The two places React's ast-grep rules wait for, and the core's folder, which the ESLint rule of the
+		# rulebook's own checker waits for: its pair sits under internal/core/.
+		case ,$3, in *,react,*) name_places "$folder" '{"views":["src/views/**"],"routes":["src/routes/**"],"layers":{"core":["internal/core/**"]}}' ;; esac
 	fi
 	configure "$folder" "$part"
 	[ -z "${every_place:-}" ] || script_folders "$folder"

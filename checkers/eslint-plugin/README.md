@@ -88,7 +88,8 @@ nothing at `argument` is reported by `registered-events`.
 and for `window` under the folders in `browser`. Until `browser` is filled, a browser script is asked for `process`.
 `compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing, and neither when `client` names a file that is not there, as a rule here sees one file and reads no disk. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
 
-`parsed-signatures` takes no option: turn it on for the core modules alone, with type information
+`parsed-signatures` takes `core`, the globs of the core modules' files, from the folder ESLint runs in; with no
+`core`, every file the config gives the rule is judged. It needs type information
 (`parserOptions.projectService`). Without types it fails the run. It reads each export's type: parameters, results,
 properties and public members, through aliases and into the project's own types. It does not see:
 
