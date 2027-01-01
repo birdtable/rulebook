@@ -113,7 +113,7 @@ jobs:
       needs.rulebook-checks-pairs.result == 'success'
     strategy:
       matrix:
-        tool: [actionlint, agnix, ast-grep, changie, commitlint, dependency-cruiser, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
+        tool: [actionlint, agnix, ast-grep, changie, commitlint, dependency-cruiser, eslint, go, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
