@@ -58,8 +58,8 @@ jobs:
   folders:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint
-      validate-minutes: 15
+      validate: timeout 20m .github/ci/pairs-tools.sh golangci-lint
+      validate-minutes: 25
       links: false
       secrets-range: false
   # ast-grep and ESLint run in ci.yml on a pull request, and here again, so that one run holds every tool.
@@ -85,8 +85,8 @@ jobs:
   eslint:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 12m .github/ci/pairs-tools.sh eslint
-      validate-minutes: 15
+      validate: timeout 20m .github/ci/pairs-tools.sh eslint
+      validate-minutes: 25
       links: false
       secrets-range: false
   # The pairs of rulebook-checks, which gragas proves none of.

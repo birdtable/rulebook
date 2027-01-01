@@ -13,21 +13,25 @@ locked="actionlint ast-grep eslint golangci-lint jscpd knip markdownlint-cli2 sy
 ts_only="jscpd knip syncpack"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
-# pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
+# pin says untagged, from the pinned commit, downloaded once for all the plugins pinned to it; and the golangci-lint release tools.yaml pins, first on PATH.
 fetch_tools() {
 	local name version digest ref tag object commit
 	. .github/ci/release-checks.sh
 	pins=$(lock_pins "$root" folder) || return 1
-	mkdir -p "$work/bundles" "$work/bin"
+	mkdir -p "$work/bundles" "$work/commits" "$work/bin"
 	while read -r ref digest; do
 		name=${ref%@*} version=${ref#*@}
 		read -r tag object commit <<<"$(sed -n -E "s#^  ${ref//./\\.}: \{tag: ([^,]+), object: ([0-9a-f]{40}|untagged), commit: ([0-9a-f]{40}),.*#\1 \2 \3#p" tools.yaml)"
 		[ -n "$commit" ] || { echo "::error file=tools.yaml::no pin of $ref"; return 1; }
 		if [ "$object" = untagged ]; then
-			# No tag to take yet: the pinned commit alone is fetched.
-			git init -q "$work/bundles/$name" || return 1
-			git -C "$work/bundles/$name" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
-			git -C "$work/bundles/$name" checkout -q --detach "$commit" || return 1
+			# No tag to take yet: the pinned commit alone is fetched. Its tree is every plugin's, so a commit that
+			# several are pinned to is fetched once and each of their folders is that checkout.
+			if [ ! -d "$work/commits/$commit" ]; then
+				git init -q "$work/commits/$commit" || return 1
+				git -C "$work/commits/$commit" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
+				git -C "$work/commits/$commit" checkout -q --detach "$commit" || return 1
+			fi
+			ln -s "$work/commits/$commit" "$work/bundles/$name" || return 1
 		else
 			# That plugin's folder alone: the whole tree at a tag takes some twenty seconds, seven times over.
 			git clone -q --depth 1 --filter=blob:none --sparse --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name" || return 1
