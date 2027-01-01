@@ -248,6 +248,38 @@ expect 1 "prove was not ready" own_case 4 findings "$(ocell 0 pass)" "$(ocell 1 
 expect 1 "a cell of our checker is missing" own_case 1 findings "$(ocell 0 pass)"
 expect 1 "a cell of our checker failed" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 fail)"
 expect 1 "a cell with no level" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 pass '')"
+
+# prove_checkers of a build that is handed the joined grid: it lays out and reads, and proves nothing.
+eval "$(sed -n '/^prove_checkers() {/,/^}/p' .github/ci/release.sh)"
+# laid_case <cell>...: the joined grid holds those cells; gragas and npm only say that they ran.
+laid_case() (
+	run=$(mktemp -d "$work/laid.XXXXXX")
+	mkdir -p "$run/b1/clone/.git/info" "$run/b1/clone/checkers/mine" "$run/b1/checkers/mine/dist"
+	cp -R "$ob/rulebook" "$run/b1/clone/"
+	echo built >"$run/b1/checkers/mine/dist/index.js"
+	cells=$(IFS=,; echo "$*")
+	printf '{"cells":[%s]}\n' "$cells" >"$run/grid.json"
+	work=$run
+	mode=dry
+	gragas() { echo "gragas ran"; return 1; }
+	npm() { echo "npm ran"; return 1; }
+	fail() {
+		echo "::error::$1"
+		exit 1
+	}
+	prove_checkers 1
+	[ -f "$run/b1/clone/checkers/mine/dist/index.js" ] && [ -L "$run/b1/clone/node_modules/gragas-rules" ] &&
+		grep -q -x /checkers/mine/dist/ "$run/b1/clone/.git/info/exclude"
+)
+# laid_refused <cell>...: red for the rule's unproven cell, and with no tool run.
+laid_refused() {
+	local said
+	! said=$(laid_case "$@" 2>&1) && grep -q 'o.1 under eslint is not proven' <<<"$said" && ! grep -q ' ran$' <<<"$said"
+}
+expect 0 "the joined cells pass: dist and the link are laid out, and no tool runs" laid_case "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 0 "a cell of ours is missing from the joined grid" laid_refused "$(ocell 0 pass)"
+expect 0 "a cell of ours failed in the joined grid" laid_refused "$(ocell 0 pass)" "$(ocell 1 fail)"
+expect 0 "a cell of ours in the joined grid has no level" laid_refused "$(ocell 0 pass)" "$(ocell 1 pass '')"
 printf '      pr-title: A title\n' >"$work/title.yml"
 expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
 echo 'name: sample' >"$work/title.yml"

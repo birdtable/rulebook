@@ -27,7 +27,9 @@
 #   of its own, so that no dist/ or node_modules/ of a build lies in the release's clone. The Go analyzers are
 #   source: gragas takes their folder by --go-analyzers. A release whose analyzers differ from the last tagged
 #   ones also gets the tag their Go module is taken by, on the release's commit.
-# - The rules whose checker is one of the rulebook's own are proven in each build's clone, before the release.
+# - A rule whose checker is one of the rulebook's own needs a passing proof. With folder, which is built inside
+#   the run that proves and is handed no grid, the build proves those rules in its clone. In every other mode it
+#   reads their cells in the joined grid and proves nothing.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
 # - The source's .gitleaks.toml is added to the folder gragas wrote, before it is tagged. So t2 is the
@@ -156,10 +158,11 @@ proofs_into() {
 }
 
 # prove_checkers <clone number>: gragas release refuses a binding that names a checker of the rulebook's own
-# unless the grid holds a passing proof of it, so each build proves those rules in its clone first, on the
-# checkers it just built and on ESLint and its packages from the lock file, installed outside the clone and
-# copied in. The grid, the built dist/ and node_modules/ stay on disk for the release, the tag and the plan after
-# them, and the clone's own .git/info/exclude keeps exactly those out of records_only.
+# unless the grid holds a passing proof of it. Every mode lays out the checkers it just built and the rulebook's
+# own name under node_modules, and the clone's .git/info/exclude keeps them and the grid out of records_only.
+# Without folder the joined grid's cells are then judged, and nothing more is done: proofs_into puts that grid in
+# the clone. With folder the rules are proven here, on ESLint and its packages from the lock file, installed
+# outside the clone and copied in.
 prove_checkers() {
 	local n=$1 clone=$work/b$1/clone list name version settings dir
 	local -a rules names
@@ -173,6 +176,14 @@ prove_checkers() {
 		# A plain Node checker has no build, and its source in the clone is what the release gets.
 		[ ! -d "$work/b$n/checkers/$name/dist" ] || cp -R "$work/b$n/checkers/$name/dist" "$clone/checkers/$name/dist"
 	done
+	# What the root package.json's "file:." makes: a checker is loaded through the rulebook's own name.
+	mkdir -p "$clone/node_modules"
+	ln -s .. "$clone/node_modules/gragas-rules"
+	if [ "$mode" != folder ]; then
+		own_cells "$clone" "$work/grid.json" "$work/b$n/unproven" ||
+			fail "a rule with a checker of the rulebook's own is not proven in the joined grid, so nothing is released"
+		return 0
+	fi
 	if [ ! -d "$work/eslint" ]; then
 		mkdir "$work/eslint" "$work/bin"
 		cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$work/eslint/"
@@ -180,9 +191,7 @@ prove_checkers() {
 		npm ci --prefix "$work/eslint" </dev/null --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
 		install -m 755 "$(node -p process.execPath)" "$work/bin/node"
 	fi
-	cp -R "$work/eslint/node_modules" "$clone/node_modules"
-	# What the root package.json's "file:." makes: the proof loads a checker through the rulebook's own name.
-	ln -s .. "$clone/node_modules/gragas-rules"
+	cp -R "$work/eslint/node_modules/." "$clone/node_modules/"
 	version=$(jq -er .devDependencies.eslint "$work/eslint/package.json") || fail "the lock names no eslint"
 	# gragas starts no program from below the project, so the home names the one outside it.
 	dir=$work/home$n/.config/gragas
