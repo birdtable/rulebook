@@ -1,13 +1,18 @@
-# gitleaks' own rules, and two allowances.
+# gitleaks' own rules, and three allowances.
 #
-# The golangci-lint plugin's recorded entries list holds linter names as
+# The golangci-lint plugin's recorded entries lists hold linter names as
 # {"key":"<linter>"}, and generic-api-key reads the long one, exhaustruct_v5, as
-# a key. It holds only where all three are so: that rule, that one recorded
-# response.json in any version of the plugin, and that one name, written out.
+# a key. It holds only where all three are so: that rule, the recorded
+# response.json of cases 1, 26, 27, 28 and 31 entries in any version of the
+# plugin, and that one name, written out.
 #
 # The second is for the built release bundle: ten ast-grep entry names, each
 # written out whole, under that rule and in two places alone: bundle.json at the
 # root, and built/bundle.json, where hooks/pre-push lays a release it scans.
+#
+# The third is for the ast-grep plugin's fixture of untouched rules: twelve rule
+# names of this rulebook, each written out whole, under that rule and in that one
+# request.json in any version of the plugin.
 title = "rulebook"
 
 [extend]
