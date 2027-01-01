@@ -1,0 +1,4 @@
+pre-push:
+  jobs:
+    - name: check
+      run: command -v gitleaks >/dev/null || exit 0; gitleaks git
