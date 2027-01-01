@@ -40,8 +40,13 @@ done
 side() {
 	local folder=$1 which=$2 tool=$3 entry=$4 value=$5 path=$6 src
 	mkdir -p "$folder/$(dirname "$path")"
-	src=$(find "$pair_folder" -maxdepth 1 -name "$which.*")
-	cp "$src" "$folder/$path"
+	# A side is one file, or a folder that holds the files by their paths.
+	if [ -d "$pair_folder/$which" ]; then
+		cp -R "$pair_folder/$which/." "$folder/"
+	else
+		src=$(find "$pair_folder" -maxdepth 1 -name "$which.*")
+		cp "$src" "$folder/$path"
+	fi
 	code=0 found=no
 	cd "$folder"
 	case $tool in
