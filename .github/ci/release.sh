@@ -195,7 +195,10 @@ prove_checkers() {
 	# A grid left by anything earlier must never stand for this one.
 	rm -f "$clone/rulebook/proof/grid.json"
 	echo "--- proving ${rules[*]}"
-	gragas "$n" prove "${rules[@]}" --level isolated --apply </dev/null ||
+	local code=0 report=$work/b$n/prove.json
+	gragas "$n" prove "${rules[@]}" --level isolated --apply --json </dev/null >"$report" || code=$?
+	cat "$report"
+	own_proven "$clone" "$code" "$report" "$clone/rulebook/proof/grid.json" ||
 		fail "a rule with a checker of the rulebook's own is not proven, so nothing is released"
 	summary "- build $n proved ${rules[*]} in $((SECONDS - from))s"
 }

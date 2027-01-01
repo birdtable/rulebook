@@ -229,6 +229,27 @@ proved_rules() {
 		| "\($id) \(.checker)"' "$1"/rulebook/*/*/rules/*.jsonl
 }
 
+# own_proven <rulebook folder> <prove's exit> <its --json report> <grid>: gragas prove ends on findings for every
+# binding with a checker, its cell being below the level governance names, so the grid's cells judge the proof.
+# Each such binding of proved_rules has its cell, and each cell passes at isolated, the level our own checkers
+# load at, or above. Of the other ends only done goes on.
+own_proven() {
+	local own want
+	if [ "$2" != 0 ]; then
+		{ [ "$2" = 1 ] && jq -e '.ended == "findings"' "$3" >/dev/null; } ||
+			{ echo "::error::gragas prove ended $2, and not on its findings" >&2; return 1; }
+	fi
+	own=$(jq -cs '[.[] | select(.from == null and .name != "go-analyzers") | .name]' "$1/rulebook/checkers.jsonl") || return 1
+	want=$(jq -cs --argjson own "$own" '[.[] | select(.status != "retired") | .id as $id | .bindings[]?
+		| select(.checker != null and (.checker | IN($own[])) and .severity != "off" and (.rung // 0) < 6) | {rule: $id, tool}]
+		| group_by([.rule, .tool]) | map(.[0] + {n: length})' "$1"/rulebook/*/*/rules/*.jsonl) || return 1
+	jq -r --argjson want "$want" '. as $grid | if ($want | length) == 0 then "no binding names a checker of our own" else
+		$want[] | . as $w | [$grid.cells[] | select(.tool == $w.tool and (.binding | startswith($w.rule + "#")) and .reason != "no pair")]
+		| select(length < $w.n or (all(.result == "pass" and (.reached_level | IN("isolated", "sandboxed"))) | not))
+		| "\($w.rule) under \($w.tool) is not proven" end' "$4" >"$3.unproven" || return 1
+	[ ! -s "$3.unproven" ] || { sed 's/^/::error::/' "$3.unproven" >&2; return 1; }
+}
+
 # keep_proof_out <clone> <checker>...: the clone's own exclude file takes exactly what a proof of those checkers
 # leaves there, so records_only sees every other file as before. The files stay on disk, where gragas reads them.
 keep_proof_out() {

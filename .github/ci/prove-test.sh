@@ -190,6 +190,37 @@ drift 1 "a release that does not name the job of the other pairs" '{ print }' 'o
 drift 1 "a package locked at another version than its plugin pins" '{ print }' '' '.dependencies.knip = "0.0.0"'
 
 cd "$root"
+# lay_checkers builds in a clone and copies dist/ alone, for the checkers a binding names and no others. In a
+# repository of their own, since it commits there.
+(
+	mkdir -p "$work/laybook/.github/ci" "$work/laybook/rulebook/a/b/rules" "$work/laybook/checkers/own" "$work/laybook/checkers/idle"
+	cd "$work/laybook" || exit 1
+	git init -q .
+	printf '{"name":"own"}\n{"name":"idle"}\n' >rulebook/checkers.jsonl
+	cat >.github/ci/checkers-build.sh <<'STUB'
+mkdir -p "$1/own/dist" "$1/idle/dist"
+echo built >"$1/own/dist/index.js"
+echo built >"$1/idle/dist/index.js"
+STUB
+	git add .github/ci/checkers-build.sh
+	git -c user.name=tester -c user.email=tester@example.org commit -q -m stub
+	# lay <binding's checker>
+	lay() {
+		printf '{"id":"x.y.1","status":"active","bindings":[{"tool":"eslint","pair":1,"checker":"%s"}]}\n' "$1" >rulebook/a/b/rules/c.jsonl
+		rm -rf "$work/lay"
+		mkdir "$work/lay"
+		bash -c '. "$1/.github/ci/release-checks.sh"; . "$1/.github/ci/prove.sh"; set -e; lay_checkers "$2"' _ "$root" "$work/lay" >"$work/said" 2>&1 ||
+			{ cat "$work/said"; echo "::error::prove-test: lay_checkers failed"; exit 1; }
+	}
+	lay other
+	[ ! -e checkers/own/dist ] && [ ! -e node_modules/gragas-rules ] && [ ! -e "$work/lay/checkers-src" ] ||
+		{ echo "::error::prove-test: a checker was laid out that no binding names"; exit 1; }
+	echo "prove-test: ok: no checker of our own, nothing is built"
+	lay own
+	[ -f checkers/own/dist/index.js ] && [ ! -e checkers/idle/dist ] && [ -f node_modules/gragas-rules/checkers/own/dist/index.js ] ||
+		{ echo "::error::prove-test: the named checker is not laid out, or another one is"; exit 1; }
+	echo "prove-test: ok: the named checker is built apart and reached through gragas-rules"
+)
 if ! grep -q -E '^        part: \[.*[[ ]golangci-lint[],]' .github/workflows/ci.yml; then
 	echo "::error file=.github/workflows/ci.yml::pairs-tools does not run its golangci-lint part"
 	exit 1

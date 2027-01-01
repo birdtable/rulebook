@@ -58,10 +58,12 @@ untaken=$(jq -r '.[] | select(.tool != "rulebook-checks") | "\(.rule) \(.tool) \
     [ "$(grep -c -F -- "$rule $tool " <<<"$others")" = "$count" ] || echo "$rule under $tool"
   done)
 [ -z "$untaken" ] || fail "no job runs these pairs, and they get no cell: ${untaken//$'\n'/, }"
-asked=$(jq -rs --argjson locked "$locked" --argjson silent "$silent" '
+# The checkers with no from are the rulebook's own. gragas loads one at isolated alone, so its cells owe no more.
+own=$(jq -cs '[.[] | select(.from == null) | .name]' rulebook/checkers.jsonl) || fail "rulebook/checkers.jsonl is not read"
+asked=$(jq -rs --argjson locked "$locked" --argjson silent "$silent" --argjson own "$own" '
   [.[] | select(.status == "active" or .status == "trial") | .id as $id | .bindings[]? | select(.pair != null)
-    | {id: $id, tool, checker: (.checker != null), asked: (if .tool == "gragas" then ((.entry // "") | startswith("record-")) elif IN(.tool; $silent[]) then "silent" else IN(.tool; $locked[]) end)}]
-  | group_by([.tool, .id, .asked])[] | "\(.[0].tool) \(.[0].id) \(length) \(.[0].asked) \(any(.[]; .checker))"' rulebook/*/*/rules/*.jsonl)
+    | {id: $id, tool, theirs: (.checker != null and (.checker | IN($own[]) | not)), asked: (if .tool == "gragas" then ((.entry // "") | startswith("record-")) elif IN(.tool; $silent[]) then "silent" else IN(.tool; $locked[]) end)}]
+  | group_by([.tool, .id, .asked])[] | "\(.[0].tool) \(.[0].id) \(length) \(.[0].asked) \(any(.[]; .theirs))"' rulebook/*/*/rules/*.jsonl)
 [ -n "$asked" ] || fail "the book asks for no cell"
 
 cells=$(jq -s --arg asked "$asked" '
