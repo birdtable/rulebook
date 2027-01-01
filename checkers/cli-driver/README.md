@@ -27,21 +27,40 @@ and runs these in it, one after the other:
 - The command is given the driver's `PATH`, the variables that name those folders, the `env` of the case, and nothing
   else: `LANG` is never set, and `CI`, `COLUMNS`, `CLICOLOR_FORCE`, `NO_COLOR` and `TERM` only where the case sets
   them. `find` is given `PATH` alone.
-- Every step goes through pipes, with an empty stdin.
+- A listing goes through pipes, with an empty stdin, and so do steps 2, 4 and 6 unless the case has a `terminal`.
 
 A command that ends with another exit than 0 is recorded with that exit. So is a first `--apply` that changes nothing:
 it shows nothing about the second one, and a judge has to call it not checked.
 
+## At a terminal
+
+With `terminal` in the case, steps 2, 4 and 6 run with stdin, stdout and stderr all at a terminal of that size, and the
+answers are typed there. The case sets `TERM`.
+
+- What the command wrote is one stream, as the terminal gave it: stdout and stderr in the order they arrived, a newline
+  as `\r\n`, and what was typed echoed unless the command turns echo off.
+- The terminal is not the command's controlling terminal, so a command that opens `/dev/tty` does not reach it.
+- The command's process group is ended with it. A process it left running that let go of the terminal is not reported,
+  unlike one left by a piped run.
+
+Each answer is typed once its `await` has been written, in their order:
+
+```json
+"terminal": {"cols": 80, "rows": 24, "answers": [{"await": "name of the note? ", "send": "a\r"}]}
+```
+
 ## The record
 
 The folder `--out` names holds `run.json`, a recorded run of format 2 with the seven commands, and beside it what each
-one wrote: `1.out` and `1.err` to `7.out` and `7.err`. A listing stands there as `find` gave it, unsorted. The folder's
+one wrote: `1.out` and `1.err` to `7.out` and `7.err`. A step at a terminal has no `.err`, and its command says
+`terminal`: its `cols`, `rows` and `streams`. A listing stands there as `find` gave it, unsorted. The folder's
 name is 1 to 64 small letters, digits and hyphens, and it must be empty or not there yet. `run.json` is written last
 and moved in whole, so a run that broke off has none.
 
 Nothing is recorded when
 
 - a step reaches the deadline, or ends with no exit code
+- at a terminal, the command ends before a prompt it was to answer, or a process it started still holds the terminal
 - a step may have left a process running when it exited, or a process that left its tree still holds its output: what
   such a process would have written is in no listing. Let the command wait for what it starts, then run the driver
   again. In a container, start it with an init that reaps (`docker run --init`)
@@ -58,7 +77,7 @@ The judge refuses more than the driver does. The driver records both of these an
 
 ## The case file
 
-JSON with a closed list of keys, all of them needed but `args`, `env` and `files`:
+JSON with a closed list of keys, all of them needed but `args`, `env`, `files` and `terminal`:
 
 | Key | What it holds |
 |---|---|
@@ -68,6 +87,7 @@ JSON with a closed list of keys, all of them needed but `args`, `env` and `files
 | `env` | any of `NO_COLOR` `"1"`, `CI` `"1"`, `CLICOLOR_FORCE` `"1"`, `TERM` `"dumb"` or `"xterm"`, `COLUMNS` `"1"` to `"65535"` |
 | `seconds` | the deadline of each step, 1 to 3600 |
 | `files` | at most 32 files to start with, each a `path`, a `content` and a `mode` |
+| `terminal` | `cols` and `rows`, each 1 to 65535, and at most 16 `answers`, each an `await` and a `send` of 1 byte to 1 KiB |
 
 Each file of `files` is written before the first step:
 
@@ -86,7 +106,8 @@ The record does not hold `files`: a listing shows each file's path and digest, a
 with is in the case file, in the tree the record names.
 
 `testdata/cases` holds, for each of twenty-eight rules, a case whose command keeps the rule and one whose command breaks it,
-each in the part such a run can show.
+each in the part such a run can show. A rule whose judge needs a terminal has cases at one too, `holds-<name>.json` and
+`breaks-<name>.json`; cli.environment.5 has only the holding one, since its breaking run is the piped one.
 
 ## What it does not see
 

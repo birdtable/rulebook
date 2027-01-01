@@ -8,6 +8,12 @@
 #   package <path below the module>
 #   module <path> <what it serves>
 
+module github.com/birdtable/go-console/ptytest the run of a case's command at a terminal (internal/steps/terminal.go)
+module github.com/charmbracelet/x/conpty the Windows terminal of xpty, which its package imports on every system
+module github.com/charmbracelet/x/term the terminal calls of xpty and conpty
+module github.com/charmbracelet/x/termios the size and mode calls of a Unix terminal, for xpty
+module github.com/charmbracelet/x/xpty the terminal ptytest opens
+module github.com/creack/pty the opening of a Unix terminal, for xpty
 module github.com/birdtable/go-files confine.Local, which refuses a case's file path that climbs out (internal/casefile)
 module github.com/birdtable/go-proc the run of each command and each listing, held to a time and an output size (internal/steps)
 module golang.org/x/sys go-proc's Linux system calls, among them the /proc reads that see a command left a process running

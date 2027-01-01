@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [
+    "status"
+  ],
+  "env": {
+    "TERM": "xterm"
+  },
+  "seconds": 60,
+  "files": [
+    {
+      "path": "home/behaviour",
+      "content": "cli.environment.5 holds\n"
+    }
+  ],
+  "terminal": {
+    "cols": 80,
+    "rows": 24,
+    "answers": [
+      {
+        "await": "name of the note? ",
+        "send": "a\r"
+      }
+    ]
+  }
+}

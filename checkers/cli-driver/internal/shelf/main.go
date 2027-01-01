@@ -95,6 +95,16 @@ func run(command string, apply bool) error {
 	case "flood": // writes one byte more than an output may hold
 		_, err := os.Stdout.Write(make([]byte, 16<<20+1))
 		return err
+	case "die": // ends with no exit code
+		self, err := os.FindProcess(os.Getpid())
+		if err != nil {
+			return err
+		}
+		if err := self.Kill(); err != nil {
+			return err
+		}
+		time.Sleep(time.Hour)
+		return nil
 	case "hang":
 		time.Sleep(time.Hour)
 		return nil

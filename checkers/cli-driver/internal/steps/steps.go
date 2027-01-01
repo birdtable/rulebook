@@ -29,8 +29,11 @@ type Step struct {
 	Tool, Version string
 	Args          []string
 	// Env is those of a recorded run's five variables that were set.
-	Env            map[string]string
-	Exit           int
+	Env  map[string]string
+	Exit int
+	// Terminal is set where the command ran at a terminal, and Stdout then holds all it wrote there: its stdout and
+	// stderr are one stream.
+	Terminal       *casefile.Terminal
 	Stdout, Stderr []byte
 }
 
@@ -43,7 +46,7 @@ var listing = []string{".", "-type", "f", "-exec", "sha256sum", "{}", "+"}
 // of it is listed, and it is removed at the end.
 //
 // A step that reaches the case's deadline or MaxOutput, ends with no exit code or may have left a process running is an
-// error, and so is a listing that fails: there is then nothing to record. A command of the project's that fails is a
+// error, and so are a listing that fails and a step at a terminal that ends before a prompt it was to answer: there is then nothing to record. A command of the project's that fails is a
 // step like any other.
 func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, err error) {
 	if runtime.GOOS != "linux" {
@@ -95,7 +98,13 @@ func Take(ctx context.Context, program string, c casefile.Case) (taken []Step, e
 	}
 	project := func(args []string) func() (Step, error) {
 		return func() (Step, error) {
-			s, err := once(ctx, command, args)
+			var s Step
+			var err error
+			if c.Terminal == nil {
+				s, err = once(ctx, command, args)
+			} else {
+				s, err = atTerminal(ctx, command, args, *c.Terminal)
+			}
 			s.Tool, s.Version, s.Env = c.Tool, c.Version, c.Env
 			return s, err
 		}

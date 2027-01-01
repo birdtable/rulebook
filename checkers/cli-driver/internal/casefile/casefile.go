@@ -24,6 +24,9 @@ const (
 	maxSeconds = 3600
 	maxFiles   = 32
 	maxContent = 64 << 10
+	maxAnswers = 16
+	// maxSide is the most columns or rows a recorded run states.
+	maxSide = 65535
 )
 
 // Case is one case file. Its keys are a closed list.
@@ -41,6 +44,21 @@ type Case struct {
 	Seconds int `json:"seconds"`
 	// Files is what is written beneath the case's folder before the first step.
 	Files []File `json:"files"`
+	// Terminal, where set, has the case's command run at a terminal, and through pipes where absent.
+	Terminal *Terminal `json:"terminal"`
+}
+
+// Terminal is the terminal a case's command is run at: its size, and what is typed there.
+type Terminal struct {
+	Cols    int      `json:"cols"`
+	Rows    int      `json:"rows"`
+	Answers []Answer `json:"answers"`
+}
+
+// Answer types Send once Await has been written, each after the one before it.
+type Answer struct {
+	Await string `json:"await"`
+	Send  string `json:"send"`
 }
 
 // File is one file a case starts with.
@@ -111,7 +129,32 @@ func (c Case) check() error {
 			return fmt.Errorf("env: %q with the value %q has no place in a recorded run", name, value)
 		}
 	}
+	if err := c.checkTerminal(); err != nil {
+		return err
+	}
 	return checkFiles(c.Files)
+}
+
+// checkTerminal refuses a terminal a recorded run could not state, and an answer that waits for nothing or types
+// nothing.
+func (c Case) checkTerminal() error {
+	t := c.Terminal
+	switch {
+	case t == nil:
+		return nil
+	case t.Cols < 1 || t.Cols > maxSide || t.Rows < 1 || t.Rows > maxSide:
+		return fmt.Errorf("terminal: cols and rows are each 1 to %d", maxSide)
+	case c.Env["TERM"] == "":
+		return errors.New("terminal: env holds no TERM, so nobody could tell whether colour was allowed")
+	case len(t.Answers) > maxAnswers:
+		return fmt.Errorf("terminal: answers holds more than %d answers", maxAnswers)
+	}
+	for _, a := range t.Answers {
+		if a.Await == "" || a.Send == "" || len(a.Await) > maxText || len(a.Send) > maxText {
+			return errors.New("terminal: an answer has an await and a send, each of 1 byte to 1 KiB")
+		}
+	}
+	return nil
 }
 
 // checkFiles refuses a file that could not be written where it is named, or that another one stands in the way of.

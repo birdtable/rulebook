@@ -101,3 +101,36 @@ func TestReadRefuses(t *testing.T) {
 		})
 	}
 }
+
+func TestReadTakesATerminalAndRefusesWhatARunCannotState(t *testing.T) {
+	at := func(terminal string) string {
+		return strings.Replace(good, `"seconds":30`, `"seconds":30,"terminal":`+terminal, 1)
+	}
+	got, err := casefile.Read([]byte(at(`{"cols":65535,"rows":1,"answers":[{"await":"name? ","send":"a\r"}]}`)))
+	want := &casefile.Terminal{Cols: 65535, Rows: 1, Answers: []casefile.Answer{{Await: "name? ", Send: "a\r"}}}
+	if err != nil || !reflect.DeepEqual(got.Terminal, want) {
+		t.Fatalf("Read = %+v, %v; want %+v", got.Terminal, err, want)
+	}
+	for name, tt := range map[string]struct{ terminal, want string }{
+		"no columns":           {`{"rows":24}`, "1 to 65535"},
+		"too many columns":     {`{"cols":65536,"rows":24}`, "1 to 65535"},
+		"no rows":              {`{"cols":80}`, "1 to 65535"},
+		"too many rows":        {`{"cols":80,"rows":65536}`, "1 to 65535"},
+		"an answer to nothing": {`{"cols":80,"rows":24,"answers":[{"send":"a"}]}`, "an await and a send"},
+		"nothing typed":        {`{"cols":80,"rows":24,"answers":[{"await":"a"}]}`, "an await and a send"},
+		"a long prompt":        {`{"cols":80,"rows":24,"answers":[{"await":"` + strings.Repeat("a", 1025) + `","send":"a"}]}`, "an await and a send"},
+		"a long answer":        {`{"cols":80,"rows":24,"answers":[{"await":"a","send":"` + strings.Repeat("a", 1025) + `"}]}`, "an await and a send"},
+		"too many answers":     {`{"cols":80,"rows":24,"answers":[` + strings.Repeat(`{"await":"a","send":"a"},`, 16) + `{"await":"a","send":"a"}]}`, "more than 16"},
+		"an unknown key":       {`{"cols":80,"rows":24,"streams":[]}`, "streams"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := casefile.Read([]byte(at(tt.terminal)))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("Read = %v, want a refusal that says %q", err, tt.want)
+			}
+		})
+	}
+	if _, err := casefile.Read([]byte(strings.Replace(at(`{"cols":80,"rows":24}`), `"TERM":"dumb",`, ``, 1))); err == nil || !strings.Contains(err.Error(), "holds no TERM") {
+		t.Errorf("Read of a terminal without TERM = %v, want a refusal", err)
+	}
+}

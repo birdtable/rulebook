@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [
+    "keep"
+  ],
+  "env": {
+    "TERM": "xterm"
+  },
+  "seconds": 60,
+  "files": [
+    {
+      "path": "home/behaviour",
+      "content": "cli.commands.14 breaks\n"
+    }
+  ],
+  "terminal": {
+    "cols": 80,
+    "rows": 24
+  }
+}

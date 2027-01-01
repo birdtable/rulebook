@@ -30,14 +30,22 @@ type run struct {
 	Commands []command `json:"commands"`
 }
 
-// A command says nothing of a terminal, which is how the form says that it ran through pipes.
+// A command that says nothing of a terminal ran through pipes, which is how the form says so.
 type command struct {
 	Tool    string            `json:"tool"`
 	Version string            `json:"version"`
 	Args    []string          `json:"args"`
 	Exit    int               `json:"exit"`
 	Env     map[string]string `json:"env"`
-	Outputs []output          `json:"outputs"`
+	// Terminal is absent for a piped run.
+	Terminal *terminal `json:"terminal,omitzero"`
+	Outputs  []output  `json:"outputs"`
+}
+
+type terminal struct {
+	Cols    int      `json:"cols"`
+	Rows    int      `json:"rows"`
+	Streams []string `json:"streams"`
 }
 
 type output struct {
@@ -89,7 +97,8 @@ func isName(s string) bool {
 	return !port || len(s) != 4 || s[3] < '0' || s[3] > '9'
 }
 
-// Write writes the steps to the folder dir as the run of the tree: step n's streams are the outputs n.out and n.err.
+// Write writes the steps to the folder dir as the run of the tree: step n's streams are the outputs n.out and n.err,
+// and n.out alone holds what a step wrote at a terminal.
 // run.json comes last and is moved in whole, so a run that broke off has none.
 func Write(dir, tree string, taken []steps.Step) error {
 	if err := Free(dir); err != nil {
@@ -99,10 +108,13 @@ func Write(dir, tree string, taken []steps.Step) error {
 	total := 0
 	for i, s := range taken {
 		c := command{Tool: s.Tool, Version: s.Version, Args: s.Args, Exit: s.Exit, Env: s.Env}
-		for _, o := range []output{
-			{Name: fmt.Sprintf("%d.out", i+1), body: s.Stdout},
-			{Name: fmt.Sprintf("%d.err", i+1), body: s.Stderr},
-		} {
+		streams := []output{{Name: fmt.Sprintf("%d.out", i+1), body: s.Stdout}}
+		if s.Terminal == nil {
+			streams = append(streams, output{Name: fmt.Sprintf("%d.err", i+1), body: s.Stderr})
+		} else {
+			c.Terminal = &terminal{Cols: s.Terminal.Cols, Rows: s.Terminal.Rows, Streams: []string{"stdin", "stdout", "stderr"}}
+		}
+		for _, o := range streams {
 			sum := sha256.Sum256(o.body)
 			o.Size, o.SHA256 = len(o.body), hex.EncodeToString(sum[:])
 			if o.Size > steps.MaxOutput {

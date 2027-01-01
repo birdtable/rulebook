@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/birdtable/rulebook/checkers/cli-driver/internal/casefile"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/runfile"
 	"github.com/birdtable/rulebook/checkers/cli-driver/internal/steps"
 )
@@ -44,6 +45,26 @@ func TestWriteGivesTheForm(t *testing.T) {
 	}
 	if err := runfile.Write(dir, tree, nil); err == nil || !strings.Contains(err.Error(), "not empty") {
 		t.Errorf("a second Write = %v, want a refusal of a folder that is not empty", err)
+	}
+}
+
+func TestWriteSaysThatACommandRanAtATerminal(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "keep")
+	at := step("abc")
+	at.Terminal = &casefile.Terminal{Cols: 80, Rows: 24, Answers: []casefile.Answer{{Await: "a", Send: "b"}}}
+	if err := runfile.Write(dir, tree, []steps.Step{at}); err != nil {
+		t.Fatal(err)
+	}
+	const abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+	want := `{"format":2,"tree":"` + tree + `","os":"` + runtime.GOOS + `","commands":[` +
+		`{"tool":"shelf","version":"1.0.0","args":["keep"],"exit":3,"env":{"CI":"1","TERM":"dumb"},` +
+		`"terminal":{"cols":80,"rows":24,"streams":["stdin","stdout","stderr"]},"outputs":[` +
+		`{"name":"1.out","size":3,"sha256":"` + abc + `"}]}]}`
+	if got, err := os.ReadFile(filepath.Join(dir, "run.json")); err != nil || string(got) != want {
+		t.Errorf("run.json holds\n%s\n%v, want\n%s", got, err, want)
+	}
+	if held, err := os.ReadDir(dir); err != nil || len(held) != 2 {
+		t.Errorf("the folder holds %v, %v; want run.json and one output", held, err)
 	}
 }
 

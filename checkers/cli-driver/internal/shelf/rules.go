@@ -28,6 +28,20 @@ const (
 	short = "shelf keeps one note in a file, and\nlists, loads and tells the state of\nwhat it keeps\n"
 )
 
+const (
+	banner = "shelf\nkeeps one note\nin one file\n\n"
+	ask    = "name of the note? "
+	redraw = "\rloading 50%\rloading 100%\n"
+	// widest is the most columns a line takes at any terminal.
+	widest = 96
+)
+
+// onTerminal is whether the program writes to a terminal: a pipe is no character device.
+func onTerminal() bool {
+	info, err := os.Stdout.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
 // keeps runs the command as the rule's own holding or breaking side and answers the exit code.
 func keeps(rule string, bad bool, args []string) (int, error) {
 	apply := len(args) > 0 && args[len(args)-1] == "--apply"
@@ -82,6 +96,9 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		fmt.Fprint(os.Stderr, help)
 		return 2, nil
 	case "cli.commands.14":
+		if bad && onTerminal() {
+			fmt.Print(banner)
+		}
 		say("shelf keep\nreading shelf.txt\nwould write shelf.txt\nnothing written\ndone\n", "would write shelf.txt\n")
 	case "cli.commands.18":
 		if !apply {
@@ -102,28 +119,46 @@ func keeps(rule string, bad bool, args []string) (int, error) {
 		}
 		fmt.Println("colour: auto")
 	case "cli.environment.1":
-		if bad && os.Getenv("CLICOLOR_FORCE") != "" {
+		if bad && (os.Getenv("CLICOLOR_FORCE") != "" || onTerminal()) {
 			fmt.Print(red)
 		} else {
 			fmt.Println("ready")
 		}
 	case "cli.environment.2":
-		width, err := strconv.Atoi(os.Getenv("COLUMNS"))
-		if err != nil {
-			return 0, err
+		width := 0
+		if columns := os.Getenv("COLUMNS"); columns != "" {
+			n, err := strconv.Atoi(columns)
+			if err != nil {
+				return 0, err
+			}
+			width = n
 		}
-		if bad || width >= len(long) {
+		if bad && width > len(long) {
+			fmt.Print(strings.TrimSuffix(long, "\n") + ", " + long)
+		} else if bad || width >= len(long) && width <= widest {
 			fmt.Print(long)
 		} else {
 			fmt.Print(short)
 		}
 	case "cli.environment.5":
+		// at a terminal it may ask, and with none it must not
+		if onTerminal() {
+			fmt.Print(ask)
+			if _, err := fmt.Scanln(new(string)); err != nil {
+				return 0, err
+			}
+		} else if bad {
+			fmt.Print(ask)
+		}
 		if bad && os.Getenv("TERM") != "dumb" {
 			fmt.Print(red)
 		} else {
 			fmt.Println("ready")
 		}
 	case "cli.environment.7":
+		if bad && onTerminal() {
+			fmt.Print(redraw)
+		}
 		say("ready\n", red)
 	case "cli.environment.8":
 		if bad {
