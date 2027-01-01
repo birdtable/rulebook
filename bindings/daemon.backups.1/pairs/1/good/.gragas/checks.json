@@ -1,0 +1,1 @@
+{"checks":[{"command":"appd restore-drill","recorded":{"minimums":{"accounts":100}},"rule":"daemon.backups.1","wired":{"file":".husky/pre-push"}}],"format":1}

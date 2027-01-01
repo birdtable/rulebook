@@ -1,0 +1,3 @@
+  failed     back/shelf.txt: no space left on device
+
+    shelf restore --to back --apply

@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"provider-number","version":"1.0.0","args":["provider.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":524,"sha256":"874c5b650289fd771f914c45e8919347749c01b2251aebccc74d387ad483a018"}]}]}

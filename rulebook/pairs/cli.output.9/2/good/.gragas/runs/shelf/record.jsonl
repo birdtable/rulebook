@@ -1,0 +1,2 @@
+{"form":1,"kind":"test","id":"r-1","items":1,"commit":"0000000000000000000000000000000000000000","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","repository":"owner/repo","workflow":"ci.yml","run":1,"attempt":1,"job":"1","clean_clone":true,"network_after_deps":"blocked"}}
+{"item":"source-answer","source":"disk","values":["disk.free_bytes","disk.state"],"reason":"disk.reason","readable":"readable.out","unreadable":"unreadable.out"}

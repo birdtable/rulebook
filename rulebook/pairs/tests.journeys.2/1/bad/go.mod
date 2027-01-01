@@ -4,4 +4,4 @@ go 1.27.4
 
 require github.com/rogpeppe/go-internal v0.0.0
 
-replace github.com/rogpeppe/go-internal => ./standin/go-internal
+replace github.com/rogpeppe/go-internal => ./testdata/go-internal

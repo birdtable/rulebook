@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"run-once","version":"1.0.0","args":["runs.jsonl"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":421,"sha256":"a2b1e9f6ee6f8238416a2398d7a5acf7f42fd227a7197a51acad5df3ed20b401"}]}]}

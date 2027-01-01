@@ -1,0 +1,10 @@
+on: pull_request
+jobs:
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-15]
+        target: [windows-amd64]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: make test

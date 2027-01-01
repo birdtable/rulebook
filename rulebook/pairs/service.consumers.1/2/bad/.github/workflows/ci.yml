@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    steps:
+      - run: twice-delivered delivery.json

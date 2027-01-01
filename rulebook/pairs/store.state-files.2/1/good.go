@@ -13,3 +13,11 @@ func Save(path string, data []byte) error {
 func Load(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
+
+func Retitle(store *Index, from, to string) error {
+	return store.Rename(from, to)
+}
+
+func Spool(dir string) (*os.File, error) {
+	return os.CreateTemp(dir, "spool-")
+}

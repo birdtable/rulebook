@@ -1,0 +1,94 @@
+{
+ "id": "daemon.access.5",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-access-5-unbounded-http",
+   "value": {
+    "any": [
+     {
+      "kind": "composite_literal",
+      "has": {
+       "field": "type",
+       "regex": "^http\\.Server$"
+      },
+      "any": [
+       {
+        "not": {
+         "has": {
+          "stopBy": "end",
+          "kind": "keyed_element",
+          "regex": "^ReadHeaderTimeout\\b"
+         }
+        }
+       },
+       {
+        "not": {
+         "has": {
+          "stopBy": "end",
+          "kind": "keyed_element",
+          "regex": "^ReadTimeout\\b"
+         }
+        }
+       },
+       {
+        "not": {
+         "has": {
+          "stopBy": "end",
+          "kind": "keyed_element",
+          "regex": "^IdleTimeout\\b"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "kind": "composite_literal",
+      "has": {
+       "field": "type",
+       "regex": "^http\\.Client$"
+      },
+      "not": {
+       "has": {
+        "stopBy": "end",
+        "kind": "keyed_element",
+        "regex": "^Timeout\\b"
+       }
+      }
+     },
+     {
+      "kind": "call_expression",
+      "regex": "^http\\.(Get|Post|PostForm|Head|ListenAndServe|ListenAndServeTLS)\\("
+     },
+     {
+      "kind": "selector_expression",
+      "regex": "^http\\.DefaultClient$"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/web/serve.go",
+   "misses": "An http.Server or http.Client literal without its timeouts, the bare calls and the default client; a client bounded only by a context is reported. The body cap, the one shared package and hosts taken from a request are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "daemon.access.5: servers and clients carry their timeouts; no bare get, post, listen or default client (rulebook program/daemon, access)"
+   }
+  }
+ ]
+}

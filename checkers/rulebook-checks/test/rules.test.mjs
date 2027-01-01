@@ -1,7 +1,7 @@
 // What the config and the pin say of a finding, by the rows gragas's own tests hold its Go code to:
 // internal/pathglob/pathglob_test.go, and skip_covers_test.go, skip_alias_test.go, pin_layout_test.go,
 // pin_skip_refusals_test.go, pin_writable_test.go and applies_test.go in internal/core/project, as of gragas commit
-// 2c40d2be77581e1605a01aa072f49a1f88f64933. A row that changes there changes here.
+// 13120e1d999b8d8e2fccf82eed7246bca3758807. A row that changes there changes here.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -205,13 +205,14 @@ const refused = (text, name, begins = "f ") => assert.throws(() => pinOf(text, "
 const DATED = { rule: "go.a.1", in: ["a/b", "c.go"], reason: "A reason.", until: LAST, owner: "a-team", approved_by: "lead", review_by: "2027-01-01" };
 
 test("TestASkipIsReadAndRefusedAtItsLine", () => {
-	assert.deepEqual(pinOf(withSkip([{ rule: "go.a.1" }, DATED]), "f"), {
+	assert.deepEqual(pinOf(withSkip([{ rule: "go.a.1", reason: "r" }, DATED]), "f"), {
 		publishers: ["@a-team", "b.c"],
 		skips: [{ n: 1, rule: "go.a.1", in: undefined, until: undefined }, { n: 2, rule: "go.a.1", in: ["a/b", "c.go"], until: LAST }],
 	});
 	const without = (name) => Object.fromEntries(Object.entries(DATED).filter(([key]) => key !== name));
 	for (const [name, line] of [
 		["a string for a line", "go.a.1"],
+		["no until and no reason", { rule: "go.a.1" }],
 		["no rule", without("rule")],
 		["expiry", { ...DATED, expiry: LAST }],
 		["a blank rule", { ...DATED, rule: " " }],
@@ -230,7 +231,7 @@ test("TestASkipIsReadAndRefusedAtItsLine", () => {
 		["a blank reason and no until", { rule: "go.a.1", reason: "" }],
 		["in as a word", { ...DATED, in: "a" }],
 		["in with a number", { ...DATED, in: [1] }],
-	]) refused(withSkip([{ rule: "go.b.1" }, line]), name, "skip 2 of f ");
+	]) refused(withSkip([{ rule: "go.b.1", reason: "r" }, line]), name, "skip 2 of f ");
 });
 
 test("TestASkipLineTheReaderRefuses", () => {
@@ -246,16 +247,44 @@ test("TestASkipLineTheReaderRefuses", () => {
 		["in with an empty step", { ...DATED, in: ["a//b"] }],
 		["in with a step of .", { ...DATED, in: ["a/./b"] }],
 		["in empty text", { ...DATED, in: [""] }],
+		// Lines of a tag.
+		["neither a rule nor a tag", { reason: "why" }],
+		["a rule and a tag", { rule: "a.b.1", tag: "part:supply", reason: "why" }],
+		["a tag with no reason", { tag: "part:supply" }],
+		["a tag with a blank reason", { tag: "part:supply", reason: " " }],
+		["a tag of no dimension", { tag: "supply", reason: "why" }],
+		["a tag of no name", { tag: "part: ", reason: "why" }],
+		["a tag after a space", { tag: " part:supply", reason: "why" }],
+		["a tag that is no string", { tag: 3, reason: "why" }],
+		["a tag's until with no owner", { tag: "part:supply", reason: "why", until: LAST }],
 	]) refused(withSkip([line]), name, "skip 1 of f ");
 	refused(withSkip({ rule: "go.a.1" }), "skip is no list");
 	assert.deepEqual(pinOf(withSkip([]), "f").skips, []);
 	assert.deepEqual(pinOf(JSON.stringify(PIN), "f").skips, []);
 });
 
+test("A line of skip of a tag is of no rule", () => {
+	const [line] = pinOf(withSkip([{ tag: "part:supply", reason: "why" }]), "f").skips;
+	for (const rule of ["a.b.1", "part:supply"]) assert.equal(misses(line, rule, "tools", TODAY), "another rule", rule);
+});
+
+test("TestEveryRulebookEntryIsRead", () => {
+	const web = { name: "web", version: "2.1.0", source: "https://example.com/web.git", publishers: ["@oak"], take: [{ subject: "security" }] };
+	const two = (more) => JSON.stringify({ ...PIN, rulebooks: [PIN.rulebooks[0], { ...web, ...more }] });
+	assert.deepEqual(pinOf(two(), "f").publishers, ["@a-team", "b.c"]);
+	for (const [name, more] of [
+		["the first's name again", { name: "lark" }],
+		["places", { places: { bus: "n" } }],
+		["no version", { version: undefined, publishers: undefined }],
+		["no source", { source: undefined }],
+		["publishers out of form", { publishers: ["A"] }],
+	]) refused(two(more), name, "f has an entry of rulebooks that ");
+});
+
 test("TestASkipNamesFoldersAndNoPatternsAndAnOddOneItsOwnLine", () => {
 	for (const place of ["gen/**", "*.go", "a?", "a\\b", " gen", "gen ", "c:a"]) refused(withSkip([{ rule: "go.a.1", in: [place] }]), place, "skip 1 of f ");
 	// Go's space has no U+FEFF, and .git is a name like any other there.
-	for (const place of ["app/[id]", "{x}", "\ufeffa", "a..b/.c", ".git"]) assert.deepEqual(pinOf(withSkip([{ rule: "go.a.1", in: [place] }]), "f").skips[0].in, [place]);
+	for (const place of ["app/[id]", "{x}", "\ufeffa", "a..b/.c", ".git"]) assert.deepEqual(pinOf(withSkip([{ rule: "go.a.1", in: [place], reason: "r" }]), "f").skips[0].in, [place]);
 });
 
 test("a member written twice is refused at every depth, whatever its escapes", () => {
@@ -274,7 +303,7 @@ test("a member written twice is refused at every depth, whatever its escapes", (
 		assert.throws(() => pinOf(text, "f"), (e) => e instanceof Stop && / twice: /.test(e.message), name);
 	}
 	// A name again in another object, or as a value, is no second member.
-	assert.equal(pinOf(withSkip([{ rule: "rule" }, { rule: "rule", reason: '{"rule":1,"rule":2}' }]), "f").skips.length, 2);
+	assert.equal(pinOf(withSkip([{ rule: "rule", reason: "r" }, { rule: "rule", reason: '{"rule":1,"rule":2}' }]), "f").skips.length, 2);
 });
 
 test("a pin that isn't in the form is refused", () => {
@@ -293,7 +322,8 @@ test("a pin that isn't in the form is refused", () => {
 		["no tags", JSON.stringify({ ...PIN, tags: undefined })],
 		["no rulebooks", JSON.stringify({ ...PIN, rulebooks: undefined })],
 		["no rulebook", JSON.stringify({ ...PIN, rulebooks: [] })],
-		["two rulebooks", JSON.stringify({ ...PIN, rulebooks: [PIN.rulebooks[0], PIN.rulebooks[0]] })],
+		["a rulebook twice", JSON.stringify({ ...PIN, rulebooks: [PIN.rulebooks[0], PIN.rulebooks[0]] })],
+		["a rulebook that is no object", JSON.stringify({ ...PIN, rulebooks: [PIN.rulebooks[0], "book"] })],
 		["an entry with no source", withEntry({ source: undefined })],
 		["another member of the entry", withEntry({ level: "off" })],
 		["__proto__ at the top", text.replace("{", '{"__proto__":{"skip":[]},')],

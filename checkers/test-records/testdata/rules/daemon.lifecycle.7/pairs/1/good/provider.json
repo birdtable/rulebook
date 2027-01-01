@@ -1,0 +1,14 @@
+{
+  "cases": [
+    [
+      "sh",
+      "reader.sh",
+      "setup"
+    ],
+    [
+      "sh",
+      "reader.sh",
+      "doctor"
+    ]
+  ]
+}

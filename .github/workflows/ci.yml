@@ -43,7 +43,7 @@ jobs:
       # goes into, or main on a push to main. The validate job's clone holds each as origin/<branch>.
       validate: gragas validate && GRAGAS_BASE_REF="origin/${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" gragas check
       tools-file: tools.yaml
-      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers/go-analyzers/**", "checkers/cli-driver/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers/eslint-plugin/**", "checkers/licence-exceptions/**", "tools.yaml", ".github/**", "checkers/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "rulebook/pairs/ts.compiler.5/**", "held/licences/**", "held/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "held/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers/package-pins/**", "held/pnpm/**", "held/astro/**", "held/tsc/**", "held/prettier/**", "held/size-limit/**", "held/eslint-suppressions/**", "checkers/project-config/**", "checkers/stylesheets/**", "checkers/design-values/**", "checkers/built-web/**", "checkers/web-source/**", "checkers/lint-reports/**", "checkers/gate-records/**", "checkers/baselines/**", "checkers/web-budget/**", "checkers/**", "checkers/command-tree/**", "checkers/copied-files/**", "checkers/fuzz-targets/**", "checkers/structure/**", "presets/golangci-lint/**", "rulebook/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["held/playwright/**", ".github/ci/presets-playwright.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/presets-browser-kit.sh", "paths":["held/playwright/browser-kit/**", "held/playwright/package*.json", ".github/ci/presets-browser-kit.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/version-row.sh"}, {"run":".github/ci/subjects.sh"}, {"run":".github/ci/eslint-page.sh"}, {"run":".github/ci/release-pages.sh"}]'
+      extra-checks: '[{"run":".github/ci/checkers-go.sh", "paths":["checkers/go-analyzers/**", "checkers/cli-driver/**", "checkers/test-records/**", "rulebook/**", "tools.yaml", ".github/**"]}, {"run":".github/ci/checkers-node.sh", "paths":["checkers/eslint-plugin/**", "checkers/licence-exceptions/**", "tools.yaml", ".github/**", "checkers/coverage-floor/**", "pairs-src/tests.measures.13/**", "checkers/tsconfig-overlay/**", "pairs-src/ts.compiler.5/**", "rulebook/pairs/ts.compiler.5/**", "held/licences/**", "held/gitleaks/**", "rulebook/pairs/gates.exemptions.4/**", "held/vitest/**", "rulebook/pairs/tests.runners.13/**", "checkers/package-pins/**", "held/pnpm/**", "held/astro/**", "held/tsc/**", "held/prettier/**", "held/size-limit/**", "held/eslint-suppressions/**", "checkers/project-config/**", "checkers/stylesheets/**", "checkers/design-values/**", "checkers/built-web/**", "checkers/web-source/**", "checkers/lint-reports/**", "checkers/gate-records/**", "checkers/baselines/**", "checkers/web-budget/**", "checkers/**", "checkers/command-tree/**", "checkers/copied-files/**", "checkers/fuzz-targets/**", "checkers/structure/**", "presets/golangci-lint/**", "rulebook/**"]}, {"run":".github/ci/presets-playwright.sh", "paths":["held/playwright/**", ".github/ci/presets-playwright.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/presets-browser-kit.sh", "paths":["held/playwright/browser-kit/**", "held/playwright/package*.json", ".github/ci/presets-browser-kit.sh", ".github/ci/playwright-browsers.sh", "tools.yaml"]}, {"run":".github/ci/registers.sh"}, {"run":".github/ci/version-row.sh"}, {"run":".github/ci/subjects.sh"}, {"run":".github/ci/eslint-page.sh"}, {"run":".github/ci/release-pages.sh"}]'
   # gragas prove over every rule with a paired ast-grep binding, in shards of those rules: each shard is a
   # call of its own, and prove-ast-grep.sh says how a shard runs its own cases alone. proof-whole is green
   # only when every shard ran and passed and their cases add up to the whole list's.
@@ -57,6 +57,8 @@ jobs:
     with:
       prepare: .github/ci/prepare.sh
       validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-ast-grep-${{ matrix.shard }}
       validate-minutes: 60
       links: false
       secrets-range: false
@@ -81,6 +83,8 @@ jobs:
     with:
       prepare: .github/ci/prepare.sh
       validate: timeout 25m .github/ci/prove-golangci-lint.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-golangci-lint-${{ matrix.shard }}
       validate-minutes: 30
       tools-file: tools.yaml
       links: false
@@ -91,6 +95,32 @@ jobs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       validate: .github/ci/prove-golangci-lint.sh whole 3 ${{ needs.golangci.result }}
+      links: false
+      secrets-range: false
+  # gragas prove over every eslint example, in shards of its rules, and eslint-whole holds them to the whole
+  # list (.github/ci/prove-eslint.sh).
+  eslint:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 15m .github/ci/prove-eslint.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-eslint-${{ matrix.shard }}
+      validate-minutes: 20
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  eslint-whole:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    needs: [eslint]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/prove-eslint.sh whole 4 ${{ needs.eslint.result }}
       links: false
       secrets-range: false
   # No active must rule may lose what held it on the way into its branch (.github/ci/rule-gate.sh).
@@ -107,12 +137,98 @@ jobs:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      prepare: .github/ci/prepare.sh
-      validate: 'true'
+      validate: timeout 10m .github/ci/prove-tsc.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-tsc
+      validate-minutes: 15
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
+  # gragas prove over every dependency-cruiser example (.github/ci/prove-cruiser.sh).
+  cruiser:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 8m .github/ci/prove-cruiser.sh
+      validate-minutes: 10
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-cruiser
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  # gragas prove over the examples of every tool with no proving job of its own (.github/ci/prove-others.sh).
+  others:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 14m .github/ci/prove-others.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-others
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  # proofs.yml makes the same proofs by hand. This holds its jobs to the ones here (.github/ci/proofs-drift.sh).
+  proofs-drift:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/proofs-drift.sh
+      links: false
+      secrets-range: false
+  # gragas prove over every actionlint, agnix and zizmor example (.github/ci/prove-lint.sh).
+  lint:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 8m .github/ci/prove-lint.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-lint
+      validate-minutes: 10
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  # gragas check over every example pair of its own checks (.github/ci/prove-gragas.sh). It approves plugins.
+  gragas-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/prove-gragas.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  # gragas prove over the example pairs of recorded runs (.github/ci/prove-record.sh).
+  record-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: timeout 20m .github/ci/prove-record.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-record
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  # The pairs of rulebook-checks, which gragas proves none of (.github/ci/prove-rulebook-checks.sh).
+  rulebook-checks-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 5m .github/ci/prove-rulebook-checks.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  # The pairs of the tools no plugin runs, each through the tool itself (.github/ci/prove-other.sh).
+  other-pairs:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/prove-other.sh
+      validate-minutes: 15
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
   # pairs-tools.sh runs example pairs through ESLint and golangci-lint themselves, with the configs gragas builds
   # for sample projects on the release of this commit. It approves plugins, so it runs on a hosted runner alone.
   # It is a call of its own because it takes longer than an extra check may, and one for each part of the
@@ -131,7 +247,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, tsc, pairs-tools]
+    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, rulebook-checks-pairs, other-pairs, pairs-tools, record-pairs, cruiser, others, proofs-drift]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

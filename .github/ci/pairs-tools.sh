@@ -86,18 +86,13 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
   . .github/ci/gragas-project.sh
   . .github/ci/samples-lib.sh
   samples_setup
-  # A library's rule is in a preset only where the pin has its library: every_library chooses every one.
-  every_library() {
-    jq -cS --slurpfile tags rulebook/tags.jsonl '.tags += [$tags[] | select(.tag_id | startswith("library.")) | "library:" + (.tag_id | ltrimstr("library."))]' \
-      "$work/$1/.gragas/pin.json" >"$work/$1.pin"
-    cp "$work/$1.pin" "$work/$1/.gragas/pin.json"
-    gg "$work/$1" preset --apply
-  }
   # go-cli is the Go sample's source, so go-daemon is copied from it.
   if has golangci-lint; then
     sample go-cli go code,tests,go,cli,gates,supply,arch,store,daemon,service cli,daemon,service
   fi
-  sample ts-server ts code,tests,ts,service,web,react,astro,gates,supply,arch service,web-app,site
+  sample ts-server ts code,tests,ts,cli,service,web,react,astro,gates,supply,arch cli,service,web-app,site
+  # The layer rows are in a preset only where the layers are named: here as the pair of arch.layers.1 lies.
+  name_places "$work/ts-server" '{"views":["src/views/**"],"routes":["src/routes/**"],"layers":{"core":["internal/core/**"],"domain":["internal/model/**"]}}'
   every_library ts-server
   if has golangci-lint; then
     sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli
@@ -131,6 +126,12 @@ cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json 
 # The preset imports its plugins itself, so it is loaded from beside them.
 cp "$ts_built/eslint/eslint.config.mjs" "$work/node/"
 npm ci --prefix "$work/node" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+# The preset imports the rulebook's own checker through the rulebook's package. It is built as a release holds it
+# and set beside the other packages, after npm ci, which empties node_modules.
+bash .github/ci/checkers-build.sh "$work/node-checkers"
+mkdir "$work/node/node_modules/gragas-rules"
+cp package.json "$work/node/node_modules/gragas-rules/"
+cp -R "$work/node-checkers" "$work/node/node_modules/gragas-rules/checkers"
 
 echo "commit $(git rev-parse HEAD)"
 if has golangci-lint; then echo "golangci-lint $lint_version"; fi

@@ -1,0 +1,32 @@
+{
+ "id": "postgres.schema.6",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "sql-files/kept-schemas",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "migrations/0002_user.sql",
+   "misses": "A statement in the project's .sql files that names a table of a listed library schema. A write from the program's own code, a search_path that reaches the schema, and that each library has a schema of its own are not checked.",
+   "options": {
+    "places": {
+     "files": null,
+     "keptSchemas": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders",
+    "/places/keptSchemas": "kept-schemas"
+   }
+  }
+ ]
+}

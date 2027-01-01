@@ -1,0 +1,66 @@
+{
+ "id": "arch.layers.11",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-layers-11-runtime-export",
+   "value": {
+    "kind": "export_statement",
+    "any": [
+     {
+      "has": {
+       "kind": "function_declaration"
+      }
+     },
+     {
+      "has": {
+       "kind": "lexical_declaration"
+      }
+     },
+     {
+      "has": {
+       "kind": "variable_declaration"
+      }
+     },
+     {
+      "has": {
+       "kind": "class_declaration"
+      }
+     },
+     {
+      "has": {
+       "kind": "enum_declaration"
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "packages/types/user.ts",
+   "misses": "An exported function, constant, class or enum in the files of a types-only package. A re-export of a value and Go packages are not seen.",
+   "options": {
+    "files": [
+     null
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "typescript",
+    "message": "arch.layers.11: a types-only package exports no runtime value (rulebook base/arch, layers)"
+   },
+   "fills": {
+    "/files/0": "types-only"
+   }
+  }
+ ]
+}

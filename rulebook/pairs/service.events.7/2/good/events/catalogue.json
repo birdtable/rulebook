@@ -1,0 +1,10 @@
+{
+  "events": {
+    "pay.paid.v1": {
+      "owner": "pay",
+      "personal_data": false,
+      "visibility": "internal",
+      "status": "active"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{"form":1,"items":3,"kind":"test","id":"twice-delivered","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:32Z","ended":"2026-12-30T15:28:32Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"before","state":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"item":"first","state":"sha256:577a121a8e4d2a0b06f80aad19df1ff62376a03e52e40bd5375918e2c9d81e78","message":"sha256:577a121a8e4d2a0b06f80aad19df1ff62376a03e52e40bd5375918e2c9d81e78","taken":1}
+{"item":"second","state":"sha256:135e45b3226a2daa2584aecc17587467e851b8c1e2052270879829a98b08bb15","message":"sha256:577a121a8e4d2a0b06f80aad19df1ff62376a03e52e40bd5375918e2c9d81e78","taken":2}

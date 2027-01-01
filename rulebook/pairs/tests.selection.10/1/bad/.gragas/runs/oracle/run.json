@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"oracle","version":"1.0.0","args":["judged.json","select.sh"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":507,"sha256":"90899048a0f925a0915a417cd2f486cc502951685544ed36d0e56937c3efc7f7"}]}]}

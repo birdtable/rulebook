@@ -1,0 +1,4 @@
+pre-push:
+  jobs:
+    - name: check
+      run: echo start && rm -f report.json || true; make check

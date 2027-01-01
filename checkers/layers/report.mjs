@@ -75,7 +75,7 @@ function whole(used) {
 }
 
 // projectRules says the rules the cruise ran with are the project's own. Only those hold a layer.
-function scripts({ folder, text, projectRules }, tracked, add, rules) {
+function scripts({ folder, text, projectRules }, tracked, add, rules, unread) {
 	const out = parsed(text, "dependency-cruiser");
 	if (!Array.isArray(out?.modules) || typeof out.summary?.optionsUsed !== "object") {
 		throw new NotJudged("dependency-cruiser's JSON is not in the form this reads");
@@ -83,6 +83,7 @@ function scripts({ folder, text, projectRules }, tracked, add, rules) {
 	whole(out.summary.optionsUsed);
 	const own = projectRules === true ? out.summary.ruleSetUsed : undefined;
 	if (own !== undefined && own !== null) rules.push({ folder, forbidding: forbidding(folder, own.forbidden) });
+	else unread.push(folder);
 	for (const one of out.modules) {
 		const { source, dependencies, followable, matchesDoNotFollow, coreModule, couldNotResolve } = one ?? {};
 		if (followable === false || matchesDoNotFollow || coreModule || couldNotResolve) continue;
@@ -140,7 +141,8 @@ export function layerReport({ commit, clean, versions, tracked, root, layers = {
 	const files = new Map();
 	const add = (path, to) => files.set(path, [...new Set([...(files.get(path) ?? []), ...to])].sort());
 	const rules = [];
-	for (const cruise of cruises) scripts(cruise, paths, add, rules);
+	const unread = [];
+	for (const cruise of cruises) scripts(cruise, paths, add, rules, unread);
 	golang(golists, root, paths, add);
 	const sources = tracked.filter((p) => set.sources.some((e) => p.endsWith(e)) && !dirname(p).split("/").some((part) => set.skipped.includes(part)));
 	// No Go layer is held: what forbids an import there is not read.
@@ -149,6 +151,6 @@ export function layerReport({ commit, clean, versions, tracked, root, layers = {
 		return mine.length > 0 && mine.every((path) => script(path) && rules.some((set) => set.forbidding.some((rule) => covers(rule, path))));
 	});
 	// With no rules of the project read, the report says nothing of layers.
-	const layersHeld = rules.length ? { layers: held.map(([name]) => name).sort() } : {};
+	const layersHeld = rules.length ? { layers: held.map(([name]) => name).sort(), ...(unread.length ? { unread: unread.sort() } : {}) } : {};
 	return { commit, clean, versions, ...layersHeld, files: Object.fromEntries([...files].sort(([a], [b]) => (a < b ? -1 : 1))) };
 }

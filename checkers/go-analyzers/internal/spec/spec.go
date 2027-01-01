@@ -1,6 +1,6 @@
 // Package spec reads the flags that name a project's functions, types and
 // packages: import/path.Func or import/path.Type.Method, with an argument's
-// position, counted from 1, after # where one is needed.
+// position, counted from 1, after : where one is needed.
 package spec
 
 import (
@@ -68,11 +68,11 @@ func Calls(name, flag string) (map[string]int, error) {
 		return nil, err
 	}
 	for _, item := range items {
-		fn, pos, found := strings.Cut(item, "#")
+		fn, pos, found := strings.Cut(item, ":")
 		n, err := strconv.Atoi(pos)
 		last := fn[strings.LastIndex(fn, "/")+1:]
 		if !found || err != nil || n < 1 || !strings.Contains(last, ".") {
-			return nil, fmt.Errorf("-%s: %q is not import/path.Func#argument", name, item)
+			return nil, fmt.Errorf("-%s: %q is not import/path.Func:argument", name, item)
 		}
 		if at, named := out[fn]; named && at != n {
 			return nil, fmt.Errorf("-%s: %q is named twice, with two positions", name, fn)

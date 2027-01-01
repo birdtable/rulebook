@@ -1,0 +1,46 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-1-header",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/price.md",
+    "options": {
+      "places": {
+        "docs-folder": null,
+        "docs-index": null
+      }
+    },
+    "fills": {
+      "/places/docs-folder": "docs-folder",
+      "/places/docs-index": "docs-index"
+    },
+    "unbound": "Needs the places docs-folder, docs-index, which the rulebook-checks plugin does not write yet.",
+    "misses": "The fields are asked for in front matter or a Status line; their values are held to no schema, and no owner is asked for."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-1-index",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "docs/README.md",
+    "options": {
+      "places": {
+        "docs-folder": null,
+        "docs-index": null
+      }
+    },
+    "fills": {
+      "/places/docs-folder": "docs-folder",
+      "/places/docs-index": "docs-index"
+    },
+    "unbound": "Needs the places docs-folder, docs-index, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only an index of one line a doc in the form the entry makes; a sidebar made by a site's own code is not read."
+  }
+]

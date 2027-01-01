@@ -1,0 +1,1 @@
+{"checks":[{"command":"appd gate","rule":"gates.plants.8","wired":{"file":".husky/pre-push"}}],"format":1}

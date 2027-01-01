@@ -6,8 +6,11 @@
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
-# The plugins whose tool a sample project runs. agnix is locked too, and no sample's parts bind a rule of it.
-locked="actionlint ast-grep eslint golangci-lint markdownlint-cli2 tsc zizmor"
+# The plugins whose tool a sample project runs. agnix, commitlint and dependency-cruiser are locked too,
+# and none of them is run here: no sample's parts bind an active or trial rule of one.
+locked="actionlint ast-grep eslint golangci-lint jscpd knip markdownlint-cli2 syncpack tsc zizmor"
+# Those of them that are of TypeScript alone: in a Go project check says they are of other parts, which is right.
+ts_only="jscpd knip syncpack"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
 # pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
@@ -68,11 +71,12 @@ records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkou
 # ends_unjudged: a must rule whose own check could not run ends check not ready, with the cause in the row.
 ends_unjudged() { grep -q -F 'CauseFolders GateCause = "check-folders"' "${source:?the checkout of the gragas under test}/internal/model/gate.go"; }
 
-# name_places <folder>: names in a new project's pin the two places React's ast-grep rules wait for, and places the files
-# again. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
+# name_places <folder> [<places>]: names in a new project's pin the places its ast-grep rules wait for, and places the
+# files again. Without the second word they are the two React's rules wait for. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
 name_places() {
 	reads_tags || return 0
-	jq '.rulebooks[0].places = {views: ["src/views/**"], routes: ["src/routes/**"]}' "$1/.gragas/pin.json" >"$work/named.json"
+	local places=${2:-'{"views":["src/views/**"],"routes":["src/routes/**"]}'}
+	jq --argjson places "$places" '.rulebooks[0].places = $places' "$1/.gragas/pin.json" >"$work/named.json"
 	cp "$work/named.json" "$1/.gragas/pin.json"
 	gg "$1" preset --apply
 }
@@ -116,7 +120,10 @@ machine() {
 		"eslint@10.16.0": "\($npm)/eslint",
 		"golangci-lint@\($lint)": "\($bin)/golangci-lint",
 		"markdownlint-cli2@0.24.0": "\($npm)/markdownlint-cli2",
-		"tsc@6.0.3": "\($npm)/tsc"}}') || return 1
+		"tsc@6.0.3": "\($npm)/tsc",
+		"jscpd@5.4.4": "\($npm)/jscpd",
+		"knip@6.56.0": "\($npm)/knip",
+		"syncpack@15.5.0": "\($npm)/syncpack"}}') || return 1
 	printf '%s\n' "$tools" >"$dir/tools.json"
 	printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
 }
@@ -137,14 +144,83 @@ forget_answers() {
 }
 
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
-# names_file, where set, is the list of names it is given.
+# gg_base, where set, stands for that assignment: empty gives no base ref. names_file, where set, is the list of
+# names it is given.
 gg() {
 	local folder=$1
 	shift
 	machine "$work/home-$(basename "$folder")"
-	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF=base \
+	# shellcheck disable=SC2086 # one assignment of a plain ref name, or nothing.
+	in_project "$folder" "$work/home-$(basename "$folder")" env ${gg_base-GRAGAS_BASE_REF=base} \
 		${names_file:+"GRAGAS_NAMES_FILE=$names_file"} "$gragas" "$@" </dev/null
 }
+
+# named_base <file of init's screen>: the ref in the one line the screen prints for the shell that runs check.
+# Fails, printing what it read, where there is no such line, more than one, or anything else on the line.
+named_base() {
+	local line
+	line=$(grep -F 'export GRAGAS_BASE_REF' "$1" | sed -E 's/^[[:space:]]+//') || line=""
+	[ -n "$line" ] || { echo "init printed no line that sets GRAGAS_BASE_REF" >&2; return 1; }
+	if [[ ! $line =~ ^export\ GRAGAS_BASE_REF=([A-Za-z0-9][A-Za-z0-9._/-]*)$ ]]; then
+		printf 'not the one line ruled: %s\n' "$line" >&2
+		return 1
+	fi
+	printf '%s\n' "${BASH_REMATCH[1]}"
+}
+
+# base_ref_rows: a Go and a TypeScript project with no CI file, on the branch main alone. init prints the line that
+# names the base ref; check ends 0 with that line run, and 4 with it left out, its row naming the step. No pinned
+# gragas prints the line yet, so the rows say "not run" until BASE_REF_ROWS is on: the walk of the landing that
+# carries the line turns it on, and the switch goes when the pin has that gragas. Ends 1 where a row is red.
+base_ref_rows() {
+	local part code=0
+	for part in go ts; do
+		if [ "${BASE_REF_ROWS:-}" = on ]; then
+			base_ref_row "$part" || code=1
+		else
+			echo "base ref, $part, no CI file: not run"
+		fi
+	done
+	return "$code"
+}
+
+# base_ref_row <go|ts>: the rows of one such project. No ref but the printed one reaches gragas. The line is left
+# out in the Go project alone: package.json is one of the files check looks in, so a TypeScript project ends 0
+# without a base ref too.
+base_ref_row() (
+	unset GRAGAS_BASE_REF
+	gg_base=""
+	folder=$work/base-ref-$1
+	set_up "$folder" "$1" all
+	cp "$work/init.screen" "$folder.screen"
+	rm "$folder/.github/workflows/ci.yml"
+	committed "$folder" no-ci
+	git -C "$folder" branch -q -D base
+	ref=$(named_base "$folder.screen") || { echo "base ref, $1: init printed no one line to run"; exit 1; }
+	red_rows=0
+
+	gg_base="GRAGAS_BASE_REF=$ref"
+	judged "$folder"
+	# with no workflow, actionlint and zizmor have nothing to judge, and their rows are let through: no other is.
+	red="check printed nothing"
+	if grep -q . "$work/check.json"; then
+		jq '.not_checked |= map(select(((.tool == "actionlint" or .tool == "zizmor")
+			and (.msg | contains("it has nothing to judge here"))) | not))' "$work/check.json" >"$work/check.rows.json" &&
+			red=$(unchecked "$work/check.rows.json" "" "$folder") || red="check printed no JSON"
+	fi
+	echo "base ref, $1, the printed line run: ended $code${red:+, not judged: $red}"
+	[ "$code" = 0 ] && [ -z "$red" ] || red_rows=1
+	[ "$1" = go ] || exit "$red_rows"
+
+	gg_base=""
+	judged "$folder"
+	# the row that ends the run, of the placed config no file names.
+	named=yes
+	[ "$(ended_by golangci-lint placed "export GRAGAS_BASE_REF=$ref")" != - ] || named=no
+	echo "base ref, $1, the line left out: ended $code, golangci-lint's row names the step: $named"
+	[ "$code" = 4 ] && [ "$named" = yes ] || red_rows=1
+	exit "$red_rows"
+)
 
 # add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
 # ships of it, and each named plugin given the tool it runs. One approval covers every plugin, so a later call finds
@@ -311,7 +387,7 @@ configure() {
 			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
 			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 			case $part:$name in
-			*:actionlint | *:zizmor | ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
+			*:actionlint | *:zizmor | ts:eslint | ts:tsc | ts:jscpd | ts:knip | ts:syncpack | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
 		printf '      - run: node_modules/.bin/ast-grep scan\n'
@@ -325,12 +401,16 @@ configure() {
 	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 }
 
-# unchecked <answer> <tool>: the words of each tool not checked that count. The one row let through is that of
-# <tool>, "" for none, where check says that the tool is of other parts than the project's.
+# unchecked <answer> <tool> [<folder>]: the words of each tool not checked that count. The rows let through are
+# those where check says that a tool is of other parts than the project's: the row of <tool>, "" for none, and,
+# where the folder is a Go project, the rows of the tools of TypeScript alone.
 unchecked() {
-	jq -r --arg locked "$locked" --arg other "$2" '($locked | split(" ")) as $held | [.not_checked[]
+	local other=$2
+	[ -z "${3:-}" ] || [ ! -f "$3/go.mod" ] || other="$other $ts_only"
+	jq -r --arg locked "$locked" --arg other "$other" '($locked | split(" ")) as $held | ($other | split(" ")) as $away
+		| [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
-		| select((.tool == $other and .left.other_parts == true) | not)
+		| select((.left.other_parts == true and ((.tool // "") as $t | $away | index($t) != null)) | not)
 		| .msg] | join("; ")' "$1"
 }
 
@@ -346,7 +426,7 @@ judged() {
 	gg "$1" check ${ci:+"$ci"} ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
-	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
+	red=$(unchecked "$work/check.json" "${2:-}" "$1" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }

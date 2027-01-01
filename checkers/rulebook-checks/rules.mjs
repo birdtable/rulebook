@@ -129,25 +129,53 @@ const isPlace = (folder) =>
 	typeof folder === "string" && !/[:*?\\]/.test(folder) && !EDGE.test(folder) && !CONTROL.test(folder) && folder.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 
 const DAYS = ["until", "review_by"];
-const TEXTS = ["rule", "reason", "owner", "approved_by", ...DAYS];
+// The id of the judged commit that every example pair is given: a pair can't name a commit that is made while it
+// runs. Whatever runs the pairs takes it from here.
+export const PAIR_COMMIT = "0123456789abcdef0123456789abcdef01234567";
+
+const TEXTS = ["rule", "tag", "reason", "owner", "approved_by", ...DAYS];
+// dimension:name, neither half blank, and no space about the dimension.
+const isTag = (tag) => {
+	const [dimension, ...name] = tag.split(":");
+	return !BLANK.test(dimension) && !EDGE.test(dimension) && !BLANK.test(name.join(":"));
+};
 
 // One line of skip, by its place in the list, which is the only name it has.
 function skipOf(held, n, said) {
 	const refuse = (why) => new Stop(`skip ${n} of ${said} ${why}: gragas check says how to mend it`);
-	if (!isObject(held)) throw refuse("is not an object that holds rule");
-	members(held, ["rule"], ["in", ...TEXTS], refuse);
+	if (!isObject(held)) throw refuse("is not an object that holds rule or tag");
+	members(held, [], ["in", ...TEXTS], refuse);
+	if (Object.hasOwn(held, "rule") === Object.hasOwn(held, "tag")) throw refuse("needs a rule or a tag, and holds one of them only");
 	for (const name of TEXTS.filter((one) => Object.hasOwn(held, one))) {
 		const text = held[name];
 		if (typeof text !== "string" || BLANK.test(text) || CONTROL.test(text)) throw refuse(`has a ${name} that is not one line of text`);
 		if (DAYS.includes(name) && !isDay(text)) throw refuse(`has a ${name} that is not a day, written YYYY-MM-DD`);
 	}
-	const { rule, until, in: places } = held;
+	const { rule, tag, until, in: places } = held;
+	if (tag !== undefined && !isTag(tag)) throw refuse("has a tag that is not dimension:name");
+	if (until === undefined && held.reason === undefined) throw refuse("has no until, and so needs a reason");
 	if (until !== undefined && (held.reason === undefined || held.owner === undefined)) throw refuse("has until, and so needs a reason and an owner");
 	if (places !== undefined) {
 		if (!Array.isArray(places) || places.length === 0 || !places.every(isPlace)) throw refuse("has an in that is not a list of files or folders of the project, with no pattern");
 		if (new Set(places).size !== places.length) throw refuse("names a folder twice in its in");
 	}
 	return { n, rule, in: places, until };
+}
+
+// The entries of rulebooks, each held to its form, and the publishers of the first. The publishers of a later entry are
+// read and not taken: left out, a check is refused, and never run on a yes that was another rulebook's.
+function publishersIn(rulebooks, refuse) {
+	const ofEntry = (reason) => refuse(`has an entry of rulebooks that ${reason}`);
+	const names = new Set();
+	const all = rulebooks.map((entry, i) => {
+		members(entry, ["name", "source"], ["version", "places", "publishers", "take"], ofEntry);
+		if (names.has(entry.name)) throw ofEntry("names a rulebook a second time");
+		names.add(entry.name);
+		if (i > 0 && Object.hasOwn(entry, "places")) throw ofEntry("has places, which stand in the first entry only");
+		if (rulebooks.length > 1 && !isWord(entry.version)) throw ofEntry("has no version, and is one of several");
+		return publishersOf(entry, ofEntry);
+	});
+	return all[0];
 }
 
 // The publishers of checks and the skips the pin's text holds. The pin is read whole or not at all: read in part, it
@@ -169,11 +197,10 @@ export function pinOf(text, said) {
 	if (pin.format !== FORMAT) throw refuse(`has a format that is not ${FORMAT}, the one this program reads`);
 	members(pin, ["format", "rulebooks", "tags"], ["skip"], refuse);
 	const { rulebooks, skip = [] } = pin;
-	if (!Array.isArray(rulebooks) || rulebooks.length !== 1 || !isObject(rulebooks[0])) throw refuse("has rulebooks that are not a list of one object");
-	const ofEntry = (reason) => refuse(`has an entry of rulebooks that ${reason}`);
-	members(rulebooks[0], ["name", "source"], ["version", "places", "publishers"], ofEntry);
+	if (!Array.isArray(rulebooks) || rulebooks.length === 0 || !rulebooks.every(isObject)) throw refuse("has rulebooks that are not a list of objects, at least one");
+	const publishers = publishersIn(rulebooks, refuse);
 	if (!Array.isArray(skip)) throw refuse("has a skip that is not a list");
-	return { publishers: publishersOf(rulebooks[0], ofEntry), skips: skip.map((held, i) => skipOf(held, i + 1, said)) };
+	return { publishers, skips: skip.map((held, i) => skipOf(held, i + 1, said)) };
 }
 
 // Why checks may have run beside the pin with this text, null for one that is no text, or "" where none could: this
@@ -195,7 +222,7 @@ export function mayHaveRun(text) {
 	return named ? "names a publisher of checks" : "";
 }
 
-// ---- places, the base ref and what a check answers
+// ---- places, made files, the base ref and what a check answers
 
 const MOST_PLACES = 64;
 const MOST_ITEMS = 128;
@@ -211,6 +238,16 @@ export function placesFault(places) {
 	const groups = (v) => isObject(v) && Object.keys(v).length > 0 && Object.keys(v).length <= MOST_ITEMS && Object.values(v).every(isTexts);
 	const wrong = names.find((name) => !(isText(places[name]) || isTexts(places[name]) || groups(places[name])));
 	return wrong === undefined ? "" : `has a place ${wrong} that is no text, no list of texts and no lists by group`;
+}
+
+// What is wrong with the made files one entry names, "" for nothing: by name one path inside the project, which
+// ends in / where it is a folder's.
+export function madeFault(made) {
+	if (!isObject(made)) return "has made files that are no object";
+	const names = Object.keys(made);
+	if (names.length > MOST_PLACES) return `has more than ${MOST_PLACES} made files`;
+	const wrong = names.find((name) => !(isText(made[name]) && inside(made[name].replace(/\/$/, ""))));
+	return wrong === undefined ? "" : `has a made file ${wrong} that is no path inside the project`;
 }
 
 // What is wrong with the name of a revision, "" for nothing: what git could read as an option, a range or more than one
@@ -249,7 +286,208 @@ export function misses(skip, rule, file, today) {
 // runs or skips a check, so only a skip with until that names that very file excuses it. Each part a rule binds stands
 // in one column, which test/rules.test.mjs holds. A part in neither is strict. A part that comes into the ordinary
 // column, or moves there, is read by a security reader first, so each is written out.
-export const STRICT = ["baselines/*", "gate-records/*", "gate-steps/*", "lint-reports/*", "project-config/gates-command-15-*"];
+export const STRICT = ["baselines/*", "gate-records/*", "gate-steps/*", "lint-reports/*", "project-config/gates-command-15-*",
+	// Written out until a security reader takes one into the ordinary column.
+	"built-web/web-delivery-7-empty",
+	"built-web/web-delivery-7-server",
+	"built-web/web-speed-1",
+	"built-web/web-speed-2",
+	"built-web/web-speed-7",
+	"change-records/arch-decisions-5",
+	"change-records/arch-structure-8",
+	"change-records/daemon-resilience-7",
+	"change-records/docs-samples-3",
+	"change-records/supply-bumps-1",
+	"change-records/supply-intake-3",
+	"change-records/supply-intake-8",
+	"change-records/web-delivery-5",
+	"command-tree/cli-commands-11-1",
+	"command-tree/cli-commands-11-2",
+	"command-tree/cli-commands-11-3",
+	"command-tree/cli-commands-17",
+	"command-tree/cli-commands-19-1",
+	"command-tree/cli-commands-19-2",
+	"command-tree/cli-commands-19-3",
+	"command-tree/cli-commands-19-4",
+	"command-tree/cli-commands-20-1",
+	"command-tree/cli-commands-20-2",
+	"command-tree/cli-commands-26-1",
+	"command-tree/cli-commands-26-2",
+	"command-tree/cli-commands-27-2",
+	"command-tree/cli-environment-13",
+	"command-tree/cli-look-8",
+	"command-tree/cli-output-11",
+	"command-tree/cli-output-3-1",
+	"command-tree/cli-output-3-2",
+	"command-tree/cli-output-4-1",
+	"command-tree/cli-output-4-2",
+	"command-tree/docs-glossary-3",
+	"command-tree/tests-journeys-1-1",
+	"command-tree/tests-journeys-1-2",
+	"command-tree/tests-journeys-4",
+	"contracts/contract-break",
+	"contracts/event-break",
+	"contracts/event-envelope",
+	"contracts/event-one-definition",
+	"contracts/example-pins",
+	"contracts/place-words",
+	"contracts/route-callers",
+	"contracts/supply-bumps-4",
+	"contracts/unit-names",
+	"copied-files/arch-shared-5-1",
+	"copied-files/arch-shared-5-2",
+	"copied-files/arch-shared-5-3",
+	"copied-files/arch-shared-6",
+	"copied-files/arch-templates-1",
+	"copied-files/arch-templates-3",
+	"copied-files/arch-templates-4",
+	"copied-files/code-duplication-2-1",
+	"copied-files/code-duplication-2-2",
+	"copied-files/docs-freshness-7-1",
+	"copied-files/docs-freshness-7-2",
+	"copied-files/gates-registry-12",
+	"copied-files/postgres-schema-4",
+	"copied-files/react-routing-1-1",
+	"copied-files/react-routing-1-2",
+	"copied-files/supply-provenance-3",
+	"copied-files/supply-provenance-4",
+	"copied-files/supply-provenance-5",
+	"copied-files/ts-schema-1-1",
+	"copied-files/ts-schema-1-2",
+	"copied-files/web-states-8-1",
+	"copied-files/web-states-8-2",
+	"copied-files/web-tokens-10-1",
+	"copied-files/web-tokens-10-2",
+	"copied-files/web-tokens-2",
+	"design-values/web-accessibility-15",
+	"design-values/web-tokens-18",
+	"design-values/web-tokens-8",
+	"design-values/web-tokens-9",
+	"docs/agents-tickets-8-no-link",
+	"docs/agents-tickets-8-no-row",
+	"docs/agents-tickets-8-twice",
+	"docs/docs-freshness-1-header",
+	"docs/docs-freshness-1-index",
+	"docs/docs-freshness-2-untyped",
+	"docs/docs-freshness-2-working",
+	"docs/docs-freshness-3-back-link",
+	"docs/docs-freshness-3-date-only",
+	"docs/docs-freshness-3-no-date",
+	"docs/docs-freshness-5-edited",
+	"docs/docs-freshness-5-unmarked",
+	"docs/docs-freshness-8-doc",
+	"docs/docs-freshness-8-source",
+	"docs/docs-glossary-4-jargon",
+	"docs/docs-links-2-decision",
+	"docs/docs-links-2-rule",
+	"docs/docs-links-3-claim",
+	"docs/docs-links-3-path",
+	"docs/docs-links-3-version",
+	"docs/docs-samples-1-untested-step",
+	"docs/docs-samples-2-folder",
+	"docs/docs-samples-2-package",
+	"docs/docs-samples-2-product-order",
+	"docs/docs-samples-5-heading",
+	"docs/docs-samples-5-page",
+	"docs/docs-voice-1-dash",
+	"docs/docs-voice-1-heading-case",
+	"docs/docs-voice-2-filler",
+	"docs/docs-voice-2-not-but",
+	"env-files/public-env-names",
+	"fuzz-targets/tests-generated-1",
+	"layers/arch-ports-13",
+	"layers/arch-ports-8",
+	"licence-exceptions/allowlist",
+	"licence-exceptions/exceptions",
+	"licence-exceptions/spdx",
+	"name-lists/access-patterns",
+	"name-lists/contract-number",
+	"name-lists/event-catalogue",
+	"name-lists/event-samples",
+	"name-lists/event-subscriptions",
+	"name-lists/field-lists",
+	"name-lists/live-reads",
+	"name-lists/multi-step",
+	"name-lists/record-header",
+	"name-lists/role-mapping",
+	"project-config/gates-own-rules-6-imports",
+	"project-config/postgres-client-3-budget",
+	"project-config/postgres-client-3-timeouts",
+	"project-config/react-components-2-library",
+	"project-config/react-performance-2-splitting",
+	"project-config/service-outbox-1",
+	"project-config/supply-licences-5",
+	"project-config/tests-isolation-3-once",
+	"project-config/ts-compiler-2",
+	"project-config/ts-compiler-4",
+	"project-config/ts-lint-config-2-pruned",
+	"project-config/ts-lint-config-3-cache",
+	"project-config/ts-lint-config-9-exact",
+	"project-config/ts-lint-config-9-peer",
+	"project-config/ts-modules-3-type",
+	"project-config/ts-packages-1-exports",
+	"project-config/ts-type-safety-8-types",
+	"project-config/web-parts-18",
+	"project-config/web-tokens-21-none",
+	"project-config/web-tokens-21-twice",
+	"sql-files/append-only",
+	"sql-files/extensions",
+	"sql-files/kept-schemas",
+	"sql-files/landed",
+	"sql-files/migrations",
+	"sql-files/numbers",
+	"sql-files/schema",
+	"structure/arch-decisions-2",
+	"structure/arch-layers-12",
+	"structure/arch-ports-16",
+	"structure/arch-ports-17",
+	"structure/arch-ports-2",
+	"structure/arch-shared-1",
+	"structure/arch-shared-10",
+	"structure/arch-shared-14",
+	"structure/arch-shared-2",
+	"structure/arch-structure-10",
+	"structure/arch-structure-2",
+	"structure/arch-structure-4",
+	"structure/arch-structure-6",
+	"structure/arch-structure-9",
+	"structure/daemon-lifecycle-4",
+	"structure/go-concurrency-6",
+	"structure/go-layout-1",
+	"structure/service-contract-18",
+	"structure/sst-constructs-2",
+	"structure/supply-intake-2",
+	"structure/web-content-7",
+	"unit-files/identity",
+	"unit-files/image",
+	"unit-files/keep-alive",
+	"unit-files/ready",
+	"unit-files/restart",
+	"unit-files/sandbox",
+	"unit-files/socket",
+	"unit-files/templated",
+	"unit-files/trust-line",
+	"unit-files/well-formed",
+	"web-budget/allowed-list-shrinks",
+	"web-source/astro-build-1-static",
+	"web-source/astro-lint-1-inline",
+	"web-source/react-components-2-widgets",
+	"web-source/web-accessibility-6-zoom",
+	"copied-files/gates-measures-1-1",
+	"copied-files/gates-measures-1-2",
+	"dependency-records/supply-age-3",
+	"dependency-records/supply-bumps-6",
+	"dependency-records/supply-bumps-7",
+	"dependency-records/supply-health-2",
+	"dependency-records/supply-install-5",
+	"dependency-records/supply-intake-10",
+	"dependency-records/supply-intake-7",
+	"layers/arch-layers-8",
+	"measure-records/gates-command-9",
+	"measure-records/gates-plants-14",
+	"measure-records/gates-registry-10",
+	"structure/store-schemas-1",
+];
 export const ORDINARY = [
 	"design-values/web-content-8-colours",
 	"design-values/web-content-8-hashes",

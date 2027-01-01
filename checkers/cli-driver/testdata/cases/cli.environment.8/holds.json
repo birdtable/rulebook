@@ -6,6 +6,7 @@
     "add"
   ],
   "seconds": 60,
+  "steps": "asks-for-yes",
   "files": [
     {
       "path": "home/behaviour",

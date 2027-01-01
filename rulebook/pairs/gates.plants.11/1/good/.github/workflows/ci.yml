@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  settings:
+    runs-on: ubuntu-latest
+    steps:
+      - run: setting-observed settings.json

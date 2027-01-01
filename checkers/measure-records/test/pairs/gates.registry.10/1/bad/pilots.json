@@ -1,0 +1,16 @@
+{
+	"pilots": [
+		{
+			"pack": "web",
+			"project": "shop",
+			"checks": [
+				{
+					"check": "no-inline-style",
+					"result": "green"
+				}
+			],
+			"signed_by": "",
+			"signed_on": "2026-12-31"
+		}
+	]
+}

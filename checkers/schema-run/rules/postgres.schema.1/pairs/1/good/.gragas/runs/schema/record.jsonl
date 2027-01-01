@@ -1,0 +1,12 @@
+{"form":1,"items":11,"kind":"test","id":"schema","commit":"cd96e68d6dd35769042af72e29573dfd09591328","began":"2026-12-30T14:52:09Z","ended":"2026-12-30T14:52:10Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52774270238,"attempt":1,"job":"163346660419"}}
+{"item":"empty","tables":0}
+{"item":"migration","path":"db/migrations/0001.sql","file":"sha256:d48dda0b7b0b0cd86305d0a297e925d93071fb3baa4ebfda26af2a8b080e4c95"}
+{"item":"migration","path":"db/migrations/0002.sql","file":"sha256:c9d63c4b754783dee73b2a7c45e26a7dcdfb4cb0bde1f783ad04bb8ccca6589c"}
+{"item":"replayed","tables":3}
+{"item":"query","query":"names","file":"sha256:e07d4f7c0c674e765e9997d53595711b60e00e940676d4a57ba3794ae25f303e","rows":0,"planted":3}
+{"item":"query","query":"checks","file":"sha256:680f68abf712b5434ea43367bed6ad76991bd0046b7a6f4204dffefb4202a8d4","rows":0,"planted":1}
+{"item":"query","query":"mandatory-columns","file":"sha256:c149fb2d45ce1af355882a1e5c4488245ff3693b93e7a269ccf694127502994c","rows":0,"planted":1}
+{"item":"query","query":"primary-keys","file":"sha256:9737847e33b9a4b051753cbd1d1bfad1082bde79ea3eb05a7aabe618277f9614","rows":0,"planted":1}
+{"item":"query","query":"references","file":"sha256:c08bd73c081ee5d285a72d18a1e9b819fc0c710c6a8a36d23918118fe25b9831","rows":0,"planted":1}
+{"item":"query","query":"audit-columns","file":"sha256:0896575ced8185800142ac63d4449e3318dafdbf8082dca91bca9bf05f2d3c09","rows":0,"planted":1}
+{"item":"query","query":"one-of-several-kinds","file":"sha256:11ae39df8ca85b5e3dfadae054b85b0a652651c8223f1d2a157cef0d38fcab8f","rows":0,"planted":1}

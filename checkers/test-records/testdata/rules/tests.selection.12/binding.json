@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-release-full",
+  "value": "release-full",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/release-full/record.jsonl",
+  "misses": "The releases and whether each ran in full are the file's word, not git's tags. Whether a red full run locks further releases is not seen."
+}

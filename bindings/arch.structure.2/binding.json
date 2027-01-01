@@ -1,0 +1,34 @@
+{
+ "id": "arch.structure.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-structure-2",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "rules.jsonl",
+   "misses": "That the structure came from the generator, the docs and the scope-rules entry, and a check whose negative test tests nothing, are not seen. A row is held for the files it names alone.",
+   "options": {
+    "places": {
+     "parts": null,
+     "registries": null,
+     "catalogue": null
+    }
+   },
+   "fills": {
+    "/places/parts": "extension-parts",
+    "/places/registries": "rule-registries",
+    "/places/catalogue": "part-catalogue"
+   }
+  }
+ ]
+}

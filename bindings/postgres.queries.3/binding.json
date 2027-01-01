@@ -1,0 +1,45 @@
+{
+ "id": "postgres.queries.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "postgres-queries-3-status-literal",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal",
+      "regex": "(?i)\\b(where|and|or)\\s+(\\w+\\.)?status\\s*(=|<>|!=|in\\s*\\()\\s*'?"
+     },
+     {
+      "kind": "raw_string_literal",
+      "regex": "(?i)\\b(where|and|or)\\s+(\\w+\\.)?status\\s*(=|<>|!=|in\\s*\\()\\s*'?"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/jobs.go",
+   "misses": "A status condition written into a Go string. A column of another name, a condition built from parts, TypeScript and the builder itself are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "go",
+    "message": "postgres.queries.3: derive a status guard from the transition table (rulebook data/postgres, queries)"
+   }
+  }
+ ]
+}

@@ -1,0 +1,8 @@
+name: check
+on: pull_request
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: go test ./internal/...
+        continue-on-error: true

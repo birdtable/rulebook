@@ -1,0 +1,2 @@
+would rewrite config.toml
+run: shelf config migrate --apply

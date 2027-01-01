@@ -1,0 +1,4 @@
+jobs:
+  land:
+    steps:
+      - run: go test -race ./...

@@ -1,0 +1,6 @@
+version: '3'
+tasks:
+  all:
+    cmds:
+      - task pre-push
+      - task full

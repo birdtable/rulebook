@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-journal-prefix",
+  "value": "journal-prefix",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/journal-prefix/record.jsonl",
+  "misses": "One program's run is read, and only the lines that run printed."
+}

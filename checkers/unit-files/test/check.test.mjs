@@ -17,6 +17,7 @@ const pairs = [
 	{ entry: "sandbox", pair: "daemon.units.2/2", path: "deploy/appd.service" },
 	{ entry: "trust-line", pair: "daemon.units.2/3", path: "docs/appd.md" },
 	{ entry: "socket", pair: "daemon.lifecycle.5/1", path: "deploy/appd.service" },
+	{ entry: "image", pair: "supply.release.9/1", path: "Dockerfile", place: "Dockerfile" },
 ];
 
 function read(dir) {
@@ -35,11 +36,11 @@ const unit = (service, head = "") => `[Unit]\n${head}\n[Service]\nExecStart=/usr
 const plist = (alive) => `<plist version="1.0"><dict><key>KeepAlive</key>${alive}</dict></plist>`;
 const count = (entry, name, text) => run(entry, { [`deploy/${name}`]: text }).findings.length;
 
-for (const { entry, pair, path } of pairs) {
+for (const { entry, pair, path, place } of pairs) {
 	const dir = join(here, "pairs", ...pair.split("/"));
 	test(`${entry} over ${pair}`, () => {
-		assert.deepEqual(run(entry, read(join(dir, "good"))), { findings: [], notJudged: [] });
-		const { findings, notJudged } = run(entry, read(join(dir, "bad")));
+		assert.deepEqual(run(entry, read(join(dir, "good")), place), { findings: [], notJudged: [] });
+		const { findings, notJudged } = run(entry, read(join(dir, "bad")), place);
 		assert.deepEqual(notJudged, []);
 		assert.ok(findings.some((f) => f.path === path), `found at ${findings.map((f) => f.path)}, not at ${path}`);
 		for (const f of findings) assert.deepEqual([f.entry, f.line > 0, f.message !== ""], [entry, true, true]);
@@ -192,4 +193,18 @@ test("a property list whose top value is no dict is not judged", () => {
 		const got = run(entry, { "deploy/a.plist": '<plist version="1.0"><array><string>x</string></array></plist>' });
 		assert.match(got.notJudged[0]?.reason ?? "", /deploy\/a\.plist/);
 	}
+});
+
+test("image: a stage of the file and scratch need no digest; only the last stage's user counts", () => {
+	const of = (text) => run("image", { Dockerfile: text }, "Dockerfile");
+	assert.equal(of("FROM a@sha256:1 AS build\nFROM build\nUSER app\n").findings.length, 0);
+	assert.equal(of("FROM scratch\nUSER 65532:65532\n").findings.length, 0);
+	assert.equal(of("FROM a@sha256:1\nUSER app\nFROM a@sha256:1\n").findings.length, 1);
+	assert.equal(of("FROM a@sha256:1\nUSER 0:0\n").findings.length, 1);
+	assert.equal(of("FROM a@sha256:1 AS base\nUSER app\nFROM base AS run\n").findings.length, 0);
+	assert.equal(of("FROM a@sha256:1\nRUN cat <<< word && echo $((1<<n))\nFROM a:1\nUSER app\n").findings.length, 1);
+	assert.equal(of("FROM a@sha256:1\nRUN psql -c \"select 1 \\\n  FROM t\"\nRUN <<EOF\nfrom os import path\nEOF\nUSER app\n").findings.length, 0);
+	assert.deepEqual(of("FROM a:1\nUSER app\n").findings.map((f) => f.line), [1]);
+	assert.equal(of("# no stage\n").notJudged.length, 1);
+	assert.equal(run("image", {}, "Dockerfile").notJudged.length, 1);
 });

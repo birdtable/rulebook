@@ -1,8 +1,8 @@
 # change-records
 
 The checks that a change brings its record along. A release holds it, and
-[rulebook-checks](../rulebook-checks/README.md) runs what a project's config names, but no rule binds it yet, so no
-rule is enforced by it.
+[rulebook-checks](../rulebook-checks/README.md) runs what a project's config names. A rule's binding names an entry
+and fills its places.
 
 `check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs
 no git and starts no program. A change is read against `base`; with none, an entry that needs it is not judged. The
@@ -17,10 +17,14 @@ input holds no commit and no history. `read.mjs` and `input.mjs` are the shared 
 | `arch-structure-8` | `live-paths`, `refactor-records` | |
 | `arch-decisions-5` | `id-files` | `heading` |
 | `daemon-resilience-7` | `recurring-runs`, `run-budgets` | |
+| `supply-bumps-1` | `manifests` | `families`, `lockfiles` |
 
 A change that loosens a place is not judged: a pattern the merge base's settings named for `manifests`, `surfaces`,
 `behaviour-records`, `documents`, `live-paths`, `id-files` or `recurring-runs` that is named no more, or a document
 that only a pattern added to `documents` takes.
+
+`supply-bumps-1` takes a bump as a dependency a manifest names at the base and now with another version. With it may
+change the manifests, the files of `lockfiles` and `vendor/`; names starting with one of `families` count as one.
 
 ## Misses
 
@@ -33,3 +37,4 @@ that only a pattern added to `documents` takes.
 - arch.structure.8 sees a refactor only where a file leaves a live path; that the named commit is an ancestor is not seen, nor that the change keeps the named test or what it asserts; the transcripts of a move behind ports are not checked.
 - arch.decisions.5 reads ids that open a heading; a reference to an id that has not landed is not checked; a number the landing step assigned is flagged, though the rule allows it; rule ids are gates.registry.3's.
 - daemon.resilience.7 does not measure: it reads the record; a recurring run no unit file declares, and a change in the program it runs, are not seen.
+- supply.bumps.1 is judged over the whole change, not the same commit; the cooldown and the trial counts are not seen; a version written in a catalog or workspace file is not read, and a source file a bump must change with it is found too.

@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {
+      "id": "shop.money.1",
+      "check": "lint/no-float",
+      "home": "docs/money.md"
+    }
+  ]
+}

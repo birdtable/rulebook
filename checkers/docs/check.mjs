@@ -9,10 +9,13 @@ const DEFAULTS = {
 	types: ["decision", "design", "how-to", "note", "record", "reference"],
 	working: ["epic", "handover", "run-notes"],
 	gone: ["is gone", "are gone", "was removed", "were removed", "was deleted", "no longer exists"],
+	// Folders a build or an install writes, and files that tell what was: a path or a version there is not one of now.
+	built: ["build", "coverage", "dist", "node_modules", "out", "target", "vendor"],
+	history: ["CHANGELOG.md"],
 	readmeKinds: {
 		package: ["What it is", "Exports", "Imports", "Tests"],
 		folder: ["What is here", "How to run", "Rules"],
-		product: ["What it is", "Install", "Use"],
+		product: ["What it is", "Install", "Getting started", "Commands", "Limits", "Where things live", "Documentation", "Contributing"],
 	},
 };
 
@@ -285,7 +288,8 @@ function readmes(x, kind) {
 	}
 }
 
-const NOT_BUT = /\b(?:is|are|was|it's|this is) not (?:just |only |merely )?[^.,;:!?]{1,40}?,? but\b|\bnot (?:just|only|merely) [^.;:!?]{1,60}?\bbut\b/i;
+// After a comma, a "but" with a subject of its own starts a new clause: an ordinary contrast.
+const NOT_BUT = /\b(?:is|are|was|it's|this is) not (?:just |only |merely )?[^.,;:!?]{1,40}?(?: but\b|, but\b(?! (?:it|they|we|you|I|he|she|this|that|there)\b| (?:the|a|an|its) [\w-]+ (?:is|are|was|were)\b))|\bnot (?:just|only|merely) [^.;:!?]{1,60}?\bbut\b/i;
 
 export const ENTRIES = {
 	"agents-tickets-8-no-row": (x) => {
@@ -470,10 +474,12 @@ export const ENTRIES = {
 	},
 	"docs-links-3-path": (x) => {
 		for (const path of x.markdown()) {
+			if (x.set.history.includes(posix.basename(path))) continue;
 			for (const { line, n } of prose(x.files[path])) {
 				for (const sentence of line.split(/(?<=[.!?])\s+/)) {
 					if (x.set.gone.some((g) => sentence.includes(g))) continue;
 					for (const [, named] of sentence.matchAll(/`([\w.@-]+(?:\/[\w.@-]+)*\/(?:[\w.@-]*\.[a-z]+)?)`/g)) {
+						if (named.split("/").some((part) => x.set.built.includes(part))) continue;
 						const there = [named, posix.join(posix.dirname(path), named)].some((t) => own(x.files, t) || x.paths.some((p) => p.startsWith(t.endsWith("/") ? t : `${t}/`)));
 						if (!there) x.at(path, n, `${named} is not in the tree`);
 					}
@@ -494,6 +500,7 @@ export const ENTRIES = {
 	"docs-links-3-version": (x) => {
 		const versions = lockVersions(x);
 		for (const path of x.markdown()) {
+			if (x.set.history.includes(posix.basename(path))) continue;
 			for (const { line, n } of prose(x.files[path])) {
 				for (const [, name, version] of line.matchAll(/(?<![\w/@.-])(@?[\w./-]+) v?(\d+\.\d+\.\d+)/g)) {
 					const locked = versions.get(name);

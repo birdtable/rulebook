@@ -1,0 +1,93 @@
+{
+ "id": "arch.ports.5",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-ports-5-platform-field",
+   "value": {
+    "kind": "field_declaration",
+    "has": {
+     "field": "name",
+     "regex": "^(Platform|GOOS|OS|OSName|OSType|OperatingSystem)$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/core/port.go",
+   "misses": "A field or property named Platform, GOOS or an OS name in the core and domain layers only; files of a health or doctor report are passed over. A platform held under another name, a method that means something on one system only, a nil test of a port outside the capability layer and a stub that pretends are not checked.",
+   "options": {
+    "files": [
+     null,
+     null
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/{health,doctor}/**",
+     "**/*{health,doctor}*"
+    ],
+    "language": "go",
+    "message": "arch.ports.5: a port says no platform; a missing port is an absent value (rulebook base/arch, ports)"
+   },
+   "fills": {
+    "/files/0": "layers.core",
+    "/files/1": "layers.domain"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-ports-5-platform-property",
+   "value": {
+    "any": [
+     {
+      "kind": "property_signature"
+     },
+     {
+      "kind": "public_field_definition"
+     }
+    ],
+    "has": {
+     "field": "name",
+     "regex": "^(platform|goos|os|osName|osType|operatingSystem)$"
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "internal/core/port.ts",
+   "misses": "A field or property named Platform, GOOS or an OS name in the core and domain layers only; files of a health or doctor report are passed over. A platform held under another name, a method that means something on one system only, a nil test of a port outside the capability layer and a stub that pretends are not checked.",
+   "options": {
+    "files": [
+     null,
+     null
+    ],
+    "ignores": [
+     "**/*.{test,spec}.{ts,mts,cts}",
+     "**/*.d.ts",
+     "**/{health,doctor}/**",
+     "**/*{health,doctor}*"
+    ],
+    "language": "typescript",
+    "message": "arch.ports.5: a port says no platform; a missing port is an absent value (rulebook base/arch, ports)"
+   },
+   "fills": {
+    "/files/0": "layers.core",
+    "/files/1": "layers.domain"
+   }
+  }
+ ]
+}

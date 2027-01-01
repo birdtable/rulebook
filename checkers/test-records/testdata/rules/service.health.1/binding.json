@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-liveness-apart",
+  "value": "liveness-apart",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/liveness-apart/record.jsonl",
+  "misses": "Which dependencies there are, and that each command breaks the one it names, are the config's word."
+}

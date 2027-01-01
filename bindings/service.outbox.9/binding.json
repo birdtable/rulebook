@@ -1,0 +1,55 @@
+{
+ "id": "service.outbox.9",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-outbox-9-batch-unread",
+   "value": {
+    "kind": "new_expression",
+    "all": [
+     {
+      "has": {
+       "field": "constructor",
+       "regex": "^(PutEventsCommand|SendMessageBatchCommand|PublishBatchCommand)$"
+      }
+     }
+    ],
+    "not": {
+     "inside": {
+      "kind": "program",
+      "stopBy": "end",
+      "has": {
+       "stopBy": "end",
+       "kind": "property_identifier",
+       "regex": "^(FailedEntryCount|Failed)$"
+      }
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/publish.ts",
+   "misses": "A batch publish command in a file that never reads Failed or FailedEntryCount. That the entries are retried, Go and other clients are not checked.",
+   "options": {
+    "files": [
+     "**/*.ts"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "typescript",
+    "message": "service.outbox.9: read and retry the failed entries of a batch publish (rulebook data/service, outbox)"
+   }
+  }
+ ]
+}

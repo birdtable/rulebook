@@ -183,6 +183,118 @@ row 2030-06-07T08:09:10Z unset
 expect 1 "a malformed hash" fixed_history "$rec" "$work/masked3"
 echo '{}' >"$rec/rulebook/tested_tools.jsonl"
 expect 1 "an extra changed file" records_only "$rec"
+
+# A proof in a build clone: what it leaves is out of records_only's sight, and one file more than the two is not.
+made=$(mktemp -d "$work/made.XXXXXX")
+git -C "$made" init -q
+mkdir -p "$made/rulebook/proof" "$made/checkers/one/dist" "$made/node_modules/eslint"
+echo a >"$made/rulebook/history.jsonl"
+echo '{}' >"$made/rulebook/rulebook.json"
+git -C "$made" add rulebook
+git -C "$made" -c user.name=tester -c user.email=tester@example.org commit -q -m base
+echo b >"$made/rulebook/history.jsonl"
+echo '{"changed":true}' >"$made/rulebook/rulebook.json"
+echo '{}' >"$made/rulebook/proof/grid.json"
+echo built >"$made/checkers/one/dist/index.js"
+echo installed >"$made/node_modules/eslint/index.js"
+ln -s .. "$made/node_modules/gragas-rules"
+expect 1 "a proof's files, not kept out" records_only "$made"
+keep_proof_out "$made" one
+expect 0 "a proof's files, kept out" records_only "$made"
+echo '{}' >"$made/rulebook/proof/other.json"
+expect 1 "one file more than the two, beside the grid" records_only "$made"
+
+# The rules a build proves.
+rows=$(mktemp -d "$work/rows.XXXXXX")
+mkdir -p "$rows/rulebook/lang/ts/rules"
+printf '%s\n' '{"name":"mine"}' '{"name":"go-analyzers"}' '{"name":"theirs","from":"elsewhere"}' >"$rows/rulebook/checkers.jsonl"
+# rule <id> <status> <checker>
+rule() { printf '{"id":"%s","status":"%s","bindings":[{"checker":"%s","severity":"%s","rung":%s},{"tool":"tsc"}]}\n' "$1" "$2" "$3" "${4:-error}" "${5:-1}"; }
+{
+	rule a.1 active mine
+	rule a.2 trial mine
+	rule a.3 retired mine
+	rule a.4 active go-analyzers
+	rule a.5 active theirs
+	rule a.6 proposed mine
+	rule a.7 active mine off
+	rule a.8 active mine error 6
+} >"$rows/rulebook/lang/ts/rules/a.jsonl"
+proved() { [ "$(proved_rules "$rows")" = $'a.1 mine\na.2 mine\na.6 mine' ]; }
+expect 0 "every binding gragas holds to a proof" proved
+
+# own_proven: the grid's cells judge the proof of our own checkers, since prove ends on findings for each of them.
+ob=$work/ownbook
+mkdir -p "$ob/rulebook/a/b/rules"
+echo '{"name":"mine"}' >"$ob/rulebook/checkers.jsonl"
+echo '{"id":"o.1","status":"active","bindings":[{"tool":"eslint","checker":"mine","pair":1},{"tool":"eslint","checker":"mine","pair":2},{"tool":"ast-grep","pair":1}]}' \
+	>"$ob/rulebook/a/b/rules/c.jsonl"
+echo '{"ended":"findings"}' >"$ob/findings"
+echo '{"ended":"failed"}' >"$ob/failed"
+# ocell <digest> <result> [<level>]
+ocell() { printf '{"binding":"o.1#%s","tool":"eslint","result":"%s"%s}' "$1" "$2" "${3-,\"reached_level\":\"isolated\"}"; }
+# own_case <exit> <report> <cell>...
+own_case() {
+	local code=$1 report=$2 cells
+	shift 2
+	cells=$(IFS=,; echo "$*")
+	printf '{"cells":[%s]}\n' "$cells" >"$ob/grid"
+	own_proven "$ob" "$code" "$ob/$report" "$ob/grid"
+}
+expect 0 "prove ends 0 and each binding has its passing cell" own_case 0 findings "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 0 "prove ends on findings, and the cells pass" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 1 "prove failed, under the same exit" own_case 1 failed "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 1 "prove was not ready" own_case 4 findings "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 1 "a cell of our checker is missing" own_case 1 findings "$(ocell 0 pass)"
+expect 1 "a cell of our checker failed" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 fail)"
+expect 1 "a cell with no level" own_case 1 findings "$(ocell 0 pass)" "$(ocell 1 pass '')"
+
+# prove_checkers of a build that is handed the joined grid: it lays out and reads, and proves nothing.
+eval "$(sed -n '/^prove_checkers() {/,/^}/p' .github/ci/release.sh)"
+# laid_case <cell>...: the joined grid holds those cells; gragas and npm only say that they ran.
+laid_case() (
+	run=$(mktemp -d "$work/laid.XXXXXX")
+	mkdir -p "$run/b1/clone/.git/info" "$run/b1/clone/checkers/mine" "$run/b1/checkers/mine/dist"
+	cp -R "$ob/rulebook" "$run/b1/clone/"
+	echo built >"$run/b1/checkers/mine/dist/index.js"
+	cells=$(IFS=,; echo "$*")
+	printf '{"cells":[%s]}\n' "$cells" >"$run/grid.json"
+	work=$run
+	mode=dry
+	gragas() { echo "gragas ran"; return 1; }
+	npm() { echo "npm ran"; return 1; }
+	fail() {
+		echo "::error::$1"
+		exit 1
+	}
+	prove_checkers 1
+	[ -f "$run/b1/clone/checkers/mine/dist/index.js" ] && [ -L "$run/b1/clone/node_modules/gragas-rules" ] &&
+		grep -q -x /checkers/mine/dist/ "$run/b1/clone/.git/info/exclude"
+)
+# laid_refused <cell>...: red for the rule's unproven cell, and with no tool run.
+laid_refused() {
+	local said
+	! said=$(laid_case "$@" 2>&1) && grep -q 'o.1 under eslint is not proven' <<<"$said" && ! grep -q ' ran$' <<<"$said"
+}
+expect 0 "the joined cells pass: dist and the link are laid out, and no tool runs" laid_case "$(ocell 0 pass)" "$(ocell 1 pass)"
+expect 0 "a cell of ours is missing from the joined grid" laid_refused "$(ocell 0 pass)"
+expect 0 "a cell of ours failed in the joined grid" laid_refused "$(ocell 0 pass)" "$(ocell 1 fail)"
+expect 0 "a cell of ours in the joined grid has no level" laid_refused "$(ocell 0 pass)" "$(ocell 1 pass '')"
+
+# A grid does not say which binding of a rule a cell is of, so the rule's plain cells are counted with ours.
+mb=$work/mixedbook
+mkdir -p "$mb/rulebook/a/b/rules"
+cp "$ob/rulebook/checkers.jsonl" "$mb/rulebook/"
+echo '{"id":"o.1","status":"active","bindings":[{"tool":"eslint","pair":1},{"tool":"eslint","pair":2},{"tool":"eslint","checker":"mine","pair":3}]}' \
+	>"$mb/rulebook/a/b/rules/c.jsonl"
+mixed_case() {
+	local cells
+	cells=$(IFS=,; echo "$*")
+	printf '{"cells":[%s]}\n' "$cells" >"$mb/grid"
+	own_cells "$mb" "$mb/grid" "$mb/unproven"
+}
+expect 0 "a rule of plain pairs and one of ours, each with its cell" mixed_case "$(ocell 0 pass)" "$(ocell 1 pass)" "$(ocell 2 pass)"
+expect 1 "one cell short in a rule of plain pairs and one of ours" mixed_case "$(ocell 0 pass)" "$(ocell 1 pass)"
 printf '      pr-title: A title\n' >"$work/title.yml"
 expect 0 "a title line" pr_title "$work/title.yml" "$work/title"
 echo 'name: sample' >"$work/title.yml"
@@ -260,8 +372,9 @@ expect 1 "a tag that states two" tag_fingerprint "$rules" twice
 # plants, so without this a renamed file would show only in a real release.
 named_in_tree() {
 	local names path missing=0
-	# The repository's own name, as an API address holds it, is no path of the book.
-	names=$(sed 's#birdtable/rulebook##g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
+	# The repository's own name, as an API address holds it, is no path of the book. The proof grid and its folder, where
+	# the name ends at its closing quote, are made by a build in its clone and are never in the tree.
+	names=$(sed 's#birdtable/rulebook##g; s#rulebook/proof/grid\.json##g; s#rulebook/proof"#"#g' "$@" | grep -oE 'rulebook/[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*') || return 1
 	for path in $(LC_ALL=C sort -u <<<"$names"); do
 		[ -e "$path" ] || { echo "$path is named and is not in the tree"; missing=1; }
 	done
@@ -270,6 +383,10 @@ named_in_tree() {
 expect 0 "every named book path is there" named_in_tree .github/ci/release.sh .github/ci/release-checks.sh .github/ci/tag-scan.sh .github/workflows/release.yml
 echo 'cp rulebook/gone.jsonl out/' >"$work/names"
 expect 1 "a named book path that is gone" named_in_tree "$work/names"
+echo 'cp rulebook/checkers.jsonl rulebook/proof/other.json' >"$work/names"
+expect 1 "another file of the proof folder is still held" named_in_tree "$work/names"
+echo 'mkdir -p "$clone/rulebook/proof"; cp rulebook/checkers.jsonl out/' >"$work/names"
+expect 0 "the folder a build makes for the grid" named_in_tree "$work/names"
 echo 'curl https://api.github.com/repos/birdtable/rulebook/actions/runs; cp rulebook/rulebook.json out/' >"$work/names"
 expect 0 "the repository's own name is no book path" named_in_tree "$work/names"
 
@@ -297,14 +414,14 @@ expect 0 "every plugin folder sums to its lock digest" shipped_pins . "$locked"
 expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 
 # A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of eight versions.
-two_files="actionlint@6.1.0 sha256:716759b2ad73b5582e1c2d6f6844d69212d62d156b8426579de82627a397f3a8
-agnix@5.0.2 sha256:75ba4abd56749873abb48732e623d21ce2140afdc3c6df605bf7ff2334275d9d
-ast-grep@5.0.1 sha256:5b5c286c45561909c152a9d50bd5d8cebdf8eb57367d2667c737c168b9db533d
-eslint@5.2.0 sha256:3b6c9147a81603a289bdca8a9fac90e6b43504a49de84d6555138726de2abb61
-golangci-lint@8.0.0 sha256:48219b4456b202a7e9e79cca145e69aac42362f68cb17bd2a544ddd0c35869b1
-markdownlint-cli2@4.0.1 sha256:956c76b4139f972e66af405bd16bec3190e6ab7fde29abc4672219211522a7fb
-tsc@5.0.1 sha256:65cbf70f44e785c067d8bf079769888bf1f80828ec69ce1d68bc38081f5eee40
-zizmor@5.1.0 sha256:b03c4950212a14b4fab9a371d176da70723fc93f151e8e8402fc45462a193fe0"
+two_files="actionlint@6.1.0 sha256:45dd3c9e9f943541c697340e9f4c6a628516d5d4f9a6f4e406b60db418f34bca
+agnix@5.0.2 sha256:3350e7e37907f144d07f5a43ae1f1d81e3cdef7212fa85b991fe41048b197f8c
+ast-grep@5.0.1 sha256:1672342ea50364c1c24f3638bd61ecc6d53bcd8a4026603622ad72e62237c7b4
+eslint@5.2.0 sha256:b45d9d134b883b1b0404b0351c5e73776ae504283290663dc72ad818f1f1575a
+golangci-lint@8.0.0 sha256:624f131221f0e3027b92e7831670a4001cd3915d0f6dc48e490cf63bd443fb3b
+markdownlint-cli2@4.0.1 sha256:9c4cc3538c343660dab10bae290522fe3ea41c9000a7d5601be0b04286cc808b
+tsc@5.0.2 sha256:65ad4004481e0e679124af540cebc6334bebedca44ffca91141dedfdc9b84a10
+zizmor@5.1.0 sha256:7288bcead185fe72fda0c0b98799c6a57515f0bca91fc76c033ddc8dc0a63337"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
 	local ref rest pins
@@ -316,16 +433,23 @@ two_files_sum() {
 }
 expect 0 "a release's two files sum as gragas sums them" two_files_sum
 
-# pairs.yml's newest run at the commit has to be green.
-runs() { pairs_green abc <<<"{\"workflow_runs\":[$1]}"; }
-expect 0 "a green pairs run at the commit" runs '{"head_sha":"abc","conclusion":"success"}'
-expect 1 "a red pairs run" runs '{"head_sha":"abc","conclusion":"failure"}'
-expect 1 "a pairs run that has not ended" runs '{"head_sha":"abc","conclusion":null}'
-expect 1 "a green pairs run at another commit" runs '{"head_sha":"def","conclusion":"success"}'
-expect 1 "no pairs run" runs ''
+# go-pairs runs the Go analyzers over their examples and proves no rule: a rule held by them waits, with go named,
+# and a record under that name is refused.
+gobook=$work/gobook
+mkdir -p "$gobook/book/x/y/rules" "$gobook/pairs/x.a.1/1"
+echo '{"id":"x.a.1","status":"active","strength":"must","bindings":[{"tool":"go","pair":1,"rung":1}]}' >"$gobook/book/x/y/rules/a.jsonl"
+: >"$gobook/proven"
+go_waits() {
+	standing_of aaaa "$gobook/pairs" "$gobook/proven" "$gobook/book" "$pairs_tools" |
+		jq -e '.rules[0] | .pairs == "later" and .tools == ["go"]'
+}
+expect 0 "a rule of a Go analyzer waits for its pairs" go_waits
+go_named() { echo '{"artifacts":[{"name":"pairs-ran-go","expired":false}]}' | pairs_names; }
+expect 1 "a pairs record that names go" go_named
 
 # rules_held is tried by a file of its own, and so are the files a project is set up with and the judgement of a
 # proof.
 bash .github/ci/rule-gate-test.sh
 bash .github/ci/gragas-project-test.sh
 bash .github/ci/prove-test.sh
+bash .github/ci/join-cells-test.sh

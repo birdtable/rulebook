@@ -1,0 +1,54 @@
+{
+ "id": "postgres.migrations.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "sql-files/landed",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "migrations/0001_orders.sql",
+   "misses": "A landed migration changed or gone, against the merge base. The checksum the runner keeps and whether the replayed schema equals the model's DDL are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
+  },
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "sql-files/numbers",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "migrations/0002_note.sql",
+   "misses": "A new migration with a number another of its folder has. A gap or an order by another mark, such as a date, is not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
+  }
+ ],
+ "holds": "Not to be laid in yet: the entry compares with the merge base, and an example pair carries none, so no proof run judges it."
+}

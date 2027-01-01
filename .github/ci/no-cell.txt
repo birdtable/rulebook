@@ -1,0 +1,4 @@
+# tool rule#digest pair run cause: an example gragas or a plugin cannot run, shown by a hosted run. join-cells.sh reads it.
+knip code.deadcode.1#4981754d3017888d0335e9d79b6a105fa15270f39792d5fa19cf601d7e2c4f15 4 https://github.com/birdtable/rulebook/actions/runs/53174646228 the plugin of knip takes no pair of several files
+knip code.deadcode.1#58da49725e1f371f5b28a08b2b05da121e510b4beb030a65943f71062c3a9b32 5 https://github.com/birdtable/rulebook/actions/runs/53174646228 the plugin of knip takes no pair of several files
+knip code.deadcode.1#c77bc0cb5a46cf4b5d41c5e1f3323d7fc08239098d0ad8af08fde709082d3ee1 6 https://github.com/birdtable/rulebook/actions/runs/53174646228 the plugin of knip takes no pair of several files
