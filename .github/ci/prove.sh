@@ -137,7 +137,7 @@ prove_tool() {
   fi
   local -a named=("${rules[@]}") how=(--json)
   local limit=0
-  if [ "$tool" = ast-grep ]; then how=() limit=50m; fi
+  how=() limit=50m
   set -- "${rules[@]}"
   report=${RUNNER_TEMP:?}/prove-$tool.json
   echo "commit $(git rev-parse HEAD)"
