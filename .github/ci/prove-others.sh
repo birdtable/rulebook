@@ -8,11 +8,8 @@
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
-want=$(pin node)
-if [ "$(node --version)" != "v$want" ]; then
-  echo "::error file=tools.yaml::node is $(node --version), not the pinned v$want"; exit 1
-fi
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
+pinned_node "$work"
 
 # gragas hands a run no folder of PATH that others may write, and setup-go's are such: a copy of that Go,
 # with their write bit off, goes first.
