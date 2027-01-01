@@ -30,6 +30,8 @@ node --test checkers/layers/test/new-ways.test.mjs
 node --test checkers/layers/test/report.test.mjs
 node --test checkers/layers/test/widened.test.mjs
 node --test checkers/change-records/test/check.test.mjs
+node --test checkers/dependency-records/test/check.test.mjs
+node --test checkers/measure-records/test/check.test.mjs
 node --test checkers/project-config/test/check.test.mjs
 node --test checkers/stylesheets/test/check.test.mjs
 node --test checkers/design-values/test/check.test.mjs
