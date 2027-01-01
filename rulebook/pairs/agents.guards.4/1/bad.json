@@ -2,7 +2,7 @@
   "hooks": {
     "PostToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "Edit|Write",
         "hooks": [
           {
             "type": "command",
@@ -13,7 +13,6 @@
     ],
     "Stop": [
       {
-        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
