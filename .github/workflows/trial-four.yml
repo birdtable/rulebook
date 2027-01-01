@@ -1,4 +1,4 @@
-# One trial of the proving jobs that have never run, and of the join over the grids they hand out. Four jobs at
+# One trial of the proving jobs that have never run, and of the join over the grids they hand out. Five jobs at
 # once at most, then one. By a push of one trial branch alone. Never landed. It reads the repository, holds no
 # secret. The join is red here for every rule whose proving job is not one of these.
 name: trial-four
@@ -38,6 +38,14 @@ jobs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       validate: .github/ci/proofs-drift.sh
+      links: false
+      secrets-range: false
+  validate:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      prepare: .github/ci/prepare.sh
+      validate: gragas validate && GRAGAS_BASE_REF=origin/main gragas check
+      tools-file: tools.yaml
       links: false
       secrets-range: false
   join:
