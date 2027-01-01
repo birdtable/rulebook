@@ -1,0 +1,20 @@
+[
+ {
+  "example": [
+   "cmd/**",
+   "internal/**"
+  ],
+  "line": "The folders of the project's own Go code.",
+  "place_id": "go-folders",
+  "shape": "paths"
+ },
+ {
+  "example": [
+   "internal/run/**"
+  ],
+  "exempts": true,
+  "line": "The folder of the package that starts programs.",
+  "place_id": "process-runner",
+  "shape": "paths"
+ }
+]

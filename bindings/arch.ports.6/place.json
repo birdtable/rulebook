@@ -1,0 +1,29 @@
+[
+ {
+  "example": [
+   "cmd/**",
+   "internal/**"
+  ],
+  "line": "The folders of the project's own Go code.",
+  "place_id": "go-folders",
+  "shape": "paths"
+ },
+ {
+  "example": [
+   "internal/store/**"
+  ],
+  "exempts": true,
+  "line": "The folder of the storage adapter.",
+  "place_id": "storage-adapter",
+  "shape": "paths"
+ },
+ {
+  "example": [
+   "internal/client/**"
+  ],
+  "exempts": true,
+  "line": "The folders of the adapters that speak HTTP.",
+  "place_id": "http-adapter",
+  "shape": "paths"
+ }
+]
