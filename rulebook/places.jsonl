@@ -196,6 +196,7 @@
 {"example":"expiresAt","line":"The attribute that says when an item ends.","one":true,"place_id":"ttl-attribute","shape":"words"}
 {"example":["packages/types/**"],"line":"The files of the types-only packages.","place_id":"types-only","shape":"paths"}
 {"example":["ui.json"],"line":"The file that holds the parameters of the interface.","place_id":"ui-parameters","shape":"paths"}
+{"example":["**/ui/**"],"exempts":true,"line":"The files of the shared parts, which may write a widget's role by hand.","place_id":"ui-parts","shape":"paths"}
 {"example":["deploy"],"line":"The folders of the templates of service manager files.","place_id":"unit-template-folders","shape":"paths"}
 {"example":"vendor.json","line":"The record of vendored copies.","one":true,"place_id":"vendored-record","shape":"paths"}
 {"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
