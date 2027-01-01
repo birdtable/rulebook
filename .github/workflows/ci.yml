@@ -57,6 +57,8 @@ jobs:
     with:
       prepare: .github/ci/prepare.sh
       validate: timeout 55m .github/ci/prove-ast-grep.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-ast-grep-${{ matrix.shard }}
       validate-minutes: 60
       links: false
       secrets-range: false
@@ -81,6 +83,8 @@ jobs:
     with:
       prepare: .github/ci/prepare.sh
       validate: timeout 25m .github/ci/prove-golangci-lint.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-golangci-lint-${{ matrix.shard }}
       validate-minutes: 30
       tools-file: tools.yaml
       links: false
@@ -105,6 +109,8 @@ jobs:
     with:
       prepare: .github/ci/prepare.sh
       validate: timeout 15m .github/ci/prove-eslint.sh ${{ matrix.shard }} ${{ strategy.job-total }}
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-eslint-${{ matrix.shard }}
       validate-minutes: 20
       tools-file: tools.yaml
       links: false
@@ -136,13 +142,35 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-      extra-checks: '[{"run":".github/ci/prove-tsc.sh"}]'
+      extra-checks: '[{"run":".github/ci/prove-tsc.sh", "artifact":"dist/grid"}]'
+  # gragas prove over every dependency-cruiser example (.github/ci/prove-cruiser.sh).
+  cruiser:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 8m .github/ci/prove-cruiser.sh
+      validate-minutes: 10
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-cruiser
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  # proofs.yml makes the same proofs by hand. This holds its jobs to the ones here (.github/ci/proofs-drift.sh).
+  proofs-drift:
+    if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: .github/ci/proofs-drift.sh
+      links: false
+      secrets-range: false
   # gragas prove over every actionlint, agnix and zizmor example (.github/ci/prove-lint.sh).
   lint:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       validate: timeout 8m .github/ci/prove-lint.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-lint
       validate-minutes: 10
       tools-file: tools.yaml
       links: false
@@ -163,6 +191,8 @@ jobs:
     with:
       prepare: .github/ci/prepare.sh
       validate: timeout 20m .github/ci/prove-record.sh
+      validate-artifact: dist/grid
+      validate-artifact-name: grid-record
       validate-minutes: 25
       links: false
       secrets-range: false
@@ -194,7 +224,7 @@ jobs:
       secrets-range: false
   verdict:
     if: ${{ !github.event.repository.private && always() && github.event_name != 'push' }}
-    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs]
+    needs: [ci, proof, proof-whole, rule-gate, golangci, golangci-whole, eslint, eslint-whole, tsc, lint, gragas-pairs, other-pairs, pairs-tools, record-pairs, cruiser, proofs-drift]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

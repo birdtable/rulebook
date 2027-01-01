@@ -122,6 +122,17 @@ whole_list() {
 # prove_tool <tool> [<shard> <shards>]: with a shard, only its rules are named to prove, which runs their
 # examples, and the run is green only when as many cells pass as the shard holds cases. No rule file is
 # written: a proof is of the tree as committed.
+# The grids of one job go into one file, which ci.yml hands to the release. They are of one tree, so all but
+# their cells must be alike.
+keep_grid() {
+  local out=dist/grid/grid.json
+  mkdir -p dist/grid
+  if [ ! -e "$out" ]; then cp "$1" "$out"; return; fi
+  jq -s 'if (.[0] | del(.cells)) != (.[1] | del(.cells)) then error("two grids of one job differ beside their cells")
+    else .[0] + {cells: (.[0].cells + .[1].cells)} end' "$out" "$1" >"$out.new" || return 1
+  mv "$out.new" "$out"
+}
+
 prove_tool() {
   local tool=$1 shard=${2:-1} shards=${3:-1} grid=rulebook/proof/grid.json report code=0 failed=0 rule list
   local -a rules
@@ -184,5 +195,6 @@ prove_tool() {
   if [ "$passed" != "$want" ]; then
     echo "NOT PROVEN: $passed cells pass, not the $want cases"; failed=1
   fi
+  keep_grid "$grid" || failed=1
   return "$failed"
 }

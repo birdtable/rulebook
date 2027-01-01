@@ -96,6 +96,40 @@ if [ "$(jq -c '[.bindings[].pair]' rulebook/a/b/rules/c.jsonl)" != '[1,null,null
 fi
 echo "prove-test: ok: only the record- pairs of gragas stay in prove"
 
+# What a job hands out holds the cells of every grid its tools wrote.
+keep() { RUNNER_TEMP="$work" bash -c '. "$1/.github/ci/prove.sh"; keep_grid "$2"' _ "$root" "$1" >"$work/said" 2>&1; }
+rm -rf dist
+printf '{"pin":"a","cells":[%s]}\n' "$(cell x.y.1 zizmor pass)" >"$work/one"
+printf '{"pin":"a","cells":[%s]}\n' "$(cell x.y.1 agnix pass)" >"$work/two"
+printf '{"pin":"b","cells":[]}\n' >"$work/other"
+if ! keep "$work/one" || ! keep "$work/two" || [ "$(jq -r '[.cells[].tool] | join(" ")' dist/grid/grid.json)" != "zizmor agnix" ]; then
+	echo "::error::prove-test: the job's grid does not hold the cells of both its tools"
+	exit 1
+fi
+if keep "$work/other"; then
+	echo "::error::prove-test: a grid of another pin was joined to the job's grid"
+	exit 1
+fi
+echo "prove-test: ok: a job's grid holds every tool's cells, and no grid of another tree"
+
+# drift <0 or 1> <case> <awk program over ci.yml>
+drift() {
+	local want=$1 name=$2 got=0
+	mkdir -p "$work/drift/.github/workflows"
+	cp "$root/.github/workflows/proofs.yml" "$work/drift/.github/workflows/"
+	awk "$3" "$root/.github/workflows/ci.yml" >"$work/drift/.github/workflows/ci.yml"
+	(cd "$work/drift" && bash "$root/.github/ci/proofs-drift.sh") >"$work/said" 2>&1 || got=1
+	if [ "$got" != "$want" ]; then
+		cat "$work/said"
+		echo "::error::prove-test: drift case '$name' returned $got instead of $want"
+		exit 1
+	fi
+	echo "prove-test: ok: $name"
+}
+drift 0 "proofs.yml is ci.yml's proving jobs" '{ print }'
+drift 1 "a proving command changed in ci.yml alone" '{ sub(/prove-record.sh$/, "prove-record.sh x"); print }'
+drift 1 "a proving job of ci.yml that proofs.yml lacks" '{ print } /^jobs:$/ { print "  more:\n    with:\n      validate-artifact: dist/grid" }'
+
 cd "$root"
 if ! grep -q -E '^        part: \[.*[[ ]golangci-lint[],]' .github/workflows/ci.yml; then
 	echo "::error file=.github/workflows/ci.yml::pairs-tools does not run its golangci-lint part"
@@ -105,7 +139,7 @@ if ! grep -q -F 'validate: timeout 12m .github/ci/pairs-tools.sh golangci-lint' 
 	echo "::error file=.github/workflows/pairs.yml::the release head does not run the folder examples"
 	exit 1
 fi
-for job in golangci golangci-whole eslint eslint-whole rule-gate tsc pairs-tools record-pairs; do
+for job in golangci golangci-whole eslint eslint-whole rule-gate tsc pairs-tools record-pairs cruiser proofs-drift; do
 	if ! sed -n '/^  verdict:/,$p' .github/workflows/ci.yml | grep -E '^    needs: ' | grep -q -E "[[ ]${job}[],]"; then
 		echo "::error file=.github/workflows/ci.yml::verdict does not need $job"
 		exit 1
