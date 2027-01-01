@@ -303,7 +303,7 @@ ast-grep@5.0.1 sha256:5b5c286c45561909c152a9d50bd5d8cebdf8eb57367d2667c737c168b9
 eslint@5.2.0 sha256:3b6c9147a81603a289bdca8a9fac90e6b43504a49de84d6555138726de2abb61
 golangci-lint@8.0.0 sha256:48219b4456b202a7e9e79cca145e69aac42362f68cb17bd2a544ddd0c35869b1
 markdownlint-cli2@4.0.1 sha256:956c76b4139f972e66af405bd16bec3190e6ab7fde29abc4672219211522a7fb
-tsc@5.0.1 sha256:65cbf70f44e785c067d8bf079769888bf1f80828ec69ce1d68bc38081f5eee40
+tsc@5.0.2 sha256:65ad4004481e0e679124af540cebc6334bebedca44ffca91141dedfdc9b84a10
 zizmor@5.1.0 sha256:b03c4950212a14b4fab9a371d176da70723fc93f151e8e8402fc45462a193fe0"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
