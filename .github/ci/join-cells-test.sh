@@ -9,7 +9,11 @@ cp .github/ci/prove.sh .github/ci/join-cells.sh .github/ci/release-checks.sh "$w
 mkdir "$work/book/.github/ci/pairs-tools"
 echo '{"devDependencies":{"eslint":"1"}}' >"$work/book/.github/ci/pairs-tools/package.json"
 cd "$work/book"
-echo '{"plugins":[{"name":"eslint"}]}' >plugins/lock.json
+echo '{"plugins":[{"name":"eslint","version":"1"},{"name":"mute","version":"1"}]}' >plugins/lock.json
+mkdir -p plugins/eslint/1 plugins/mute/1
+echo '{"name":"eslint","provides":["plan","findings"]}' >plugins/eslint/1/plugin.json
+echo '{"name":"mute","provides":["plan","entries"]}' >plugins/mute/1/plugin.json
+echo '{"id":"x.y.4","status":"active","bindings":[{"tool":"mute","pair":1}]}' >rulebook/a/b/rules/d.jsonl
 echo '{"checker_proof":"sandboxed"}' >rulebook/rulebook.json
 printf '{"id":"x.y.%s","status":"%s","bindings":[{"tool":"eslint","pair":1}]}\n' 1 active 2 trial 3 proposed >rulebook/a/b/rules/c.jsonl
 git init -q .
@@ -40,6 +44,10 @@ if [ "$(jq -c '[.grid.cells[].binding]' "$work/out/proofs.json")" != '["x.y.1#0"
 	exit 1
 fi
 echo "join-cells-test: ok: a proposed rule's cell is not taken"
+if ! grep -q -x -F "no cell asked, its plugin gives no findings: x.y.4 under mute" "$work/said"; then
+	cat "$work/said"; echo "::error::join-cells-test: the rule of a plugin that gives no findings was not named"; exit 1
+fi
+echo "join-cells-test: ok: a plugin that gives no findings is asked no cell, and its rule is named"
 judge 1 "an asked rule with no cell" "$(cell x.y.1 pass)" ""
 judge 1 "an asked rule whose cell fails" "$(cell x.y.1 pass)" "$(cell x.y.2 fail)"
 judge 1 "two grids that disagree on a cell" "$(cell x.y.1 pass),$(cell x.y.2 pass)" "$(cell x.y.1 fail)"
@@ -53,7 +61,10 @@ both="$(cell x.y.1 pass)"
 judge 1 "a cell of another tool version than the pin" "$both" "$(cell x.y.2 pass 2)"
 judge 1 "a cell that did not reach its level" "$both" "$(cell x.y.2 pass 1 none)"
 
+judge 0 "a sandboxed cell serves where isolated is asked" "$both" "$(cell x.y.2 pass 1 sandboxed)"
+
 echo 'eslint x.y.2#0 1 https://example.org/run it cannot be run' >.github/ci/no-cell.txt
+judge 1 "a list entry whose cell fails" "$both" "$(cell x.y.2 fail)"
 judge 0 "a listed example needs no passing cell" "$both" "$(cell x.y.2 "not run")"
 if [ "$(jq -c '[.grid.cells[].binding]' "$work/out/proofs.json")" != '["x.y.1#0"]' ]; then
 	echo "::error::join-cells-test: the listed cell was carried"
