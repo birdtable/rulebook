@@ -138,3 +138,48 @@ func Slept() {
 	os.Stdout.Write(background) // want `background asks the terminal and may wait for ever`
 	time.Sleep(time.Second)
 }
+
+// Twice sets one limit for all that is asked below it.
+func Twice() {
+	os.Stdin.SetDeadline(time.Now().Add(time.Second))
+	asksTwice()
+}
+
+func asksTwice() {
+	askedTwice()
+	askedTwice()
+}
+
+func askedTwice() { os.Stdout.Write(background) }
+
+// ByTwo sets one limit for two helpers that ask through a third.
+func ByTwo() {
+	os.Stdin.SetDeadline(time.Now().Add(time.Second))
+	callsTwo()
+}
+
+func callsTwo() {
+	first()
+	second()
+}
+
+func first() { askedByTwo() }
+
+func second() { askedByTwo() }
+
+func askedByTwo() { os.Stdout.Write(background) }
+
+// OneLimited sets a limit for what OneNot calls with none.
+func OneLimited() {
+	os.Stdin.SetDeadline(time.Now().Add(time.Second))
+	sharedTwice()
+}
+
+func OneNot() { sharedTwice() }
+
+func sharedTwice() {
+	askedShared()
+	askedShared()
+}
+
+func askedShared() { os.Stdout.Write(background) } // want `background asks the terminal and may wait for ever`

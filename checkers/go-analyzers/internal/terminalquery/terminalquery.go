@@ -261,8 +261,11 @@ func (c *checker) bounded(u *unit, seen map[*unit]bool) bool {
 	if c.setsLimit(u, map[*unit]bool{}) {
 		return true
 	}
-	if u.fn == nil || u.fn.Exported() || seen[u] {
+	if u.fn == nil || u.fn.Exported() {
 		return false
+	}
+	if seen[u] {
+		return true // one caller with no limit ends the walk, so u has passed or is still being judged
 	}
 	seen[u] = true
 	callers := 0

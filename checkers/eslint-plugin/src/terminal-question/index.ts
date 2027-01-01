@@ -318,8 +318,12 @@ export const terminalQuestion: Rule.RuleModule = {
         if (setsLimit(unit)) {
           return true;
         }
-        if (unit === undefined || seen.has(unit) || !onlyCalled(unit)) {
+        if (unit === undefined || !onlyCalled(unit)) {
           return false;
+        }
+        // One caller with no limit ends the walk, so a unit met again has passed or is still being judged.
+        if (seen.has(unit)) {
+          return true;
         }
         seen.add(unit);
         const callers = (callersOf.get(unit) ?? []).filter((caller) => caller !== unit);

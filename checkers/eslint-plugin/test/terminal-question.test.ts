@@ -22,6 +22,8 @@ tester.run("terminal-question", terminalQuestion, {
     { code: `export function ask() { ${ask} return read({ timeout: 100 }); }`, filename, options },
     { code: `export function ask() { ${ask} return within(); } function within() { setTimeout(stop, 100); }`, filename, options },
     { code: `export function ask() { send(); setTimeout(stop, 100); } function send() { ${ask} }`, filename, options },
+    { code: `export function show() { draw(); setTimeout(stop, 100); } function draw() { send(); send(); } function send() { ${ask} }`, filename, options },
+    { code: `export function show() { draw(); setTimeout(stop, 100); } function draw() { one(); two(); } function one() { send(); } function two() { send(); } function send() { ${ask} }`, filename, options },
     { code: `export const ask = () => { send(); setTimeout(stop, 100); }; const send = () => { ${ask} };`, filename, options },
     { code: `export class Screen { ask() { ${ask} return this.within(); } within() { setTimeout(stop, 100); } }`, filename, options },
     // The library ends the wait, and main draws through another function.
@@ -57,6 +59,7 @@ tester.run("terminal-question", terminalQuestion, {
     { code: `export function send() { ${ask} } function bounded() { send(); setTimeout(stop, 100); }`, filename, options, errors: [found("wait")] },
     { code: `function send() { ${ask} } export { send }; function bounded() { send(); setTimeout(stop, 100); }`, filename, options, errors: [found("wait")] },
     { code: `function send() { ${ask} } export const one = () => { send(); setTimeout(stop, 100); }; export const two = () => send();`, filename, options, errors: [found("wait")] },
+    { code: `export function show() { draw(); setTimeout(stop, 100); } export function late() { draw(); } function draw() { send(); send(); } function send() { ${ask} }`, filename, options, errors: [found("wait")] },
     // The bytes, however the file states them.
     { code: String.raw`const query = "\x1b[c"; export const ask = () => write(query);`, filename, options, errors: [found("wait", "query")] },
     { code: String.raw`const all = { at: "\x1b[6n" }; export const ask = () => write(all.at);`, filename, options, errors: [found("wait", "all")] },
