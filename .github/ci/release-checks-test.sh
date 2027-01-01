@@ -280,6 +280,8 @@ expect 0 "the joined cells pass: dist and the link are laid out, and no tool run
 expect 0 "a cell of ours is missing from the joined grid" laid_refused "$(ocell 0 pass)"
 expect 0 "a cell of ours failed in the joined grid" laid_refused "$(ocell 0 pass)" "$(ocell 1 fail)"
 expect 0 "a cell of ours in the joined grid has no level" laid_refused "$(ocell 0 pass)" "$(ocell 1 pass '')"
+# A sandbox setting there holds every program at the level sandboxed, where no checker of ours is loaded.
+expect 1 "release.sh sets no sandbox where it proves the checkers" grep -q -F .sandbox <(declare -f prove_checkers)
 
 # A grid does not say which binding of a rule a cell is of, so the rule's plain cells are counted with ours.
 mb=$work/mixedbook
@@ -417,7 +419,7 @@ expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 two_files="actionlint@6.1.0 sha256:45dd3c9e9f943541c697340e9f4c6a628516d5d4f9a6f4e406b60db418f34bca
 agnix@5.0.2 sha256:3350e7e37907f144d07f5a43ae1f1d81e3cdef7212fa85b991fe41048b197f8c
 ast-grep@5.0.1 sha256:1672342ea50364c1c24f3638bd61ecc6d53bcd8a4026603622ad72e62237c7b4
-eslint@5.2.0 sha256:8615ce7b81867ccf8aadcc9c87aaedf111162d3b01bb6aabe836a800f431744c
+eslint@5.2.0 sha256:505552b7de366194761780c2ad0d6a852ddb0462997c7bec833ac953e10f7c1b
 golangci-lint@8.0.0 sha256:624f131221f0e3027b92e7831670a4001cd3915d0f6dc48e490cf63bd443fb3b
 markdownlint-cli2@4.0.1 sha256:9c4cc3538c343660dab10bae290522fe3ea41c9000a7d5601be0b04286cc808b
 tsc@5.0.2 sha256:65ad4004481e0e679124af540cebc6334bebedca44ffca91141dedfdc9b84a10

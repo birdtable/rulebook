@@ -2,3 +2,9 @@
 knip code.deadcode.1#4981754d3017888d0335e9d79b6a105fa15270f39792d5fa19cf601d7e2c4f15 4 https://github.com/birdtable/rulebook/actions/runs/53174646228 the plugin of knip takes no pair of several files
 knip code.deadcode.1#58da49725e1f371f5b28a08b2b05da121e510b4beb030a65943f71062c3a9b32 5 https://github.com/birdtable/rulebook/actions/runs/53174646228 the plugin of knip takes no pair of several files
 knip code.deadcode.1#c77bc0cb5a46cf4b5d41c5e1f3323d7fc08239098d0ad8af08fde709082d3ee1 6 https://github.com/birdtable/rulebook/actions/runs/53174646228 the plugin of knip takes no pair of several files
+go arch.ports.14#d6801d81d54828dc3493da85b78cc32897ce117773d81eba30407e4a42ddf4d5 1 https://github.com/birdtable/rulebook/actions/runs/53184974873 the plugin of go takes no pair of several files
+go arch.ports.16#86ef7487c996a9619c27cd92eeec4eca0d6703f42d493faeb2f0809a3ca688d4 2 https://github.com/birdtable/rulebook/actions/runs/53184974873 the plugin of go takes no pair of several files
+go cli.environment.3#43c607c6482bb8b35131a4aafa71ef1c69a2b7660f80d2e41a90d8fd0ba777fe 2 https://github.com/birdtable/rulebook/actions/runs/53184974873 the plugin of go takes no pair of several files
+go cli.environment.14#1f08967ad2450dbcf116b78b4f802108cee2384cde675dcb2bbe1277ce66c2b4 2 https://github.com/birdtable/rulebook/actions/runs/53184974873 the plugin of go takes no pair of several files
+go daemon.units.4#5c347c556e4420315415ac8cfe41a0727bae6064245a5feef8b11b4d25ed3c00 2 https://github.com/birdtable/rulebook/actions/runs/53184974873 the plugin of go takes no pair of several files
+go service.outbox.6#1a676fd31675d06ea8a962b87ba998c0da59e433f3f6f2eb56d566bf97ae3b06 1 https://github.com/birdtable/rulebook/actions/runs/53184974873 the plugin of go takes no pair of several files

@@ -198,7 +198,7 @@ prove_checkers() {
 	mkdir -p "$dir"
 	[ -f "$dir/settings.json" ] || echo '{"version": 1}' >"$dir/settings.json"
 	settings=$(jq --arg git "$git" --arg root "$clone" --arg ref "eslint@$version" --arg path "$work/eslint/node_modules/.bin/eslint" \
-		'.programs.git = $git | .sandbox = "netblock" | ."tool-paths"[$root][$ref] = $path' "$dir/settings.json") ||
+		'.programs.git = $git | ."tool-paths"[$root][$ref] = $path' "$dir/settings.json") ||
 		fail "could not name eslint to gragas"
 	printf '%s\n' "$settings" >"$dir/settings.json"
 	# A grid left by anything earlier must never stand for this one.
