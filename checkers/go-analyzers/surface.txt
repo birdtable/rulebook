@@ -38,5 +38,6 @@ github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/spec: func Symbo
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/statewriter: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/surface: func Of(fsys fs.FS, module string) ([]byte, error)
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/testenv: var Analyzer
+github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/versionfield: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/wallclock: var Analyzer
 github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/writehandle: var Analyzer

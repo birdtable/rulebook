@@ -130,7 +130,8 @@ func TestTheFlagsOfTheFileReachGoVet(t *testing.T) {
 // everyFlag gives each rule that needs a flag a value of its form.
 const everyFlag = `{"on": [
 	"manageddouble", "eventfamily", "outboxpayload", "permissionstring", "reportfield",
-	"sharedexport", "registrycall", "promptflag", "statewriter", "writehandle"
+	"sharedexport", "registrycall", "promptflag", "statewriter", "writehandle",
+	"versionfield"
 ], "flags": {
 	"manageddouble.managed": "example.com/project/store.Store",
 	"eventfamily.publish": "example.com/project/bus.Send:1", "eventfamily.families": "order",
@@ -141,7 +142,8 @@ const everyFlag = `{"on": [
 	"registrycall.register": "example.com/project/registry.Add",
 	"promptflag.prompts": "example.com/project/ask.Confirm:1",
 	"statewriter.writers": "example.com/project/state.Path@example.com/project/write",
-	"writehandle.handle": "example.com/project/store.Open", "writehandle.writers": "example.com/project"
+	"writehandle.handle": "example.com/project/store.Open", "writehandle.writers": "example.com/project",
+	"versionfield.write": "example.com/project/store.Write:2"
 }}`
 
 // The negative control: a tag with no folder prefix is not a version of a

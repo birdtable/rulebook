@@ -13,6 +13,7 @@ import (
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/permissionstring"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/reportfield"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/sharedexport"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/versionfield"
 )
 
 // TestAFlagSetWrongIsAnError: a flag that is half of a pair or malformed stops
@@ -35,6 +36,7 @@ func TestAFlagSetWrongIsAnError(t *testing.T) {
 		{reportfield.Analyzer, map[string]string{"deciding": "decide", "reports": "peer"}},
 		{reportfield.Analyzer, map[string]string{"deciding": "decide", "reports": "peer.Report", "decides": "peer.State"}},
 		{sharedexport.Analyzer, map[string]string{"exports": "have"}},
+		{versionfield.Analyzer, map[string]string{"write": "store.Write"}},
 		{manageddouble.Analyzer, map[string]string{"managed": "x.Store, y.Queue"}},
 		{manageddouble.Analyzer, map[string]string{"managed": "Store"}},
 		{fixedfake.Analyzer, map[string]string{"fakes": ""}},
