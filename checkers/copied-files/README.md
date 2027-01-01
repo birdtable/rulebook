@@ -1,7 +1,7 @@
 # copied-files
 
 The checks of copied and generated files. A release holds it, and [rulebook-checks](../rulebook-checks/README.md) runs
-what a project's config names, but no rule binds it yet, so no rule is enforced by it.
+what a project's config names. Rules of the rulebook bind entries of it.
 
 `check(input)` in `check.mjs` takes the [runner's input](../README.md#the-input) and gives `{findings, notJudged}`. It reads no disk, runs no
 git and starts no program. With no `base` there is no merge base; a path `base` lacks is a new file.

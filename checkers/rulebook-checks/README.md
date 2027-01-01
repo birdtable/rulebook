@@ -96,6 +96,12 @@ An entry that could not be judged is lifted by no line of `skip`, no `files` and
 where the check itself ran to its end and says so. A check that broke, gave no answer or was not let in is red at any
 level.
 
+A line of `skip` that names a `tag` or a `subject` in place of a `rule` is read, and clears nothing here.
+
+The runner does not read the pin's `level`: a finding weighs what the entry's `level` says, whether the pin sets the
+rule lower or higher. It takes the other members gragas takes (`change`, `same`, `prefer`, `require`,
+`not_our_renderings`, `own`, `name`, `private`) and leaves them to `gragas check`.
+
 Exceptions are read from the pin and from no other place. The pin is read whole or not at all: a line of `skip` that
 can't be read, a member given twice or one that is not known ends the run. A line names its rule by the id the config
 holds: one that names it by an alias excuses nothing here. A `.gragas/waivers.jsonl` or `.gragas/waivers.yaml` ends the

@@ -133,7 +133,12 @@ const DAYS = ["until", "review_by"];
 // runs. Whatever runs the pairs takes it from here.
 export const PAIR_COMMIT = "0123456789abcdef0123456789abcdef01234567";
 
-const TEXTS = ["rule", "tag", "reason", "owner", "approved_by", ...DAYS];
+// What a line of skip leaves out, by the one of these members it holds.
+const OF = ["rule", "subject", "tag"];
+const TEXTS = [...OF, "reason", "owner", "approved_by", ...DAYS];
+// The members a pin may hold beside the three it needs, as gragas takes them. The runner reads skip; the others bear on
+// none of its questions and are left to gragas check.
+const PIN_MAY = ["skip", "level", "change", "same", "prefer", "require", "not_our_renderings", "own", "name", "private"];
 // dimension:name, neither half blank, and no space about the dimension.
 const isTag = (tag) => {
 	const [dimension, ...name] = tag.split(":");
@@ -145,7 +150,7 @@ function skipOf(held, n, said) {
 	const refuse = (why) => new Stop(`skip ${n} of ${said} ${why}: gragas check says how to mend it`);
 	if (!isObject(held)) throw refuse("is not an object that holds rule or tag");
 	members(held, [], ["in", ...TEXTS], refuse);
-	if (Object.hasOwn(held, "rule") === Object.hasOwn(held, "tag")) throw refuse("needs a rule or a tag, and holds one of them only");
+	if (OF.filter((name) => Object.hasOwn(held, name)).length !== 1) throw refuse("needs a rule, a subject or a tag, and holds one of them only");
 	for (const name of TEXTS.filter((one) => Object.hasOwn(held, one))) {
 		const text = held[name];
 		if (typeof text !== "string" || BLANK.test(text) || CONTROL.test(text)) throw refuse(`has a ${name} that is not one line of text`);
@@ -195,7 +200,7 @@ export function pinOf(text, said) {
 	const why = twoWays(text);
 	if (why !== "") throw refuse(why);
 	if (pin.format !== FORMAT) throw refuse(`has a format that is not ${FORMAT}, the one this program reads`);
-	members(pin, ["format", "rulebooks", "tags"], ["skip"], refuse);
+	members(pin, ["format", "rulebooks", "tags"], PIN_MAY, refuse);
 	const { rulebooks, skip = [] } = pin;
 	if (!Array.isArray(rulebooks) || rulebooks.length === 0 || !rulebooks.every(isObject)) throw refuse("has rulebooks that are not a list of objects, at least one");
 	const publishers = publishersIn(rulebooks, refuse);

@@ -268,6 +268,33 @@ test("A line of skip of a tag is of no rule", () => {
 	for (const rule of ["a.b.1", "part:supply"]) assert.equal(misses(line, rule, "tools", TODAY), "another rule", rule);
 });
 
+test("each member gragas takes in a pin is taken, and no other", () => {
+	for (const [name, value] of [
+		["level", [{ for: "go.a.1", is: "warning", reason: "r" }]],
+		["change", []],
+		["same", []],
+		["prefer", []],
+		["require", []],
+		["not_our_renderings", []],
+		["own", []],
+		["name", "app"],
+		["private", true],
+	]) assert.deepEqual(pinOf(JSON.stringify({ ...PIN, [name]: value }), "f").skips, [], name);
+	refused(JSON.stringify({ ...PIN, privat: true }), "a member gragas does not know");
+});
+
+test("A line of skip of a subject is read, and clears nothing here", () => {
+	const [line] = pinOf(withSkip([{ subject: "security", reason: "why" }]), "f").skips;
+	for (const rule of ["a.b.1", "security"]) assert.equal(misses(line, rule, "tools", TODAY), "another rule", rule);
+	for (const [name, held] of [
+		["a subject and a rule", { subject: "security", rule: "a.b.1", reason: "why" }],
+		["a subject and a tag", { subject: "security", tag: "part:supply", reason: "why" }],
+		["a subject with no reason", { subject: "security" }],
+		["a blank subject", { subject: " ", reason: "why" }],
+		["a subject's until with no owner", { subject: "security", reason: "why", until: LAST }],
+	]) refused(withSkip([held]), name, "skip 1 of f ");
+});
+
 test("TestEveryRulebookEntryIsRead", () => {
 	const web = { name: "web", version: "2.1.0", source: "https://example.com/web.git", publishers: ["@oak"], take: [{ subject: "security" }] };
 	const two = (more) => JSON.stringify({ ...PIN, rulebooks: [PIN.rulebooks[0], { ...web, ...more }] });

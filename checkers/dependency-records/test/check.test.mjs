@@ -83,6 +83,28 @@ test("supply-install-5 takes each form of a range by the majors it admits", () =
 	count(over("other>p"), 1);
 });
 
+test("a Go module replaced by a folder is none, and one replaced by a version takes it", () => {
+	const places = { manifests: ["go.mod"], "browser-manifests": [], "pilot-record": "p.json" };
+	const got = (replace) => {
+		const files = { "go.mod": `module example.com/app\n\nrequire example.com/lib v1.0.0\n\n${replace}\n`, "p.json": j({ pilots: [] }) };
+		return run("supply-health-2", places, files);
+	};
+	count(got(""), 0);
+	count(got("replace example.com/lib => example.com/fork v1.1.0-beta.1"), 1);
+	for (const [name, replace, findings] of [
+		["a folder, over a pre-release", "replace example.com/lib => ../lib", 0],
+		["a folder for the required version", "replace example.com/lib v1.0.0 => ../lib", 0],
+		["a folder for another version", "replace example.com/lib v0.9.0 => ../lib", 0],
+	]) assert.equal(got(replace).findings.length, findings, name);
+	const pre = (replace) => {
+		const files = { "go.mod": `module example.com/app\n\nrequire example.com/lib v0.0.0-00010101000000-000000000000\n\n${replace}\n`, "p.json": j({ pilots: [] }) };
+		return run("supply-health-2", places, files).findings.length;
+	};
+	assert.equal(pre("replace example.com/lib => ../lib"), 0);
+	assert.equal(pre("replace example.com/lib v0.9.0 => ../lib"), 1, "a folder for another version takes nothing out");
+	assert.equal(pre("replace (\n\texample.com/lib => example.com/fork v1.1.0\n\texample.com/lib v0.0.0-00010101000000-000000000000 => ../lib\n)"), 0, "the line that names the version comes first");
+});
+
 test("supply-intake-10 with no list of the build is not judged", () => {
 	unjudged(run("supply-intake-10", { "test-only": "t.json" }, { "t.json": j({ test_only: [] }) }), "made no list");
 });

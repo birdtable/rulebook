@@ -29,7 +29,8 @@ export function taken(x, key) {
 const INDIRECT = /\/\/\s*indirect(\s*;|\s*$)/;
 
 // The modules a go.mod requires itself, each with the version it takes: a replace by another module's version
-// stands for the required one.
+// stands for the required one, and one by a folder takes the module out. A replace that names a version holds for
+// that version alone, and comes before one that names none.
 function goRequired(text) {
 	const out = new Map();
 	const replaced = [];
@@ -45,16 +46,19 @@ function goRequired(text) {
 			const directive = block || words.shift();
 			if (directive === "require" && words[1] && !INDIRECT.test(line)) out.set(words[0], { name: words[0], version: words[1], line: i + 1 });
 			else if (directive === "replace" && words.includes("=>")) {
-				const [module, version] = words.slice(words.indexOf("=>") + 1);
-				replaced.push({ of: words[0], module, version, line: i + 1 });
+				const arrow = words.indexOf("=>");
+				const [module, version] = words.slice(arrow + 1);
+				replaced.push({ of: words[0], at: arrow === 2 ? words[1] : undefined, module, version, line: i + 1 });
 			}
 		}
 	});
-	for (const { of, version, line } of replaced) {
+	return [...out.values()].flatMap((one) => {
+		const holds = replaced.filter(({ of, at }) => of === one.name && (at === undefined || at === one.version));
+		const by = holds.find(({ at }) => at !== undefined) ?? holds[0];
+		if (by === undefined) return [one];
 		// A replacement by a folder has no version and brings in no module.
-		if (out.has(of) && version) out.set(of, { name: of, version, line });
-	}
-	return [...out.values()];
+		return by.version ? [{ name: one.name, version: by.version, line: by.line }] : [];
+	});
 }
 
 const npmLine = (text, name) => {

@@ -29,7 +29,8 @@ With pnpm:
 ```sh
 pnpm add --save-dev --save-exact eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
   @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
-  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 \
+  eslint-plugin-better-tailwindcss@4.12.0 eslint-plugin-react@7.37.5 \
   @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
   eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
   eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
@@ -43,7 +44,8 @@ With npm:
 npm install --save-dev --save-exact --legacy-peer-deps \
   eslint@10.16.0 @eslint/js@10.0.1 typescript-eslint@8.74.0 typescript@6.0.3 \
   @eslint-community/eslint-plugin-eslint-comments@4.8.1 @tanstack/eslint-plugin-query@5.108.6 \
-  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 eslint-plugin-react@7.37.5 \
+  eslint-plugin-import-x@4.19.0 eslint-plugin-jsx-a11y-x@0.2.1 \
+  eslint-plugin-better-tailwindcss@4.12.0 eslint-plugin-react@7.37.5 \
   @eslint-react/eslint-plugin@5.28.8 eslint-plugin-react-hooks@7.1.1 \
   eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
   eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
