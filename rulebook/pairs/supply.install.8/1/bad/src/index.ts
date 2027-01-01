@@ -1,2 +1,2 @@
-import { size } from "unlisted-package";
-export const total = size;
+import type { Size } from "unlisted-package";
+export const total: Size = 1;
