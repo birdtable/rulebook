@@ -50,7 +50,7 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:1b1f5e5d636940dfa1700b3fda1abd9077385a951af180c6d339f3f907abb034",
+      "digest": "sha256:5eb0d2a712ec0e9345140d417cf9b04a1edbd00da1cdae6e4df17faa3b9fec9d",
       "name": "eslint",
       "source": "local",
       "version": "5.2.0"
@@ -134,7 +134,7 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:52fbd29844e5fbbbd344b6c4c7ea2a170a2951c7eb701c4f09c593b96d7829b5",
+      "digest": "sha256:39c29e16c76fe784ede1801e2252fb3e91b576cb8c1619cc39e5a6b890103228",
       "name": "stylelint",
       "source": "local",
       "version": "4.1.0"

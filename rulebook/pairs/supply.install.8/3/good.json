@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "tsc"
+    "build": "rimraf dist"
   },
-  "devDependencies": {
-    "typescript": "6.0.3"
+  "optionalDependencies": {
+    "rimraf": "6.0.1"
   }
 }

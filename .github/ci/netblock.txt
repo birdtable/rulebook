@@ -1,6 +1,5 @@
 # The examples prove runs apart, with gragas's sandbox set to netblock, as "<tool> <rule>": each is a folder that
 # holds a file its tool reads as code, which gragas runs at the sandboxed level alone (prove.sh).
-eslint supply.install.8
 go arch.ports.14
 go cli.environment.14
 go daemon.units.4

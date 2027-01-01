@@ -38,7 +38,8 @@
   "extends": true,
   "warning": true,
   "config": {
-    "files": ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", "eslint.config.mts", "eslint.config.cts"]
+    "files": ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", "eslint.config.mts", "eslint.config.cts"],
+    "project": true
   },
   "comments": {
     "files": ["**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.astro"]
@@ -191,5 +192,5 @@
   "waive": {
     "comment": "// eslint-disable-next-line {entry} -- gragas waiver {waiver}"
   },
-  "wasm": "sha256:750f8f5b322df44613096130b63a37411139b2a5b322ab926da913aed4e1374c"
+  "wasm": "sha256:80f5d07e3317504e4755c0f4d9f70549e8a79994444d81368b38d11674d5a37f"
 }

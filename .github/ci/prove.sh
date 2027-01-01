@@ -53,6 +53,18 @@ bound() {
 provable() { bound "$1" '.status == "active" or .status == "trial"' | cut -d' ' -f1 | LC_ALL=C sort -u; }
 # shard_of <shard> <shards>: of the lines read, every <shards>th one, from the <shard>th.
 shard_of() { awk -v k="$1" -v n="$2" '(NR - 1) % n == k - 1'; }
+# deal <tool> <shard> <shards>: the rules of that shard of the tool's list. ESLint's time follows its examples, so its
+# rules are dealt by their number of them: the most first, each to the shard with the fewest so far, ties by rule id.
+# Every other tool's list goes every <shards>th one.
+deal() {
+  if [ "$1" != eslint ]; then provable "$1" | shard_of "$2" "$3"; return; fi
+  jq -r 'select(.status == "active" or .status == "trial") | .id as $id | .bindings[]?
+    | select(.tool == "eslint" and .pair != null) | $id' rulebook/*/*/rules/*.jsonl | LC_ALL=C sort | uniq -c |
+    LC_ALL=C sort -k1,1nr -k2,2 | awk -v k="$2" -v n="$3" '{ least = 1
+      for (i = 2; i <= n; i++) if (held[i] + 0 < held[least] + 0) least = i
+      held[least] += $1
+      if (least == k) print $2 }' | LC_ALL=C sort
+}
 # cases <tool> <rule>...: how many bindings of <tool> with a pair those rules hold.
 cases() {
   local tool=$1
@@ -129,18 +141,22 @@ run_prove() {
   local grid=$1 report=$2 tool=$3 code=0 limit=0
   shift 3
   local -a how=(--json)
+  # Every step of the spectral plugin asks for the level sandboxed, which needs the network block too.
+  local level=isolated
+  if [ "$tool" = spectral ]; then level=sandboxed; sandbox netblock || return 1; fi
   if [ "$tool" = ast-grep ]; then how=() limit=50m; fi
   # A grid left by an earlier run must never stand for this one.
   rm -f "$grid"
-  echo "gragas prove $* --level isolated --apply ${how[*]}"
+  echo "gragas prove $* --level $level --apply ${how[*]}"
   if [ "${#how[@]}" = 0 ]; then
-    timeout -k 10s "$limit" gragas prove "$@" --level isolated --apply 2>&1 || code=$?
+    timeout -k 10s "$limit" gragas prove "$@" --level "$level" --apply 2>&1 || code=$?
   else
-    gragas prove "$@" --level isolated --apply "${how[@]}" >"$report" || code=$?
+    gragas prove "$@" --level "$level" --apply "${how[@]}" >"$report" || code=$?
     cat "$report"
     echo
   fi
   echo "gragas prove: exit $code"
+  if [ "$tool" = spectral ]; then sandbox none || return 1; fi
   if [ "$code" = 124 ] || [ "$code" = 137 ]; then echo "TIMED OUT at $limit, or killed"; fi
   if [ ! -s "$grid" ]; then
     echo "no grid was written"; return 1
@@ -159,7 +175,7 @@ whole_list() {
   mapfile -t rules < <(provable "$tool")
   all=$(cases "$tool" "${rules[@]}")
   for ((k = 1; k <= shards; k++)); do
-    mapfile -t part < <(provable "$tool" | shard_of "$k" "$shards")
+    mapfile -t part < <(deal "$tool" "$k" "$shards")
     n=$(cases "$tool" "${part[@]}")
     echo "shard $k: ${#part[@]} rules, $n cases"
     sum=$((sum + n))
@@ -200,7 +216,7 @@ prove_tool() {
   if [ -n "$list" ]; then
     echo "not proven, gragas writes no config for them:"; printf '%s\n' "$list" | sort -u
   fi
-  mapfile -t rules < <(provable "$tool" | shard_of "$shard" "$shards")
+  mapfile -t rules < <(deal "$tool" "$shard" "$shards")
   # An entry that names no rule of the tool would prove nothing apart.
   for rule in $(sed -n -E "s/^$tool ([^ ]+)$/\\1/p" .github/ci/netblock.txt 2>/dev/null); do
     provable "$tool" | grep -q -x -F -- "$rule" || { echo "netblock.txt names no rule of $tool: $rule"; return 1; }

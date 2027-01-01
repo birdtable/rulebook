@@ -22,6 +22,8 @@ export PATH="$work/go/bin:$PATH" GOTOOLCHAIN=local GOWORK=off
 if [ "$(go env GOVERSION)" != "go$want" ]; then
   echo "::error file=tools.yaml::go is $(go env GOVERSION), not the pinned go$want"; exit 1
 fi
+# A go on PATH alone is named to nobody: gragas takes it from its settings.
+name_tool go "$want" "$work/go/bin/go"
 
 mkdir "$work/npm"
 node_tools .github/ci/other-tools "$work/npm"

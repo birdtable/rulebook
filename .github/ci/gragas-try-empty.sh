@@ -383,6 +383,9 @@ page_react() {
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"
+	# check ends not ready where a named place takes in no file.
+	mkdir "$work/react/src/views" "$work/react/src/routes"
+	printf "export const size = 1;\n" | tee "$work/react/src/views/size.ts" >"$work/react/src/routes/size.ts"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' 'import { View } from "./view.js";' '' \
 		'export function Shown({ count }: { count: number }): ReactElement {' \
 		'  return <section>{count > 0 && <View count={count} />}</section>;' '}' >"$work/react/src/view.test.tsx"
