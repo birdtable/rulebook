@@ -19,22 +19,17 @@ jobs:
       tools-file: tools.yaml
       links: false
       secrets-range: false
-  cruiser:
+  rulebook-checks-pairs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 8m .github/ci/prove-cruiser.sh
-      validate-minutes: 10
-      validate-artifact: dist/grid
-      validate-artifact-name: grid-cruiser
+      validate: timeout 5m .github/ci/prove-rulebook-checks.sh
       tools-file: tools.yaml
       links: false
       secrets-range: false
-  tsc:
+  other-pairs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 10m .github/ci/prove-tsc.sh
-      validate-artifact: dist/grid
-      validate-artifact-name: grid-tsc
+      validate: timeout 12m .github/ci/prove-other.sh
       validate-minutes: 15
       tools-file: tools.yaml
       links: false
@@ -46,7 +41,7 @@ jobs:
       links: false
       secrets-range: false
   join:
-    needs: [others, cruiser, tsc, proofs-drift]
+    needs: [others, rulebook-checks-pairs, other-pairs, proofs-drift]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
