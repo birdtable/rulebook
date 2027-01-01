@@ -48,8 +48,16 @@ func TestACommandAtATerminalFindsItsSize(t *testing.T) {
 	}
 }
 
-// Opening /dev/tty shows nothing where the tests have no terminal themselves, so the session is read.
+// The terminal a program is run at is not its controlling one. That /dev/tty does not open shows nothing of the
+// caller's session where the tests have no terminal themselves, so the session is read too.
 func TestACommandAtATerminalHasASessionOfItsOwn(t *testing.T) {
+	tty, err := atTerminal(t.Context(), atShelf(t, time.Minute, MaxOutput), []string{"tty"}, sized)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(tty.Stdout); got != "/dev/tty does not open\r\n" {
+		t.Errorf("the program found %q, want that /dev/tty does not open", got)
+	}
 	if runtime.GOOS != "linux" {
 		t.Skip("the session is read from /proc")
 	}

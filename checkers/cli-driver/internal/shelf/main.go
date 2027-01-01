@@ -106,6 +106,14 @@ func run(command string, apply bool) error {
 		}
 		fmt.Println(cols, "by", rows)
 		return nil
+	case "tty": // whether it has a controlling terminal
+		tty, err := os.OpenFile("/dev/tty", os.O_RDWR, 0)
+		if err != nil {
+			fmt.Println("/dev/tty does not open")
+			return nil
+		}
+		fmt.Println("/dev/tty opens")
+		return tty.Close()
 	case "session": // its own id and its session's, as Linux states them
 		stat, err := os.ReadFile("/proc/self/stat")
 		if err != nil {

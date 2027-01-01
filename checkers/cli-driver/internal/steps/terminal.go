@@ -14,7 +14,7 @@ import (
 
 // atTerminal runs a program to its end with its stdin, stdout and stderr at a terminal of t's size, and types t's
 // answers. ptytest gives the program a session of its own by default, so the driver's own terminal is not its to
-// open.An end that leaves nothing to record is an error: the deadline, more output than a run holds, a prompt that
+// open. An end that leaves nothing to record is an error: the deadline, more output than a run holds, a prompt that
 // never came, and a terminal still held by a process that left the program's group. A process left in the group is
 // killed when the program ends, and the step is recorded, also where that process held the terminal.
 func atTerminal(ctx context.Context, program proc.Cmd, args []string, t casefile.Terminal) (Step, error) {
