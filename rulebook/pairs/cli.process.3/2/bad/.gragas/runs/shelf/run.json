@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"go","version":"1.27.0","args":["test","./..."],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":570,"sha256":"b7d95e7f281187266c53b05e9f1fff04f413c9fa89c155cf551e625a5ab9e622"}]}]}

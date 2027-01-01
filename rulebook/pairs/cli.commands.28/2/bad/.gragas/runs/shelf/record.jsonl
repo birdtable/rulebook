@@ -1,0 +1,9 @@
+{"form":1,"kind":"test","id":"r-1","items":8,"commit":"0000000000000000000000000000000000000000","began":"2030-01-02T03:04:05Z","ended":"2030-01-02T03:09:05Z","result":"pass","where":{"host":"hosted","repository":"owner/repo","workflow":"ci.yml","run":1,"attempt":1,"job":"1","clean_clone":true,"network_after_deps":"blocked"}}
+{"item":"fault-run","fault":"existing-path","exit":0,"changed":["old/shelf.txt"],"stdout":"existing-path.out","stderr":"existing-path.err","words":["old","exists"]}
+{"item":"clean-run","fault":"existing-path","exit":0,"changed":["back/shelf.txt"]}
+{"item":"fault-run","fault":"linked-path","exit":0,"changed":["live/shelf.txt"],"stdout":"linked-path.out","stderr":"linked-path.err","words":["current","link"]}
+{"item":"clean-run","fault":"linked-path","exit":0,"changed":["back/shelf.txt"]}
+{"item":"fault-run","fault":"served-folder","exit":0,"changed":["public/back/shelf.txt"],"stdout":"served-folder.out","stderr":"served-folder.err","words":["public/back","served"]}
+{"item":"clean-run","fault":"served-folder","exit":0,"changed":["back/shelf.txt"]}
+{"item":"fault-run","fault":"low-space","exit":1,"changed":["back/shelf.txt"],"stdout":"low-space.out","stderr":"low-space.err","words":["back","space"]}
+{"item":"clean-run","fault":"low-space","exit":0,"changed":["back/shelf.txt"]}
