@@ -1,5 +1,5 @@
 # dynamodb.writes.4 in the code of an append-only table: a put not guarded by attribute_not_exists is refused
-#. The rule is active; no status moves. Run with bash from the root of the repository. "add" writes
+# The rule is active; no status moves. Run with bash from the root of the repository. "add" writes
 # the entry and its pair. "promote" writes the decision and runs only after the hosted run has proved the pair. It
 # stops at the first thing that isn't as expected.
 set -euo pipefail
