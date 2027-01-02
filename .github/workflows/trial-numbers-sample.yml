@@ -1,0 +1,14 @@
+name: trial-numbers-sample
+on:
+  push:
+    branches: [trial/project-numbers]
+permissions:
+  contents: read
+jobs:
+  eslint:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m bash .github/ci/numbers-sample.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
