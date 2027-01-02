@@ -3,7 +3,7 @@
 name: trial-pairs
 on:
   push:
-    branches: [trial/reviewed-pairs-19]
+    branches: [trial/reviewed-pairs-20]
 permissions:
   contents: read
 jobs:
@@ -14,7 +14,7 @@ jobs:
         runner: [1, 2, 3, 4, 5]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 35m bash .github/ci/speed-trial.sh e48fe78777e5ccf23e3ddf9999d6a8f6f9b12a67 7a50f186a4c46f77f9d4f99d18b4600054bff779
+      validate: timeout 35m bash .github/ci/speed-trial.sh abfb89a78971306d9e878f7c07e8dd9a17394ae7 8d180f1fdd1b7572bbf718beafe596f4d6e85c32
       validate-minutes: 40
       tools-file: tools.yaml
       links: false
