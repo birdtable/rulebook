@@ -124,11 +124,12 @@ tests_step() {
 # sample <name> <ts|go> <parts> <kinds> [<sample>]: the sample of that name, or the fifth word's, copied out under the
 # name, set up as a user would, its good state marked base.
 # let_down <folder> <part>: the levels a sample's pin lowers, each for a rule an npm project cannot be held to
-# whole, with the reason. No rule a row of rulebook-checks stands on is among them.
+# whole, with the reason. No rule a row of rulebook-checks stands on is among them. The level is report and not
+# warn: a must rule in force that is weaker than the rulebook's is a finding of gragas check, and at report is not.
 let_down() {
 	local rule
 	jq --arg part "$2" '
-		def line($rule; $why): {for: ("rule:" + $rule), is: "warn", reason: $why};
+		def line($rule; $why): {for: ("rule:" + $rule), is: "report", reason: $why};
 		.level += (if $part == "ts" then [line("ts.lint-config.9"; "An npm project: part of the rule reads pnpm-lock.yaml. This lowers the exact-version check too, which an npm project could be held to.")] else [] end)
 			+ [("supply.licences.1", "supply.licences.2") as $rule | line($rule; "An npm project: the check reads the project\u0027s own pnpm-lock.yaml, which it has not.")]
 	' "$1/.gragas/pin.json" >"$work/let-down.json"
