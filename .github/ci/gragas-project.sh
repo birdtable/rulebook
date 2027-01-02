@@ -8,7 +8,7 @@ export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
 # The plugins whose tool a sample project runs. agnix, commitlint and dependency-cruiser are locked too,
 # and none of them is run here: no sample's parts bind an active or trial rule of one.
-locked="actionlint ast-grep eslint golangci-lint jscpd knip markdownlint-cli2 syncpack tsc zizmor"
+locked="actionlint ast-grep conftest eslint golangci-lint jscpd knip markdownlint-cli2 syncpack tsc zizmor"
 # Those of them that are of TypeScript alone: in a Go project check says they are of other parts, which is right.
 ts_only="jscpd knip syncpack"
 
@@ -48,6 +48,12 @@ fetch_tools() {
 		"https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/$zizmor" || return 1
 	echo "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b  $work/bin/$zizmor" | sha256sum --check --quiet || return 1
 	tar -xzf "$work/bin/$zizmor" -C "$work/bin" || return 1
+	# conftest from its release, held to its sum, as zizmor above.
+	local conftest=conftest_0.71.1_Linux_x86_64.tar.gz
+	curl --fail --silent --show-error --location --output "$work/bin/$conftest" \
+		"https://github.com/open-policy-agent/conftest/releases/download/v0.71.1/$conftest" || return 1
+	echo "c3f6b2a753bd56e377a1e51a95ae3e057f926f2e9139f7d5b5dfbbaf810f7985  $work/bin/$conftest" | sha256sum --check --quiet || return 1
+	tar -xzf "$work/bin/$conftest" -C "$work/bin" conftest || return 1
 	# gragas leaves out, without a word, a PATH folder its trust walk refuses, and then says node is in none. So
 	# node's own program goes beside the other tools, and each folder's mode is printed to show why.
 	local real dir dirs
@@ -148,6 +154,7 @@ machine() {
 	mkdir -p "$dir"
 	tools=$(jq -n --arg bin "$work/bin" --arg npm "$work/bin/npm/bin" --arg lint "${lint_version:?}" '{version: 1, tools: {
 		"actionlint@1.7.12": "\($bin)/actionlint",
+		"conftest@0.71.1": "\($bin)/conftest",
 		"zizmor@1.32.0": "\($bin)/zizmor",
 		"ast-grep@0.51.0": "\($bin)/ast-grep",
 		"eslint@10.16.0": "\($npm)/eslint",

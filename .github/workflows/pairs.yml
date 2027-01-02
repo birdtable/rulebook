@@ -117,7 +117,7 @@ jobs:
     needs: [pairs, ast-grep-whole, eslint, gragas-pairs, record-pairs, other-pairs, folders, rulebook-checks-pairs, go-pairs]
     strategy:
       matrix:
-        tool: [actionlint, agnix, ast-grep, changie, commitlint, dependency-cruiser, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
+        tool: [actionlint, agnix, ast-grep, changie, commitlint, conftest, dependency-cruiser, eslint, golangci-lint, goreleaser, gragas, jscpd, knip, lychee, rulebook-checks, squawk, stylelint, syncpack, tsc, zizmor]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       validate: mkdir -p dist/pairs-ran && echo "$GITHUB_SHA" >dist/pairs-ran/commit.txt

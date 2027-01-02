@@ -18,9 +18,9 @@ fail() {
 [ "${GITHUB_ACTIONS:-}" = true ] || fail "this changes plugins/ and runs on a hosted runner alone"
 
 # The plugins the lock holds, those a binding names, and go, whose row waits for its lock line.
-plugins="actionlint agnix ast-grep changie claude-code commitlint cspell dependency-cruiser eslint gitleaks go
-golangci-lint goreleaser html-validate jscpd knip lychee markdownlint-cli2 rulebook-checks spectral
-squawk stylelint syncpack tsc zizmor"
+plugins="actionlint agnix ast-grep changie claude-code commitlint conftest cspell dependency-cruiser eslint gitleaks go
+golangci-lint goreleaser html-validate jscpd knip lychee markdownlint-cli2 publint rulebook-checks shellcheck
+spectral squawk stylelint syncpack tsc zizmor"
 
 re='^gragas-plugins: \{commit: ([0-9a-f]{40})\}$'
 n=$(grep -c -E -- "$re" tools.yaml) || true
