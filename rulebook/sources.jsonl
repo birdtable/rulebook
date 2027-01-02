@@ -117,6 +117,7 @@
 {"kind":"vendor-document","locator":"url:https://golangci-lint.run/usage/linters/","source_id":"golangci-lint-linters","title":"golangci-lint linters (gochecknoinits and the others)"}
 {"kind":"guide","locator":"isbn:9781491929124","source_id":"google-sre-book","title":"Site Reliability Engineering: How Google Runs Production Systems (Beyer, Jones, Petoff, Murphy), O'Reilly 2016"}
 {"kind":"vendor-document","locator":"url:https://github.com/gotestyourself/gotestsum","source_id":"gotestsum","title":"gotestsum (gotestyourself)"}
+{"kind":"guide","locator":"url:https://www.brendangregg.com/activebenchmarking.html","source_id":"gregg-active-benchmarking","title":"Brendan Gregg: Active Benchmarking","verified":"2027-01-01"}
 {"kind":"guide","locator":"base/agents/guide.md","source_id":"guide-agents","title":"Agents and review"}
 {"kind":"guide","locator":"framework/astro/guide.md","source_id":"guide-astro","title":"Astro sites"}
 {"kind":"guide","locator":"cloud/aws/guide.md","source_id":"guide-aws","title":"AWS"}
@@ -163,6 +164,7 @@
 {"kind":"vendor-document","locator":"url:https://mswjs.io/docs/","source_id":"msw-docs","title":"Mock Service Worker documentation"}
 {"kind":"vendor-document","locator":"url:https://nodejs.org/api/","source_id":"nodejs-docs","title":"Node.js documentation"}
 {"kind":"guide","locator":"isbn:9781732102200","source_id":"ousterhout-aposd","title":"A Philosophy of Software Design, 1st edition (John Ousterhout), Yaknyam Press 2018"}
+{"kind":"guide","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html","source_id":"owasp-session-management","title":"OWASP Session Management Cheat Sheet","verified":"2027-01-01"}
 {"kind":"standard","locator":"url:https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html","source_id":"owasp-xss-prevention","title":"Cross Site Scripting Prevention Cheat Sheet (OWASP Cheat Sheet Series)"}
 {"kind":"own-decision","locator":"decide-book-rows-third","source_id":"own-book-rows-third","title":"Own decision on rules with a check and no public page that states them"}
 {"kind":"own-decision","locator":"decide-unwritten-advice","source_id":"own-unwritten-advice","title":"Own decision on the advice of the 2.0.0 guides that no rule said"}
@@ -174,6 +176,7 @@
 {"kind":"vendor-document","locator":"url:https://react.dev/","source_id":"react-docs","title":"React documentation (react.dev)"}
 {"kind":"own-decision","locator":"repo:gragas/docs/reasons/react-reasons-stated.md","source_id":"react-reasons-stated","title":"react-reasons-stated: the reasons of the 3 React rules, stated in public","verified":"2026-11-16"}
 {"kind":"guide","locator":"url:https://www.refactoringui.com/","source_id":"refactoring-ui","title":"Refactoring UI (Adam Wathan, Steve Schoger), self-published"}
+{"kind":"standard","locator":"url:https://www.rfc-editor.org/rfc/rfc10025.html","source_id":"rfc-10025","title":"RFC 10025: Cookies: HTTP State Management Mechanism","verified":"2027-01-01"}
 {"kind":"standard","locator":"rfc:2606","source_id":"rfc-2606","title":"RFC 2606: Reserved Top Level DNS Names"}
 {"kind":"standard","locator":"rfc:3849","source_id":"rfc-3849","title":"RFC 3849: IPv6 Address Prefix Reserved for Documentation"}
 {"kind":"standard","locator":"rfc:5737","source_id":"rfc-5737","title":"RFC 5737: IPv4 Address Blocks Reserved for Documentation"}
