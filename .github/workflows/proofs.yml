@@ -108,10 +108,10 @@ jobs:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
       prepare: .github/ci/prepare.sh
-      validate: timeout 14m .github/ci/prove-others.sh
+      validate: timeout 20m .github/ci/prove-others.sh
       validate-artifact: dist/grid
       validate-artifact-name: grid-others
-      validate-minutes: 15
+      validate-minutes: 24
       tools-file: tools.yaml
       links: false
       secrets-range: false

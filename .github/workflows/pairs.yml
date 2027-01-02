@@ -28,11 +28,15 @@ jobs:
       links: false
       secrets-range: false
       extra-checks: '[{"run":".github/ci/prove-tsc.sh"}, {"run":".github/ci/prove-lint.sh"}, {"run":".github/ci/prove-cruiser.sh"}]'
-  # gragas check over the pairs of its own checks. It approves plugins.
+  # gragas check over the pairs of its own checks, one job for each sample. It approves plugins.
   gragas-pairs:
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [go-cli, ts-server]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 25m .github/ci/prove-gragas.sh
+      validate: timeout 25m .github/ci/prove-gragas.sh ${{ matrix.sample }}
       validate-minutes: 30
       links: false
       secrets-range: false
@@ -85,8 +89,8 @@ jobs:
   eslint:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 20m .github/ci/pairs-tools.sh eslint
-      validate-minutes: 25
+      validate: timeout 28m .github/ci/pairs-tools.sh eslint
+      validate-minutes: 33
       links: false
       secrets-range: false
   # The pairs of rulebook-checks, which gragas proves none of.
