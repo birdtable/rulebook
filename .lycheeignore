@@ -4,3 +4,8 @@
 
 # The docs checker's bad example links to a page that is not there: that is what it finds.
 ^file://.*/checkers/docs/test/pairs/docs\.freshness\.1/2/bad/docs/refunds\.md$
+
+# docs.markdown.1 reads the form of a link alone, so its examples, good and bad, link to targets that are not there.
+^file://.*/rulebook/pairs/docs\.markdown\.1/(16|35|36|42|43|47)/page\.md$
+^file://.*/rulebook/pairs/docs\.markdown\.1/37/chart\.png$
+^file://.*/rulebook/pairs/docs\.markdown\.1/41/bad\.md#setup$

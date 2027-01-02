@@ -1,3 +1,3 @@
 # Guide
 
-See [the page]().
+See [the page](#).

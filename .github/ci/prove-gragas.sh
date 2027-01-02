@@ -65,6 +65,8 @@ while read -r rule part pair path <&3; do
 		fi
 		# The Go sample's exception for this rule would hide the finding; the reset below brings it back.
 		[ "$rule" != gates.command.1 ] || rm "$folder/gate/exemptions.json"
+		# The bad side of this pair is a tree with no pre-push hook, so the Go sample's own goes; the reset brings it back.
+		[ "$rule $side" != "gates.hooks.1 bad" ] || rm "$folder/hooks/pre-push"
 		committed "$folder" "$rule-$side"
 		judged "$folder" "$other"
 		# A finding of a tool's config names its rule in its words alone.
