@@ -230,7 +230,7 @@ go_record() {
 	got go-record "$before then $code${red:+, not judged}" "$key" "$red"
 }
 
-# init prints a whole workflow only where the project has a workflow already, so this one has one of its own.
+# This project has a workflow of its own: init gives its whole workflow beside it.
 go_steps() {
 	# shellcheck disable=SC2034 # judged reads ci.
 	local folder=$work/go-steps ci=--ci
