@@ -59,6 +59,12 @@ const headings = (settings, agents) => ({
 	...(agents === undefined ? {} : { 'AGENTS.md': agents }),
 	'agents-instructions.json': json(settings),
 })
+const imported = '@AGENTS.md'
+const lined = (claude) => ({
+	...headings({ ...list, lines: { 'CLAUDE.md': [imported] } }, both),
+	'CLAUDE.md': claude,
+})
+const mentioned = (agents) => headings({ ...list, mentions: { 'AGENTS.md': ['handbook'] } }, agents)
 
 const characters =
 	' Characters are counted, not UTF-16 units, so a file with emoji counts a little lower; a CLAUDE.md that is a link to AGENTS.md counts twice; that CLAUDE.md only imports AGENTS.md is said by agents.instructions.2 and held by no entry.'
@@ -72,7 +78,7 @@ const entries = [
 		name: 'agents_instructions_no_limit',
 		parts: ['_limit', 'no_limit'],
 		file: 'AGENTS.md',
-		misses: 'Fails where no one agents-instructions.json states a limit above 0.' + characters,
+		misses: 'Fails where no one agents-instructions.json states a limit above 0. Settings that are there and state no limit are shown by no pair.' + characters,
 		pairPath: '.gragas/pin.json',
 		good: size({ characters: 70 }),
 		bad: {},
@@ -120,7 +126,7 @@ const entries = [
 		name: 'agents_instructions_no_list',
 		parts: ['_headings', 'no_list'],
 		file: 'AGENTS.md',
-		misses: 'Fails where no one agents-instructions.json lists headings.',
+		misses: 'Fails where no one agents-instructions.json lists headings. Settings that are there and list none are shown by no pair.',
 		pairPath: '.gragas/pin.json',
 		good: headings(list, both),
 		bad: {},
@@ -137,11 +143,31 @@ const entries = [
 	{
 		rule: 9,
 		name: 'agents_instructions_heading_missing',
-		parts: ['_headings', 'heading_missing'],
+		parts: ['_headings', '_fence', 'heading_missing'],
 		file: 'AGENTS.md',
 		misses: 'Fails where an AGENTS.md lacks a listed heading line.' + headingMisses,
 		good: headings(list, both),
 		bad: headings(list, '## Setup commands\n\n```\n## Traps\n```\n'),
+	},
+	{
+		rule: 9,
+		name: 'agents_instructions_line_missing',
+		parts: ['_fence', '_listed', 'line_missing'],
+		file: 'CLAUDE.md',
+		misses:
+			'Fails where a file that lines lists lacks a listed whole line outside code fences, is missing or is binary, and where lines is no lists of texts under AGENTS.md or CLAUDE.md. Only the missing line is shown by an example. A project without lines is not judged for them. A misspelt name of the setting itself is not seen.',
+		good: lined(`${imported}  \n`),
+		bad: lined(['```', imported, '```', ''].join('\n')),
+	},
+	{
+		rule: 9,
+		name: 'agents_instructions_mention_missing',
+		parts: ['_listed', 'mention_missing'],
+		file: 'AGENTS.md',
+		misses:
+			'Fails where a file that mentions lists lacks a listed text, is missing or is binary, and where mentions is no lists of texts under AGENTS.md or CLAUDE.md. Only the missing text is shown by an example. The text may stand anywhere, in a comment or a code fence too. A project without mentions is not judged for them. A misspelt name of the setting itself is not seen.',
+		good: mentioned(`${both}\nRead the handbook.\n`),
+		bad: mentioned(both),
 	},
 ]
 
@@ -183,7 +209,7 @@ rule(8).reasoning.cons = [
 	"The mark narrows the agnix entries too: a project without instruction-budget isn't bound by them.",
 ]
 rule(9).reasoning.cons = [
-	'The list is read from agents-instructions.json, a name the rulebook fixes.',
+	'The lists are read from agents-instructions.json, a name the rulebook fixes.',
 	"A project without the mark instruction-headings isn't bound.",
 ]
 
