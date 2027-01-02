@@ -142,16 +142,20 @@ for (const e of entries) {
 			tool: 'conftest',
 			target: 'prose',
 			entry: e.name,
+			options: { rego, read: 'lines', ...(e.today ? { today: true } : {}) },
 			severity: 'error',
 			rung: 1,
 			run_point: 'commit',
 			pair: number,
 			pair_path: e.file,
 			misses: e.misses,
-			options: { rego, read: 'lines', ...(e.today ? { today: true } : {}) },
 		},
 	]
 }
+
+// A statement is prose, which no gragas command edits.
+rule(8).statement =
+	'Set a size limit for the AGENTS.md and CLAUDE.md of one folder together, and fail the gate when they pass it, unless a dated exception names a higher limit, an owner, a reason and a last day that has not passed.'
 
 // A rule with no source is not promoted.
 rule(8).sources ??= [{ ref: 'own-book-rows-second', backs: 'statement' }]
