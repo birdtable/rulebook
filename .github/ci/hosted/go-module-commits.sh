@@ -1,10 +1,11 @@
 # One rule in supply.install: an indirect Go module at a commit gives its reason in go.mod.
 # Run with bash from the root of the repository, in any order among the files beside it. "add" writes the rule,
-# proposed, with its scope, its source and its pair. "promote" moves it to trial, and runs only after the hosted run
+# proposed, with its mark, its scope, its source and its pair. "promote" moves it to trial, and runs only after the hosted run
 # has proved the pair. It stops at the first thing that isn't as expected.
 set -euo pipefail
 
 statement='Require an indirect Go module at a release, or give the reason for its commit on its line in go.mod, and require the project'"'"'s own modules at a release alone.'
+mark=go-module-reasons
 
 id_of() {
   node -e 'const fs = require("node:fs");
@@ -15,24 +16,34 @@ console.log(found[0].id);' "$1"
 }
 
 add() {
-# Nothing is written where the rule or its source is there already.
+# Nothing is written where the rule, its mark or its source is there already.
 if grep -qF "$statement" rulebook/base/supply/rules/install.jsonl; then echo 'The rule is there already.' >&2; exit 1; fi
 if grep -qF '"source_id":"go-module-version-numbers"' rulebook/sources.jsonl; then echo 'The source is there already.' >&2; exit 1; fi
 
-# 1. The source, and the scope: go.mod files, in a project that follows the part go
+if grep -qF "\"tag_id\":\"$mark\"" rulebook/tags.jsonl; then echo "$mark is taken." >&2; exit 1; fi
+
+# 1. The source, the mark and its scope: go.mod files, in a project that declares the mark
 cat >> rulebook/sources.jsonl <<'ROWS'
 {"kind":"vendor-document","locator":"url:https://go.dev/doc/modules/version-numbers","source_id":"go-module-version-numbers","title":"Go: Module version numbering, what a release, a pre-release and a pseudo-version promise","verified":"2027-01-02"}
 ROWS
-scope=$(node - <<'JS'
+scope=$(node - "$mark" <<'JS'
 const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const mark = process.argv[2];
 const rowsOf = (file) => fs.readFileSync('rulebook/' + file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-const append = (file, row) => fs.appendFileSync('rulebook/' + file, JSON.stringify(row) + '\n');
-// The scope takes the next free id, and its files are a path tag of its own.
+const append = (file, row, key) => {
+  assert.ok(!rowsOf(file).some((held) => held[key] === row[key]), file + ' holds ' + row[key]);
+  fs.appendFileSync('rulebook/' + file, JSON.stringify(row) + '\n');
+};
+// The mark takes the next free place, the scope the next free id, and its files are a path tag of their own.
+const place = Math.max(0, ...rowsOf('tags.jsonl').filter((t) => t.dimension_id === 'mark').map((t) => t.position));
+append('tags.jsonl', { description: 'A project that says on the line in go.mod why it takes an indirect module at a commit, so the rule that reads those reasons binds it.', dimension_id: 'mark', name: mark, position: place + 1, tag_id: mark }, 'tag_id');
 const id = 's-' + (Math.max(0, ...rowsOf('scopes.jsonl').map((r) => Number(r.scope_id.slice(2)))) + 1);
-append('tags.jsonl', { description: '**/go.mod', dimension_id: 'path', tag_id: 'path.' + id });
-append('tag_matchers.jsonl', { matcher_kind: 'path', pattern: '**/go.mod', tag_id: 'path.' + id });
-append('scopes.jsonl', { description: '[] ["**/go.mod"] ["go"]', scope_id: id });
-for (const tag_id of ['go', 'path.' + id]) append('scope_tags.jsonl', { is_excluded: false, scope_id: id, tag_id });
+append('tags.jsonl', { description: '**/go.mod', dimension_id: 'path', tag_id: 'path.' + id }, 'tag_id');
+append('tag_matchers.jsonl', { matcher_kind: 'path', pattern: '**/go.mod', tag_id: 'path.' + id }, 'tag_id');
+append('scopes.jsonl', { description: '[] ["**/go.mod"] [' + JSON.stringify(mark) + ']', scope_id: id }, 'scope_id');
+assert.ok(!rowsOf('scope_tags.jsonl').some((held) => held.scope_id === id), id);
+for (const tag_id of [mark, 'path.' + id]) fs.appendFileSync('rulebook/scope_tags.jsonl', JSON.stringify({ is_excluded: false, scope_id: id, tag_id }) + '\n');
 console.log(id);
 JS
 )
@@ -40,7 +51,7 @@ JS
 # 2. The rule
 gragas rule new --concern supply.install --statement "$statement" --strength must --source go-module-version-numbers --apply
 id=$(id_of "$statement")
-echo "the rule: $id, its scope: $scope"
+echo "the rule: $id, its mark: $mark, its scope: $scope"
 
 # 3. The pair
 dir="rulebook/pairs/$id/1"
@@ -228,9 +239,11 @@ rule.files = ['**/go.mod'];
 rule.scopes = [scope];
 rule.tags = ['base', 'supply', 'supply.install', 'subject.security', 'subject.libraries-releases'];
 rule.reasoning = {
-  definition: 'An indirect module is a require line with the mark // indirect, as go mod tidy writes it. A pseudo-version names a commit, not a release. The reason stands behind the mark on the same line, after the version it is for: // indirect; <version>: <why>. A new commit so needs its reason again. A module under the host and owner of the go.mod\'s own module path is the project\'s own, and no reason lets its commit pass: release it.',
+  definition: 'An indirect module is a require line with the comment // indirect, as go mod tidy writes it. A pseudo-version names a commit, not a release. The reason stands on the same line, behind the word indirect, after the version it is for: // indirect; <version>: <why>. A new commit so needs its reason again. A module under the host and owner of the go.mod\'s own module path is the project\'s own, and no reason lets its commit pass: release it.',
   pros: ['A commit that nobody released has no changelog and no promise of stability, and it comes in through a module the project did choose, so nobody sees it unless its line says why.'],
   cons: [
+    'Conftest has no warning that lets a run pass, so the rule ends the run red on trial too, where the project declares the mark.',
+    'A project that declares the mark and has no go.mod in git ends red as well: the policy found nothing to read.',
     'A module whose author makes no releases needs its reason written again at each new commit.',
     'A policy reads no skip of a folder: a go.mod that is to stay out of it leaves the whole rule out, with a reason.',
   ],
@@ -253,7 +266,7 @@ rule.bindings = [{
   run_point: 'commit',
   pair: 1,
   pair_path: 'go.mod',
-  misses: 'Only require lines with the mark // indirect. A pre-release, such as v1.2.0-rc.1, passes as a release. A direct require without the mark that no file imports is not seen here, and supply.install.4 judges only what the code imports. The project\'s own modules under another owner or host pass with a reason like any other. Whether the reason is true is not read. A replace line, go.sum and go.work are not read. A project that does not follow the part go isn\'t judged.',
+  misses: 'Only require lines with the comment // indirect. A pre-release, such as v1.2.0-rc.1, passes as a release. A direct require that no file imports and that lacks that comment is not seen here, and supply.install.4 judges only what the code imports. The project\'s own modules under another owner or host pass with a reason like any other. Whether the reason is true is not read. A replace line, go.sum and go.work are not read. A project without the mark go-module-reasons isn\'t judged.',
 }];
 assert.deepEqual(Object.keys(rule).filter((k) => !keys.includes(k)), []);
 rows[at] = JSON.stringify(Object.fromEntries(keys.filter((k) => k in rule).map((k) => [k, rule[k]])));
@@ -273,7 +286,7 @@ if grep -qF "\"decision_id\":\"$decision\"" rulebook/decisions.jsonl; then echo 
 node - "$id" "$decision" <<'JS'
 const fs = require('node:fs');
 const [id, decision_id] = process.argv.slice(2);
-const row = {"cited_bindings":[],"cited_rules":[id],"cited_sources":["go-module-version-numbers","go-modules-reference","own-book-rows-second"],"decided_on":"2027-01-02",decision_id,"position":null,"rejected":["A list of the let-through modules in a file of its own: it stands away from the line it is about, and go mod tidy does not carry it along.","One more entry on supply.install.4: that rule is about direct dependencies, and a scope for go.mod would narrow its other entries."],"text":"An indirect module at a commit passes only with its reason on its line in go.mod, and the project's own modules pass at a release alone. Go's documents say what a release promises and how the mark is read; that the reason is written there is this book's own demand. It goes to trial once the hosted run has proved its pair.","title":id + " enters trial","who":"hand edit"};
+const row = {"cited_bindings":[],"cited_rules":[id],"cited_sources":["go-module-version-numbers","go-modules-reference","own-book-rows-second"],"decided_on":"2027-01-02",decision_id,"position":null,"rejected":["A list of the let-through modules in a file of its own: it stands away from the line it is about, and go mod tidy does not carry it along.","One more entry on supply.install.4: that rule is about direct dependencies, and a scope for go.mod would narrow its other entries.","A scope of the part go and no mark: on trial the rule would end the run red in every Go project."],"text":"An indirect module at a commit passes only with its reason on its line in go.mod, and the project's own modules pass at a release alone. It binds a project that declares its mark. Go's documents say what a release promises and how the comment // indirect is read; that the reason is written there is this book's own demand. It goes to trial once the hosted run has proved its pair.","title":id + " enters trial","who":"hand edit"};
 fs.appendFileSync('rulebook/decisions.jsonl', JSON.stringify(row) + '\n');
 JS
 gragas rule promote "$id" --decision "$decision" --apply
