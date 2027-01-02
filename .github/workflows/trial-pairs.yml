@@ -1,0 +1,48 @@
+# One trial of five jobs. By a push of this trial branch alone.
+# Never landed. It reads the repository and holds no secret.
+name: trial-pairs
+on:
+  push:
+    branches: [trial/reviewed-pairs-14]
+permissions:
+  contents: read
+jobs:
+  install-npm:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: rc=0; timeout 12m .github/ci/pairs-tools.sh install-npm || rc=1; timeout 2m bash .github/ci/trial-public-pack.sh npm || rc=1; exit $rc
+      validate-minutes: 15
+      links: false
+      secrets-range: false
+  samples-go:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh go
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  samples-ts:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh ts
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  samples-react:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh react
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  samples-astro:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh astro
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
