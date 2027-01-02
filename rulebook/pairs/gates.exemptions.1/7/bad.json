@@ -1,0 +1,5 @@
+{
+  // biome-ignore lint/suspicious/noDuplicateObjectKeys
+  "size": 1,
+  "size": 2
+}

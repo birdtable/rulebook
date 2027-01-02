@@ -1,0 +1,5 @@
+{
+  // biome-ignore lint/suspicious/noDuplicateObjectKeys: the second size is the one the reader takes
+  "size": 1,
+  "size": 2
+}
