@@ -1,0 +1,4 @@
+jobs:
+  deploy:
+    steps:
+      - run: node scripts/deploy-guard.mjs --stage prod

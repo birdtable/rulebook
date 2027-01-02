@@ -1,0 +1,6 @@
+{"form":1,"items":5,"kind":"test","id":"fixtures","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:33Z","ended":"2026-12-30T15:28:33Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"fixture-set","members":1,"platforms":["linux"]}
+{"item":"golden","path":"golden/total.txt","digest":"sha256:bcb283273a96b09bf7b71e4b16dfda7dfffed7900b03f007778feabf6cf85d8d","now":"sha256:43e4562e018fdcb985930f7157ee490b03e0013aec923d72695f4e57a27252e5","used":true}
+{"item":"sampled-member","type":"Result","member":"ok","sampled":true}
+{"item":"platform-set","platform":"linux","digest":"sha256:43e4562e018fdcb985930f7157ee490b03e0013aec923d72695f4e57a27252e5","now":"sha256:bcb283273a96b09bf7b71e4b16dfda7dfffed7900b03f007778feabf6cf85d8d"}
+{"item":"changed-answer","answer":"refused","tests":"fail"}

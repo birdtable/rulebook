@@ -1,0 +1,2 @@
+SHOW statement_timeout;
+SHOW idle_in_transaction_session_timeout;

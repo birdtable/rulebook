@@ -1,0 +1,9 @@
+{
+  "overrides": [
+    {
+      "package": "lint-kit",
+      "peer": "typescript",
+      "reason": "its next release takes 6"
+    }
+  ]
+}

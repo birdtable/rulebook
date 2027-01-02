@@ -1,0 +1,1 @@
+{"checks":[{"command":"planner-cases planner.json","rule":"gates.command.5","wired":{"file":".github/workflows/ci.yml","name":"planner"}}],"format":1}

@@ -1,0 +1,2 @@
+[{"example":["internal/*"],"line":"The folders that are each one module.","place_id":"module-folders","shape":"paths"},
+ {"example":"docs/decisions/","line":"The folder of the decision records.","one":true,"place_id":"decision-records","shape":"paths"}]

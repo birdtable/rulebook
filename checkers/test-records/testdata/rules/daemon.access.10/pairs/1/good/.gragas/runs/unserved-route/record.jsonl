@@ -1,0 +1,5 @@
+{"form":1,"items":4,"kind":"test","id":"unserved-route","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:26Z","ended":"2026-12-30T15:28:26Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"route-asked","route":"/gpu","caller":"other","served":false,"listed":false,"status":404,"reason":"no such route"}
+{"item":"route-asked","route":"/gpu","caller":"owner","served":false,"listed":false,"status":404,"reason":"no such route"}
+{"item":"other-method","route":"/jobs","method":"PUT","status":405,"allow":["GET"]}
+{"item":"get-wrote","route":"/jobs","wrote":["cache"],"cache":"cache"}

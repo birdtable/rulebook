@@ -1,0 +1,1 @@
+{"checks":[{"command":"tier-run tiers.json","rule":"gates.command.4","wired":{"file":".github/workflows/ci.yml","name":"tiers"}}],"format":1}

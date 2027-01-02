@@ -1,0 +1,64 @@
+{
+  "contract": 4,
+  "needs": ["pair-trees", "installed-at", "installed-link", "version-ends-at"],
+  "kind": "tool",
+  "name": "dependency-cruiser",
+  "version": "5.0.0",
+  "tool": "dependency-cruiser",
+  "tool_versions": ">=18.7.2 <19.0.0",
+  "targets": [
+    "source"
+  ],
+  "provides": [
+    "plan",
+    "entries",
+    "findings",
+    "build",
+    "compare"
+  ],
+  "delivery": "extend",
+  "extends": true,
+  "warning": true,
+  "pair_trees": true,
+  "config_loads_code": true,
+  "code_configs": ["package.json", "webpack.config.js", ".babelrc", ".babelrc.json", ".babelrc.js", ".babelrc.cjs", ".babelrc.mjs", ".babelrc.cts", "babel.config.json", "babel.config.js", "babel.config.cjs", "babel.config.mjs", "babel.config.cts", "babel.config.ts", "babel.config.mts"],
+  "build": {
+    "names": [".dependency-cruiser.json", "shown.json"],
+    "inputs": [],
+    "mark": true
+  },
+  "config": {
+    "files": [".dependency-cruiser.json", ".dependency-cruiser.js", ".dependency-cruiser.cjs", ".dependency-cruiser.mjs", ".dependency-cruiser.ts", ".dependency-cruiser.cts", ".dependency-cruiser.mts"]
+  },
+  "wiring": {
+    "install": [
+      "npm",
+      "install",
+      "--save-dev",
+      "--save-exact",
+      "dependency-cruiser@18.9.0"
+    ]
+  },
+  "installed_at": ["node_modules/.pnpm/dependency-cruiser@{version}/node_modules/dependency-cruiser"],
+  "installed_link": "node_modules/dependency-cruiser",
+  "version_ends_at": "_",
+  "resolve_from": "node_modules",
+  "locate": {
+    "manifest": "package.json",
+    "name": "/name",
+    "version": "/version"
+  },
+  "programs": [
+    {
+      "id": "dependency-cruiser",
+      "versions": ">=18.7.2 <19.0.0",
+      "version_argv": [
+        "--version"
+      ],
+      "manifest": "node_modules/dependency-cruiser/package.json",
+      "script_at": "/bin/depcruise",
+      "interpreter": "node"
+    }
+  ],
+  "wasm": "sha256:e2b96c3a6edd5e1b627c6627c15675f46d8bcdb8fd4673ccdcd39d8d8ddeb4af"
+}

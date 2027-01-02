@@ -1,0 +1,34 @@
+{
+ "id": "arch.structure.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-structure-4",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "package.json",
+   "misses": "A second framework and a direct package outside the stack of the declared kind. Development and optional packages are not read.",
+   "options": {
+    "places": {
+     "manifests": null,
+     "parameters": null,
+     "stack": null
+    }
+   },
+   "fills": {
+    "/places/manifests": "dependency-manifests",
+    "/places/parameters": "project-parameters",
+    "/places/stack": "kind-stack"
+   }
+  }
+ ]
+}

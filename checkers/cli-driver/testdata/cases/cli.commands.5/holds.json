@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [
+    "uninstall"
+  ],
+  "seconds": 60,
+  "files": [
+    {
+      "path": "home/behaviour",
+      "content": "cli.commands.5 holds\n"
+    },
+    {
+      "path": "work/app/shelf",
+      "content": "the program\n"
+    },
+    {
+      "path": "data/shelf/notes",
+      "content": "a note\n"
+    }
+  ]
+}

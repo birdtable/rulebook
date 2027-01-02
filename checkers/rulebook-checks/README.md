@@ -25,7 +25,18 @@ that stands for more than one ref, such as a tag's and a branch's, ends the run 
    process of its own there, one after another.
 5. It reads the files of the merge base from git's objects, never from the disk, and what each entry held in the
    config there. A check gets both beside the files of now.
-6. It weighs each finding by the entry's config and the `skip` of the project's pin, as the next part says.
+6. It reads each made file an entry names, from the disk, as the part on made files says.
+7. It weighs each finding by the entry's config and the `skip` of the project's pin, as the next part says.
+
+## The commit a check is given
+
+A check is given `commit`, the full id the runner read for HEAD: the one its last line prints. No option, variable
+or config sets it. A report that names the commit it is of has to hold this one, the id of the checkout the checks run
+on. In a pull request's run that is GitHub's merge commit, not the branch's last one. With `--worktree` there is none,
+and a check that needs it answers that it did not judge.
+
+An example pair can't name a commit that is made while it runs, so whatever runs the pairs gives every check the one
+made-up id `PAIR_COMMIT` of `rules.mjs`, and a pair's report names that one.
 
 ## What makes a finding red
 
@@ -41,6 +52,30 @@ there, and no check is given one:
 
 An entry may hold `places` too: by name, where the project keeps what the check reads. A place is a text, a list of
 texts, or such lists by group. The check is given it as it stands.
+
+## What an entry is about
+
+An entry may hold `about`: globs of the tracked files that give it something to judge, such as `["**/package.json"]`.
+Where no tracked file matches one, the entry is not asked: a line names it and its rules as not judged, the last
+counts add how many were not here, and the exit code stays. It is never a pass. Where one matches, all is as without
+`about`. The runner reads it from the files git tracks, and no check is given it. An entry whose subject no path shows
+holds none.
+
+## Made files
+
+What a tool of the CI wrote, such as a report, is a made file. An entry names it in `made`, by name one path
+inside the project, which ends in `/` for a folder: `"made": {"report": "out/report.json"}`. A step before this
+one writes it. `made_by` says to people what writes it, and no check is given it. An entry may name any untracked
+file in the project's folder, and what the check says of it is printed, so no earlier step may leave a secret there.
+
+The check is given each by its name as `{"path", "sha256", "bytes", "text"}`, and a folder as
+`{"path", "files": [...]}` with every file below it. `bytes` is the size. `text` is `null` where the file is no
+UTF-8 text or larger than 32 MiB. A made file is never among `files`, and the config and the pin are read before any.
+
+An entry is not judged, and its check is not asked for it, where a made file or folder is not there, is a link or
+lies behind one, holds anything but plain files and folders, changed while it was read, or is one git tracks: by
+its own path, by one above it or one below it, in the commit or in the index, and also under another case. Each is
+read once. More than 200,000 made files or 512 MiB of their text, all entries together, ends the run with 2.
 
 A glob has `*`, `?` and, as a whole step, `**`. It reaches a file by the file's own path or by that of the folder
 that holds it. Each finding is asked, in this order:
@@ -60,6 +95,12 @@ strict stands in `rules.mjs`, and a part that is not listed there is strict.
 An entry that could not be judged is lifted by no line of `skip`, no `files` and no `exempt`. Its `level` counts only
 where the check itself ran to its end and says so. A check that broke, gave no answer or was not let in is red at any
 level.
+
+A line of `skip` that names a `tag` or a `subject` in place of a `rule` is read, and clears nothing here.
+
+The runner does not read the pin's `level`: a finding weighs what the entry's `level` says, whether the pin sets the
+rule lower or higher. It takes the other members gragas takes (`change`, `same`, `prefer`, `require`,
+`not_our_renderings`, `own`, `name`, `private`) and leaves them to `gragas check`.
 
 Exceptions are read from the pin and from no other place. The pin is read whole or not at all: a line of `skip` that
 can't be read, a member given twice or one that is not known ends the run. A line names its rule by the id the config
@@ -151,4 +192,18 @@ not track. The last line then says so. A CI line that holds it is not the line g
   config's ending. A config that was moved in another way is taken for a new one, and its checks then have nothing to
   compare with.
 - A project that is not at the top of its repository has no merge base here, so a check that compares is "not judged".
-- No file the CI made is read. An entry that needs one is "not judged", and says which.
+- **A made file is in no commit.** The runner reads what is at its path when it runs, and cannot say which step
+  wrote it, from which files or whether it was written for this run. The digest it hands on is of what it read.
+
+## The pairs of the rulebook's bindings
+
+`gragas prove` runs no pair of this tool, so `test/pairs-run.mjs` does. For each binding it asks the check for the
+binding's entry, with its options, over each side of its pair. A side with `before/` and `after/` is judged on
+`after/` with `before/` as the merge base. A place the binding's `fills` names takes its `example` from
+`rulebook/places.jsonl` or a rule folder's `place.json`, a made file is the file of the side at the path the options
+name, and every check is given
+2026-06-01 as the day. A good side has no finding and nothing not judged; each bad side has a finding at
+`pair_path`. It prints one line a pair, `ran` or `red` with why, and ends with 1 where a line is red.
+
+With a rule's folder as its argument it runs that folder's `binding.json` over its `pairs/`. A new place is one row in
+the `place.json` of the one folder that writes it, until the rulebook takes it.

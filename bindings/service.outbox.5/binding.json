@@ -1,0 +1,45 @@
+{
+ "id": "service.outbox.5",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-outbox-5-delete-outbox",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal",
+      "regex": "(?i)delete\\s+from\\s+\\w*outbox"
+     },
+     {
+      "kind": "raw_string_literal",
+      "regex": "(?i)delete\\s+from\\s+\\w*outbox"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/outbox.go",
+   "misses": "A delete from a table named ...outbox written in a Go string, also one of sent rows, which carries its exception. TypeScript, a query builder and a retention job in SQL files are not seen.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "go",
+    "message": "service.outbox.5: a failed outbox row is never deleted (rulebook data/service, outbox)"
+   }
+  }
+ ]
+}

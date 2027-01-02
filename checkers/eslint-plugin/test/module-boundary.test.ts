@@ -8,6 +8,9 @@ const inRoutes = "src/routes/billing.tsx";
 
 tester.run("module-boundary", moduleBoundary, {
   valid: [
+    // An export that names no source, and a package as long as an alias.
+    { code: `export const total = 1;`, filename: inBilling, options },
+    { code: `import { x } from "some-library/internal/thing.ts";`, filename: inBilling, options },
     { code: `import { Ledger } from "@/modules/billing/../ledger";`, filename: inBilling, options },
     // A module's own files, by relative path.
     { code: `import { total } from "../core/total.ts";`, filename: inBilling, options },

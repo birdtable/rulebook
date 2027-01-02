@@ -7,7 +7,7 @@ import (
 )
 
 func TestAMalformedCallIsAnError(t *testing.T) {
-	for _, flag := range []string{"a/b.F", "a/b.F#0", "a/b.F#x", "a/b#1"} {
+	for _, flag := range []string{"a/b.F", "a/b.F:0", "a/b.F:x", "a/b:1"} {
 		if _, err := spec.Calls("publish", flag); err == nil {
 			t.Errorf("%q was read", flag)
 		}
@@ -15,7 +15,7 @@ func TestAMalformedCallIsAnError(t *testing.T) {
 }
 
 func TestAMethodAndAFunctionAreRead(t *testing.T) {
-	got, err := spec.Calls("publish", "example.com/bus.Client.Publish#2,bus.Send#1")
+	got, err := spec.Calls("publish", "example.com/bus.Client.Publish:2,bus.Send:1")
 	if err != nil {
 		t.Fatal(err)
 	}

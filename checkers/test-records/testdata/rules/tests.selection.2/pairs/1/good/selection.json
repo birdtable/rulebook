@@ -1,0 +1,7 @@
+{
+  "select": [
+    "sh",
+    "select.sh"
+  ],
+  "plant": "planted.unknown"
+}

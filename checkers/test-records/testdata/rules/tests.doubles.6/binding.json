@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-fixtures",
+  "value": "fixtures",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/fixtures/record.jsonl",
+  "misses": "Which goldens, members, platforms and changed answers there are is the run's word. Whether the number of unused goldens rose is not seen."
+}

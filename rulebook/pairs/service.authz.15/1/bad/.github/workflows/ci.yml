@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    steps:
+      - run: identity-at-the-edge edge.json

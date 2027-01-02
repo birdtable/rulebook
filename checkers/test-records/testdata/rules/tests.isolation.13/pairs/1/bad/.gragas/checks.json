@@ -1,0 +1,1 @@
+{"checks":[{"command":"module-suite modules.json","rule":"tests.isolation.13","wired":{"file":".github/workflows/ci.yml","name":"module-suite"}}],"format":1}

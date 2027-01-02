@@ -1,0 +1,13 @@
+{
+	"measures": [
+		{
+			"kind": "hits",
+			"check": "gates.plants.14",
+			"hit": "plants/hit.go",
+			"control": "plants/clean.go",
+			"false_positive": 0.02,
+			"false_negative": 0,
+			"known": "plants/known.go"
+		}
+	]
+}

@@ -1,0 +1,4 @@
+jobs:
+  land:
+    steps:
+      - run: sh hooks/pre-push

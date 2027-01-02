@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "p key add",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    },
+    {
+      "path": "p key list",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    },
+    {
+      "path": "p unit install",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    },
+    {
+      "path": "p version",
+      "state": "built",
+      "positionals": "",
+      "flags": [],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    }
+  ]
+}

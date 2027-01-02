@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-identity-at-the-edge",
+  "value": "identity-at-the-edge",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/identity-at-the-edge/record.jsonl",
+  "misses": "How many identities a request carries, what the source gives and what is sent on are the config's word."
+}

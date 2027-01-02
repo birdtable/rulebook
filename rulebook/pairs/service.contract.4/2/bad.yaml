@@ -1,0 +1,21 @@
+openapi: 3.1.0
+info:
+  title: Orders
+  description: The orders of a shop.
+  version: 1.0.0
+  contact:
+    name: The orders team
+servers:
+  - url: https://api.example.com
+tags:
+  - name: orders
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List the orders.
+      tags:
+        - orders
+      responses:
+        "200":
+          description: The orders.

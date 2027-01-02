@@ -1,0 +1,1 @@
+{"checks":[{"command":"appd land","rule":"gates.land.1","wired":{"file":".husky/pre-push"}}],"format":1}

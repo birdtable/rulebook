@@ -1,0 +1,48 @@
+{
+ "id": "arch.ports.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-ports-4-platform-literal",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal"
+     },
+     {
+      "kind": "raw_string_literal"
+     }
+    ],
+    "regex": "^[\"`](/(sys|proc|run|opt|etc)(/|[\"`])|~/(Library|\\.config|\\.local)(/|[\"`])|(/usr)?(/s?bin/)?(systemctl|journalctl|loginctl|launchctl|apt|apt-get|dpkg|dnf|yum|pacman|brew|winget|powershell(\\.exe)?|sc\\.exe)[\"`]$)"
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/core/unit.go",
+   "misses": "String literals in the Go of the core and domain layers only. A path or tool name put together from parts, another layer or language, and that the core compiles for every supported system are not checked. A URL path that begins with one of the roots, such as /run, is reported too.",
+   "options": {
+    "files": [
+     null,
+     null
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "arch.ports.4: a platform path or OS tool name belongs to an adapter behind a port (rulebook base/arch, ports)"
+   },
+   "fills": {
+    "/files/0": "layers.core",
+    "/files/1": "layers.domain"
+   }
+  }
+ ]
+}

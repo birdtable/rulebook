@@ -1,0 +1,16 @@
+[
+  {
+    "example": "meta.json",
+    "line": "What the bundler says it put in: esbuild's metafile.",
+    "one": true,
+    "place_id": "bundler-list",
+    "shape": "paths"
+  },
+  {
+    "example": "THIRD_PARTY_NOTICES.md",
+    "line": "The notices file the project ships.",
+    "one": true,
+    "place_id": "notices-file",
+    "shape": "paths"
+  }
+]

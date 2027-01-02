@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  planner:
+    runs-on: ubuntu-latest
+    steps:
+      - run: planner-cases planner.json

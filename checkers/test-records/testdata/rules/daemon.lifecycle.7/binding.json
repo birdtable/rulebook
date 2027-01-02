@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-provider-number",
+  "value": "provider-number",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/provider-number/record.jsonl",
+  "misses": "What the reader drew and named is each command's word."
+}

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "p b",
+      "state": "built",
+      "positionals": "",
+      "flags": [
+        {
+          "name": "dryrun",
+          "type": "bool",
+          "default": "",
+          "usage": "x"
+        }
+      ],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    },
+    {
+      "path": "p c",
+      "state": "built",
+      "positionals": "",
+      "flags": [
+        {
+          "name": "dry-run",
+          "type": "bool",
+          "default": "",
+          "usage": "x"
+        }
+      ],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "status"
+    }
+  ]
+}

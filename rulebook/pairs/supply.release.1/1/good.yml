@@ -1,0 +1,6 @@
+version: '3'
+tasks:
+  release:
+    cmds:
+      - task: gate
+      - git tag -a "$VERSION" -m "$VERSION"

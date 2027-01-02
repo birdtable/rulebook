@@ -1,0 +1,38 @@
+{
+  "contract": 4,
+  "needs": ["off-entries", "installed-at", "installed-link", "version-ends-at"],
+  "kind": "tool",
+  "name": "squawk",
+  "version": "5.0.0",
+  "tool": "squawk",
+  "tool_versions": ">=2.75.0 <2.76.0",
+  "targets": ["migration"],
+  "provides": ["plan", "entries", "findings", "build", "compare"],
+  "delivery": "place",
+  "extends": false,
+  "warning": true,
+  "config_loads_code": false,
+  "code_configs": [],
+  "wiring": {"install": ["npm", "install", "--save-dev", "--save-exact", "squawk-cli@2.75.0"]},
+  "installed_at": ["node_modules/.pnpm/squawk-cli@{version}/node_modules/squawk-cli"],
+  "installed_link": "node_modules/squawk-cli",
+  "version_ends_at": "_",
+  "resolve_from": "node_modules",
+  "locate": {"manifest": "package.json", "name": "/name", "version": "/version"},
+  "programs": [
+    {
+      "id": "squawk",
+      "versions": ">=2.75.0 <2.76.0",
+      "version_argv": ["--version"],
+      "manifest": "node_modules/squawk-cli/package.json",
+      "script_at": "/bin/squawk",
+      "interpreter": "node"
+    }
+  ],
+  "build": {"own": "project.toml", "names": ["squawk.toml", "shown.json"], "inputs": [], "mark": true, "readback": {"severity": false, "defaults": ["syntax-error", "unused-ignore"]}},
+  "place": ["squawk.toml"],
+  "setting": {"file": "squawk.toml", "argv": ["--config", "{file}"]},
+  "waive": {"comment": "-- squawk-ignore {entry} -- gragas waiver {waiver}"},
+  "config": {"files": [".squawk.toml"]},
+  "wasm": "sha256:1e0bed90c0b02565d16fa032ad19b9a9d089a09ff80d20a3d8be4dcd5b69ed8f"
+}
