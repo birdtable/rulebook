@@ -44,7 +44,7 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:4dced0aa5553293f45786e7421b74525c153eb512de62c789e2f63536096e4d8",
+      "digest": "sha256:379da6d6d31c81a08ff11dc7d34267f8956fce8a7be7691f91e97d35230f6eb9",
       "name": "cspell",
       "source": "local",
       "version": "4.0.0"

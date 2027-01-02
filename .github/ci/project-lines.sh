@@ -64,15 +64,41 @@ pinned_node "$work"
 build_gragas "$(sed -n -E 's#^gragas: \{commit: ([0-9a-f]{40})\}$#\1#p' tools.yaml)"
 source=$work/build/source
 
+# apart <what> <command>...: runs one part in a shell of its own, so that its end leaves the others to run. A step it did
+# not come to stands in the table as not run, and is red.
+apart() {
+	local what=$1 ended=0
+	shift
+	set +e
+	(
+		set -e
+		"$@"
+	)
+	ended=$?
+	set -e
+	[ "$ended" = 0 ] || echo "::error::$what stopped early and ended $ended"
+}
+
 # The rule on indirect Go modules is added and put on trial in this checkout by its own command file, and committed
 # here, since a release is built from a commit. The checkout is thrown away with the runner, and nothing is pushed.
+# Where that fails, the checkout goes back to the run's commit, and only what needs the rule is left out.
 git config user.name "$GIT_AUTHOR_NAME"
 git config user.email "$GIT_AUTHOR_EMAIL"
-for part in add promote; do
-	in_project "$root" "$work/home-book" env PATH="$work/build:$PATH" bash .github/ci/hosted/go-module-commits.sh "$part" </dev/null
-	git add rulebook
-	git commit -q -m "the rule on indirect Go modules, $part, in this run alone"
-done
+began_at=$(git rev-parse HEAD)
+rule_added() {
+	local part
+	for part in add promote; do
+		in_project "$root" "$work/home-book" env PATH="$work/build:$PATH" bash .github/ci/hosted/go-module-commits.sh "$part" </dev/null
+		git add rulebook
+		git commit -q -m "the rule on indirect Go modules, $part, in this run alone"
+	done
+	: >"$work/rule-added"
+}
+apart "adding the rule on indirect Go modules" rule_added
+if [ ! -e "$work/rule-added" ]; then
+	git reset -q --hard "$began_at"
+	git clean -q -f -d -- rulebook
+fi
 
 rulebook_source
 engine=v$(jq -er .min_engine "$work/rulebook/rulebook.json")
@@ -118,6 +144,7 @@ git -C "$folder" branch -f base
 written() {
 	local name
 	git -C "$folder" reset -q --hard base
+	git -C "$folder" clean -q -f -d
 	for name in "$@"; do
 		jq --slurpfile line "$root/.github/ci/project-lines/$name/line.json" '$line[0] as $l
 			| (if $l.places then .rulebooks[0].places = ((.rulebooks[0].places // {}) + $l.places) else . end)
@@ -162,43 +189,78 @@ tried() {
 	done
 }
 
-while IFS='|' read -r -u 3 name at entry _ config run; do
+# left_out <why> <step>...: steps that were not tried, and why. The table is red for them.
+left_out() {
+	local why=$1 id
+	shift
+	for id in "$@"; do got "$id" "not tried" - "$why"; done
+}
+
+# one_case <case> <where> <entry> <config> <command>: both examples without the line, and with it.
+one_case() {
+	local name=$1 at=$2 entry=$3 config=$4 command=$5
 	written
-	tried "$name" without "$at" "$entry" "$run"
+	tried "$name" without "$at" "$entry" "$command"
+	if [ "$name" = go-module ] && [ ! -e "$work/rule-added" ]; then
+		left_out "the rule was not added" "$name-placed" "$name-with-bad" "$name-with-good"
+		return
+	fi
 	written "$name"
 	echo "the line of $name:"
 	jq -c . ".github/ci/project-lines/$name/line.json"
 	code=0
 	gg "$folder" preset --apply || code=$?
 	got "$name-placed" "$code" -
+	if [ "$code" != 0 ]; then
+		left_out "gragas did not place the files" "$name-with-bad" "$name-with-good"
+		return
+	fi
 	echo "what the line changed in $config:"
 	git -C "$folder" diff --stat -- .gragas/presets
-	git -C "$folder" diff -- "$config" | head -n 200
+	# head ends before a long difference does, which is no fault.
+	git -C "$folder" diff -- "$config" | head -n 200 || true
 	committed "$folder" "the line of $name"
-	tried "$name" with "$at" "$entry" "$run"
+	tried "$name" with "$at" "$entry" "$command"
+}
+while IFS='|' read -r -u 3 name at entry _ config run; do
+	apart "the case $name" one_case "$name" "$at" "$entry" "$config" "$run"
 done 3<<<"$cases"
 
 # The same project without Go: its tag, its module file and its program are gone, and the other rules stay.
-written
-jq -e 'if .tags | index("part:go") then .tags -= ["part:go"] else error("the pin names no part:go") end' "$folder/.gragas/pin.json" >"$work/pin.json"
-cp "$work/pin.json" "$folder/.gragas/pin.json"
-git -C "$folder" rm -q go.mod main.go
-gg "$folder" preset --apply
-committed "$folder" "no Go"
-ran go-module without "$work/no-go.txt" sh .gragas/presets/conftest/run.sh
-echo "--- a project without Go: ended $code${note:+, $note}"
-cat "$work/no-go.txt" "$work/no-go.txt.err"
-got no-go "$code" "$(heard go-module "$work/no-go.txt" supply.install.13)" "$note"
+without_go() {
+	written
+	jq -e 'if .tags | index("part:go") then .tags -= ["part:go"] else error("the pin names no part:go") end' "$folder/.gragas/pin.json" >"$work/pin.json"
+	cp "$work/pin.json" "$folder/.gragas/pin.json"
+	git -C "$folder" rm -q go.mod main.go
+	gg "$folder" preset --apply
+	committed "$folder" "no Go"
+	ran go-module without "$work/no-go.txt" sh .gragas/presets/conftest/run.sh
+	echo "--- a project without Go: ended $code${note:+, $note}"
+	cat "$work/no-go.txt" "$work/no-go.txt.err"
+	got no-go "$code" "$(heard go-module "$work/no-go.txt" supply.install.13)" "$note"
+}
+apart "the project without Go" without_go
 
-names=()
-while IFS='|' read -r name _; do names+=("$name"); done <<<"$cases"
-written "${names[@]}"
-code=0
-gg "$folder" preset --apply || code=$?
-got together "$code" -
-committed "$folder" "the five lines"
-judged "$folder"
-echo "what check says of the rules the lines name:"
-jq -r '(.findings[]?, .not_checked[]?) | select(tostring | test("supply\\.(install\\.(8|13)|workflows\\.[39]|provenance\\.7)\\b")) | tojson' "$work/check.json" || true
-# shellcheck disable=SC2154 # judged sets code.
-got check "$code" - "the rows are in the log"
+# The five lines in one pin, and what check says of them.
+all_lines() {
+	local names=() name
+	if [ ! -e "$work/rule-added" ]; then
+		left_out "the rule was not added" together check
+		return
+	fi
+	while IFS='|' read -r name _; do names+=("$name"); done <<<"$cases"
+	written "${names[@]}"
+	code=0
+	gg "$folder" preset --apply || code=$?
+	got together "$code" -
+	if [ "$code" != 0 ]; then
+		left_out "gragas did not place the files" check
+		return
+	fi
+	committed "$folder" "the five lines"
+	judged "$folder"
+	echo "what check says of the rules the lines name:"
+	jq -r '(.findings[]?, .not_checked[]?) | select(tostring | test("supply\\.(install\\.(8|13)|workflows\\.[39]|provenance\\.7)\\b")) | tojson' "$work/check.json" || true
+	got check "$code" - "the rows are in the log"
+}
+apart "the five lines together" all_lines
