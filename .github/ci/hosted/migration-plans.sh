@@ -138,6 +138,16 @@ SET lock_timeout = '1s';
 SET statement_timeout = '5s';
 ALTER TABLE parcels RENAME TO parcels_old;
 PAIR
+cat > "$dir/bad-8.sql" <<'PAIR'
+-- squawk-ignore-file -- old dump
+-- plan: drop the old parcels table, empty since release 41
+-- compatibility: release 41 and later read parcels_by_day alone
+-- rollback: create the table again from 0003_parcels.sql and copy parcels_by_day back
+-- verification: no query names parcels, and the row counts of both tables were compared
+SET lock_timeout = '1s';
+SET statement_timeout = '5s';
+DROP TABLE parcels;
+PAIR
 sha256sum -c - <<SUMS
 0cc2d29be0caccaee24537d0f2a6cc4663dc02f554d85bf5bd3765ea06577e05  $dir/good.sql
 fe54007dd499edada16f53385ba7ea1e5c070bf7ba5f0f5528baa6b60a5f90a1  $dir/bad.sql
@@ -147,6 +157,7 @@ fe54007dd499edada16f53385ba7ea1e5c070bf7ba5f0f5528baa6b60a5f90a1  $dir/bad.sql
 88d07235992dcdeb7c2120e2085498b025182921e41c662f2523dbeafc6ee1c1  $dir/bad-5.sql
 063b78c7418afaac819f283faca8ce80ab2796238780744527869df79901eed0  $dir/bad-6.sql
 56c4410d9c105eac552990f6ea7b4149af3e0d56a5219296e90a38f0981f1f3b  $dir/bad-7.sql
+6894d2403c83a937416af9fe0ab6ae18bbc0f80371f6dd2837a028aa49ce5951  $dir/bad-8.sql
 SUMS
 
 # 4. The fields of the line that the command does not write
@@ -282,7 +293,8 @@ deny contains {"msg": sprintf("__ID__: %v line %v ignores a drop or a rename in 
 
 lifts(ignore) if count(named(ignore)) != 0
 
-lifts(ignore) if not regex.match(`^[^\n\r]*[\pL\pN]`, ignore.rest)
+# Squawk reads the names up to the next --. What stands behind it is a remark, and no name.
+lifts(ignore) if not regex.match(`^[^\n\r]*[\pL\pN]`, split(ignore.rest, "--")[0])
 
 # A file that can't be read as text holds nothing the rule can judge.
 deny contains {"msg": sprintf("__ID__: %v is not text", [file.path]), "file": file.path} if {
@@ -336,7 +348,7 @@ rule.bindings = [{
   run_point: 'commit',
   pair: 1,
   pair_path: 'migrations/0008_parcels.sql',
-  misses: 'Whether the plan is true is not read, and one plan covers every step in its file. A statement put together as a string, such as EXECUTE with a DROP in single quotes, and a body in single quotes are not seen. In a body only DROP TABLE, DROP COLUMN and RENAME are looked for, not DROP SCHEMA, TRUNCATE or a change of type. An ignore comment for changing-column-type or ban-truncate-cascade needs no plan here. The search knows no SQL grammar: a dollar-quoted text that is no body, such as a COMMENT, is read as one, and a block comment nested more than once can hide the body behind it. A drop outside a dollar-quoted text with no ignore comment is the lint\'s to report. A project without the mark migration-plans isn\'t judged.',
+  misses: 'Whether the plan is true is not read, and one plan covers every step in its file. A statement put together as a string, such as EXECUTE with a DROP in single quotes, and a body in single quotes are not seen. In a body only DROP TABLE, DROP COLUMN and RENAME are looked for, not DROP SCHEMA, TRUNCATE or a change of type. An ignore comment for changing-column-type or ban-truncate-cascade needs no plan here. The search knows no SQL grammar: a dollar-quoted text that is no body, such as a COMMENT, is read as one, and a block comment nested more than once can hide the body behind it. A drop outside a dollar-quoted text with no ignore comment is the lint\'s to report. A rule named in the remark behind a second -- counts as ignored, though Squawk does not obey it there. A project without the mark migration-plans isn\'t judged.',
 }];
 assert.deepEqual(Object.keys(rule).filter((k) => !keys.includes(k)), []);
 rows[at] = JSON.stringify(Object.fromEntries(keys.filter((k) => k in rule).map((k) => [k, rule[k]])));
