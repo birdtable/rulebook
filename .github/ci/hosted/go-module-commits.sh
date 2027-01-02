@@ -253,7 +253,7 @@ rule.bindings = [{
   run_point: 'commit',
   pair: 1,
   pair_path: 'go.mod',
-  misses: 'Only require lines with the mark // indirect. A direct require without the mark that no file imports is not seen here, and supply.install.4 judges only what the code imports. The project\'s own modules under another owner or host pass with a reason like any other. Whether the reason is true is not read. A replace line, go.sum and go.work are not read. A project that does not follow the part go isn\'t judged.',
+  misses: 'Only require lines with the mark // indirect. A pre-release, such as v1.2.0-rc.1, passes as a release. A direct require without the mark that no file imports is not seen here, and supply.install.4 judges only what the code imports. The project\'s own modules under another owner or host pass with a reason like any other. Whether the reason is true is not read. A replace line, go.sum and go.work are not read. A project that does not follow the part go isn\'t judged.',
 }];
 assert.deepEqual(Object.keys(rule).filter((k) => !keys.includes(k)), []);
 rows[at] = JSON.stringify(Object.fromEntries(keys.filter((k) => k in rule).map((k) => [k, rule[k]])));
