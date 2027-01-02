@@ -218,7 +218,9 @@ const rulesFile = 'rulebook/base/supply/rules/install.jsonl'
 const rows = fs.readFileSync(rulesFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
 const rule = rows.find((r) => r.id === 'supply.install.1')
 if (rule.bindings.some((b) => b.tool === 'conftest')) throw new Error('already added')
-const files = [...names, '.gragas/pin.json'].map((n) => `**/${n}`)
+// A Conftest entry names no files of its own: a policy reads the rule's files. So the rule gets the ones it lacks,
+// and the pin, which keeps a project with none of the others green.
+rule.files = [...new Set([...rule.files, ...[...names, '.gragas/pin.json'].map((n) => `**/${n}`)])].sort()
 
 for (const e of entries) {
 	const number = Math.max(0, ...rule.pairs.map((p) => p.number)) + 1
@@ -232,7 +234,7 @@ for (const e of entries) {
 		tool: 'conftest',
 		target: 'config',
 		entry: e.name,
-		options: { rego: `package gragas.${e.name}\n${prelude}${e.rego}`, files, read: 'lines' },
+		options: { rego: `package gragas.${e.name}\n${prelude}${e.rego}`, read: 'lines' },
 		severity: 'error',
 		rung: 1,
 		run_point: 'commit',
