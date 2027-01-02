@@ -1,8 +1,5 @@
 {
-  "level": [
-    {
-      "for": "rule:supply.install.13",
-      "is": "error"
-    }
+  "tags": [
+    "mark:go-module-reasons"
   ]
 }

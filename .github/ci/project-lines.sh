@@ -2,8 +2,8 @@
 # Whether gragas takes five lines a project can write in its own pin, and whether each tool then judges by them: a
 # made-up Go and TypeScript service, set up by the gragas tools.yaml pins on the rulebook this commit holds. Each case
 # in project-lines/ has its line, a bad and a good example. Both are judged by the tool's own command without the line
-# and then with that line alone, and at the end the five lines stand in one pin. It approves plugins, so it runs on a
-# hosted runner alone.
+# and then with that line alone, and at the end the five lines stand in one pin. A project without Go is tried too. It
+# approves plugins, so it runs on a hosted runner alone.
 #
 # usage, from the repository's root: bash .github/ci/project-lines.sh
 set -euo pipefail
@@ -20,9 +20,9 @@ cases='eslint|src/bill.ts|import-x/no-extraneous-dependencies|0 none|.gragas/pre
 permissions|.github/workflows/nightly.yml|supply-workflows-3-top-level|0 none|.gragas/presets/ast-grep/rules.yml|ast-grep scan --no-ignore hidden {}
 script-version|scripts/scan.sh|supply-provenance-7-loose-version-script|0 none|.gragas/presets/ast-grep/rules.yml|ast-grep scan --no-ignore hidden {}
 runner|.github/workflows/nightly.yml|supply-workflows-9-declared|0 none|.gragas/presets/ast-grep/rules.yml|ast-grep scan --no-ignore hidden {}
-go-module|go.mod|supply.install.13|1 error supply.install.13|.gragas/presets/conftest|sh .gragas/presets/conftest/run.sh'
-# The Conftest entry is at error and its policy ends the run red on trial too, so the go-module rows are the same with
-# the line and without it: they prove the rule on a project, and say nothing about the line.
+go-module|go.mod|supply.install.13|0 none|.gragas/presets/conftest|sh .gragas/presets/conftest/run.sh'
+# The line of go-module is the mark the rule on indirect modules asks for. Its policy ends the run red on trial too, so a
+# project without the mark has to be green on the same bad example.
 
 # heard <case> <file of the tool's answer> <entry>: "error <entry>" or "warning <entry>" where the answer names the
 # entry, and none where it does not. Conftest's answer holds no severity, so its word is the one its deny rule gives.
@@ -55,6 +55,7 @@ while IFS='|' read -r name _ entry before _; do
 	step "$name-with-bad" 1 "error $entry" "with the line, bad example"
 	step "$name-with-good" 0 none "with the line, good example"
 done <<<"$cases"
+step no-go 0 none "no line, and a project without Go"
 step together 0 - "gragas places the files with the five lines in one pin"
 step check any - "what gragas check says of the five lines"
 trap 'table || exit 1' EXIT
@@ -121,26 +122,42 @@ written() {
 		jq --slurpfile line "$root/.github/ci/project-lines/$name/line.json" '$line[0] as $l
 			| (if $l.places then .rulebooks[0].places = ((.rulebooks[0].places // {}) + $l.places) else . end)
 			| (if $l.change then .change = ((.change // []) + $l.change) else . end)
-			| (if $l.level then .level = ((.level // []) + $l.level) else . end)' "$folder/.gragas/pin.json" >"$work/pin.json"
+			| (if $l.tags then .tags += $l.tags else . end)' "$folder/.gragas/pin.json" >"$work/pin.json"
 		cp "$work/pin.json" "$folder/.gragas/pin.json"
 	done
+}
+
+# ran <case> <without|with> <file for the answer> <command>...: runs the tool over the project, and sets code and note.
+# gragas places no file of Conftest where no rule for it binds the project. Without the line that is the answer, and the
+# note says it. With the line a missing script ends 127, which is no finding.
+ran() {
+	local name=$1 when=$2 out=$3
+	shift 3
+	code=0
+	note=
+	if [ "$name-$when" = go-module-without ] && [ ! -e "$folder/.gragas/presets/conftest" ]; then
+		note="gragas placed no file of Conftest"
+		: >"$out"
+		: >"$out.err"
+		return
+	fi
+	in_project "$folder" "$home" "$@" >"$out" 2>"$out.err" </dev/null || code=$?
 }
 
 # tried <case> <without|with> <where> <entry> <command>: both examples, each tracked while it is judged, since
 # Conftest's script asks git for the files.
 tried() {
-	local name=$1 when=$2 at=$3 entry=$4 side code out run
+	local name=$1 when=$2 at=$3 entry=$4 side out run
 	read -r -a run <<<"${5//\{\}/$at}"
 	for side in bad good; do
 		out=$work/$name-$when-$side.txt
 		mkdir -p "$(dirname "$folder/$at")"
 		cp "$root/.github/ci/project-lines/$name/$side.${at##*.}" "$folder/$at"
 		git -C "$folder" add -- "$at"
-		code=0
-		in_project "$folder" "$home" "${run[@]}" >"$out" 2>"$out.err" </dev/null || code=$?
-		echo "--- $name $when the line, $side example: ended $code"
+		ran "$name" "$when" "$out" "${run[@]}"
+		echo "--- $name $when the line, $side example: ended $code${note:+, $note}"
 		cat "$out" "$out.err"
-		got "$name-$when-$side" "$code" "$(heard "$name" "$out" "$entry")"
+		got "$name-$when-$side" "$code" "$(heard "$name" "$out" "$entry")" "$note"
 		git -C "$folder" reset -q --hard
 	done
 }
@@ -160,6 +177,18 @@ while IFS='|' read -r -u 3 name at entry _ config run; do
 	committed "$folder" "the line of $name"
 	tried "$name" with "$at" "$entry" "$run"
 done 3<<<"$cases"
+
+# The same project without Go: its tag, its module file and its program are gone, and the other rules stay.
+written
+jq -e 'if .tags | index("part:go") then .tags -= ["part:go"] else error("the pin names no part:go") end' "$folder/.gragas/pin.json" >"$work/pin.json"
+cp "$work/pin.json" "$folder/.gragas/pin.json"
+git -C "$folder" rm -q go.mod main.go
+gg "$folder" preset --apply
+committed "$folder" "no Go"
+ran go-module without "$work/no-go.txt" sh .gragas/presets/conftest/run.sh
+echo "--- a project without Go: ended $code${note:+, $note}"
+cat "$work/no-go.txt" "$work/no-go.txt.err"
+got no-go "$code" "$(heard go-module "$work/no-go.txt" supply.install.13)" "$note"
 
 names=()
 while IFS='|' read -r name _; do names+=("$name"); done <<<"$cases"
