@@ -3,10 +3,9 @@
 # commit. Nothing is pushed.
 set -euo pipefail
 . .github/ci/six.sh
-add_all
-gragas validate
-promote_all
-gragas validate
-git add -A
-git commit -q -m 'the rules, on this runner alone'
-bash .github/ci/sample-six/run.sh
+each add
+each promote
+code=0
+bash .github/ci/sample-six/run.sh || code=$?
+[ "${#failed[@]}" = 0 ] || { echo "::error::red command files: ${failed[*]}"; exit 1; }
+exit "$code"

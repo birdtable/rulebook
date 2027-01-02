@@ -6,21 +6,17 @@
 set -euo pipefail
 . .github/ci/six.sh
 
-add_all
-echo '=== gragas validate'
-gragas validate
-git add -A
-git diff --cached --stat
-git diff --cached --binary >"${RUNNER_TEMP:?}/book.patch"
-echo "== patch of $(git rev-parse HEAD), sha256 $(sha256sum "$RUNNER_TEMP/book.patch" | cut -d' ' -f1)"
+start=$(git rev-parse HEAD)
+each add
+git diff --stat "$start" HEAD
+git diff --binary "$start" HEAD >"${RUNNER_TEMP:?}/book.patch"
+echo "== patch of $start, sha256 $(sha256sum "$RUNNER_TEMP/book.patch" | cut -d' ' -f1)"
 echo '== patch, gzip and base64'
 gzip -9 -n -c "$RUNNER_TEMP/book.patch" | base64 -w 100
 echo '== end of patch'
-git commit -q -m 'the patch, on this runner alone'
 
 echo '=== promoted on this runner alone, for the proof'
-promote_all
-gragas validate
+each promote
 
 # The rules the command files touch, the new one found by its statement. The proof scripts judge these alone.
 new=$(jq -r 'select(.statement | startswith("Give no two TypeScript files")) | .id' rulebook/base/gates/rules/tracked.jsonl)
@@ -35,7 +31,6 @@ OVERRIDE
 git add -A
 git commit -q -m 'the promotion and the proof, on this runner alone'
 
-failed=()
 for script in "prove-ast-grep 1 1" "prove-eslint 1 1" "prove-cruiser" "prove-lint"; do
 	git checkout -q -- .
 	git clean -fdqx

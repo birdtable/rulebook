@@ -141,4 +141,9 @@ twins() {
 }
 
 # Each block is a shell of its own, so that a red one hides none of the others.
-for block in lint put web; do "$block" || echo "::error::sample-six: $block stopped"; done
+# Not "block || ...", which would switch set -e off inside the block.
+set +e
+for block in lint put web; do
+	"$block"
+	[ $? = 0 ] || echo "::error::sample-six: $block stopped"
+done
