@@ -106,11 +106,16 @@ compared contains l if {
 # The folder under the lockfile's, "" for its own, and what the lockfile records as asked for there.
 recorded(l) := {rel: asked(e) | some rel, e in parsed(l).packages; not contains(rel, "node_modules")} if npm_lock(l)
 
+# A single project's lockfile of version 6 has no importers: its top-level maps are the root's.
+# Version 5 records what was asked for elsewhere, so it is not compared.
 recorded(l) := {rel: wanted |
-	some key, e in parsed(l).importers
+	some key, e in object.get(parsed(l), "importers", {".": parsed(l)})
 	rel := folder(key)
 	wanted := {n: v.specifier | some kind in kinds; some n, v in object.get(e, kind, {})}
-} if base(l.path) == "pnpm-lock.yaml"
+} if {
+	base(l.path) == "pnpm-lock.yaml"
+	regex.match(`^[69]`, sprintf("%v", [parsed(l).lockfileVersion]))
+}
 
 folder(".") := ""
 
