@@ -300,6 +300,8 @@ tsc_pairs() {
 try_go() (
 	set -e
 	sample go-cli go code,tests,go,cli,gates,supply cli
+	# The trial alone: the files of the Go sample's CI.
+	git -C "$work/go-cli" ls-files .github
 	good go-good "$work/go-cli" eslint
 	bad go-bad "$work/go-cli" go.errors.1 internal/ledger/clear.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}' eslint
