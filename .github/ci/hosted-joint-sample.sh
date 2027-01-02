@@ -48,6 +48,8 @@ pinned_node "$work"
 samples_setup
 
 folder=$work/react
+# code.size.3 is a rule of the code part.
+react_parts=code,ts,react
 set_up "$folder" react "eslint ast-grep"
 home=$work/home-react
 
@@ -87,17 +89,24 @@ else
 fi
 
 # typescript-eslint turns this entry off for TypeScript files by itself, so the .ts file alone does not show that
-# paths arrived. The built preset does: each block that turns the entry on names files, and none a TypeScript one.
+# paths arrived. The built preset does: each block that turns the entry on names files, and no entry of them fits a
+# TypeScript one. A list inside that list fits a file that all its patterns fit, so one pattern of it that names no
+# TypeScript ending is enough.
 cat >"$folder/blocks.mjs" <<'JS'
 import preset from './.gragas/presets/eslint/eslint.config.mjs';
 const on = [preset].flat(Infinity).filter((block) => {
 	const set = block.rules?.['constructor-super'];
 	return set !== undefined && ![0, 'off'].includes([set].flat()[0]);
 });
-const files = on.map((block) => (block.files ?? []).flat());
+const files = on.map((block) => block.files ?? []);
 console.log('blocks that turn constructor-super on, by their files:', JSON.stringify(files));
 const typescript = (glob) => /[.{,]([cm]?ts|tsx)\b/.test(glob);
-process.exit(on.length > 0 && files.every((globs) => globs.length > 0 && !globs.some(typescript)) ? 0 : 1);
+const free = (entry) => [entry].flat().some((glob) => !typescript(glob));
+const held = (entries) => entries.length > 0 && entries.every(free);
+// Planted: a TypeScript pattern alone is refused, and one joined with a pattern for .cjs is not.
+const planted = !held(['**/*.{js,ts}']) && held([['**/*.cjs', '**/*.{js,ts}']]);
+if (!planted) console.log('the planted blocks were misread');
+process.exit(planted && on.length > 0 && files.every(held) ? 0 : 1);
 JS
 in_project "$folder" "$home" node blocks.mjs || { echo "::error::the built preset does not hold constructor-super to JavaScript files"; failed=1; }
 rm "$folder/blocks.mjs"
@@ -105,6 +114,14 @@ rm "$folder/blocks.mjs"
 echo "== code.size.3: complexity 12, at error, by the project's own lines"
 pin=$folder/.gragas/pin.json
 cp "$pin" "$work/pin.before"
+# Without the entry the cases below would judge nothing.
+echo 'export const answer = 42;' >"$folder/src/index.tsx"
+in_project "$folder" "$home" node_modules/.bin/eslint --print-config src/index.tsx >"$work/config.json" || true
+rm "$folder/src/index.tsx"
+if ! jq -e '.rules.complexity != null' "$work/config.json" >/dev/null; then
+	echo "::error::not run, the cases of code.size.3: complexity is not in the app's built config"
+	exit 1
+fi
 lint "without the lines" src/index.tsx complexity "* -" branches 13
 jq '.change = [{"rule":"code.size.3","tool":"eslint","key":"complexity","value":{"max":12},"reason":"our limit"}]
 	| .level = [{"for":"rule:code.size.3","is":"error"}]' "$work/pin.before" >"$pin"
