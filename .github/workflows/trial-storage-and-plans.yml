@@ -1,0 +1,17 @@
+# One trial of the storage entries and of the rule on migration plans. By a push of one trial branch alone, never landed.
+# It reads the repository and holds no secret.
+name: trial-storage-and-plans
+on:
+  push:
+    branches: [trial/storage-and-plans]
+permissions:
+  contents: read
+jobs:
+  data:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 40m bash .github/ci/storage-and-plans.sh
+      validate-minutes: 45
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
