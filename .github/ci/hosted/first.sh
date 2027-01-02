@@ -240,7 +240,10 @@ const add = (f, ...rows) => write(f, [...read(f), ...rows.map((r) => JSON.string
 const keys = 'id statement strength status origin files scopes tags reasoning sources relations pairs bindings'.split(' ');
 for (const s of specs) {
   const id = process.env[s.var];
-  const n = 1 + Math.max(...read('rulebook/scopes.jsonl').map((l) => Number(JSON.parse(l).scope_id.slice(2))));
+  // The number comes out of the block 3101 to 3199, so that changes written at one time do not take the same one.
+  const taken = read('rulebook/scopes.jsonl').map((l) => Number(JSON.parse(l).scope_id.slice(2)));
+  const n = 1 + Math.max(3100, ...taken.filter((x) => x > 3100 && x < 3200));
+  assert.ok(n < 3200, 'the block of scope numbers is full');
   const scope = 's-' + n;
   const tag = 'path.' + scope;
   assert.ok(!read('rulebook/tags.jsonl').some((l) => JSON.parse(l).tag_id === tag), tag + ' is taken');

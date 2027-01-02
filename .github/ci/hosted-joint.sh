@@ -10,7 +10,7 @@ guard hosted-joint.sh
 
 echo '=== the command files, held to their sha256'
 sha256sum --check <<'SUMS'
-ddb7e4e09b8ae450d02780b4ec9dda9bb8e9bc87f0236381e20605898625e9ea  .github/ci/hosted/first.sh
+9df28b6817faef289b2ee4483775c6a8c6107d563be0477a20c72c1bbf31063b  .github/ci/hosted/first.sh
 cf4740a24a246da3596445eecc7b358d50fb49c575c9631402b4fc4bf233105b  .github/ci/hosted/second.sh
 SUMS
 
