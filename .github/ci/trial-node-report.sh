@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A made-up project that declares node-test, on the release this commit would publish: its run line over Node's
 # report is green for a fresh report of passing tests, and red where the report is absent, is older than a
-# tracked file, or holds a failed test. It approves plugins, so it runs on a hosted runner alone.
+# tracked file, or holds a failed test. Vitest's and Playwright's reports are asked for only where the project
+# declares their mark: the dependency alone asks for nothing. It approves plugins, so it runs on a hosted runner alone.
 set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
 guard trial-node-report.sh
@@ -19,6 +20,9 @@ step good 0 - "a fresh report, every test passed"
 step absent 1 "is not there as a file" "the report is absent"
 step older 1 "is older than" "the report is older than a file git tracks"
 step failed 1 "the Node test report holds a failure" "a test in the report failed"
+step undeclared 0 - "both test tools are dependencies, neither mark is declared, no report of theirs"
+step vitest 1 "vitest.json is not there" "vitest-report is declared and its report is absent"
+step playwright 1 "playwright.json is not there" "playwright-report is declared and its report is absent"
 trap 'table || exit 1' EXIT
 samples_setup
 
@@ -58,3 +62,23 @@ sed -i 's/1 + 1, 2/1 + 1, 3/' "$folder/scripts/add.test.mjs"
 committed "$folder" failed
 tests
 run failed "the Node test report holds a failure"
+
+sed -i 's/1 + 1, 3/1 + 1, 2/' "$folder/scripts/add.test.mjs"
+jq '.devDependencies += {"vitest": "3.2.4", "@playwright/test": "1.55.0"}' "$folder/package.json" >"$work/package.json"
+cp "$work/package.json" "$folder/package.json"
+committed "$folder" dependencies
+tests
+run undeclared -
+# declared <mark>: the project declares node-test and this mark, and writes Node's report alone.
+declared() {
+	jq -cS --arg mark "mark:$1" '.tags |= map(select(IN("mark:vitest-report", "mark:playwright-report") | not)) + [$mark]' \
+		"$folder/.gragas/pin.json" >"$work/pin.json"
+	cp "$work/pin.json" "$folder/.gragas/pin.json"
+	gg "$folder" preset --apply
+	committed "$folder" "$1"
+	tests
+}
+declared vitest-report
+run vitest "vitest.json is not there"
+declared playwright-report
+run playwright "playwright.json is not there"

@@ -37,8 +37,8 @@ jobs:
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          bash .github/ci/hosted/commands-reports.sh add
-          bash .github/ci/hosted/commands-reports.sh promote
+          bash .github/ci/hosted/report-rules.sh add
+          bash .github/ci/hosted/report-rules.sh promote
           if [ "$STATUS" = active ]; then
             for file in rulebook/base/tests/rules/selection.jsonl rulebook/*/go*/rules/style.jsonl; do
               jq -c 'if (.id | IN("tests.selection.18", "tests.selection.19", "tests.selection.20", "go.style.9"))
