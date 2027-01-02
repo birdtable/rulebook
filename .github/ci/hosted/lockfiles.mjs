@@ -114,7 +114,7 @@ recorded(l) := {rel: wanted |
 	wanted := {n: v.specifier | some kind in kinds; some n, v in object.get(e, kind, {})}
 } if {
 	base(l.path) == "pnpm-lock.yaml"
-	regex.match(`^[69]`, sprintf("%v", [parsed(l).lockfileVersion]))
+	regex.match("^[69]", sprintf("%v", [parsed(l).lockfileVersion]))
 }
 
 folder(".") := ""
