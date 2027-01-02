@@ -50,11 +50,11 @@ Object.assign(rule, {
 		],
 	},
 	relations: { relates: ["postgres.migrations.1", "postgres.migrations.6"] },
-	pairs: [{ number: 1, target: "migration" }],
+	pairs: [{ number: 1, target: "config" }],
 	bindings: [
 		{
 			tool: "conftest",
-			target: "migration",
+			target: "config",
 			entry,
 			options: { read: "lines", rego },
 			severity: "error",
