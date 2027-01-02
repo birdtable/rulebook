@@ -29,7 +29,7 @@ grep -E -- "$active" "$tests" >"${RUNNER_TEMP:?}/active.sh"
 grep -v -E -- "$active" "$tests" >"$RUNNER_TEMP/trial.sh"
 run 'four rules become active' "$RUNNER_TEMP/active.sh"
 run 'two test rules enter trial' "$RUNNER_TEMP/trial.sh"
-run 'two token rules enter trial' .github/ci/hosted/commands-web-style.sh
+run 'one stylesheet statement'.github/ci/hosted/commands-web-style.sh
 run 'four rules enter trial and one comes into force' .github/ci/hosted/commands-web-content.sh
 
 cat >"$RUNNER_TEMP/sentences.sh" <<'SENTENCES'
