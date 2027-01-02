@@ -1,0 +1,21 @@
+# One trial of the timed check alone, on three runners. By a push of this trial branch alone.
+# Never landed. It reads the repository and holds no secret.
+name: trial-pairs
+on:
+  push:
+    branches: [trial/reviewed-pairs-17]
+permissions:
+  contents: read
+jobs:
+  speed:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3]
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 35m bash .github/ci/speed-trial.sh e48fe78777e5ccf23e3ddf9999d6a8f6f9b12a67
+      validate-minutes: 40
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
