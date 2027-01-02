@@ -58,8 +58,8 @@ jobs:
   folders:
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 20m .github/ci/pairs-tools.sh golangci-lint
-      validate-minutes: 25
+      validate: timeout 25m .github/ci/pairs-tools.sh golangci-lint
+      validate-minutes: 30
       links: false
       secrets-range: false
   # ast-grep and ESLint run in ci.yml on a pull request, and here again, so that one run holds every tool.

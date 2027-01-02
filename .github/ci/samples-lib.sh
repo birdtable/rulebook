@@ -31,8 +31,8 @@ sample_places() {
 	case ,$1, in
 	*,react,*) echo '{"views":["src/views/**"],"routes":["src/routes/**"],'"$layers"'}' ;;
 	*,astro,*) echo '{"views":["src/pages/**"],'"$layers"'}' ;;
-	*,service,*) echo '{"event-readers":["src/consumers/**"]}' ;;
-	*,cli,*) echo '{"rendering":["internal/ui/**"]}' ;;
+	*,service,*) echo '{"event-readers":["src/consumers/**"],"outbound-consumers":["src/outbound/**"],'"$layers"'}' ;;
+	*,cli,*) echo '{"rendering":["internal/ui/**"],"number-views":["internal/views/**"],"layers":{"core":["internal/core/**"],"domain":["internal/model/**"]}}' ;;
 	esac
 }
 

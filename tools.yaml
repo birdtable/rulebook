@@ -52,13 +52,13 @@ plugins:
   commitlint@4.0.0: {tag: commitlint/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:30344f67153ab3b4a863228c7989b492f330c0a193987dd93087dd9b83dcaea7"}
   cspell@4.0.0: {tag: cspell/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:56270740fe473274ccfe8bda1180d2f162d817d58c5126ceeaf4954377ff2e16"}
   dependency-cruiser@5.0.0: {tag: dependency-cruiser/v5.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:faa9ee258e3ad304b4486d50ef2acb448014ac909b82f834d303554b19f097eb"}
-  eslint@5.2.0: {tag: eslint/v5.2.0, object: untagged, commit: 68d51211fc51c5e33dccddf9c7cc11fc24611060, digest: "sha256:9a4ab1e9c7c288139cb0f2f47390e1434c79606ddcc5d6d23621e92a443bec1f"}
+  eslint@5.2.0: {tag: eslint/v5.2.0, object: untagged, commit: 9ef4b7c019d6d80f6448a0a9bdf8163717443c97, digest: "sha256:019fa7319db8b777dcf626d6c557dbcc851f5911d7951641bc55c7b444886a46"}
   gitleaks@6.0.0: {tag: gitleaks/v6.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:41fa70a82caeee410d41b1ffcd70acdfa079e30539a8cd7cb00e1e17a4a1bb66"}
   go@5.0.2: {tag: go/v5.0.2, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:b76fa0389edc319ede4d36ff93217105c31402251e74d8d985acfd268b8363a7"}
   golangci-lint@8.0.0: {tag: golangci-lint/v8.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:79209649cb77743d5b2f59701730aead82cd05b0181994a7717c756e5145a493"}
   goreleaser@1.0.0: {tag: goreleaser/v1.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:91f652e983f2dbe5260b00a0fd77ce74cea0278a0ba5bbb74cc8fb827f72f657"}
   html-validate@4.0.1: {tag: html-validate/v4.0.1, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:5a6d735cda09606683e875e116f313c49f01067df8a0220b167318764c0cd4fa"}
-  jscpd@4.0.0: {tag: jscpd/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:92f4f6148bb019356d6ab95a9e223680419b23726d16e1af038220a3cb0d99ae"}
+  jscpd@4.0.0: {tag: jscpd/v4.0.0, object: untagged, commit: 9ef4b7c019d6d80f6448a0a9bdf8163717443c97, digest: "sha256:8a95a5794749abb986e42d208824401f2735eeed33e41c7fbde6034512a10542"}
   knip@4.0.0: {tag: knip/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:3883978199d037ccb5d9764789040279f9f8937868f6cb8c702a5981de62d4ec"}
   lychee@5.0.0: {tag: lychee/v5.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:81571bf04a241fab2820ad64dc732a37c48dae0089af4893869cc3f722d671ec"}
   markdownlint-cli2@4.0.1: {tag: markdownlint-cli2/v4.0.1, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:78bffa66d9de6de8ae7dc6d20d4c236e2eda40b84e736ac25b595dba4c3012e3"}

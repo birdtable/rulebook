@@ -233,7 +233,7 @@ jobs:
   # for sample projects on the release of this commit. It approves plugins, so it runs on a hosted runner alone.
   # It is a call of its own because it takes longer than an extra check may, and one for each part of the
   # script, side by side. The script is red where this list is not its own.
-  # The install parts have 12 minutes and the others 20: each builds a release first, the hook's secret scan reads
+  # The install parts have 12 minutes, golangci-lint 25 and the others 20: each builds a release first, the hook's secret scan reads
   # its plugin binaries whole, and the two linters' parts then set up sample projects.
   pairs-tools:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
@@ -243,8 +243,8 @@ jobs:
         part: [hook-folder, hook-tag, golangci-lint, eslint, install-pnpm, install-npm, install-npm-override]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout ${{ startsWith(matrix.part, 'install-') && '12m' || '20m' }} .github/ci/pairs-tools.sh ${{ matrix.part }}
-      validate-minutes: ${{ startsWith(matrix.part, 'install-') && 15 || 25 }}
+      validate: timeout ${{ startsWith(matrix.part, 'install-') && '12m' || matrix.part == 'golangci-lint' && '25m' || '20m' }} .github/ci/pairs-tools.sh ${{ matrix.part }}
+      validate-minutes: ${{ startsWith(matrix.part, 'install-') && 15 || matrix.part == 'golangci-lint' && 30 || 25 }}
       links: false
       secrets-range: false
   verdict:

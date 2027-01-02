@@ -92,8 +92,28 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/pairs-samples.XXXXXX")
   fi
   sample ts-server ts code,tests,ts,cli,service,web,react,astro,gates,supply,arch cli,service,web-app,site
   # The layer rows are in a preset only where the layers are named: here as the pair of arch.layers.1 lies.
-  name_places "$work/ts-server" '{"views":["src/views/**"],"routes":["src/routes/**"],"layers":{"core":["internal/core/**"],"domain":["internal/model/**"]}}'
-  every_library ts-server
+  name_places "$work/ts-server" '{"views":["src/views/**"],"routes":["src/routes/**"],"layers":{"core":["internal/core/**"],"domain":["internal/model/**"]},"rendering":["internal/ui/**"]}' 2>&1 | tee "$work/ts-server.places"
+  # arch.layers.1 has the preset import a resolver that the ESLint page installs by a command of its own. gragas has
+  # to ask for it here, and to stop asking once that command ran; ESLint then loads the project's own config.
+  if has eslint; then
+    if ! grep -q -F 'needs the package eslint-import-resolver-typescript,' <<<"$(tr -s '[:space:]' ' ' <"$work/ts-server.places")"; then
+      echo "::error::gragas did not ask for eslint-import-resolver-typescript where the layers were named"
+      exit 1
+    fi
+    line=$(bash .github/ci/eslint-page.sh layers npm)
+    read -r -a words <<<"$line"
+    [ "${words[0]:-}" = npm ] || { echo "::error file=docs/tools/eslint.md::no npm command for the layers"; exit 1; }
+    (cd "$work/ts-server" && "${words[@]}" --ignore-scripts --no-audit --no-fund)
+  fi
+  every_library ts-server 2>&1 | tee "$work/ts-server.libraries"
+  if has eslint; then
+    if grep -q -F eslint-import-resolver-typescript "$work/ts-server.libraries"; then
+      echo "::error::gragas still names eslint-import-resolver-typescript after the page's command installed it"
+      exit 1
+    fi
+    (cd "$work/ts-server" && node_modules/.bin/eslint --print-config src/server.ts >/dev/null)
+    echo "ESLint loads the ts-server's config with the resolver the page's command installed"
+  fi
   if has golangci-lint; then
     sample go-daemon go code,tests,go,gates,supply,arch,store,daemon,service daemon,service go-cli
     # The Go library pairs run on a sample of their own, so the others run without the libraries.
