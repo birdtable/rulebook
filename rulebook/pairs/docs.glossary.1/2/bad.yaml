@@ -1,0 +1,13 @@
+openapi: 3.1.0
+info:
+  title: Ledger
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Entry:
+      type: object
+      description: One line of the ledger.
+      properties:
+        amount:
+          type: integer
