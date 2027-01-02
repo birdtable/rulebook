@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "arch": "tsc --noEmit && npx depcruise src"
+  }
+}
