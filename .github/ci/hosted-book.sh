@@ -13,7 +13,8 @@ sha256sum -c .github/ci/hosted/SUMS
 add_all() {
   local name
   for name in report-rules tool-report-rules list-rules; do bash ".github/ci/hosted/$name.sh" add; done
-  bash held/conftest-instructions/add.sh
+  # For one trial run the conftest entries of agents.instructions.8 and .9 are left out: gragas does not yet prove
+  # one tool at two targets. Both lines come back before the run whose patch is taken.
   for name in publint-entry release-conditions; do bash ".github/ci/hosted/$name.sh" add; done
 }
 
@@ -22,7 +23,6 @@ add_all() {
 promote_all() {
   local name
   for name in report-rules tool-report-rules list-rules; do bash ".github/ci/hosted/$name.sh" promote; done
-  bash held/conftest-instructions/promote.sh
   for name in publint-entry release-conditions; do bash ".github/ci/hosted/$name.sh" promote; done
 }
 
