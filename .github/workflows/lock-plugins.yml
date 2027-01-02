@@ -1,0 +1,18 @@
+# Prints the plugin lock that the pinned gragas writes for the pinned gragas-plugins commit
+# (.github/ci/lock-plugins.sh). By a push of one trial branch alone, so that it runs where
+# someone asked for it. It reads the repository, holds no secret and uploads nothing.
+name: lock-plugins
+on:
+  push:
+    branches: [trial/lock-rulebook-checks]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/ci/lock-plugins.sh

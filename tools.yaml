@@ -33,7 +33,7 @@ changie: {version: 1.27.0, linux_amd64: "sha256:c913a4147606a1a4e692ae232b99af5b
 gragas: {commit: 26d8557957fea947f6417215a7be38bfe7efd338}
 # gragas-plugins: the commit of its main that plugins are added from. A plugin's line below, and
 #   plugins/lock.json, move with the run of gragas plugin add that prints its digest.
-gragas-plugins: {commit: da7b8dc53c3d50a6295725fd1a785b53126abe7f}
+gragas-plugins: {commit: aa6f86a3f41a53d95a4decaecefec247147aef2f}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
