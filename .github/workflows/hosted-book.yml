@@ -18,4 +18,9 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: bash .github/ci/prepare.sh
+      # gragas signs each history entry with git's identity, and a runner has none. The run's own, as release.sh
+      # names it: history.jsonl is public, and this is who ran the command.
+      - run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
       - run: bash .github/ci/hosted-book.sh
