@@ -1,0 +1,5 @@
+packages:
+  - .
+catalog:
+  zod: 4.1.0
+  nanoid: 5.1.0
