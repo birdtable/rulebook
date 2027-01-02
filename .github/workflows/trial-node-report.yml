@@ -49,3 +49,54 @@ jobs:
           git add -A
           git commit -q -m "trial: the report rules, $STATUS"
       - run: bash .github/ci/trial-node-report.sh
+  # The ten folder pairs of agents.instructions.8 and .9 have no file that sorts before the plugin's placed
+  # document. Under the report policies as they were they are refused; under the mended ones they are decided.
+  placed:
+    strategy:
+      fail-fast: false
+      matrix:
+        policies: [old, new]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - run: bash .github/ci/prepare.sh
+      - name: the rules and their entries, written and committed in this job alone
+        env:
+          POLICIES: ${{ matrix.policies }}
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ "$POLICIES" = old ]; then
+            for name in report-rules tool-report-rules; do
+              git show "4fea761b5dad678b26bbd549f85e6fe614344d6b:.github/ci/hosted/$name.sh" >".github/ci/hosted/$name.sh"
+            done
+            mapfile -t held < <(awk '{print $2}' .github/ci/hosted/SUMS)
+            sha256sum "${held[@]}" >.github/ci/hosted/SUMS
+            git commit -q -m 'trial: the report policies as they were' .github/ci/hosted
+          fi
+          . .github/ci/hosted-book.sh
+          add_all
+          promote_all
+          gragas validate
+          git add -A
+          git commit -q -m "trial: the entries, $POLICIES policies"
+      - name: the pairs of actionlint, agnix, conftest and zizmor
+        env:
+          POLICIES: ${{ matrix.policies }}
+        run: |
+          code=0
+          bash .github/ci/prove-lint.sh 2>&1 | tee "$RUNNER_TEMP/prove.log" || code=$?
+          echo "prove-lint ended $code with the $POLICIES policies"
+          if [ "$POLICIES" = old ]; then
+            [ "$code" != 0 ] && grep -F 'names no file that was asked about' "$RUNNER_TEMP/prove.log"
+          else
+            exit "$code"
+          fi

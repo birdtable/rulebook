@@ -15,6 +15,10 @@ root=$PWD
 : >"$work/got"
 . .github/ci/pins.sh
 pinned_node "$work"
+# Node stands in a folder this job's account alone writes, first on PATH.
+mkdir -m 755 "$work/safe"
+install -m 755 "$(node -p process.execPath)" "$work/safe/node"
+export PATH="$work/safe:$PATH"
 
 step good 0 - "a fresh report, every test passed"
 step absent 1 "is not there as a file" "the report is absent"
@@ -66,6 +70,7 @@ run failed "the Node test report holds a failure"
 sed -i 's/1 + 1, 3/1 + 1, 2/' "$folder/scripts/add.test.mjs"
 jq '.devDependencies += {"vitest": "3.2.4", "@playwright/test": "1.55.0"}' "$folder/package.json" >"$work/package.json"
 cp "$work/package.json" "$folder/package.json"
+gg "$folder" preset --apply
 committed "$folder" dependencies
 tests
 run undeclared -
@@ -78,7 +83,8 @@ declared() {
 	committed "$folder" "$1"
 	tests
 }
-declared vitest-report
-run vitest "vitest.json is not there"
-declared playwright-report
-run playwright "playwright.json is not there"
+# Each case runs though the one before it failed: its row then says so, and the other is still seen.
+set +e
+(set -e; declared vitest-report; run vitest "vitest.json is not there")
+(set -e; declared playwright-report; run playwright "playwright.json is not there")
+set -e
