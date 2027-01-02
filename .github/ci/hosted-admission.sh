@@ -11,7 +11,7 @@ git checkout -q -- .
 git clean -fdqx
 [ -z "$(git status --porcelain)" ]
 
-echo 'b2456d25e5dd973a9e62858d9880dd7a49881bc063969cfba062532a9f64b1fd  .github/ci/hosted/commands-admission.sh' | sha256sum -c -
+echo '9ef5ec779cb00487f09f0c638359fcb7251969f20e919b2b316610ae9b7444b0  .github/ci/hosted/commands-admission.sh' | sha256sum -c -
 bash .github/ci/hosted/commands-admission.sh
 
 cat >>rulebook/decisions.jsonl <<'ROW'

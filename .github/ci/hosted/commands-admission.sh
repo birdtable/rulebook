@@ -18,7 +18,7 @@ if grep -qx 'tests\.admission\.15' rulebook/ids.lock; then echo 'tests.admission
 book=rulebook/base/tests/rules/admission.jsonl
 
 # 1. The rule
-STATEMENT="A test that asserts a response's status is 401 or 403 also asserts the error's code."
+STATEMENT="Assert the error's code wherever a test asserts that a response's status is 401 or 403."
 export STATEMENT
 gragas rule new --concern tests.admission --statement "$STATEMENT" --strength must --source own-book-rows-second --apply
 once "$book" '"id":"tests.admission.15"'
