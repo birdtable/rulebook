@@ -1,0 +1,23 @@
+# One trial of a project's level line over rules that are on trial. By a push of one trial branch alone.
+# Never landed. It reads the repository, holds no secret.
+name: trial-level-sample
+on:
+  push:
+    branches: [trial/level-sample-2]
+permissions:
+  contents: read
+jobs:
+  tools:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m bash .github/ci/level-sample.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  eslint:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m bash .github/ci/level-sample-eslint.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
