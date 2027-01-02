@@ -1,0 +1,51 @@
+# Trial only, never merged: a made-up project on the four report rules, written by the pinned gragas in the job,
+# once on trial and once active. A read token, no secret, nothing pushed. Plugins are approved on the runner.
+name: trial node report
+
+on:
+  push:
+    branches: [trial/node-report]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    strategy:
+      fail-fast: false
+      matrix:
+        status: [trial, active]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - run: bash .github/ci/prepare.sh
+      - name: the four rules, written and committed in this job alone
+        env:
+          STATUS: ${{ matrix.status }}
+        run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash .github/ci/hosted/commands-reports.sh add
+          bash .github/ci/hosted/commands-reports.sh promote
+          if [ "$STATUS" = active ]; then
+            for file in rulebook/base/tests/rules/selection.jsonl rulebook/*/go*/rules/style.jsonl; do
+              jq -c 'if (.id | IN("tests.selection.18", "tests.selection.19", "tests.selection.20", "go.style.9"))
+                then .status = "active" else . end' "$file" >"$RUNNER_TEMP/rules.jsonl"
+              cp "$RUNNER_TEMP/rules.jsonl" "$file"
+            done
+          fi
+          git add -A
+          git commit -q -m "trial: the report rules, $STATUS"
+      - run: bash .github/ci/trial-node-report.sh
