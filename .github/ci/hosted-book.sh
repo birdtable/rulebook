@@ -3,7 +3,7 @@
 # It proves the pairs of the rules that are to become active, runs each command once, and prints what changed as
 # one patch, which is read and then committed by hand. It pushes nothing. A pair that is not proven ends it before
 # anything is written. A command that is refused ends its group, the other groups still run, the job is red and no
-# patch is printed.
+# patch is printed. So it is when gragas validate has findings after the last write.
 # usage: bash .github/ci/hosted-book.sh, from the repository's root, after .github/ci/prepare.sh
 set -euo pipefail
 
@@ -43,6 +43,10 @@ if [ "${#refused[@]}" -gt 0 ]; then
 	printf '%s\n' "${refused[@]}"
 	exit 1
 fi
+
+# A command writes with findings in the book: no patch of such a book is printed.
+echo '=== gragas validate'
+gragas validate
 
 git add -A
 git diff --cached --stat
