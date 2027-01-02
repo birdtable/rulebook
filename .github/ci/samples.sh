@@ -269,6 +269,9 @@ try_ts() (
 try_react() (
 	set -e
 	sample react-web ts code,tests,ts,web,react,gates,supply web-app
+	# The trial alone: what ESLint's config gives a stories file.
+	in_project "$work/react-web" "$work/home-react-web" npx --no-install eslint --print-config src/button.stories.tsx |
+		jq '{plugins, storybook: (.rules | with_entries(select(.key | startswith("storybook/"))))}' || true
 	good react-good "$work/react-web" golangci-lint
 	bad react-bad "$work/react-web" ts.type-safety.1 src/held.ts \
 		$'// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const held: any = 1;' golangci-lint
