@@ -48,7 +48,8 @@ fetch_tools() {
 		"https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/$zizmor" || return 1
 	echo "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b  $work/bin/$zizmor" | sha256sum --check --quiet || return 1
 	tar -xzf "$work/bin/$zizmor" -C "$work/bin" || return 1
-	# conftest from its release, held to its sum, as zizmor above.
+	# conftest from its release, held to its sum, as zizmor above; its plugin's install line, which would build another
+	# over it, is not run.
 	local conftest=conftest_0.71.1_Linux_x86_64.tar.gz
 	curl --fail --silent --show-error --location --output "$work/bin/$conftest" \
 		"https://github.com/open-policy-agent/conftest/releases/download/v0.71.1/$conftest" || return 1
@@ -324,7 +325,7 @@ add_plugins() {
 		IFS=$'\t' read -r -a words <<<"$install"
 		case ${words[0]} in
 		npm) npm_tools "${words[@]:2}" ;;
-		go) [ "$name" = golangci-lint ] || "${words[@]}" ;;
+		go) case $name in golangci-lint | conftest) ;; *) "${words[@]}" ;; esac ;;
 		*) echo "::error::$name: an install line that is neither npm's nor go's"; return 1 ;;
 		esac
 	done
@@ -482,7 +483,7 @@ configure() {
 			*:actionlint | *:zizmor | ts:eslint | ts:tsc | ts:jscpd | ts:knip | ts:syncpack | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
-		printf '      - run: node_modules/.bin/ast-grep scan\n'
+		printf '      - run: node_modules/.bin/ast-grep scan --no-ignore hidden\n'
 	} >"$folder/.github/workflows/ci.yml"
 	# ast-grep holds rules of both parts, so each project names the preset's folder and runs the scan.
 	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"

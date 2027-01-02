@@ -177,7 +177,7 @@ jobs:
       validate: .github/ci/proofs-drift.sh
       links: false
       secrets-range: false
-  # gragas prove over every actionlint, agnix and zizmor example (.github/ci/prove-lint.sh).
+  # gragas prove over every actionlint, agnix, conftest and zizmor example (.github/ci/prove-lint.sh).
   lint:
     if: ${{ !github.event.repository.private && (github.event_name == 'merge_group' || github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'ci:full') || startsWith(github.head_ref, 'drain-') && github.event.pull_request.draft != true && github.event.action != 'synchronize')) }}
     uses: birdtable/ci/.github/workflows/content.yml@main

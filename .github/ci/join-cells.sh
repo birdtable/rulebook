@@ -89,7 +89,7 @@ pin() {
   local lock=
   case $1 in
   go) sed -n -E 's/^go: ([0-9.]+)$/\1/p' tools.yaml ;;
-  golangci-lint | actionlint | agnix | zizmor | changie | goreleaser | lychee)
+  golangci-lint | actionlint | agnix | conftest | zizmor | changie | goreleaser | lychee)
     sed -n -E "s/^$1: \{version: ([0-9.]+),.*/\1/p" tools.yaml ;;
   ast-grep) lock="prove-tools @ast-grep/cli" ;;
   eslint) lock="pairs-tools eslint" ;;
