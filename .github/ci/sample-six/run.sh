@@ -181,7 +181,8 @@ run() {
 }
 run lint
 run put
-if run web_sample; then
+run web_sample
+if [ $? = 0 ]; then
 	run folder
 	run dom
 	run names
