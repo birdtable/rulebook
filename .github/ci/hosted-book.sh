@@ -13,7 +13,6 @@ sha256sum -c .github/ci/hosted/SUMS
 add_all() {
   local name
   for name in report-rules tool-report-rules list-rules; do bash ".github/ci/hosted/$name.sh" add; done
-  bash held/conftest-instructions/add.sh
   for name in publint-entry release-conditions; do bash ".github/ci/hosted/$name.sh" add; done
 }
 
@@ -22,7 +21,6 @@ add_all() {
 promote_all() {
   local name
   for name in report-rules tool-report-rules list-rules; do bash ".github/ci/hosted/$name.sh" promote; done
-  bash held/conftest-instructions/promote.sh
   for name in publint-entry release-conditions; do bash ".github/ci/hosted/$name.sh" promote; done
 }
 

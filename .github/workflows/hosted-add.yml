@@ -4,7 +4,7 @@
 name: hosted-add
 on:
   push:
-    branches: [trial/hosted-add-1]
+    branches: [trial/hosted-add-2]
 permissions:
   contents: read
 jobs:
