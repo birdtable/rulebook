@@ -23,6 +23,8 @@ none of the three: whoever judges holds `commit` to the commit it judges, and ot
 
 Layers are read only from a cruise the caller marks `projectRules`, one that ran with the project's own boundary
 rules. With none the report has no `layers`, arch.layers.2 is not judged, and `files` stands for the other checks.
+With some marked and some not, `unread` names the unmarked folders, and a layer not held that has a file in one is
+not judged.
 A cruise without `tsPreCompilationDeps`, or with an option that leaves imports out, gives no report.
 
 - A TypeScript or JavaScript layer is held only where rules of severity error, each with a `from.path` and a
@@ -36,7 +38,8 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
 | `layers` | layer name to its path patterns; `dir/**` and `dir/...` are a folder and everything below it |
 | `module-manifests` | the module manifests; a module is the folder of one, named as the folder |
 | `composition` | the file that puts the program together |
-| `module-graph` | JSON, `modules`: the names of the modules the program composes |
+| `module-graph` | JSON, `modules`: the names of the modules the program composes; for arch.layers.8 also `edges`, a list of `[from, to]` module names, and `foundation`, the names of the foundation modules, every other being business |
+| `changes` | the gate-change records, JSON with the list `changes`: a new edge's record is `{"adds": "from -> to"}` |
 | `app-shell`, `app-router` | the app shell's files, and those of its router |
 | `module-entries`, `module-pages` | the modules' public entries, and their pages |
 | `domain-modules` | the patterns of the domain folders, listed as data |
@@ -58,12 +61,20 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
   indirect requirement of `go.mod` needs no row.
 - arch.layers.5: a relative path that goes to a public entry across modules passes, and what that entry re-exports
   is not read. A test helper entry is not told apart. Code under no module manifest is in no module.
+- arch.layers.8: it judges from 6 modules on, the `graph-binds-from` option. A declared edge that no import uses
+  passes, so a declared list is not held equal to the imports. A file under no module manifest is in no module,
+  and a package name the report does not resolve to a tracked file is no edge. Test files are not read. That
+  the commit's message names a new edge is not read: the record is. A record is known by its `adds` alone. Where the graph file is not at the merge base,
+  or declares no `edges` there, no edge is told as new: a note says so.
 - store.seams.1: only the clients of the `storage-clients` option. A file or socket opened directly is not seen.
 - arch.ports.1, arch.ports.6, arch.layers.5, store.seams.1: files of the `tests` option are not read.
 - arch.layers.14: a family written one row a package (`src/pkg/a`, `src/pkg/b`, no `src/pkg/**`) passes, though
   a new member is then a new line in the table.
 - arch.layers.3: only the file kinds of the `sources` option are source, and nothing under a folder of the
   `skipped` option (`generated`, `node_modules`, `testdata`, `vendor`) is placed in a layer.
+- arch.ports.6, arch.ports.15: a row of `library-adapters` that takes in more than at the merge base is said as not
+  judged. Only the same pattern, or one under a `folder/**` the old row had, is told as no more: another narrowing
+  written as a new pattern is said too.
 - arch.ports.15: that the port an adapter is on exists is not held: a row in `library-adapters` is enough. A
   library added to `devDependencies`, or only as an indirect requirement of `go.mod`, is not seen.
 - arch.ports.15: a port is new where its file is; a port added to an old file is not seen. A section is a
@@ -75,7 +86,5 @@ A cruise without `tsPreCompilationDeps`, or with an option that leaves imports o
 - arch.layers.14: patterns of two rows that overlap are left to arch.layers.3, which names the files they share.
 - arch.layers.2: that a lint rule forbids anything that matters for the layer is not read, only that it forbids
   something from each of its files. A repository test that holds a layer is not seen.
-- arch.layers.2: with several cruises and only some marked `projectRules`, a layer in an unmarked folder reads as
-  held by no rule, though nothing was read for it. That must read "not judged" before the rule is bound.
 - In Go, a finding over an import names the package's folder, since any file of it may hold the import.
 - The report is taken as true: a tool that lists a file and drops an import of it is not caught.

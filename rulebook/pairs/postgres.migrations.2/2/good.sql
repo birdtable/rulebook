@@ -1,1 +1,3 @@
-ALTER TABLE parcels ADD COLUMN note text;
+SET lock_timeout = '1s';
+SET statement_timeout = '5s';
+ALTER TABLE parcels ADD COLUMN IF NOT EXISTS note text;

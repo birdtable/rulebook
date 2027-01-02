@@ -1,0 +1,12 @@
+{
+  "tiers": {
+    "fast": [
+      "sh",
+      "test.sh"
+    ]
+  },
+  "releases": {
+    "v1.0.0": "times/v1.0.0.json",
+    "v1.1.0": "times/v1.1.0.json"
+  }
+}

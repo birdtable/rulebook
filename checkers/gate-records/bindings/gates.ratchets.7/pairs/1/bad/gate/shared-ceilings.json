@@ -1,0 +1,5 @@
+{
+  "shared": [
+    { "path": "pkg/shared/", "max_files": 2 }
+  ]
+}

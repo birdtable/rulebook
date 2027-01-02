@@ -1,0 +1,50 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-samples-5-heading",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "profiles/shop.md",
+    "options": {
+      "places": {
+        "profiles": null,
+        "profile-headings": null,
+        "project-list": null
+      }
+    },
+    "fills": {
+      "/places/profiles": "profiles",
+      "/places/profile-headings": "profile-headings",
+      "/places/project-list": "project-list"
+    },
+    "unbound": "Needs the places profiles, profile-headings, project-list, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the listed headings and their order; what stands under one is not read."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-samples-5-page",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "projects.json",
+    "options": {
+      "places": {
+        "profiles": null,
+        "profile-headings": null,
+        "project-list": null
+      }
+    },
+    "fills": {
+      "/places/profiles": "profiles",
+      "/places/profile-headings": "profile-headings",
+      "/places/project-list": "project-list"
+    },
+    "unbound": "Needs the places profiles, profile-headings, project-list, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the projects the list names; one left off the list is not seen."
+  }
+]

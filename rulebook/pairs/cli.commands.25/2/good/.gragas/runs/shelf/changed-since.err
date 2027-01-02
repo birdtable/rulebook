@@ -1,0 +1,3 @@
+  failed     shelf.txt was changed by run-2 after run-1, so nothing was undone
+
+    shelf undo run-2

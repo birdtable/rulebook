@@ -69,6 +69,7 @@ const plants = {
   "a floor above the pin": [(s) => (root(s).engines.pnpm = ">=12.16.0"), /above the pin/],
   "a second comparator": [(s) => (root(s).engines.pnpm = ">=12.15.0 || <2"), /not one minimum/],
   "a pin older than the settings": [(s) => (root(s).packageManager = "pnpm@1.0.0"), /settings are pnpm 12's/],
+  "a pin newer than the settings": [(s) => ((root(s).packageManager = "pnpm@13.0.0"), (root(s).engines.pnpm = ">=13.0.0")), /settings are pnpm 12's/],
   "a sibling by version": [(s) => (web(s).dependencies.root = "1.0.0"), /sibling is linked/],
   "workspace: with no sibling": [(s) => (web(s).dependencies.x = "workspace:*"), /sibling is linked/],
   "no package manager": [(s) => delete root(s).packageManager, /packageManager does not pin/],
@@ -104,6 +105,7 @@ const plants = {
   "another runtime pin": [(s) => (root(s).devEngines = { runtime: { name: "node", version: "^22.0.0" } }), /devEngines\.runtime/],
   "another deploy runtime": [(s) => (s.deploys[0].text = "nodejs22.x"), /sst\.config\.ts is nodejs22\.x/],
   "a deploy file with no runtime": [(s) => (s.deploys[0].text = ""), /names no Node runtime/],
+  "a runtime in a comment only": [(s) => (s.deploys[0].text = '// runtime: "nodejs24.x"\n/* nodejs24.x */'), /names no Node runtime/],
   "no version": [(s) => (s.versionFile.text = "lts/*"), /names no one Node version/],
 };
 
@@ -115,6 +117,34 @@ for (const [name, [plant, finding]] of Object.entries(plants)) {
     assert.ok(findings.some((line) => finding.test(line)), findings.join("\n"));
   });
 }
+
+test("the default catalog written as catalog is read", () => {
+  const s = good();
+  s.config.catalog = s.config.catalogs.default;
+  delete s.config.catalogs;
+  assert.deepEqual(check(s), []);
+});
+
+test("the command reads the deploy files and the pnpm-workspace.yaml beside the root manifest", () => {
+  const s = good();
+  const at = mkdtempSync(join(tmpdir(), "package-pins-"));
+  const put = (name, value) => writeFileSync(join(at, name), typeof value === "string" ? value : JSON.stringify(value));
+  put("package.json", root(s));
+  put("config.json", s.config);
+  put("installs.json", s.installs);
+  put("version", s.versionFile.text);
+  put("sst.config.ts", 'runtime: "nodejs22.x"');
+  const run = (...more) =>
+    spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("../check.mjs", import.meta.url)), "--config", "config.json", "--node-version", "version", "--installs", "installs.json", ...more, "package.json"],
+      { cwd: at, encoding: "utf8" },
+    );
+  assert.equal(run().status, 0);
+  assert.match(run("--deploy", "sst.config.ts").stdout, /sst\.config\.ts is nodejs22\.x/);
+  put("pnpm-workspace.yaml", "includes:\n  - shared\n");
+  assert.match(run().stdout, /includes key/);
+});
 
 test("the command: 0 on the good one, 1 on a fault, 2 on what it cannot read", () => {
   const s = good();

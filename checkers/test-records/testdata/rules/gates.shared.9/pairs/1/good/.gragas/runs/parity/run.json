@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"parity","version":"1.0.0","args":["parity.tsv","plants","checks/old.sh","checks/new.sh"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":556,"sha256":"edfaf6ec2b1bb09c50c73558849e8241d96ac487ee5031eede9999820c6025e0"}]}]}

@@ -1,0 +1,9 @@
+[
+  {
+    "example": "sst-plan.json",
+    "line": "The infrastructure plan CI made: what sst diff --json printed.",
+    "one": true,
+    "place_id": "sst-plan",
+    "shape": "paths"
+  }
+]

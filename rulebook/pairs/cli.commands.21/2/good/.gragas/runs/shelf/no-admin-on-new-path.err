@@ -1,0 +1,3 @@
+  failed     no admin was seen over the new path, so access/policy.conf stays as it is
+
+    shelf access --apply

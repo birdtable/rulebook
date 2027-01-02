@@ -1,0 +1,22 @@
+{
+ "id": "go.layout.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/go-layout-1",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "pkg/store/store.go",
+   "misses": "A Go file under the root's pkg/ folder. Adapters' folders, the layer of each package and the rest of the template are not checked."
+  }
+ ]
+}

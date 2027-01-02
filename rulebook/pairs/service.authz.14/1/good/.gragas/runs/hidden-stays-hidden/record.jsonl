@@ -1,0 +1,6 @@
+{"form":1,"items":5,"kind":"test","id":"hidden-stays-hidden","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:28Z","ended":"2026-12-30T15:28:28Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"list","method":"GET","route":"/jobs","status":200,"allowed":["1"],"hidden":["2"],"returned":["1"]}
+{"item":"single-read","id":"1","status":200}
+{"item":"single-read","id":"2","status":404}
+{"item":"refusal","method":"POST","route":"/jobs/{id}","state":"hidden","status":404,"body":"sha256:907ba78b4545338d3539683e63ecb51cf51c10adc9dabd86e92bd52339f298b9"}
+{"item":"refusal","method":"POST","route":"/jobs/{id}","state":"absent","status":404,"body":"sha256:907ba78b4545338d3539683e63ecb51cf51c10adc9dabd86e92bd52339f298b9"}

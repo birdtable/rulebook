@@ -1,5 +1,6 @@
 // Runs every ESLint example pair through ESLint with the preset as it ships, narrowed to the binding's one rule:
-// the bad file must be found by that rule and by nothing else, and the good file must be clean. The bindings and
+// the bad file must be found by that rule and by nothing else, and the good file must be clean. Each further bad
+// file of a pair, bad-2 and on, is run by itself and must be found too. The bindings and
 // their pairs are read from the rulebook, never listed here. pairs-tools.sh copies this file and the preset beside
 // the installed packages, which both import.
 //
@@ -7,6 +8,8 @@
 //
 // The typed rules keep every project they have read, and one process over every binding runs out of memory, so
 // the bindings are run in slices, each in a process of its own: a fourth argument is a slice's first binding.
+//
+// A pair's side is one file, which lies at the binding's pair_path, or a folder, which is the project's files.
 //
 // A rule's options are the preset's entry. A rule that is not yet active has no entry, and there the binding's own
 // severity and value are used, the data the preset is written from.
@@ -27,6 +30,7 @@ const PLUGINS = {
   "@eslint-react": "@eslint-react/eslint-plugin",
   "@tanstack/query": "@tanstack/eslint-plugin-query",
   "@typescript-eslint": "typescript-eslint",
+  "better-tailwindcss": "eslint-plugin-better-tailwindcss",
   "check-file": "eslint-plugin-check-file",
   i18next: "eslint-plugin-i18next",
   "import-x": "eslint-plugin-import-x",
@@ -55,8 +59,8 @@ const CASES = [
   {
     rule: "code.naming.2",
     entry: "check-file/folder-naming-convention",
-    bad: "src/PriceList/index.ts",
-    good: "src/price-list/index.ts",
+    bad: "src/domains/PriceList/index.ts",
+    good: "src/domains/price-list/index.ts",
     content: "export const size = 1;\n",
   },
 ];
@@ -144,33 +148,79 @@ const marked = (binding) => {
   return [level(binding.severity), { ...(paths && { paths: paths.map(say) }), ...(patterns && { patterns: patterns.map(say) }) }];
 };
 
+const places = new Map(
+  fs
+    .readFileSync(path.join(root, "rulebook", "places.jsonl"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+    .map((p) => [p.place_id, p]),
+);
+
+// filled is the binding with each place it fills set to that place's example, a path of the side's project. Only a
+// row the preset does not hold needs it: the preset's own entries are filled by gragas.
+const filled = (binding, cwd) => {
+  if (binding.fills === undefined) return binding;
+  const options = structuredClone(binding.options);
+  for (const [pointer, id] of Object.entries(binding.fills)) {
+    const example = places.get(id)?.example;
+    if (typeof example !== "string") throw new Error(`the place ${id} has no one path as its example`);
+    const keys = pointer.slice(1).split("/");
+    const last = keys.pop();
+    keys.reduce((at, key) => at[key], options)[last] = path.join(cwd, example);
+  }
+  return { ...binding, options };
+};
+
 const show = (m) => `${m.fatal ? "fatal" : m.ruleId} at ${m.line}:${m.column}: ${m.message}`;
 
 // lay writes one side at its path, in its own project.
-const lay = (dir, side, { at, content }) => {
+const lay = (dir, side, { at, content, folder }) => {
   const cwd = path.join(dir, side);
-  const target = path.join(cwd, at);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, content);
+  fs.mkdirSync(cwd, { recursive: true });
   const tsconfig = {
     compilerOptions: { strict: true, jsx: "preserve", target: "es2022", module: "preserve" },
     include: ["**/*.ts", "**/*.tsx"],
   };
   fs.writeFileSync(path.join(cwd, "tsconfig.json"), JSON.stringify(tsconfig));
-  // import-x/no-extraneous-dependencies reads nothing without a package.json, and reports only a package it can
-  // resolve: each side is a project that declares no dependency and has one installed.
+  // import-x/no-extraneous-dependencies reads nothing without a package.json.
   fs.writeFileSync(path.join(cwd, "package.json"), JSON.stringify({ name: "pair", private: true }));
-  const unlisted = path.join(cwd, "node_modules", "unlisted-package");
-  fs.mkdirSync(unlisted, { recursive: true });
-  fs.writeFileSync(path.join(unlisted, "package.json"), JSON.stringify({ name: "unlisted-package", version: "1.0.0" }));
-  fs.writeFileSync(path.join(unlisted, "index.js"), "export const size = 1;\n");
+  // A side that is a folder is a whole project, with what it has installed. Copied after the two files above, so
+  // that a side's own tsconfig.json or package.json stands.
+  if (folder !== undefined) fs.cpSync(folder, cwd, { recursive: true });
+  else {
+    const target = path.join(cwd, at);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  }
+  // The Tailwind rules turn themselves off where the project has no tailwindcss.
+  const tailwind = path.resolve(path.dirname(preset), "node_modules", "tailwindcss");
+  if (fs.existsSync(tailwind)) {
+    fs.mkdirSync(path.join(cwd, "node_modules"), { recursive: true });
+    fs.symlinkSync(tailwind, path.join(cwd, "node_modules", "tailwindcss"));
+  }
   return cwd;
+};
+
+// A built file names the repository's root from where it stands, .gragas/presets/eslint/, and here it stands beside
+// the packages it imports. So each project gets a copy with its own folder written as that root.
+const ROOT = 'import.meta.dirname + "/../../.."';
+const presetFor = (cwd) => {
+  const text = fs.readFileSync(preset, "utf8");
+  if (!text.includes(ROOT)) {
+    // Zones without the root text are looked for from the preset's folder, and no side is ever red.
+    if (/\bzones["']?\s*:/.test(text)) throw new Error(`the preset has zones and not the root text ${ROOT}: it is of an older eslint plugin`);
+    return path.resolve(preset);
+  }
+  const copy = path.resolve(path.dirname(preset), `rooted-${path.relative(work, cwd).replaceAll(path.sep, "-")}.mjs`);
+  fs.writeFileSync(copy, text.replaceAll(ROOT, JSON.stringify(cwd)));
+  return copy;
 };
 
 // shipped is ESLint over the preset as it ships, in one project.
 const shipped = (cwd) => ({
   cwd,
-  overrideConfigFile: path.resolve(preset),
+  overrideConfigFile: presetFor(cwd),
   // Typed rules read the pair's own project.
   overrideConfig: [
     {
@@ -180,7 +230,7 @@ const shipped = (cwd) => ({
   ],
 });
 
-const lint = async (binding, cwd, rule, at) => {
+const lint = async (binding, cwd, rule, at, linted = [at]) => {
   const { rule: key, mark } = named(binding.entry);
   const options = { ...shipped(cwd), ruleFilter: ({ ruleId }) => ruleId === key };
   // A linter setting is no rule: its finding carries no rule id, and every rule stays on so that a directive
@@ -201,13 +251,13 @@ const lint = async (binding, cwd, rule, at) => {
     options.overrideConfig.push({
       files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
       plugins: await plugin(key),
-      rules: { [key]: mark === undefined ? bindingEntry(binding) : marked(binding) },
+      rules: { [key]: mark === undefined ? bindingEntry(filled(binding, cwd)) : marked(binding) },
     });
   }
   const eslint = new ESLint(options);
   const entry = await held(eslint);
   if (!holds(entry)) throw new Error(`the preset has no entry for ${binding.entry} on ${at}`);
-  const results = await eslint.lintFiles([at]);
+  const results = await eslint.lintFiles(linted);
   return { entry, messages: results.flatMap((r) => r.messages) };
 };
 
@@ -216,7 +266,24 @@ const rules = new Map(lines.map((r) => [r.id, r]));
 const pairs = new Set(lines.flatMap((r) => (r.pairs ?? []).map((p) => `${r.id} ${p.number}`)));
 // PAIR_PARTS, where set, is the parts a preset was built for: only their rules' bindings are run.
 const parts = process.env.PAIR_PARTS?.split(",");
-const bindings = lines.filter((r) => parts === undefined || parts.includes(r.part)).flatMap((r) =>
+// PAIR_KINDS, where set, is the kinds of project that preset was built for. A rule whose scope names other kinds
+// alone is in no such preset, so it is not run here, and is named.
+const kinds = process.env.PAIR_KINDS?.split(",");
+const scopeKinds = new Map();
+for (const line of fs.readFileSync(path.join(root, "rulebook", "scope_tags.jsonl"), "utf8").split("\n").filter(Boolean)) {
+  const { scope_id: scope, tag_id: tag, is_excluded: excluded } = JSON.parse(line);
+  if (excluded || !tag.startsWith("kind.")) continue;
+  scopeKinds.set(scope, [...(scopeKinds.get(scope) ?? []), tag.slice("kind.".length)]);
+}
+const otherKinds = (r) =>
+  kinds !== undefined && (r.scopes ?? []).some((s) => scopeKinds.has(s) && !scopeKinds.get(s).some((k) => kinds.includes(k)));
+const built = lines.filter((r) => parts === undefined || parts.includes(r.part));
+if (first === undefined) {
+  for (const r of built.filter((r) => otherKinds(r) && r.bindings?.some((b) => b.tool === "eslint"))) {
+    console.log(`left out: ${r.id} is for other kinds of project than ${kinds.join(", ")}`);
+  }
+}
+const bindings = built.filter((r) => !otherKinds(r)).flatMap((r) =>
   (r.bindings ?? [])
     .filter((b) => b.tool === "eslint")
     .map(({ value, ...b }) => ({
@@ -239,8 +306,17 @@ const sides = (binding) => {
   if (!pairs.has(`${binding.rule_id} ${binding.pair}`)) throw new Error("the rule's line has no pair of that number");
   const from = path.join(root, "rulebook", "pairs", binding.rule_id, String(binding.pair));
   const files = fs.readdirSync(from);
+  const further = files.map((f) => f.split(".")[0]).filter((side) => /^bad-\d+$/.test(side));
   return Object.fromEntries(
-    ["bad", "good"].map((side) => {
+    ["bad", "good", ...further.sort()].map((side) => {
+      if (files.includes(side)) {
+        const folder = path.join(from, side);
+        if (fs.existsSync(path.join(folder, binding.pair_path))) return [side, { at: binding.pair_path, folder }];
+        // A rule about a file's name: the good project holds the right names instead, and each of them is linted.
+        if (side !== "good") throw new Error(`the ${side} side has no ${binding.pair_path}`);
+        const held = fs.globSync("**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}", { cwd: folder, exclude: ["**/node_modules/**"] });
+        return [side, { at: binding.pair_path, folder, linted: held.sort() }];
+      }
       const file = files.find((f) => f.slice(0, f.indexOf(".")) === side);
       if (file === undefined) throw new Error(`the pair has no ${side} file`);
       return [side, { at: binding.pair_path, content: fs.readFileSync(path.join(from, file), "utf8") }];
@@ -300,14 +376,18 @@ for (const [offset, binding] of bindings.slice(Number(first), Number(first) + SL
     const sided = sides(binding);
     const found = {};
     let entry;
-    for (const side of ["bad", "good"]) {
+    for (const side of Object.keys(sided)) {
       const cwd = lay(path.join(work, String(index)), side, sided[side]);
-      ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at));
+      ({ entry, messages: found[side] } = await lint(binding, cwd, rule, sided[side].at, sided[side].linted));
     }
-    const { bad, good } = found;
-    const shown = fires(bad, binding.entry);
+    const { good, ...bads } = found;
     console.log(`  options: ${JSON.stringify(entry)}`);
-    console.log(`  bad:  ${shown ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
+    let shown = true;
+    for (const [side, bad] of Object.entries(bads)) {
+      const ok = fires(bad, binding.entry);
+      shown &&= ok;
+      console.log(`  ${side}:  ${ok ? "red" : "NOT AS EXPECTED"} ${bad.map(show).join(" | ") || "no message"}`);
+    }
     console.log(`  good: ${good.length === 0 ? "clean" : `NOT CLEAN ${good.map(show).join(" | ")}`}`);
     if (shown && good.length === 0) proved++;
     else red.push(name);

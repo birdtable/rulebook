@@ -60,6 +60,8 @@ released() {
 		cp "$work/$1/rulebook.json" "$book/rulebook.json"
 		# A release refuses a row that names no committed tests, so the rulebook holds the checker's own.
 		git archive HEAD checkers/eslint-plugin/test | tar -x -C "$book"
+		# gragas holds the files it is given to those the rulebook has in the checker's folder, dist/ among them.
+		cp -R "$work/built/eslint-plugin/." "$book/checkers/eslint-plugin/"
 		printf '{"name":"eslint-plugin","tool":"eslint","publisher":"%s","tests":"test","licence":"Apache-2.0"}\n' "$owner" >"$book/checkers.jsonl"
 		checkers=(--checkers ../../built)
 	fi

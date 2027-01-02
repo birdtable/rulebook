@@ -1,0 +1,5 @@
+version: '3'
+tasks:
+  check:
+    cmds:
+      - jscpd --min-tokens 50 --min-lines 8 src

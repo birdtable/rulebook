@@ -1,0 +1,28 @@
+{
+  "serve": [
+    "python3",
+    "-I",
+    "daemon.py"
+  ],
+  "base": "http://127.0.0.1:18451",
+  "ready": "/ready",
+  "contract": "openapi.json",
+  "operations": [
+    "cat",
+    "operations.json"
+  ],
+  "calls": [
+    {
+      "operation": "getJob",
+      "method": "GET",
+      "route": "/jobs/{id}",
+      "path": "/jobs/1"
+    },
+    {
+      "operation": "getJob",
+      "method": "GET",
+      "route": "/jobs/{id}",
+      "path": "/jobs/9"
+    }
+  ]
+}

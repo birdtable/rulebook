@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "contracts/event-one-definition",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "events/placed-copy.json",
+    "options": {
+      "places": {
+        "event-schemas": null
+      }
+    },
+    "fills": {
+      "/places/event-schemas": "event-schemas"
+    },
+    "unbound": "Needs the place event-schemas, which the rulebook-checks plugin does not write yet.",
+    "misses": "Two schema files of one event title are found; a second definition written as a type in code is not seen."
+  }
+]

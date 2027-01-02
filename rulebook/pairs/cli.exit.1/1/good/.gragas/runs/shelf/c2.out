@@ -1,0 +1,4 @@
+Usage: shelf <command>
+
+  add     add an entry
+  list    list the entries

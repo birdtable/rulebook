@@ -5,3 +5,7 @@ paths:
       operationId: listOrders
       security:
         - session: []
+webhooks:
+  orderPaid:
+    post:
+      operationId: orderPaid

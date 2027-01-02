@@ -1,0 +1,4 @@
+{
+  "layers": ["src/app", "src/features", "src/shared"],
+  "legacy_baseline": "baselines/legacy.json"
+}

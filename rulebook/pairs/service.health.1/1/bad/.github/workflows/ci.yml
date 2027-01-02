@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - run: liveness-apart health.json

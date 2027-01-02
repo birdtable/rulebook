@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  routes:
+    runs-on: ubuntu-latest
+    steps:
+      - run: unserved-route routes.json

@@ -70,5 +70,19 @@ plant runner rulebook-checks
 for file in run runner rules one; do printf 'process.exit(2);\n' >"$work/runner/checkers/rulebook-checks/$file.mjs"; done
 expect 0 runner ./rulebook-checks/rules.mjs
 
+# A shell program is copied with what it reads, and its bindings and pairs stay behind.
+plant shell shell-program
+rm "$work/shell/checkers/shell-program/check.mjs" "$work/shell/checkers/shell-program/input.mjs"
+mkdir -p "$work/shell/checkers/shell-program/queries" "$work/shell/checkers/shell-program/rules/a.rule.1"
+printf 'exit 2\n' >"$work/shell/checkers/shell-program/shell-program.sh"
+printf 'select 0;\n' >"$work/shell/checkers/shell-program/queries/names.sql"
+printf '[]\n' >"$work/shell/checkers/shell-program/rules/a.rule.1/binding.json"
+expect 0 shell ./shell-program/queries/names.sql
+if ! grep -qFx ./shell-program/shell-program.sh "$work/said" || grep -qF rules/ "$work/said"; then
+	cat "$work/said"
+	echo "::error::checkers-build: case 'shell' did not build the program without its rules/"
+	exit 1
+fi
+
 plant inside docs
 expect 1 inside 'is inside the checkout' "$work/inside/result"

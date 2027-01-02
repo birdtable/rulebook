@@ -1,0 +1,26 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "infra-plan/lambda-bundle-1",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "push",
+    "pair": 1,
+    "pair_path": "bundle-limits.json",
+    "options": {
+      "made": {
+        "bundles": null
+      },
+      "places": {
+        "limits": null
+      }
+    },
+    "fills": {
+      "/made/bundles": "lambda-bundles",
+      "/places/limits": "lambda-bundle-limits"
+    },
+    "unbound": "Needs the places lambda-bundles and lambda-bundle-limits, which the rulebook-checks plugin does not write yet.",
+    "misses": "Reads the bundles a step before it built, one for each file or folder in the named folder, by their size unpacked, source maps left out. It does not build them, so a handler that is not built into that folder is not seen. Whether a limit is a sensible one is not judged."
+  }
+]

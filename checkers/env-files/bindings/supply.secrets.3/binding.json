@@ -1,0 +1,13 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "env-files/public-env-names",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": ".env.production",
+    "misses": "Only the names in environment files the run is given. The built bundle is not read, a secret under a name that does not look like one passes, and so does a public file whose name does not say public and whose keys carry no public prefix. A key public by design but named like a secret, a Firebase or maps API key or a map token, is red too."
+  }
+]

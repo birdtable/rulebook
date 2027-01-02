@@ -1,0 +1,34 @@
+{
+ "id": "sst.deploy.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "sst-deploy-2-unguarded-deploy",
+   "value": {
+    "kind": "block_mapping_pair",
+    "regex": "^run:[\\s\\S]*\\bsst\\s+deploy\\b"
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": ".github/workflows/release.yml",
+   "misses": "A workflow step that runs sst deploy itself. Other deploy commands, what the guard reads of the plan and the land check on a deleted resource are not checked.",
+   "options": {
+    "files": [
+     ".github/workflows/*.{yml,yaml}"
+    ],
+    "ignores": [],
+    "language": "yaml",
+    "message": "sst.deploy.2: deploy through the deploy guard only (rulebook platform/sst, deploy)"
+   }
+  }
+ ]
+}

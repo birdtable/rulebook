@@ -1,0 +1,11 @@
+{
+  "outputs": {
+    "out/index.js": {
+      "inputs": {
+        "node_modules/left/index.js": {
+          "bytesInOutput": 12
+        }
+      }
+    }
+  }
+}

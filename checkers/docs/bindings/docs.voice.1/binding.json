@@ -1,0 +1,33 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-voice-1-dash",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "README.md",
+    "misses": "Holds only the em dash part: every tracked text file, by the character itself. Not read: a semicolon in text a program prints; the case of headings; an em dash written as an entity or an escape; binary files and submodules."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-voice-1-heading-case",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "README.md",
+    "options": {
+      "places": {
+        "name-list": null
+      }
+    },
+    "fills": {
+      "/places/name-list": "name-list"
+    },
+    "unbound": "Needs the place name-list, which the rulebook-checks plugin does not write yet.",
+    "misses": "Holds only the case of headings in Markdown, and only of a word written as Word; a heading in title case made of listed names passes."
+  }
+]

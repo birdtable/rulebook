@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-orphans",
+  "value": "orphans",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/orphans/record.jsonl",
+  "misses": "Which kinds of state there are, and which of the planted things somebody owns, are the project's word."
+}

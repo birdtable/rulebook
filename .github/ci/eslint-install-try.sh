@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The page's own install commands on a release release.sh really built: an empty project for each of pnpm and npm, the
-# page's whole eslint.config.js; then the page's gragas steps in the same project, read from the page, after which
+# page's whole eslint.config.js, the plugins and then the release by its
+# tag's commit; then the page's gragas steps in the same project, read from the page, after which
 # gragas has built the preset the config imports, and one good file is clean and one bad file found. Then
 # the override the page gives for npm's plain ci.
 # No package's install script runs. The release is read
@@ -114,6 +115,16 @@ add() {
 	read -r -a words <<<"$line"
 	[ "${words[0]}" = "$1" ] || { echo "::error file=$page::no $1 command"; return 1; }
 	[ "$1" != pnpm ] || words[0]=$pnpm
+	(cd "$2" && "${words[@]}" --ignore-scripts) || return 1
+	# The release by its tag's commit, from the repository that holds the built tag in the place of the public one.
+	line=$(bash .github/ci/eslint-page.sh release "$1")
+	[ -z "${3:-}" ] || line=${line// --legacy-peer-deps/}
+	[[ $line == *" gragas-rules@git+https://github.com/birdtable/rulebook.git#<commit>" ]] ||
+		{ echo "::error file=$page::no $1 command that installs the release by its commit"; return 1; }
+	line=${line%git+https://*}git+file://$tagged#$(git -C "$tagged" rev-parse "v$built^{commit}")
+	echo "swap: the release is installed from $tagged at the commit of v$built"
+	read -r -a words <<<"$line"
+	[ "$1" != pnpm ] || words[0]=$pnpm
 	(cd "$2" && "${words[@]}" --ignore-scripts)
 }
 
@@ -131,8 +142,9 @@ linted() {
 }
 
 # ended <row> <check's exit> <check's screen> <folder>: what the page promises of its steps alone. gragas built the
-# preset, check ends 4, not ready, for eslint, ast-grep and tsc and no other tool (gragas starts no program below the
-# project, and the page installs none outside it), and it says nothing of an installed build.
+# preset, check ends 4, not ready, for eslint, ast-grep, tsc, dependency-cruiser and rulebook-checks and no other
+# tool (gragas starts no program below the project, the page installs none outside it and sets no network block), and
+# it says nothing of an installed build.
 ended() {
 	local row=$1 code=$2 joined bad tools
 	# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
@@ -141,8 +153,8 @@ ended() {
 	[ "$code" = 4 ] || { echo "::error::$row: gragas check ended $code, not 4"; return 1; }
 	tools=$(grep -o -e '[a-z0-9_-]*: [0-9]* bindings\{0,1\} not judged' <<<"$joined" | sed 's/:.*//' | LC_ALL=C sort |
 		tr '\n' ' ') || tools=""
-	[ "$tools" = "ast-grep eslint tsc " ] ||
-		{ echo "::error::$row: gragas check did not judge '$tools', not 'ast-grep eslint tsc '"; return 1; }
+	[ "$tools" = "ast-grep dependency-cruiser eslint rulebook-checks tsc " ] ||
+		{ echo "::error::$row: gragas check did not judge '$tools', not 'ast-grep dependency-cruiser eslint rulebook-checks tsc '"; return 1; }
 	[ -f "$4/.gragas/presets/eslint/eslint.config.mjs" ] ||
 		{ echo "::error::$row: init built no .gragas/presets/eslint/eslint.config.mjs"; return 1; }
 	for bad in 'no installed build of release' 'was not held to the lock'; do
@@ -195,7 +207,9 @@ checked() {
 			continue
 		fi
 		if [[ $line == *'t2:<hash>'* ]]; then
-			[ -n "$hash" ] || { echo "::error::$row: the plan of init printed no hash"; return 1; }
+			[ -n "$hash" ] || {
+				release_differs "$folder" "$tagged" "v$built"
+				echo "::error::$row: the plan of init printed no hash"; return 1; }
 			line=${line/'t2:<hash>'/$hash}
 		fi
 		if [[ $line == *'sha256:<digest>'* ]]; then
@@ -238,7 +252,8 @@ checked() {
 			[ -z "$at" ] || one=$(grep -o -e 'sha256:[0-9a-f]\{64\}' <<<"$at")
 			;;
 		"gragas init "*)
-			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || [[ $line != *--apply ]] || { echo "$shown"; return 1; }
+			shown=$(gragas "${words[@]:1}" 2>&1 </dev/null) || [[ $line != *--apply ]] ||
+				{ echo "$shown"; release_differs "$folder" "$tagged" "v$built"; return 1; }
 			echo "$shown"
 			[ -n "$hash" ] || hash=$(grep -o -e 't2:[0-9a-f]\{64\}' <<<"$(tr -s '[:space:]' ' ' <<<"$shown")" | head -n 1) || hash=""
 			;;

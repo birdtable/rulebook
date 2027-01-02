@@ -73,7 +73,7 @@ export const config = (...ids) => configOf(Object.fromEntries(ids.map((id) => [i
 
 // A pin with a line of skip for each of some, each of the whole project and with no last day but for what it says.
 export const pin = (some = [], entry = { publishers: ["acme"] }) =>
-	JSON.stringify({ format: 1, rulebooks: [{ name: "lark", source: "npm", version: "1.2.3", ...entry }], tags: [], skip: some.map((one) => ({ rule: "a.rule.1", ...one })) });
+	JSON.stringify({ format: 1, rulebooks: [{ name: "lark", source: "npm", version: "1.2.3", ...entry }], tags: [], skip: some.map((one) => ({ rule: "a.rule.1", reason: "A reason.", ...one })) });
 // What a line with a last day holds beside its rule.
 export const until = (day, more) => ({ until: day, reason: "a reason", owner: "me", ...more });
 

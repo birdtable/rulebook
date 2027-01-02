@@ -1,0 +1,3 @@
+  failed     public/back is in a served folder
+
+    shelf restore --to back --apply

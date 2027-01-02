@@ -1,0 +1,8 @@
+{
+  "pilots": [
+    {
+      "name": "early",
+      "removal": "drop the adapter in src/early.ts"
+    }
+  ]
+}

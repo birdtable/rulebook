@@ -1,6 +1,6 @@
 {
   "contract": 4,
-  "needs": ["off-entries"],
+  "needs": ["off-entries", "installed-at", "installed-link", "version-ends-at"],
   "kind": "tool",
   "name": "markdownlint-cli2",
   "version": "4.0.1",
@@ -40,6 +40,9 @@
       "markdownlint-cli2-formatter-json@0.0.10"
     ]
   },
+  "installed_at": ["node_modules/.pnpm/markdownlint-cli2@{version}/node_modules/markdownlint-cli2"],
+  "installed_link": "node_modules/markdownlint-cli2",
+  "version_ends_at": "_",
   "resolve_from": "node_modules",
   "locate": {"manifest": "package.json", "name": "/name", "version": "/version"},
   "programs": [
@@ -54,5 +57,5 @@
     }
   ],
   "waive": {"comment": "<!-- markdownlint-disable-next-line {entry} --> <!-- gragas waiver {waiver} -->"},
-  "wasm": "sha256:5aba9676e32cdb0e163ab30f37f4d422e8dab5a41dc93685dee5e6855f87c843"
+  "wasm": "sha256:d55d2885d57018c8037bb560834bcf923878df73704b9d7f444ab596bd877ac1"
 }

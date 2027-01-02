@@ -1,0 +1,3 @@
+  failed     back needs 12 MB of space and 3 MB is free
+
+    shelf restore --to back --apply

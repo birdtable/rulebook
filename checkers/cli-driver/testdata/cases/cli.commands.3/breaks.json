@@ -6,6 +6,8 @@
     "drop"
   ],
   "seconds": 60,
+  "steps": "confirm-by-name",
+  "name": "shelf.txt",
   "files": [
     {
       "path": "home/behaviour",

@@ -1,0 +1,42 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/quarantine-fields",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "tests/quarantine.json",
+    "options": {
+      "places": {
+        "quarantine": null
+      }
+    },
+    "fills": {
+      "/places/quarantine": "quarantine-file"
+    },
+    "unbound": "Needs the place quarantine, which the rulebook-checks plugin does not write yet.",
+    "misses": "The fields of the quarantine file; that a flaky result was put there is not checked, and no age is printed."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/quarantine-expired",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "tests/quarantine.json",
+    "options": {
+      "places": {
+        "quarantine": null
+      }
+    },
+    "fills": {
+      "/places/quarantine": "quarantine-file"
+    },
+    "unbound": "Needs the place quarantine, which the rulebook-checks plugin does not write yet.",
+    "misses": "That no expiry date has passed; the count and oldest age are not reported."
+  }
+]

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { check } from "../check.mjs";
 import { layerReport } from "../report.mjs";
 
 const rule = (more) => ({ name: "core", severity: "error", from: { path: "^src/core/" }, to: { path: "^src/adapter/" }, ...more });
@@ -65,4 +66,16 @@ test("a cruise that leaves imports out is refused", () => {
 
 test("another form is refused", () => {
 	assert.throws(() => layerReport({ ...made, tracked, root: "/w", cruises: [{ folder: "", text: "{}" }] }), /not in the form/);
+});
+
+test("a cruise without the project's rules is named, and a layer it holds a file of is not judged", () => {
+	const unmarked = { ...cruise([]), folder: "web", projectRules: false };
+	const report = layerReport({ ...made, tracked, root: "/w", layers, cruises: [cruise([]), unmarked] });
+	assert.deepEqual(report.unread, ["web"]);
+	const out = check({
+		entries: [{ entry: "arch-layers-2", places: { layers: { core: "src/core/**", web: "web/**" } }, made: { boundaries: { path: "b.json", text: JSON.stringify(report) } } }],
+		files: { "src/core/a.ts": "", "web/a.ts": "" },
+	});
+	assert.deepEqual(out.findings, []);
+	assert.match(out.notJudged[0].reason, /web\/a\.ts was cruised without/);
 });

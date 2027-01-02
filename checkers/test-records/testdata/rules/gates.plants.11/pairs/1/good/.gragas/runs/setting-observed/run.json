@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"setting-observed","version":"1.0.0","args":["settings.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":607,"sha256":"404551ceaa70d17072030766c6833a273b254376d3e3670d0041c7b5366a83fb"}]}]}

@@ -1,0 +1,7 @@
+{
+  "example": "gate/budgets.json",
+  "line": "The time budgets of the tests.",
+  "one": true,
+  "place_id": "budgets-file",
+  "shape": "paths"
+}

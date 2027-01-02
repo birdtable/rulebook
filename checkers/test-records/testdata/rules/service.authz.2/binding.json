@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-catalogue-regenerated",
+  "value": "catalogue-regenerated",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/catalogue-regenerated/record.jsonl",
+  "misses": "That the generator writes from the code, and that the routes listed are the catalogue's, are the config's word."
+}

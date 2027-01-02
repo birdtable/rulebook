@@ -1,0 +1,8 @@
+version: "3"
+
+tasks:
+  package:
+    cmds:
+      - mkdir -p build/Ledger.app/Contents/MacOS build/Ledger.app/Contents/Resources
+      - cp build/ledger build/Ledger.app/Contents/MacOS/ledger
+      - codesign --force --sign - build/Ledger.app

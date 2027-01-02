@@ -1,0 +1,30 @@
+{
+ "id": "arch.layers.12",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-layers-12",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/loose.ts",
+   "misses": "A source file that no owner pattern takes, and an owner with no test or no story for its components. A module's declared dependencies are not compared with its imports.",
+   "options": {
+    "places": {
+     "owners": null
+    }
+   },
+   "fills": {
+    "/places/owners": "owners-table"
+   }
+  }
+ ]
+}

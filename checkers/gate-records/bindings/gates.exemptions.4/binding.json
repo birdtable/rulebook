@@ -1,0 +1,42 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/exit-fields",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/calls.json",
+    "options": {
+      "places": {
+        "allow": null
+      }
+    },
+    "fills": {
+      "/places/allow": "allow-file"
+    },
+    "unbound": "Needs the place allow, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the rows of an allow file; a nolint comment and a baseline entry are not read."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/exit-expired",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "gate/calls.json",
+    "options": {
+      "places": {
+        "allow": null
+      }
+    },
+    "fills": {
+      "/places/allow": "allow-file"
+    },
+    "unbound": "Needs the place allow, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the expiry of rows of an allow file; a nolint comment and a baseline entry are not read."
+  }
+]

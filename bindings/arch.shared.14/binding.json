@@ -1,0 +1,30 @@
+{
+ "id": "arch.shared.14",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-shared-14",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "owner.json",
+   "misses": "A shared source's owner file that leaves out the owner, home, version, ask channel or response time. That each shared dependency has one at its pinned tag is not checked.",
+   "options": {
+    "places": {
+     "ownerFile": null
+    }
+   },
+   "fills": {
+    "/places/ownerFile": "shared-owner-record"
+   }
+  }
+ ]
+}

@@ -6,6 +6,7 @@
     "drop"
   ],
   "seconds": 60,
+  "steps": "done-twice",
   "files": [
     {
       "path": "work/shelf.txt",

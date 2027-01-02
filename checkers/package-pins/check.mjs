@@ -37,7 +37,9 @@ function resolved(name, specifier, config) {
     return specifier;
   }
   const catalog = specifier.slice("catalog:".length) || "default";
-  return config.catalogs?.[catalog]?.[name] ?? specifier;
+  // The default catalog is written as `catalog` or as `catalogs.default`.
+  const listed = config.catalogs?.[catalog] ?? (catalog === "default" ? config.catalog : undefined);
+  return listed?.[name] ?? specifier;
 }
 
 function dependencies(manifests, config, find) {
@@ -135,6 +137,10 @@ function includes(config, workspace, find) {
   }
 }
 
+// uncommented answers a script without its comments. A string is passed over first, so a glob's "/*" opens none.
+const uncommented = (text) =>
+  text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g, (hit, string) => string ?? " ");
+
 // parts answers the three numbers of a version, and order compares two.
 const parts = (version) => version.split(".").map(Number);
 const order = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
@@ -145,7 +151,7 @@ function packageManager(root, config, find) {
   const floor = /^>=\s*(\d+\.\d+\.\d+)$/.exec(manifest.engines?.pnpm ?? "")?.[1];
   if (pin === undefined) {
     find(`${path}: packageManager does not pin pnpm to one exact version`);
-  } else if (parts(pin)[0] < settingsOf) {
+  } else if (parts(pin)[0] !== settingsOf) {
     find(`${path}: packageManager pins pnpm ${pin}, and these settings are pnpm ${settingsOf}'s`);
   }
   if (floor === undefined) {
@@ -233,7 +239,7 @@ function node({ manifests, config, versionFile, deploys }, find) {
     }
   }
   for (const { path, text } of deploys) {
-    const runtimes = [...text.matchAll(/\bnodejs(\d+)\.x\b/g)];
+    const runtimes = [...uncommented(text).matchAll(/\bnodejs(\d+)\.x\b/g)];
     if (runtimes.length === 0) {
       find(`${path} names no Node runtime`);
     }

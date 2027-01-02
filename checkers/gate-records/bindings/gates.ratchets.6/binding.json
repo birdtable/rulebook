@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/legacy-files",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "src/old/b.ts",
+    "options": {
+      "places": {
+        "layout": null
+      }
+    },
+    "fills": {
+      "/places/layout": "layout-file"
+    },
+    "unbound": "Needs the place layout, which the rulebook-checks plugin does not write yet.",
+    "misses": "A new file on a legacy path of the layout; the count on a baseline and its removal at zero are not checked."
+  }
+]

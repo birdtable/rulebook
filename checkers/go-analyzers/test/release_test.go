@@ -99,7 +99,7 @@ func TestTheFlagsOfTheFileReachGoVet(t *testing.T) {
 	write(t, consumer, map[string]string{
 		"store/store.go":      "package store\n\ntype Store interface{ Put(string) }\n\nfunc Use(s Store) { s.Put(\"a\") }\n",
 		"store/store_test.go": "package store_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/project/store\"\n)\n\ntype memory struct{ got string }\n\nfunc (m *memory) Put(s string) { m.got = s }\n\nfunc TestUse(t *testing.T) {\n\tm := &memory{}\n\tstore.Use(m)\n\tif m.got != \"a\" {\n\t\tt.Error(m.got)\n\t}\n}\n",
-		placed:                `{"flags": {}}`,
+		placed:                `{"on": ["manageddouble"], "flags": {}}`,
 	})
 	out, err = run(consumer, env, program, "./store")
 	if err == nil || !strings.Contains(out, "tests.doubles.3 checked nothing") || strings.Contains(out, "store_test.go") {
@@ -109,25 +109,42 @@ func TestTheFlagsOfTheFileReachGoVet(t *testing.T) {
 	if out, err := run(consumer, env, program, "./good"); err != nil {
 		t.Errorf("a clean package with every flag set: %v\n%s", err, out)
 	}
-	write(t, consumer, map[string]string{placed: `{"flags": {"manageddouble.managed": "example.com/project/store.Store"}}`})
+	write(t, consumer, map[string]string{placed: `{"on": ["manageddouble"], "flags": {"manageddouble.managed": "example.com/project/store.Store"}}`})
 	out, err = run(consumer, env, program, "./store")
 	if err == nil || !strings.Contains(out, "store_test.go") || !strings.Contains(out, "tests.doubles.3") {
 		t.Errorf("with the flag of the file: %v, and no finding of tests.doubles.3\n%s", err, out)
 	}
+
+	// go vet runs what is on and nothing else: ./bad breaks the rules of other
+	// analyzers, and passes until --config names a file that has one of them on.
+	if out, err := run(consumer, env, program, "./bad"); err != nil {
+		t.Errorf("an analyzer that is off ran: %v\n%s", err, out)
+	}
+	write(t, consumer, map[string]string{"other.json": `{"on": ["noassert"], "flags": {}}`})
+	out, err = run(consumer, env, program, "--config", "other.json", "./bad")
+	if err == nil || !strings.Contains(out, "tests.admission.2") || strings.Contains(out, "tests.flakes.4") {
+		t.Errorf("with noassert alone on: %v, want its finding and no other\n%s", err, out)
+	}
 }
 
 // everyFlag gives each rule that needs a flag a value of its form.
-const everyFlag = `{"flags": {
+const everyFlag = `{"on": [
+	"manageddouble", "eventfamily", "outboxpayload", "permissionstring", "reportfield",
+	"sharedexport", "registrycall", "promptflag", "terminalquery", "statewriter", "writehandle",
+	"versionfield"
+], "flags": {
 	"manageddouble.managed": "example.com/project/store.Store",
-	"eventfamily.publish": "example.com/project/bus.Send#1", "eventfamily.families": "order",
-	"outboxpayload.write": "example.com/project/outbox.Write#1", "outboxpayload.contract": "example.com/project/events",
-	"permissionstring.checks": "example.com/project/auth.Require#1", "permissionstring.registry": "example.com/project/perm",
+	"eventfamily.publish": "example.com/project/bus.Send:1", "eventfamily.families": "order",
+	"outboxpayload.write": "example.com/project/outbox.Write:1", "outboxpayload.contract": "example.com/project/events",
+	"permissionstring.checks": "example.com/project/auth.Require:1", "permissionstring.registry": "example.com/project/perm",
 	"reportfield.deciding": "example.com/project/decide", "reportfield.reports": "example.com/project/peer.Report",
 	"sharedexport.exports": "example.com/project/shared.Name",
 	"registrycall.register": "example.com/project/registry.Add",
-	"promptflag.prompts": "example.com/project/ask.Confirm#1",
+	"promptflag.prompts": "example.com/project/ask.Confirm:1",
+	"terminalquery.rendering": "example.com/project/internal/ui$,example.com/project/internal/ui/",
 	"statewriter.writers": "example.com/project/state.Path@example.com/project/write",
-	"writehandle.handle": "example.com/project/store.Open", "writehandle.writers": "example.com/project"
+	"writehandle.handle": "example.com/project/store.Open", "writehandle.writers": "example.com/project",
+	"versionfield.write": "example.com/project/store.Write:2"
 }}`
 
 // The negative control: a tag with no folder prefix is not a version of a
