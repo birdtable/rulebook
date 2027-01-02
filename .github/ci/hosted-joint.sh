@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs the two command files of .github/ci/hosted/ in order with the pinned gragas, validates the book, prints its
-# change as a patch, proves every pair of the touched rules alone, and then lints two made-up projects
-# (hosted-joint-sample.sh). By a push of one trial branch alone, never landed; it pushes nothing.
+# Runs the two command files of .github/ci/hosted/ in order with the pinned gragas, validates the book, proves
+# every pair of the touched rules alone, and then lints two made-up projects (hosted-joint-sample.sh). No part
+# stops the next one: every fault is named at the end. The book's change is printed as a patch only where there is
+# none. By a push of one trial branch alone, never landed; it pushes nothing.
 # usage: bash .github/ci/hosted-joint.sh, from the repository's root, after .github/ci/prepare.sh
 set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
@@ -13,28 +14,34 @@ sha256sum --check <<'SUMS'
 cf4740a24a246da3596445eecc7b358d50fb49c575c9631402b4fc4bf233105b  .github/ci/hosted/second.sh
 SUMS
 
+failed=()
 before=${RUNNER_TEMP:?}/ids.before
 cp rulebook/ids.lock "$before"
 echo '=== first.sh'
-bash .github/ci/hosted/first.sh
+bash .github/ci/hosted/first.sh || failed+=(first.sh)
 echo '=== second.sh'
-bash .github/ci/hosted/second.sh
+bash .github/ci/hosted/second.sh || failed+=(second.sh)
 echo '=== gragas validate'
-gragas validate
+gragas validate || failed+=(validate)
 
 mapfile -t new < <(LC_ALL=C comm -13 <(LC_ALL=C sort "$before") <(LC_ALL=C sort rulebook/ids.lock))
 echo "new rules: ${new[*]}"
-[ "${#new[@]}" = 3 ] || { echo "::error::expected three new rules, found ${#new[@]}"; exit 1; }
+[ "${#new[@]}" = 3 ] || { echo "::error::expected three new rules, found ${#new[@]}"; failed+=(new-rules); }
+
+# A pair that places a config file which loads code is proven at the sandboxed level, which prove_tool gives the
+# rules netblock.txt names. The story tool's rule places one, so its line is part of the change.
+for rule in "${new[@]}"; do
+  [[ $rule != web.testing.* ]] ||
+    ! jq -e --arg id "$rule" 'select(.id == $id and .status == "trial")' rulebook/*/*/rules/*.jsonl >/dev/null ||
+    echo "eslint $rule" >>.github/ci/netblock.txt
+done
 
 echo '=== the change to the book'
+base=$(git rev-parse HEAD)
 git add -A
 git diff --cached --stat
 git diff --cached --binary >"$RUNNER_TEMP/book.patch"
-echo "== patch of $(git rev-parse HEAD), sha256 $(sha256sum "$RUNNER_TEMP/book.patch" | cut -d' ' -f1)"
-echo '== patch, gzip and base64'
-gzip -9 -n -c "$RUNNER_TEMP/book.patch" | base64 -w 100
-echo '== end of patch'
-git commit -q -m 'the book after both command files, on this runner alone'
+git commit -q --allow-empty -m 'the book after both command files, on this runner alone'
 
 touched=$RUNNER_TEMP/touched
 printf '%s\n' "${new[@]}" arch.layers.1 react.routing.11 code.size.3 gates.exemptions.1 >"$touched"
@@ -51,13 +58,16 @@ deal() { provable "$1"; }
 # Every touched rule is in force, and every tool with a pair of one has its setup below.
 while read -r rule; do
   status=$(jq -r --arg id "$rule" 'select(.id == $id) | .status' rulebook/*/*/rules/*.jsonl)
-  [ "$status" = active ] || [ "$status" = trial ] || { echo "::error::$rule is '$status', so its pairs cannot run"; exit 1; }
+  [ "$status" = active ] || [ "$status" = trial ] ||
+    { echo "::error::$rule is '$status', so its pairs are not run"; failed+=("status of $rule"); }
 done <"$touched"
 mapfile -t tools < <(jq -r --rawfile t "$touched" '($t | split("\n")) as $ids | select(.id as $i | $ids | index($i))
   | .bindings[]? | select(.pair != null) | .tool' rulebook/*/*/rules/*.jsonl | LC_ALL=C sort -u)
 echo "tools with a pair of a touched rule: ${tools[*]}"
 
-# The setups of prove-ast-grep.sh, prove-cruiser.sh, prove-eslint.sh and prove-golangci-lint.sh.
+# The setups of prove-ast-grep.sh, prove-cruiser.sh, prove-eslint.sh and prove-golangci-lint.sh. arch.layers.1 is
+# bound to dependency-cruiser too, which prove runs in golangci-lint's pass, so that pass sets it up as well: its
+# node then stands in a folder others cannot write.
 set_ast_grep() {
   cp .github/ci/prove-tools/package.json .github/ci/prove-tools/package-lock.json "$work/"
   npm ci --prefix "$work" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
@@ -87,6 +97,7 @@ set_eslint() {
 }
 set_golangci_lint() {
   local want root
+  set_dependency_cruiser
   want=$(pin go)
   root=$(GOTOOLCHAIN="go$want" go env GOROOT)
   cp -R "$root" "$work/go"
@@ -97,7 +108,6 @@ set_golangci_lint() {
   name_tool golangci-lint "$lint_version" "$work/golangci-lint"
 }
 
-failed=()
 for tool in "${tools[@]}"; do
   echo "=== prove $tool"
   git checkout -q -- .
@@ -124,5 +134,9 @@ echo '=== the made-up projects'
 js=$(printf '%s\n' "${new[@]}" | grep '^ts\.lint\.' | sort -V | head -n 1)
 bash .github/ci/hosted-joint-sample.sh "$js" || failed+=(samples)
 
-[ "${#failed[@]}" = 0 ] || { echo "::error::red: ${failed[*]}"; exit 1; }
+[ "${#failed[@]}" = 0 ] || { printf '::error::red: %s\n' "${failed[@]}"; exit 1; }
 echo 'every check passed'
+echo "== patch of $base, sha256 $(sha256sum "$RUNNER_TEMP/book.patch" | cut -d' ' -f1)"
+echo '== patch, gzip and base64'
+gzip -9 -n -c "$RUNNER_TEMP/book.patch" | base64 -w 100
+echo '== end of patch'

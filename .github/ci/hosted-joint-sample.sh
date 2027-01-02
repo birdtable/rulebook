@@ -20,9 +20,15 @@ ended() {
 	jq -e '[.[].messages[] | select(.fatal)] | length == 0' "$2" >/dev/null || { echo "$1 unread"; return; }
 	echo "$1 $(jq -r --arg rule "$3" '[.[].messages[] | select(.ruleId == $rule) | .severity] | max // "-"' "$2")"
 }
-planted='[{"messages":[{"ruleId":"a/b","severity":1},{"ruleId":"a/c","severity":2}]}]'
-[ "$(ended 1 <(echo "$planted") a/b),$(ended 0 <(echo "$planted") a/d),$(ended 1 <(echo '[{"messages":[{"fatal":true}]}]') a/b)" = "1 1,0 -,1 unread" ] ||
-	{ echo "::error::the planted findings were misread"; exit 1; }
+work=$(mktemp -d "${RUNNER_TEMP:?}/joint.XXXXXX")
+failed=0
+
+# ended reads its file twice, so the planted findings stand in files.
+echo '[{"messages":[{"ruleId":"a/b","severity":1},{"ruleId":"a/c","severity":2}]}]' >"$work/planted.json"
+echo '[{"messages":[{"fatal":true}]}]' >"$work/fatal.json"
+wanted='1 1,0 -,1 unread'
+got="$(ended 1 "$work/planted.json" a/b),$(ended 0 "$work/planted.json" a/d),$(ended 1 "$work/fatal.json" a/b)"
+[ "$got" = "$wanted" ] || { echo "::error::the planted findings were misread: wanted '$wanted', got '$got'"; failed=1; }
 
 # The bad text of the rule's first pair, with its stand-in base class.
 bad_text() {
@@ -37,7 +43,6 @@ branches() {
 }
 [ "$(branches 13 | grep -c 'if (')" = 12 ] || { echo "::error::the function is not the complexity it says"; exit 1; }
 
-work=$(mktemp -d "${RUNNER_TEMP:?}/joint.XXXXXX")
 root=$PWD
 pinned_node "$work"
 samples_setup
@@ -45,7 +50,6 @@ samples_setup
 folder=$work/react
 set_up "$folder" react "eslint ast-grep"
 home=$work/home-react
-failed=0
 
 # lint <when> <file> <entry> <wanted> <maker> [arg...]: the text at <file>, ESLint's own exit code and findings.
 lint() {
@@ -62,16 +66,25 @@ lint() {
 # level <file> <entry>: the entry as ESLint works it out for that file.
 level() {
 	echo 'export const answer = 42;' >"$folder/$1"
-	in_project "$folder" "$home" node_modules/.bin/eslint --print-config "$1" >"$work/config.json"
+	if in_project "$folder" "$home" node_modules/.bin/eslint --print-config "$1" >"$work/config.json"; then
+		echo "the built config for $1: $2 $(jq -c --arg rule "$2" '.rules[$rule]' "$work/config.json")"
+	else
+		echo "::error::no built config for $1"
+		failed=1
+	fi
 	rm "$folder/$1"
-	echo "the built config for $1: $2 $(jq -c --arg rule "$2" '.rules[$rule]' "$work/config.json")"
 }
 
 echo "== $new: one bad text in a .cjs file and in a .ts file"
 level src/item.cjs constructor-super
 level src/item.ts constructor-super
-lint "paths" src/item.cjs constructor-super "* [12]" bad_text
-lint "paths" src/item.ts constructor-super "* -" bad_text
+if [ -f "rulebook/pairs/$new/1/bad/src/item.cjs" ]; then
+	lint "paths" src/item.cjs constructor-super "* [12]" bad_text
+	lint "paths" src/item.ts constructor-super "* -" bad_text
+else
+	echo "::error::not run, the bad text in .cjs and .ts: '$new' has no such pair"
+	failed=1
+fi
 
 # typescript-eslint turns this entry off for TypeScript files by itself, so the .ts file alone does not show that
 # paths arrived. The built preset does: each block that turns the entry on names files, and none a TypeScript one.
@@ -96,9 +109,13 @@ lint "without the lines" src/index.tsx complexity "* -" branches 13
 jq '.change = [{"rule":"code.size.3","tool":"eslint","key":"complexity","value":{"max":12},"reason":"our limit"}]
 	| .level = [{"for":"rule:code.size.3","is":"error"}]' "$work/pin.before" >"$pin"
 jq -c '{change, level}' "$pin"
-gg "$folder" preset --apply
-level src/index.tsx complexity
-lint "with the lines" src/index.tsx complexity "1 2" branches 13
-lint "with the lines" src/index.tsx complexity "* -" branches 12
+if gg "$folder" preset --apply; then
+	level src/index.tsx complexity
+	lint "with the lines" src/index.tsx complexity "1 2" branches 13
+	lint "with the lines" src/index.tsx complexity "* -" branches 12
+else
+	echo "::error::not run, 13 and 12 with the project's lines: the preset was not built"
+	failed=1
+fi
 
 exit "$failed"
