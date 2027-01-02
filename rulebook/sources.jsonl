@@ -5,6 +5,8 @@
 {"kind":"vendor-document","locator":"url:https://arethetypeswrong.github.io/","source_id":"are-the-types-wrong","title":"Are the types wrong? (arethetypeswrong)"}
 {"kind":"vendor-document","locator":"url:https://docs.astro.build/","source_id":"astro-docs","title":"Astro documentation"}
 {"kind":"vendor-document","locator":"url:https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/","source_id":"aws-dynamodb-docs","title":"Amazon DynamoDB Developer Guide (AWS)"}
+{"kind":"vendor-document","locator":"url:https://docs.aws.amazon.com/lambda/latest/dg/nodejs-handler.html","source_id":"aws-lambda-nodejs-handler","title":"AWS Lambda: Define Lambda function handler in Node.js"}
+{"kind":"vendor-document","locator":"url:https://github.com/aws/aws-lambda-nodejs-runtime-interface-client/blob/962ed28eefbc052389c4de4366b1c0c49ee08a13/src/function/callback-deprecation.ts","source_id":"aws-lambda-nodejs-runtime-callback","title":"AWS Lambda Node.js runtime: which handlers count as callback handlers"}
 {"kind":"study","locator":"doi:10.1145/2723372.2737784","source_id":"bailis-feral-concurrency-control","title":"Feral Concurrency Control: An Empirical Investigation of Modern Application Integrity (Bailis, Fekete, Franklin, Ghodsi, Hellerstein, Stoica), SIGMOD 2015"}
 {"kind":"vendor-document","locator":"url:https://bazel.build/concepts/build-files","source_id":"bazel-build-files","title":"Bazel: one build file per package, concepts/build-files"}
 {"kind":"vendor-document","locator":"url:https://github.com/bazel-contrib/bazel-gazelle","source_id":"bazel-gazelle","title":"Gazelle: generates build files and fails on a stale one with mode diff"}
@@ -99,6 +101,7 @@
 {"kind":"vendor-document","locator":"url:https://git-scm.com/docs/git-rerere","source_id":"git-rerere","title":"git: rerere, recorded resolutions under .git/rr-cache"}
 {"kind":"vendor-document","locator":"url:https://docs.github.com/en/repositories/working-with-files/managing-files/customizing-how-changed-files-appear-on-github","source_id":"github-linguist-generated","title":"GitHub: how changed files appear, and the linguist-generated attribute"}
 {"kind":"vendor-document","locator":"url:https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue","source_id":"github-merge-queue","title":"GitHub: managing a merge queue (queue branches that include the changes ahead)"}
+{"kind":"standard","locator":"url:https://google.aip.dev/136","source_id":"google-aip-136","title":"AIP-136: Custom methods (Google API Improvement Proposals)"}
 {"kind":"own-decision","locator":"repo:gragas/docs/spec.md","source_id":"gragas-spec-s73","title":"S73 and S61 of the gragas spec: a trait that switches rules off is a kind"}
 {"kind":"vendor-document","locator":"repo:go/api/README","source_id":"go-api-next","title":"Go: api/next, one file per proposal, joined at release"}
 {"kind":"vendor-document","locator":"repo:go/doc/README.md","source_id":"go-doc-next","title":"Go: doc/next, release-note fragments joined at the end of the cycle"}
