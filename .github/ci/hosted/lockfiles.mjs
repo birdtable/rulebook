@@ -201,7 +201,7 @@ const entries = [
 		good: { 'package.json': manifest(uses), 'pnpm-lock.yaml': overridden },
 		bad: { 'package.json': manifest(uses), 'pnpm-lock.yaml': pnpmLock('^1.2.0') },
 		misses:
-			"Compares what a pnpm-lock.yaml of version 6 or 9 records as asked for with each package.json it records. It is not an install: a locked version outside its range is not seen. A name the lockfile's own overrides changes is not compared. A workspace the lockfile does not record, and older lockfiles, are not compared.",
+			"Compares what a pnpm-lock.yaml of version 6 or 9 records as asked for with each package.json it records. It is not an install: a locked version outside its range is not seen. A name the lockfile's own overrides names is not compared in any package, also where the key sets it only under a parent. A workspace the lockfile does not record, and older lockfiles, are not compared.",
 	},
 	{
 		name: 'supply_install_1_npm_out_of_step',
