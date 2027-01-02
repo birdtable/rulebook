@@ -182,13 +182,13 @@ for (const e of entries) {
 			fs.writeFileSync(path.join(dir, name), text)
 		}
 	}
-	r.pairs = [...(r.pairs ?? []), { number, target: 'prose' }]
+	r.pairs = [...(r.pairs ?? []), { number, target: 'config' }]
 	const rego = [`package gragas.${e.name}\n`, ...['_prelude', ...e.parts].map(part)].join('\n')
 	r.bindings = [
 		...(r.bindings ?? []),
 		{
 			tool: 'conftest',
-			target: 'prose',
+			target: 'config',
 			entry: e.name,
 			options: { rego, read: 'lines', ...(e.today ? { today: true } : {}) },
 			severity: 'error',
