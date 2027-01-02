@@ -132,6 +132,7 @@ speed() (
 	# setting the project up ran check twice: the timed check asks every plugin and reads every config again.
 	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
 	echo "other kept folders taken out: $(forget_kept "$work/home-speed")"
+	code=0
 	began=$(date +%s%N)
 	gg "$work/speed" check --json >"$work/speed.out" 2>"$work/speed.err" || code=$?
 	ms=$((($(date +%s%N) - began) / 1000000))
