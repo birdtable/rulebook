@@ -1,0 +1,37 @@
+# Rules and entries written by the pinned gragas, their pairs proven, and one sample set up on them. By a push of one
+# trial branch alone, never landed. It reads the repository, holds no secret and pushes nothing. It approves plugins,
+# so it runs on a hosted runner alone.
+name: six
+on:
+  push:
+    branches: [trial/six-rows]
+permissions:
+  contents: read
+jobs:
+  book:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history and the tags: rule promote counts a rule's trial from the release tags.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/ci/prepare.sh
+      - run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - run: bash .github/ci/six-book.sh
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/ci/prepare.sh
+      - run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - run: bash .github/ci/sample-six/job.sh

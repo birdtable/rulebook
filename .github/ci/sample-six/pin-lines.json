@@ -1,0 +1,21 @@
+{
+  "tags": ["mark:module-names"],
+  "places": { "append-only-code": ["src/sign-ins/**"] },
+  "change": [
+    {
+      "rule": "code.naming.2",
+      "tool": "eslint",
+      "key": "check-file/folder-naming-convention",
+      "value": { "src/domains/*/": "KEBAB_CASE" },
+      "reason": "Only the direct folders of src/domains are the project's domain names."
+    }
+  ],
+  "skip": [
+    {
+      "rule": "web.testing.15",
+      "in": ["frontend"],
+      "reason": "The desktop shell's component tests need a DOM shim until they run in a browser engine.",
+      "until": "2027-04-01"
+    }
+  ]
+}

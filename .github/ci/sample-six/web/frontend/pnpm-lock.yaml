@@ -1,0 +1,6 @@
+lockfileVersion: '9.0'
+
+packages:
+
+  jsdom@30.1.3:
+    resolution: {integrity: sha512-example}
