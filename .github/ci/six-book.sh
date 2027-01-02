@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Adds the rules and entries of .github/ci/hosted/ with the pinned gragas and prints the patch. Then, on this runner
-# alone, promotes them and proves the pairs of the rules they touch, with the repository's own proof scripts held to
-# those rules. The patch printed is the one before the promotion.
+# Adds the rules and entries of .github/ci/hosted/ with the pinned gragas. Then, on this runner alone, promotes them
+# and proves the pairs of the rules they touch, with the repository's own proof scripts held to those rules. Only
+# where nothing was red does it print the patch, the one before the promotion.
 # usage: bash .github/ci/six-book.sh, from the repository's root, after .github/ci/prepare.sh
 set -euo pipefail
 . .github/ci/six.sh
@@ -10,10 +10,6 @@ start=$(git rev-parse HEAD)
 each add
 git diff --stat "$start" HEAD
 git diff --binary "$start" HEAD >"${RUNNER_TEMP:?}/book.patch"
-echo "== patch of $start, sha256 $(sha256sum "$RUNNER_TEMP/book.patch" | cut -d' ' -f1)"
-echo '== patch, gzip and base64'
-gzip -9 -n -c "$RUNNER_TEMP/book.patch" | base64 -w 100
-echo '== end of patch'
 
 echo '=== promoted on this runner alone, for the proof'
 each promote
@@ -38,4 +34,8 @@ for script in "prove-ast-grep 1 1" "prove-eslint 1 1" "prove-cruiser" "prove-lin
 	read -r -a words <<<"$script"
 	RUNNER_TEMP=$(mktemp -d "${RUNNER_TEMP:?}/proof.XXXXXX") timeout 30m bash ".github/ci/${words[0]}.sh" "${words[@]:1}" || failed+=("${words[0]}")
 done
-[ "${#failed[@]}" = 0 ] || { echo "::error::red: ${failed[*]}. The patch above is not to be taken."; exit 1; }
+[ "${#failed[@]}" = 0 ] || { echo "::error::red: ${failed[*]}. No patch is printed."; exit 1; }
+echo "== patch of $start, sha256 $(sha256sum "$RUNNER_TEMP/book.patch" | cut -d' ' -f1)"
+echo '== patch, gzip and base64'
+gzip -9 -n -c "$RUNNER_TEMP/book.patch" | base64 -w 100
+echo '== end of patch'

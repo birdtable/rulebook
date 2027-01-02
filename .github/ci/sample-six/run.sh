@@ -106,35 +106,65 @@ put() (
 	got put-named 0 "$(scanned ts-server '^dynamodb-writes-4-append-put' 'sign-ins/')"
 )
 
-web() (
+# The three web cases share one sample project and nothing else: each is a shell of its own, starts from the
+# project as set up, and adds its own pin line.
+web_sample() (
 	set -e
 	sample react-web ts code,tests,ts,web,react,gates,supply web-app
-	lines react-web '.change += $a.change | .skip += $a.skip'
+	git -C "$work/react-web" tag clean
+)
+
+fresh() {
+	git -C "$work/react-web" reset -q --hard clean
+	git -C "$work/react-web" clean -q -fd
+	git -C "$work/react-web" branch -f base
+}
+
+folder() (
+	set -e
+	fresh
+	lines react-web '.change += $a.change'
 	local file
 	for file in src/__test__/held.ts:folder-line src/domains/PriceList/index.ts:folder-domain; do
 		linted "${file#*:}" "$work/react-web" "$work/home-react-web" "${file%:*}" 'export const held = 1;' \
 			check-file/folder-naming-convention npx --no-install eslint "${file%:*}"
 	done
+)
+
+dom() (
+	set -e
+	fresh
+	lines react-web '.skip += $a.skip'
 	mkdir -p "$work/react-web/frontend" "$work/react-web/other"
 	cp "$here"/web/frontend/* "$work/react-web/frontend/"
 	got dom-exempt 0 "$(scanned react-web '^web-testing-15-dom-shim' '^frontend/')"
 	cp "$here"/web/frontend/* "$work/react-web/other/"
 	got dom-else 0 "$(scanned react-web '^web-testing-15-dom-shim' '^other/')"
-	git -C "$work/react-web" clean -q -fd -- frontend other
+)
+
+names() (
+	set -e
+	fresh
 	twins names-undeclared
 	lines react-web '.tags += $a.tags'
 	twins names-declared
 )
 
 # twins <step>: src/Price-list.ts beside the sample's src/price-list.tsx, judged by the project's own conftest line,
-# since check runs no tool. Where no conftest rule binds, there is no script and nothing to judge.
+# since check runs no tool. Without the script nothing is judged, and the step is red as not run.
 twins() {
 	local code=0 key=- run=.gragas/presets/conftest/run.sh
 	echo 'export const other = 1;' >"$work/react-web/src/Price-list.ts"
 	committed "$work/react-web" "$1"
-	[ ! -f "$work/react-web/$run" ] || in_project "$work/react-web" "$work/home-react-web" sh "$run" >"$work/names.out" 2>&1 || code=$?
-	cat "$work/names.out" 2>/dev/null || true
-	! grep -q -F -- "$names_rule" "$work/names.out" 2>/dev/null || key=$names_rule
+	if [ -f "$work/react-web/$run" ]; then
+		in_project "$work/react-web" "$work/home-react-web" sh "$run" >"$work/names.out" 2>&1 || code=$?
+		cat "$work/names.out"
+		echo "$1: ran $run, exit $code"
+		! grep -q -F -- "$names_rule" "$work/names.out" || key=$names_rule
+	else
+		code=not-run
+		echo "::error::$1: not run, the project has no $run"
+	fi
 	got "$1" "$code" "$key"
 	rm -f "$work/names.out"
 	git -C "$work/react-web" reset -q --hard base
@@ -143,7 +173,18 @@ twins() {
 # Each block is a shell of its own, so that a red one hides none of the others.
 # Not "block || ...", which would switch set -e off inside the block.
 set +e
-for block in lint put web; do
-	"$block"
-	[ $? = 0 ] || echo "::error::sample-six: $block stopped"
-done
+run() {
+	"$1"
+	local code=$?
+	[ "$code" = 0 ] || echo "::error::sample-six: $1 stopped"
+	return "$code"
+}
+run lint
+run put
+if run web_sample; then
+	run folder
+	run dom
+	run names
+else
+	echo "::error::sample-six: not run: folder, dom and names, because the web sample was not set up"
+fi

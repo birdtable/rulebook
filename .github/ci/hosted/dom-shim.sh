@@ -47,7 +47,7 @@ rule.bindings.push({
   run_point: 'commit',
   pair: 4,
   pair_path: 'pnpm-lock.yaml',
-  misses: 'Reads the entries under packages in a pnpm lock file, so a shim another package brings in is refused too. A peer dependency that is only named is not. The lock files of other package managers are not read.',
+  misses: 'Reads the entries under packages in a pnpm lock file, so a shim another package brings in is refused too. A peer dependency that is only named is not. package-lock.json and the lock files of other package managers are not read, so a shim that comes in there only through another package passes.',
   options: {
     files: ['**/pnpm-lock.yaml'],
     language: 'yaml',

@@ -7,10 +7,14 @@ sha256sum -c .github/ci/hosted/SUMS
 names="naming-and-cycles append-put bridge harness module-names dom-shim"
 failed=()
 # each <add|promote>: every command file, and not one of them stops the next. What a good one wrote is committed on this
-# runner alone; what a red one half wrote is thrown away.
+# runner alone; what a red one half wrote is thrown away. A file whose add was red is not promoted.
 each() {
 	local name
 	for name in $names; do
+		if [ "$1" = promote ] && [[ " ${failed[*]} " = *" add:$name "* ]]; then
+			echo "::error::not run: promote $name, because its add was red"
+			continue
+		fi
 		echo "=== $1 $name"
 		if bash ".github/ci/hosted/$name.sh" "$1" && gragas validate; then
 			git add -A
