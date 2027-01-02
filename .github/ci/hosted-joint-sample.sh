@@ -73,6 +73,22 @@ level src/item.ts constructor-super
 lint "paths" src/item.cjs constructor-super "* [12]" bad_text
 lint "paths" src/item.ts constructor-super "* -" bad_text
 
+# typescript-eslint turns this entry off for TypeScript files by itself, so the .ts file alone does not show that
+# paths arrived. The built preset does: each block that turns the entry on names files, and none a TypeScript one.
+cat >"$folder/blocks.mjs" <<'JS'
+import preset from './.gragas/presets/eslint/eslint.config.mjs';
+const on = [preset].flat(Infinity).filter((block) => {
+	const set = block.rules?.['constructor-super'];
+	return set !== undefined && ![0, 'off'].includes([set].flat()[0]);
+});
+const files = on.map((block) => (block.files ?? []).flat());
+console.log('blocks that turn constructor-super on, by their files:', JSON.stringify(files));
+const typescript = (glob) => /[.{,]([cm]?ts|tsx)\b/.test(glob);
+process.exit(on.length > 0 && files.every((globs) => globs.length > 0 && !globs.some(typescript)) ? 0 : 1);
+JS
+in_project "$folder" "$home" node blocks.mjs || { echo "::error::the built preset does not hold constructor-super to JavaScript files"; failed=1; }
+rm "$folder/blocks.mjs"
+
 echo "== code.size.3: complexity 12, at error, by the project's own lines"
 pin=$folder/.gragas/pin.json
 cp "$pin" "$work/pin.before"
