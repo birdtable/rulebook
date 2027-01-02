@@ -1,0 +1,45 @@
+{
+ "id": "service.outbound.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-outbound-4-callee-host",
+   "value": {
+    "any": [
+     {
+      "kind": "string",
+      "regex": "(execute-api\\.[\\w-]+\\.amazonaws\\.com|lambda-url\\.[\\w-]+\\.on\\.aws)"
+     },
+     {
+      "kind": "template_string",
+      "regex": "(execute-api\\.[\\w-]+\\.amazonaws\\.com|lambda-url\\.[\\w-]+\\.on\\.aws)"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/client.ts",
+   "misses": "An API Gateway or function URL host written in TypeScript source. Other hosts, a bare gateway id and other languages are not checked.",
+   "options": {
+    "files": [
+     "src/**/*.ts"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "typescript",
+    "message": "service.outbound.4: a callee host comes from configuration (rulebook data/service, outbound)"
+   }
+  }
+ ]
+}

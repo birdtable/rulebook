@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"planner-cases","version":"1.0.0","args":["planner.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":657,"sha256":"3e5d6e9c7f93f0dfcf7212fd0c1322539e974accec8e6ad7e527d5413a3b9c77"}]}]}

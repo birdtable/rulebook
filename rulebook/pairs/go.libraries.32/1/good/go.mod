@@ -4,4 +4,4 @@ go 1.27.4
 
 require github.com/birdtable/go-proc v0.0.0
 
-replace github.com/birdtable/go-proc => ./standin/proc
+replace github.com/birdtable/go-proc => ./testdata/proc

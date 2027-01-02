@@ -1,0 +1,9 @@
+[
+  {
+    "example": "filler.json",
+    "line": "The list of the filler words refused in docs.",
+    "one": true,
+    "place_id": "filler-list",
+    "shape": "paths"
+  }
+]

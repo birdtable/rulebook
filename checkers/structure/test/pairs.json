@@ -1,4 +1,5 @@
 [
+	{"entry":"go-layout-1","pair":"go.layout.1/1","path":"pkg/store/store.go"},
 	{"entry":"arch-decisions-2","pair":"arch.decisions.2/1","path":"internal/mail/send.go"},
 	{"entry":"arch-layers-12","pair":"arch.layers.12/1","path":"src/loose.ts"},
 	{"entry":"arch-shared-1","pair":"arch.shared.1/1","path":"go.mod"},
@@ -7,5 +8,17 @@
 	{"entry":"arch-structure-4","pair":"arch.structure.4/1","path":"package.json"},
 	{"entry":"arch-structure-6","pair":"arch.structure.6/1","path":"internal/helpers/b.go"},
 	{"entry":"arch-structure-9","pair":"arch.structure.9/1","path":"commands.txt"},
-	{"entry":"arch-structure-10","pair":"arch.structure.10/1","path":"internal/a/doc.go"}
+	{"entry":"arch-structure-10","pair":"arch.structure.10/1","path":"internal/a/doc.go"},
+	{"entry":"service-contract-18","pair":"service.contract.18/1","path":"internal/api/disks.go"},
+	{"entry":"arch-ports-2","pair":"arch.ports.2/1","path":"internal/core/run.go"},
+	{"entry":"arch-ports-17","pair":"arch.ports.17/1","path":"internal/port/fake/fake.go"},
+	{"entry":"arch-shared-2","pair":"arch.shared.2/1","path":"shared/table.go"},
+	{"entry":"arch-shared-10","pair":"arch.shared.10/1","path":"shared/clock/README.md"},
+	{"entry":"arch-shared-14","pair":"arch.shared.14/1","path":"owner.json"},
+	{"entry":"supply-intake-2","pair":"supply.intake.2/1","path":"closures.json"},
+	{"entry":"sst-constructs-2","pair":"sst.constructs.2/1","path":"infra/api.ts"},
+	{"entry":"web-content-7","pair":"web.content.7/1","path":"src/page.ts"},
+	{"entry":"arch-ports-16","pair":"arch.ports.16/1","path":"internal/core/core.go"},
+	{"entry":"go-concurrency-6","pair":"go.concurrency.6/1","path":"internal/app/run.go"},
+	{"entry":"store-schemas-1","pair":"store.schemas.1/1","path":"data/labels.json"}
 ]

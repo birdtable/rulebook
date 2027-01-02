@@ -1,0 +1,9 @@
+[
+  {
+    "example": "CHANGELOG.md",
+    "line": "The changelog of the releases.",
+    "one": true,
+    "place_id": "changelog",
+    "shape": "paths"
+  }
+]

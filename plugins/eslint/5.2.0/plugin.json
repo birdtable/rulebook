@@ -4,8 +4,15 @@
     "off-entries",
     "entry-except",
     "built-results",
-    "compare-unseen"
+    "compare-unseen",
+    "pair-trees",
+    "run-line-shown",
+    "entry-checker",
+    "installed-at",
+    "installed-link",
+    "version-ends-at"
   ],
+  "pair_trees": true,
   "kind": "tool",
   "name": "eslint",
   "version": "5.2.0",
@@ -23,17 +30,26 @@
     "findings",
     "rank",
     "build",
-    "compare"
+    "compare",
+    "report",
+    "comments"
   ],
   "delivery": "extend",
   "extends": true,
   "warning": true,
+  "config": {
+    "files": ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", "eslint.config.mts", "eslint.config.cts"],
+    "project": true
+  },
+  "comments": {
+    "files": ["**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.astro"]
+  },
   "config_loads_code": true,
   "code_configs": ["package.json"],
   "build": {
     "names": [
       "eslint.config.mjs",
-      "eslint.shown.json"
+      "eslint.shown.mjs"
     ],
     "inputs": [],
     "mark": true,
@@ -97,11 +113,24 @@
       {
         "name": "eslint-plugin-storybook",
         "versions": "=11.0.6"
+      },
+      {
+        "name": "astro-eslint-parser",
+        "versions": "=1.4.0"
+      },
+      {
+        "name": "eslint-import-resolver-typescript",
+        "versions": "=4.4.6"
+      },
+      {
+        "name": "eslint-plugin-better-tailwindcss",
+        "versions": "=4.12.0"
       }
     ]
   },
   "wiring": {
     "run_line": "node_modules/.bin/eslint .",
+    "run_line_shown": "node_modules/.bin/eslint --config {shown} .",
     "install": [
       "npm",
       "install",
@@ -116,6 +145,7 @@
       "@tanstack/eslint-plugin-query@5.108.6",
       "eslint-plugin-import-x@4.19.0",
       "eslint-plugin-jsx-a11y-x@0.2.1",
+      "eslint-plugin-better-tailwindcss@4.12.0",
       "eslint-plugin-react@7.37.5",
       "@eslint-react/eslint-plugin@5.28.8",
       "eslint-plugin-react-hooks@7.1.1",
@@ -127,7 +157,8 @@
       "eslint-plugin-react-refresh@0.5.8",
       "eslint-plugin-storybook@11.0.6",
       "@typescript-eslint/scope-manager@8.74.0",
-      "@typescript-eslint/utils@8.74.0"
+      "@typescript-eslint/utils@8.74.0",
+      "astro-eslint-parser@1.4.0"
     ],
     "install_plugin": [
       "npm",
@@ -138,6 +169,9 @@
       "{name}@{versions}"
     ]
   },
+  "installed_at": ["node_modules/.pnpm/eslint@{version}/node_modules/eslint"],
+  "installed_link": "node_modules/eslint",
+  "version_ends_at": "_",
   "resolve_from": "node_modules",
   "locate": {
     "manifest": "package.json",
@@ -159,5 +193,5 @@
   "waive": {
     "comment": "// eslint-disable-next-line {entry} -- gragas waiver {waiver}"
   },
-  "wasm": "sha256:5dff4ec92648a80efe36fd461e2f78c2d4ce8c5fd7c627310b73d4a4e0a5a3b1"
+  "wasm": "sha256:ca7c6c261e97918d9e1ab0c8227db2622cabd8f0cbbdae37cb72433603c6e3d5"
 }

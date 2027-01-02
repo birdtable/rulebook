@@ -1,0 +1,7 @@
+{
+  "example": "verbs.json",
+  "line": "The file of the verbs a command may use.",
+  "one": true,
+  "place_id": "command-verbs",
+  "shape": "paths"
+}

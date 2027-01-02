@@ -1,0 +1,2 @@
+example.com/shared/ledger
+example.com/shared/money

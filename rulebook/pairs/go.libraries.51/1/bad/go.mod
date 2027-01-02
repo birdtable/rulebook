@@ -4,4 +4,4 @@ go 1.27.4
 
 require github.com/benbjohnson/clock v0.0.0
 
-replace github.com/benbjohnson/clock => ./standin/clock
+replace github.com/benbjohnson/clock => ./testdata/clock

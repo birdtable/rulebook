@@ -1,0 +1,29 @@
+{
+  "cases": {
+    "dirty": [
+      "sh",
+      "planner.sh",
+      "dirty"
+    ],
+    "range": [
+      "sh",
+      "planner.sh",
+      "range"
+    ],
+    "graph": [
+      "sh",
+      "planner.sh",
+      "graph"
+    ],
+    "global": [
+      "sh",
+      "planner.sh",
+      "global"
+    ],
+    "unplaced": [
+      "sh",
+      "planner.sh",
+      "unplaced"
+    ]
+  }
+}

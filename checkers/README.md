@@ -24,15 +24,21 @@ row in `rulebook/checkers.jsonl`.
 | `web-budget` | the checks that a web program's budgets only shrink |
 | `docs` | the checks of a project's documents and the files they name |
 | `change-records` | the checks that a change brings its record: intake, signatures, documents, contract tests, ids, budgets |
+| `dependency-records` | the checks of dependency records: age waivers, pilots, peer ranges, the ban and test-only lists, a shared package's manifest |
+| `measure-records` | the checks of the records of gate costs, shape rule rates and pilot lists |
 | `command-tree` | the checks of a program's stored command tree and the files beside it |
 | `copied-files` | the checks of copied and generated files |
+| `contracts` | the checks of a program's committed API and event contract: its schemas, its readers and its pins |
+| `env-files` | the checks of a repository's environment files: a key named like a secret where the browser can read it |
 | `fuzz-targets` | tests.generated.1: a parser package has a fuzz target with seeds checked in |
+| `test-records` | the writers of the recorded runs gragas judges a project's tests, checks and lint by: they judge nothing |
 | `rulebook-checks` | the program that runs the `check(input)` checkers in a project's CI |
 | `structure` | the checks of a project's folders, owners, lists and dependencies |
 | `name-lists` | the checks of a name or a list a project keeps, compared with its code |
 | `layers` | the checks of a project's declared layers and modules against its paths and imports |
 | `sql-files` | the check of migrations and SQLite schema files |
 | `unit-files` | the check of systemd and launchd service files |
+| `schema-run` | the script that replays migrations in a project's CI and records what the live schema holds: it judges nothing |
 
 A checker's tests lie in its `test/` folder (`tsconfig-overlay` has `against-compiler/` too); `go-analyzers` keeps them beside its packages under `internal/` as well.
 
@@ -48,6 +54,8 @@ Every `check(input)` reads its input through `input.mjs`, a file each checker's 
  base?: {files, sha256?, links?, submodules?}}
 ```
 
+- `made` holds, by the name the entry gave it, a file the CI wrote, `{path, sha256, bytes, text or null}`, or a
+  folder, `{path, files}`. None of them is tracked, and none is among `files`.
 - `files` holds every tracked file, `null` where it is there without text. A check that reads such a path leaves
   its entry not judged. A scan of every file passes over a binary file by its name, a link to a tracked file
   of the same ending and a submodule, whose content is not the project's.

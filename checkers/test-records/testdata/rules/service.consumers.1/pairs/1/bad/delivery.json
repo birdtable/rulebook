@@ -1,0 +1,15 @@
+{
+  "message": "message.json",
+  "deliver": [
+    "sh",
+    "deliver.sh"
+  ],
+  "state": [
+    "cat",
+    "orders.log"
+  ],
+  "taken": [
+    "sh",
+    "taken.sh"
+  ]
+}

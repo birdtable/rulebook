@@ -1,0 +1,24 @@
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      lint-kit:
+        specifier: 1.0.0
+        version: 1.0.0(typescript@6.0.2)
+
+packages:
+
+  lint-kit@1.0.0:
+    resolution: {integrity: sha512-x}
+    peerDependencies:
+      typescript: '>=4.8 <6'
+
+snapshots:
+
+  lint-kit@1.0.0(typescript@6.0.2):
+    dependencies:
+      typescript: 6.0.2
+
+  typescript@6.0.2: {}

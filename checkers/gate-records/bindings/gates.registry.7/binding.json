@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-packs",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/packs/web.json",
+    "options": {
+      "places": {
+        "registry": null,
+        "packs": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file",
+      "/places/packs": "rule-packs"
+    },
+    "unbound": "Needs the places registry and packs, which the rulebook-checks plugin does not write yet.",
+    "misses": "A pack is JSON with pack, rows and exemptions. That a project's rendered config equals the base and its packs is not compared, and an exempt field on a base row is not read. That a reason is true is not judged."
+  }
+]

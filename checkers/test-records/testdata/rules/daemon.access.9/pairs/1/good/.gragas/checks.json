@@ -1,0 +1,1 @@
+{"checks":[{"command":"believes-nobody trust.json","rule":"daemon.access.9","wired":{"file":".github/workflows/ci.yml","name":"trust"}}],"format":1}

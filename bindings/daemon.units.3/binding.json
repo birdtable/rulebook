@@ -1,0 +1,53 @@
+{
+ "id": "daemon.units.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "unit-files/restart",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "deploy/appd.service",
+   "misses": "A systemd restart after a clean exit, or without backoff, limit and window. A one-shot job's place and the restart count in the health document are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders"
+   }
+  },
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "unit-files/keep-alive",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "deploy/com.example.appd.plist",
+   "misses": "A launchd KeepAlive that restarts after a clean exit. ThrottleInterval, a one-shot job's place and the restart count are not checked.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders"
+   }
+  }
+ ]
+}

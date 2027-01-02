@@ -1,0 +1,11 @@
+{
+  "refactors": [
+    {
+      "paths": [
+        "src/api/**"
+      ],
+      "test": "test/a.contract.test.ts",
+      "commit": "0123456789012345678901234567890123456789"
+    }
+  ]
+}

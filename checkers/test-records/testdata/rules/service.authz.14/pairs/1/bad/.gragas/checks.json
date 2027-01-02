@@ -1,0 +1,1 @@
+{"checks":[{"command":"hidden-stays-hidden hidden.json","rule":"service.authz.14","wired":{"file":".github/workflows/ci.yml","name":"hidden"}}],"format":1}

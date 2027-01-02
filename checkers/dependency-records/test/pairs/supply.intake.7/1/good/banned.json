@@ -1,0 +1,11 @@
+{
+  "banned": [
+    {
+      "name": "node-fetch",
+      "trigger": "a runtime with no fetch",
+      "family": [
+        "node-fetch"
+      ]
+    }
+  ]
+}

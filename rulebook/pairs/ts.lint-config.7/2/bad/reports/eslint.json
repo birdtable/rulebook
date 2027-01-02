@@ -1,0 +1,10 @@
+[
+ {
+  "filePath": "/runner/work/shop/vite.config.ts",
+  "messages": [
+   {
+    "message": "File ignored because of a matching ignore pattern."
+   }
+  ]
+ }
+]

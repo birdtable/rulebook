@@ -1,9 +1,6 @@
 package ledger
 
-import (
-	"flag"
-)
+import "flag"
 
-func Check() bool {
-	return flag.Bool("x", false, "") != nil
-}
+// Limit is the most entries a run reads.
+var Limit = flag.Int("limit", 10, "most entries")

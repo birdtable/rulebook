@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"module-suite","version":"1.0.0","args":["modules.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":499,"sha256":"3e8b4f6d03753a3d48e6981e03e25f6535cc4a2f578dac1bd6e11bf969cd1c66"}]}]}

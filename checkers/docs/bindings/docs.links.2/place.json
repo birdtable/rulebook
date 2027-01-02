@@ -1,0 +1,9 @@
+[
+  {
+    "example": "rules.jsonl",
+    "line": "The list of the rule ids the project cites.",
+    "one": true,
+    "place_id": "rule-list",
+    "shape": "paths"
+  }
+]

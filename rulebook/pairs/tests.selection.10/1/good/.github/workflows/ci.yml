@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  oracle:
+    runs-on: ubuntu-latest
+    steps:
+      - run: oracle judged.json select.sh

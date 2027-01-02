@@ -1,0 +1,4 @@
+{"form":1,"items":3,"kind":"test","id":"r","commit":"dddddddddddddddddddddddddddddddddddddddd","began":"b","ended":"e","result":"pass","where":{"host":"local"}}
+{"item":"probe","from":"own","method":"POST","route":"/jobs","status":200}
+{"item":"probe","from":"same-site","method":"POST","route":"/jobs","status":403}
+{"item":"probe","from":"other","method":"POST","route":"/jobs","status":403}

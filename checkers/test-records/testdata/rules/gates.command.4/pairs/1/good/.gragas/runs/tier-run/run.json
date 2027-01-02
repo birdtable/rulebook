@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"tier-run","version":"1.0.0","args":["tiers.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":425,"sha256":"4150268ce442c68368d2958adb1b52028769b10846ecaf563b37d79b5c66ec61"}]}]}

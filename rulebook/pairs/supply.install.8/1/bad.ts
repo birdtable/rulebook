@@ -1,2 +1,2 @@
-import { size } from "unlisted-package";
-export const total = size;
+import type { Config } from "tailwindcss";
+export const theme: Config = {};

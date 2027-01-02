@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"identity-at-the-edge","version":"1.0.0","args":["edge.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":877,"sha256":"6817c11d1d94f05c622dd948f0b996819f48f5da234f58a1b85fc1e2a091287f"}]}]}

@@ -1,0 +1,17 @@
+{
+  "rules": [
+    {
+      "id": "api.errors.1",
+      "status": "active",
+      "check": "lint/errors",
+      "tier": "commit",
+      "budget_s": 5,
+      "plant": "plants/errors/bad.go",
+      "control": "plants/errors/good.go",
+      "refusal": "plants/errors/empty",
+      "two_sided": true,
+      "level": "gate",
+      "other_plant": "plants/errors/other.go"
+    }
+  ]
+}

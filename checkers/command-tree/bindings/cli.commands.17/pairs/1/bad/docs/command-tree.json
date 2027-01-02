@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "p add",
+      "state": "built",
+      "positionals": "",
+      "flags": [
+        {
+          "name": "dry-run",
+          "type": "bool",
+          "default": "",
+          "usage": "x"
+        }
+      ],
+      "exits": [
+        {
+          "word": "done",
+          "code": 0
+        }
+      ],
+      "json_kind": "plan"
+    }
+  ]
+}

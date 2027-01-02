@@ -1,0 +1,48 @@
+{
+  "contract": 4,
+  "needs": ["off-entries", "installed-at", "installed-link", "version-ends-at"],
+  "kind": "tool",
+  "name": "cspell",
+  "version": "4.0.0",
+  "tool": "cspell",
+  "tool_versions": ">=10.4.0 <11.0.0",
+  "targets": ["source", "prose"],
+  "provides": ["plan", "entries", "findings", "build", "compare"],
+  "delivery": "place",
+  "extends": true,
+  "warning": false,
+  "config_loads_code": true,
+  "code_configs": ["package.json", ".cspell.json", "cspell.json", ".cSpell.json", "cSpell.json", ".cspell.jsonc", "cspell.jsonc", ".cspell.config.json", ".cspell.config.jsonc", ".cspell.config.yaml", ".cspell.config.yml", ".cspell.config.mjs", ".cspell.config.cjs", ".cspell.config.js", ".cspell.config.toml", ".cspell.config.mts", ".cspell.config.ts", ".cspell.config.cts", "cspell.config.json", "cspell.config.jsonc", "cspell.config.yaml", "cspell.config.yml", "cspell.config.mjs", "cspell.config.cjs", "cspell.config.js", "cspell.config.toml", "cspell.config.mts", "cspell.config.ts", "cspell.config.cts", ".cspell.yaml", ".cspell.yml", "cspell.yaml", "cspell.yml", ".pnp.cjs", ".pnp.js"],
+  "config": {"files": [".cspell.json", "cspell.json", ".cspell.jsonc", "cspell.jsonc", ".cspell.config.json", ".cspell.config.jsonc", ".cspell.config.yaml", ".cspell.config.yml", "cspell.config.json", "cspell.config.jsonc", "cspell.config.yaml", "cspell.config.yml", ".cspell.yaml", ".cspell.yml", "cspell.yaml", "cspell.yml"]},
+  "build": {"names": ["shared.cspell.jsonc", "shown.json"], "inputs": [], "mark": true},
+  "place": ["shared.cspell.jsonc"],
+  "setting": {"file": "shared.cspell.jsonc", "at": "/import", "form": "list"},
+  "wiring": {
+    "run_line": "node_modules/.bin/cspell lint --no-progress .",
+    "install": [
+      "npm",
+      "install",
+      "--save-dev",
+      "--save-exact",
+      "cspell@10.4.0",
+      "@cspell/cspell-json-reporter@10.4.0"
+    ]
+  },
+  "installed_at": ["node_modules/.pnpm/cspell@{version}/node_modules/cspell"],
+  "installed_link": "node_modules/cspell",
+  "version_ends_at": "_",
+  "resolve_from": "node_modules",
+  "locate": {"manifest": "package.json", "name": "/name", "version": "/version"},
+  "programs": [
+    {
+      "id": "cspell",
+      "versions": ">=10.4.0 <11.0.0",
+      "version_argv": ["--version"],
+      "manifest": "node_modules/cspell/package.json",
+      "script_at": "/bin/cspell",
+      "interpreter": "node"
+    }
+  ],
+  "waive": {"comment": "<!-- cspell:disable-next-line --> <!-- gragas waiver {waiver} -->"},
+  "wasm": "sha256:509e294b34675ee9dfc5460b13d09886c1fde0eb42e4bb11150e397c888e6975"
+}

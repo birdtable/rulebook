@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-run-once",
+  "value": "run-once",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/run-once/record.jsonl",
+  "misses": "Only the runs the runner wrote down are seen; a run it left out counts for nothing."
+}

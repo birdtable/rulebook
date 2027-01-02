@@ -1,0 +1,1 @@
+{"checks":[{"command":"shelf uninstall","recorded":{"folder":"work"},"rule":"cli.commands.5","wired":{"file":".husky/pre-push"}}],"format":1}
