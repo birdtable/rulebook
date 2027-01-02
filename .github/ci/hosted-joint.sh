@@ -120,7 +120,9 @@ done
 git checkout -q -- .
 git clean -fdqx
 echo '=== the made-up projects'
-bash .github/ci/hosted-joint-sample.sh "${new[0]}" || failed+=(samples)
+# The first file's ts.lint rule is the lower number of the two, which is not the first by letters.
+js=$(printf '%s\n' "${new[@]}" | grep '^ts\.lint\.' | sort -V | head -n 1)
+bash .github/ci/hosted-joint-sample.sh "$js" || failed+=(samples)
 
 [ "${#failed[@]}" = 0 ] || { echo "::error::red: ${failed[*]}"; exit 1; }
 echo 'every check passed'
