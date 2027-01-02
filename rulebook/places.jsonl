@@ -96,6 +96,7 @@
 {"example":"jargon.json","line":"The list of the words of the project's own that a reader does not know.","one":true,"place_id":"jargon-list","shape":"paths"}
 {"example":["e2e/**/*.ts"],"line":"The files of the journeys.","place_id":"journey-tests","shape":"paths"}
 {"example":"journeys.json","line":"The file that lists the journeys.","one":true,"place_id":"journeys-file","shape":"paths"}
+{"example":"camel","line":"The casing of the JSON fields: flat, camel, pascal, kebab, cobol, snake or macro.","one":true,"place_id":"json-field-casing","shape":"words"}
 {"example":"lists/kept.txt","line":"The file of kept schemas, one a line.","one":true,"place_id":"kept-schemas","shape":"paths"}
 {"example":"src/keys","line":"The folder of the functions that build keys.","one":true,"place_id":"key-layer","shape":"paths"}
 {"example":"stack.json","line":"The table of the packages each kind of project may require.","one":true,"place_id":"kind-stack","shape":"paths"}
@@ -107,6 +108,7 @@
 {"example":["ui/*"],"line":"The folders of the terminal look's components, one each.","place_id":"look-components","shape":"paths"}
 {"example":["internal/cli/ui/**"],"exempts":true,"line":"The package of the terminal look and its generated file.","place_id":"look-module","shape":"paths"}
 {"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}
+{"example":"macro","line":"The casing of the machine values: flat, camel, pascal, kebab, cobol, snake or macro.","one":true,"place_id":"machine-value-casing","shape":"words"}
 {"example":"template/managed.txt","line":"The files the template manages.","one":true,"place_id":"managed-list","shape":"paths"}
 {"example":["package.json"],"line":"The dependency manifests.","place_id":"manifests","shape":"paths"}
 {"example":["src/markup.ts"],"exempts":true,"line":"The one module that writes raw markup.","place_id":"markup-funnel","shape":"paths"}
@@ -155,6 +157,7 @@
 {"example":["example.com/project/ui.Ask:2"],"line":"The functions that ask a question, each as import/path.Func:n, n the argument that names the answering flag, from 1.","place_id":"prompt-functions","shape":"words"}
 {"example":["src/events/publish/**","internal/publish/**","publish/**"],"exempts":true,"line":"The package that validates an event and sends it.","place_id":"publisher-files","shape":"paths"}
 {"example":"tests/quarantine.json","line":"The file of the tests in quarantine.","one":true,"place_id":"quarantine-file","shape":"paths"}
+{"example":"snake","line":"The casing of the query parameters: flat, camel, pascal, kebab, cobol, snake or macro.","one":true,"place_id":"query-parameter-casing","shape":"words"}
 {"example":"template/questions.json","line":"The template's questions.","one":true,"place_id":"question-file","shape":"paths"}
 {"example":["Makefile",".github/workflows/release.yml"],"line":"The files that run the tests with the race detector.","place_id":"race-runs","shape":"paths"}
 {"example":"test/readers.txt","line":"The file of the readers' names, one a line.","one":true,"place_id":"reader-names","shape":"paths"}
