@@ -37,7 +37,7 @@ Object.assign(rule, {
 			pair: 1,
 			pair_path: "migrations/0009_parcels.sql",
 			misses:
-				"A statement in a DO block is not read, and in a file with its own transaction no statement is judged. Only some statements are judged: a new type, view or trigger, and added rows, are not.",
+				"A statement inside a DO block is not read, and no statement is judged in a file with its own BEGIN. A new type, view or trigger, and added rows, are not judged either.",
 		},
 	],
 });
