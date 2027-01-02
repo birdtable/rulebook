@@ -6,6 +6,7 @@
     "keep"
   ],
   "seconds": 60,
+  "steps": "explain-only",
   "files": [
     {
       "path": "home/behaviour",

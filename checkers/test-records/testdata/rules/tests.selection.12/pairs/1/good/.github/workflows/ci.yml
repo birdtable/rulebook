@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  releases:
+    runs-on: ubuntu-latest
+    steps:
+      - run: release-full releases.jsonl

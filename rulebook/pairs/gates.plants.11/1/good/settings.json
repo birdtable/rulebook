@@ -1,0 +1,18 @@
+{
+  "settings": {
+    "max-lines": {
+      "probe": [
+        "sh",
+        "probe.sh"
+      ],
+      "change": [
+        "sh",
+        "change.sh"
+      ],
+      "restore": [
+        "sh",
+        "restore.sh"
+      ]
+    }
+  }
+}

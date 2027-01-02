@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"tier-times","version":"1.0.0","args":["tiers.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":504,"sha256":"390f327c38b8b53559cfaae9650f76d598ab6a3f79232727a5b5e3f2aeeec7a4"}]}]}

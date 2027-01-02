@@ -1,0 +1,53 @@
+{
+ "id": "service.consumers.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-consumers-3-no-dead-letter",
+   "value": {
+    "kind": "new_expression",
+    "all": [
+     {
+      "has": {
+       "field": "constructor",
+       "regex": "^sst\\.aws\\.Queue$"
+      }
+     }
+    ],
+    "not": {
+     "has": {
+      "stopBy": "end",
+      "kind": "pair",
+      "regex": "^dlq\\b"
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "infra/queue.ts",
+   "misses": "An SST queue with no dlq, the dead-letter queue itself among them, which then carries its exception. Other subscriptions and the redrive are not checked.",
+   "options": {
+    "files": [
+     "infra/**/*.ts",
+     "stacks/**/*.ts",
+     "sst.config.ts"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "typescript",
+    "message": "service.consumers.3: every queue has a dead-letter path (rulebook data/service, consumers)"
+   }
+  }
+ ]
+}

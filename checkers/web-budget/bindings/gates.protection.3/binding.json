@@ -1,0 +1,21 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "web-budget/allowed-list-shrinks",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "allowed-console.json",
+    "options": {
+      "places": {
+        "lists": null
+      }
+    },
+    "fills": {
+      "/places/lists": "allowed-lists"
+    },
+    "misses": "Holds only the lists of allowed entries. A widened rule, plant, baseline, threshold or selector map, and a change to a golden, fixture or protected path, pass."
+  }
+]

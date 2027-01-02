@@ -1,0 +1,14 @@
+{
+  "pack": "web",
+  "rows": [
+    {
+      "id": "web.forms.1",
+      "when": "kind == 'demo'",
+      "narrows": [
+        {
+          "id": "shop.money.1"
+        }
+      ]
+    }
+  ]
+}

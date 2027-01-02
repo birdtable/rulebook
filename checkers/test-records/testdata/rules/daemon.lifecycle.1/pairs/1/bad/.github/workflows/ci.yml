@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  revert:
+    runs-on: ubuntu-latest
+    steps:
+      - run: revert revert.json

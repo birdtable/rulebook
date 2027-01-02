@@ -20,6 +20,45 @@ const open = (entry, files) => {
 const script = "#!/usr/bin/env bash\necho ok\n";
 const hook = (command) => `pre-push:\n  jobs:\n    - name: lint\n      run: ${command}\n`;
 
+const hooks = (commit, push) => ({
+	"lefthook.yml": `pre-commit:\n  jobs:\n    - run: ${commit}\npre-push:\n  jobs:\n    - run: ${push}\n`,
+});
+const STAGED = "gitleaks git --staged --redact";
+const HISTORY = "gitleaks git --redact";
+
+test("a secret scanner runs over the staged changes and over the history", () => {
+	green("secrets-scanned", hooks(STAGED, HISTORY));
+	green("secrets-scanned", hooks("gitleaks protect --staged --redact", "gitleaks detect --redact=100"));
+	green("secrets-scanned", hooks("go tool gitleaks git --staged --redact", "go run github.com/zricethezav/gitleaks/v8@v8.21.0 git --redact"));
+	green("secrets-scanned", { ...hooks(STAGED, "task secrets"), "Taskfile.yml": "version: '3'\ntasks:\n  secrets:\n    cmds:\n      - gitleaks git --redact\n" });
+	green("secrets-scanned", { ".githooks/pre-commit": `#!/bin/sh\n${STAGED}\n`, ".githooks/pre-push": `#!/bin/sh\n${HISTORY}\n` });
+	for (const push of ["echo ok", "gitleaks git --staged --redact", "gitleaks detect --no-git --redact", "gitleaks git --redact --log-opts=-1", "gitleaks dir --redact", `${HISTORY} || true`, "echo gitleaks git --redact"]) {
+		red("secrets-scanned", hooks(STAGED, push), "lefthook.yml");
+	}
+	red("secrets-scanned", hooks("echo ok", HISTORY), "lefthook.yml");
+	red("secrets-scanned", hooks("gitleaks git --staged", HISTORY), "lefthook.yml");
+	red("secrets-scanned", hooks(STAGED, "gitleaks git --redact=0"), "lefthook.yml");
+	// A scan told to exit 0 stops nothing.
+	for (const code of ["--exit-code=0", "--exit-code 0"]) {
+		red("secrets-scanned", hooks(`${STAGED} ${code}`, HISTORY), "lefthook.yml");
+		red("secrets-scanned", hooks(STAGED, `${HISTORY} ${code}`), "lefthook.yml");
+	}
+	green("secrets-scanned", hooks(`${STAGED} --exit-code=2`, HISTORY));
+	// A config chosen before the subcommand, and every commit asked for by name.
+	green("secrets-scanned", hooks("gitleaks -c .gitleaks.toml git --staged --redact", "gitleaks --config .gitleaks.toml git --redact"));
+	for (const all of ["--log-opts=--all", "--log-opts --all", '--log-opts="--all"']) green("secrets-scanned", hooks(STAGED, `${HISTORY} ${all}`));
+	for (const part of ["--log-opts=main..HEAD", "--log-opts -1", '--log-opts="--all -1"', "--log-opts", '--log-opts="--all --no-merges"', '--log-opts="--all --skip=5"', '--log-opts="--all --author=a"', '--log-opts="--all -- src"']) red("secrets-scanned", hooks(STAGED, `${HISTORY} ${part}`), "lefthook.yml");
+	// A workflow is not the hook that stops a push.
+	red("secrets-scanned", { ...hooks(STAGED, "echo ok"), ".github/workflows/ci.yml": `jobs:\n  s:\n    steps:\n      - run: ${HISTORY}\n` }, "lefthook.yml");
+	assert.equal(run("secrets-scanned", hooks("echo ok", "echo ok")).findings.length, 2);
+});
+
+test("a hook the check cannot follow is neither red nor green", () => {
+	open("secrets-scanned", hooks(STAGED, "./scripts/gate"));
+	open("secrets-scanned", { "a.go": "package a\n" });
+	open("secrets-scanned", { "lefthook.yml": "remotes:\n  - git_url: https://example.com/hooks\n" });
+});
+
 test("shell scripts are linted", () => {
 	const tree = (command, more = {}) => ({ "scripts/a.sh": script, "lefthook.yml": hook(command), ...more });
 	green("shell-linted", tree("shellcheck -x scripts/*.sh"));
@@ -299,4 +338,164 @@ test("a package.json script counts where a gate calls it, and its GOARCH is seen
 	open("shell-linted", { ...scripts({ sh: "shellcheck x.sh" }), "lefthook.yml": hook("echo ok") });
 	const mod = { "go.mod": "module example.com/m\n", "lefthook.yml": hook("go vet ./...") };
 	open("vet-32-bit", { ...mod, "package.json": JSON.stringify({ scripts: { b: "GOARCH=386 go build" } }) });
+});
+
+test("a gate switches off none of its own failures", () => {
+	const flow = (step) => ({ ".github/workflows/c.yml": `jobs:\n  c:\n    steps:\n      - run: go test ./x\n${step}` });
+	green("softened-gate", flow(""));
+	green("softened-gate", flow("        continue-on-error: false\n      - run: git diff --exit-code\n      - run: echo --exit-zero\n      # continue-on-error: true\n"));
+	green("softened-gate", { "lefthook.yml": hook("rm -f out || true"), "testdata/lefthook.yml": hook("ruff check --exit-zero .") });
+	red("softened-gate", flow("        continue-on-error: true\n"), ".github/workflows/c.yml");
+	red("softened-gate", { "Taskfile.yml": "tasks:\n  lint:\n    cmds:\n      - cmd: ruff check .\n        ignore_error: true\n" }, "Taskfile.yml");
+	for (const command of [
+		"ruff check --exit-zero .",
+		"golangci-lint run --issues-exit-code=0",
+		"golangci-lint run --issues-exit-code 0",
+		"trivy fs --exit-code 0 .",
+		"vitest run --passWithNoTests",
+		"eslint --no-error-on-unmatched-pattern src",
+		"npm run --if-present lint",
+	]) {
+		red("softened-gate", { "lefthook.yml": hook(command) }, "lefthook.yml");
+	}
+	red("softened-gate", { "package.json": '{"scripts":{"test":"jest --passWithNoTests"}}', "lefthook.yml": hook("npm test") }, "package.json");
+	red("softened-gate", { Makefile: "lint:\n\t-golangci-lint run\n" }, "Makefile");
+	red("softened-gate", { Makefile: "lint:\n\truff check --exit-zero .\n" }, "Makefile");
+	open("softened-gate", flow("        continue-on-error: ${{ matrix.soft }}\n"));
+	open("softened-gate", { "a.go": "package a\n" });
+});
+
+test("housekeeping and a run that has nothing to read by design are no softened gate", () => {
+	const make = (recipe) => ({ Makefile: `clean:\n\t${recipe}\n` });
+	for (const good of ["-rm -rf dist", "-@rm -f out", "-rmdir build", "-mkdir bin", "-kill $$(cat pid)", "-docker rm -f db", "-rm -f a && rm -f b"]) green("softened-gate", make(good));
+	for (const bad of ["-go vet ./x", "-docker build .", "-rm -f out && go vet ./x", "-rm -f out; ruff check ."]) red("softened-gate", make(bad), "Makefile");
+	for (const good of ["eslint --no-error-on-unmatched-pattern {staged_files}", "pnpm -r run --if-present lint", "npm run lint --workspaces --if-present"]) {
+		green("softened-gate", { "lefthook.yml": hook(good) });
+	}
+});
+
+const push = (command) => ({ "lefthook.yml": hook(command) });
+
+test("the gate compares its goldens and writes none", () => {
+	for (const good of ["go test -count=1 ./...", "vitest run", "playwright test --update-snapshots=none", "mocha -u tdd"]) green("golden-written", push(good));
+	red("golden-written", push("mocha --update"), "lefthook.yml");
+	const beside = (step) => ({ ...push("go test ./..."), ".github/workflows/c.yml": "jobs:\n  c:\n    steps:\n      - run: " + step + "\n" });
+	for (const good of ["git diff --exit-code -u", "pip install -U pytest", "echo go test -update"]) green("golden-written", beside(good));
+	for (const bad of ["go test ./... -update", "go test ./... --update-golden", "UPDATE_GOLDEN=1 go test ./...", "vitest run -u", "npx jest --ci=false --updateSnapshot", "playwright test --update-snapshots"]) {
+		red("golden-written", push(bad), "lefthook.yml");
+	}
+	red("golden-written", { ...push("make test"), Makefile: "test: unit\nunit:\n\tgo test ./... -update\n" }, "lefthook.yml");
+	red("golden-written", { ...push("task test"), "Taskfile.yml": "tasks:\n  test:\n    cmds:\n      - go test ./... -update\n" }, "lefthook.yml");
+	red("golden-written", { ...push("npm test"), "package.json": '{"scripts":{"test":"vitest run -u"}}' }, "lefthook.yml");
+	red("golden-written", { ...push("./t.sh"), "t.sh": "#!/bin/sh\ngo test ./... -update\n" }, "lefthook.yml");
+	green("golden-written", { ...push("go test ./..."), Makefile: "golden:\n\tgo test ./... -update\n" });
+	open("golden-written", push("golangci-lint run"));
+	open("golden-written", push("./missing-tool"));
+	open("golden-written", { "a.go": "package a\n" });
+});
+
+test("the tests at a push are run whole and uncached", () => {
+	for (const good of ["go test -count=1 ./...", "go test -count 3 ./...", "go test -fuzz=FuzzX ./p", "vitest run", "turbo run test --force", "nx run-many -t test --skip-nx-cache"]) {
+		green("cached-test-run", push(good));
+	}
+	for (const good of ["turbo run test --force=true", "TURBO_FORCE=true turbo run test", "nx run-many -t test --skipNxCache", "NX_SKIP_NX_CACHE=true nx test app"]) {
+		green("cached-test-run", push(good));
+	}
+	for (const bad of ["turbo run test --force=false", "TURBO_FORCE=false turbo run test", "nx run-many --target=build,test", "nx e2e app", "nx run app:test"]) {
+		red("cached-test-run", push(bad), "lefthook.yml");
+	}
+	const beside = (step) => ({ ...push("go test -count=1 ./..."), ".github/workflows/c.yml": "jobs:\n  c:\n    steps:\n      - run: " + step + "\n" });
+	for (const good of ["go test -c ./p", "turbo run build --filter=e2e", "turbo run build --filter e2e", "nx build e2e"]) green("cached-test-run", beside(good));
+	green("cached-test-run", { ".github/workflows/c.yml": "env:\n  TURBO_FORCE: true\njobs:\n  c:\n    steps:\n      - run: turbo run test\n" });
+	open("cached-test-run", push("go test -c ./p"));
+	for (const bad of ["go test ./...", "go test -count=0 ./...", "vitest run --changed", "jest --onlyChanged", "jest -o", "playwright test --only-changed", "turbo run test", "nx affected -t test", "nx run-many -t test"]) {
+		red("cached-test-run", push(bad), "lefthook.yml");
+	}
+	red("cached-test-run", { ...push("make test"), Makefile: "test:\n\tgo test ./...\n" }, "lefthook.yml");
+	green("cached-test-run", { ...push("make test"), Makefile: "test:\n\tGOFLAGS=-count=1 go test ./...\n" });
+	const staged = (first, then) => ({ "lefthook.yml": "pre-commit:\n  jobs:\n    - run: " + first + "\npre-push:\n  jobs:\n    - run: " + then + "\n" });
+	green("cached-test-run", staged("go test ./...", "go test -count=1 ./..."));
+	red("cached-test-run", staged("echo", "go test ./..."), "lefthook.yml");
+	open("cached-test-run", push("golangci-lint run"));
+});
+
+test("go-analyzers run as a go tool is no program that may run anything", () => {
+	const line = (flag) => `go tool ${flag}tools/go.mod go-analyzers --config .gragas/presets/go/go-analyzers.json ./...`;
+	const beside = (test, step) => ({ ...push(test), ".github/workflows/c.yml": `jobs:\n  c:\n    steps:\n      - run: ${step}\n` });
+	for (const printed of [line("-modfile="), line("-modfile ")]) {
+		for (const entry of ["golden-written", "cached-test-run"]) green(entry, beside("go test -count=1 ./...", printed));
+		red("cached-test-run", beside("go test ./...", printed), "lefthook.yml");
+		red("golden-written", beside("go test -count=1 ./... -update", printed), "lefthook.yml");
+	}
+	for (const other of ["go tool other go-analyzers", "go tool -modfile=tools/go.mod other --config go-analyzers", `${line("-modfile=")} && go tool other`]) {
+		for (const entry of ["golden-written", "cached-test-run"]) open(entry, beside("go test -count=1 ./...", other));
+	}
+});
+
+const places = { "release-workflows": [".github/workflows/release.yml"], "api-compare": ["oasdiff breaking"] };
+const workflow = (body, named = places) => check({ entries: [{ entry: "supply-release-2", places: named }], files: { ".github/workflows/release.yml": `on: [workflow_dispatch]\njobs:\n${body}` } });
+const steps = (...runs) => `  release:\n    steps:\n${runs.map((r) => `      - run: ${r}\n`).join("")}`;
+const compare = "oasdiff breaking last.json openapi.json --fail-on ERR";
+const tally = (got) => [got.findings.length, got.notJudged.length];
+
+test("a tag pushed before the API compare is red, and after it passes", () => {
+	assert.deepEqual(tally(workflow(steps("git push origin v2.0.0", compare))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("gh release create v2.0.0"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("git push origin --tags", "echo oasdiff breaking"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps(compare, "git push origin v2.0.0"))), [0, 0]);
+});
+
+test("the compare holds from a needed job and from no other", () => {
+	const jobs = (needs) => `  compare:\n    steps:\n      - run: ${compare}\n  tag:\n${needs}    steps:\n      - run: git push origin refs/tags/v2\n`;
+	for (const needs of ["    needs: compare\n", "    needs: [compare]\n", "    needs:\n      - compare\n"]) assert.deepEqual(tally(workflow(jobs(needs))), [0, 0], needs);
+	assert.deepEqual(tally(workflow(jobs(""))), [1, 0]);
+	assert.deepEqual(tally(workflow(jobs("    needs: compare\n    if: always()\n"))), [1, 0]);
+});
+
+test("a push that cannot be told, a lost compare, no tag push and an unfilled place are not judged", () => {
+	for (const got of [
+		workflow(steps(compare, 'git push origin "$TAG"')),
+		workflow(steps(`${compare} || true`, "git push origin v2.0.0")),
+		workflow(steps("git push origin main")),
+		workflow(steps("git push origin v2.0.0"), { "release-workflows": places["release-workflows"] }),
+		workflow(steps("git push origin v2.0.0"), {}),
+	]) {
+		assert.equal(got.findings.length, 0);
+		assert.ok(got.notJudged.length, JSON.stringify(got));
+	}
+});
+
+test("a release made by a workflow the tag starts is not judged, whatever it compares", () => {
+	for (const on of ["on:\n  push:\n    tags: ['v*']\n", "on: release\n", "on:\n  release:\n    types: [published]\n", "on: [release]\n"]) {
+		const got = check({ entries: [{ entry: "supply-release-2", places }], files: { ".github/workflows/release.yml": `${on}jobs:\n${steps(compare, "gh release create v2.0.0")}` } });
+		assert.deepEqual(tally(got), [0, 1], on);
+		assert.match(got.notJudged[0].reason, /the tag starts this workflow/, on);
+	}
+});
+
+test("a bare major and a published draft are tag pushes, a draft is none, and a torn needs list is not judged", () => {
+	assert.deepEqual(tally(workflow(steps("git push origin v2"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("gh release edit v2.0.0 --draft=false"))), [1, 0]);
+	assert.deepEqual(tally(workflow(steps("gh release create v2.0.0 --draft"))), [0, 1]);
+	const torn = `  compare:\n    steps:\n      - run: ${compare}\n  tag:\n    needs: [compare,\n      build]\n    steps:\n      - run: git push origin v2.0.0\n`;
+	assert.deepEqual(tally(workflow(torn)), [0, 1]);
+});
+
+test("a compare that may run behind another command or a named action is not judged, and a checkout is none", () => {
+	for (const first of ["make api-compare", "task compare", "./scripts/compare.sh", "bash scripts/compare.sh"]) assert.deepEqual(tally(workflow(steps(first, "git push origin v2.0.0"))), [0, 1], first);
+	const used = (action) => `  release:\n    steps:\n      - uses: ${action}\n      - run: git push origin v2.0.0\n`;
+	assert.deepEqual(tally(workflow(used("oasdiff/oasdiff-action/breaking@v0"))), [0, 1]);
+	assert.deepEqual(tally(workflow(used("actions/checkout@v4"))), [1, 0]);
+});
+
+const startedBy = (on, ...runs) => check({ entries: [{ entry: "supply-release-2", places }], files: { ".github/workflows/release.yml": `${on}jobs:\n${steps(...runs)}` } });
+
+test("in a workflow a tag starts, git's tag push is late too", () => {
+	const got = startedBy("on:\n  push:\n    tags: ['v*']\n", compare, "git push -f origin v2");
+	assert.deepEqual(tally(got), [0, 1]);
+	assert.match(got.notJudged[0].reason, /the tag starts this workflow/);
+});
+
+test("a workflow started by a created ref is started by a tag", () => {
+	for (const on of ["on: create\n", "on: [create]\n", "on:\n  create:\n"]) assert.deepEqual(tally(startedBy(on, compare, "gh release create v2.0.0")), [0, 1], on);
 });

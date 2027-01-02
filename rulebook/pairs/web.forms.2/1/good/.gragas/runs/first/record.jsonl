@@ -1,0 +1,3 @@
+{"form":1,"items":2,"kind":"test","id":"r","commit":"dddddddddddddddddddddddddddddddddddddddd","began":"b","ended":"e","result":"pass","where":{"host":"local"}}
+{"item":"form-list","forms":["address"]}
+{"item":"refused-submit","form":"address","invalid":1,"focus":"first-invalid"}

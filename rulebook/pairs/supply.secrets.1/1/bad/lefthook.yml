@@ -1,0 +1,8 @@
+pre-commit:
+  jobs:
+    - name: secrets
+      run: gitleaks git --staged --redact
+pre-push:
+  jobs:
+    - name: test
+      run: go test -count=1 ./...

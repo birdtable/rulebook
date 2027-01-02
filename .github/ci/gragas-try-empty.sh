@@ -15,6 +15,8 @@
 # are not installed, and a Go project that also follows the parts gates and supply, with no check_folders named, and
 # with a file past the size check reads beside a list of names. Beside the last two stands the state without the reason.
 # Every end code and key is printed in one table; a step that did not run is red.
+# Each project is set up as the samples are, by the functions of samples-lib.sh. A row that is to end 4 for its own
+# cause is red where check says that a program is not there.
 #
 # usage, from the repository's root: bash .github/ci/gragas-try-empty.sh <full gragas sha>
 #        or: bash .github/ci/gragas-try-empty.sh <gragas binary> <its source checkout>
@@ -24,6 +26,8 @@ set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
 guard gragas-try-empty.sh
 . .github/ci/gragas-project.sh
+. .github/ci/samples-lib.sh
+. .github/ci/pins.sh
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/try-empty.XXXXXX")
 root=$PWD
@@ -84,6 +88,24 @@ else
 	[[ $engine =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the binary's version is not vX.Y.Z"; exit 1; }
 fi
 fetch_tools
+# dependency-cruiser's rules are bound in every TypeScript project here; add_plugins installs it by its plugin's line.
+locked="$locked dependency-cruiser"
+more_programs
+
+# absent: the tools of the last answer whose program is not there, "" for none.
+absent() {
+	jq -r '[.not_checked[] | select(.msg | contains("is not ready on this machine")) | .tool // "?"] | join(" ")' "$work/check.json"
+}
+
+# where_time_goes <output of a timed build's check>: the time of each tool's finds and runs and of each plugin's calls.
+where_time_goes() {
+	echo "time by tool of the timed check, as ms, count, what; calls overlap, so the sum can pass the check's time:"
+	sed -n -E -e 's/^gragas: tool (.*) took=([0-9.]+)ms$/\1 \2/p' \
+		-e 's/^gragas: plugin call: ([^ ]+) ([^ ]+) .* took=([0-9.]+)ms$/plugin \1 \2 \3/p' "$1" |
+		sed -E 's/ (round|step|steps)=[0-9]+//g' |
+		awk '{ took = $NF; $NF = ""; sum[$0] += took; n[$0]++ } END { for (k in sum) printf "%9.0f %4d  %s\n", sum[k], n[k], k }' |
+		sort -rn
+}
 
 # speed: the released binary's whole check is timed as it is. The product reports no call time, so a second
 # build stamped with the report alone, no limit, times the calls for that row, which only records.
@@ -91,6 +113,9 @@ speed() (
 	set -e
 	local began ms code=0 report=$work/call-report.json plugin="" op="" ns="" said=ok
 	set_up "$work/speed" ts all
+	# setting the project up ran check twice: the timed check asks every plugin and reads every config again.
+	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
+	echo "other kept folders taken out: $(forget_kept "$work/home-speed")"
 	began=$(date +%s%N)
 	gg "$work/speed" check >"$work/speed.out" 2>&1 || code=$?
 	ms=$((($(date +%s%N) - began) / 1000000))
@@ -101,10 +126,14 @@ speed() (
 	echo "whole check: $ms ms (limit 60000), ended $code"
 
 	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
+	echo "other kept folders taken out: $(forget_kept "$work/home-speed")"
 	stamped "$work/timed/gragas" "-X main.callReport=$report"
 	gragas=$work/timed/gragas
 	code=0
+	began=$(date +%s%N)
 	gg "$work/speed" check >"$work/timed.out" 2>&1 || code=$?
+	echo "timed check: $((($(date +%s%N) - began) / 1000000)) ms, ended $code"
+	where_time_goes "$work/timed.out"
 	said="none reported"
 	if [ -s "$report" ]; then
 		read -r plugin op ns <"$report" || [ -n "$ns" ]
@@ -161,12 +190,14 @@ ts_packages() {
 	mv "$work/ts/node_modules" "$work/ts-packages"
 	judged "$work/ts"
 	mv "$work/ts-packages" "$work/ts/node_modules"
+	left
+	[ -z "$(absent)" ] || code="$code, no program of $(absent)"
 	got ts-packages "$code" "$(ended_by eslint installed-build "install the project's packages; not judged")" "$red"
 }
 
 # A project an older gragas set up has no record of weaker lines, so the record is taken out.
 go_record() {
-	local folder=$work/go code red took before key=-
+	local folder=$work/go-plain code red took before key=-
 	records_weaker || { got go-record "not tried" - "this gragas keeps no record of weaker lines"; return 0; }
 	rm "$folder/.gragas/baseline.jsonl"
 	printf 'linters:\n  disable:\n    - errcheck\n' >"$folder/.gragas/presets/golangci-lint/project.yml"
@@ -191,33 +222,52 @@ go_steps() {
 		>"$folder/.github/workflows/build.yml"
 	set_up "$folder" go all
 	rm "$folder/.github/workflows/ci.yml"
-	screen_workflow "$work/init.screen" >"$folder/.github/workflows/gragas.yml"
-	[ -s "$folder/.github/workflows/gragas.yml" ] || { got go-steps "no workflow" - "init printed no whole workflow"; return 0; }
-	cat "$folder/.github/workflows/gragas.yml"
+	local yml=$folder/.github/workflows/gragas.yml how="init's whole workflow"
+	screen_workflow "$work/init.screen" >"$yml"
+	if [ ! -s "$yml" ]; then
+		table_workflow "$work/init.screen" >"$yml"
+		how="init printed no whole workflow for a table's digest: written from its ci lines"
+	fi
+	[ -s "$yml" ] || { got go-steps "no workflow" - "init printed no whole workflow"; return 0; }
 	committed "$folder" good
 	git -C "$folder" branch -f base
-	good go-steps "$folder"
+	case $how in
+	*"its ci lines"*)
+		judged "$folder"
+		# the steps check still names, as its screen's last line says it will.
+		steps_wanted >"$work/steps-wanted"
+		if [ -s "$work/steps-wanted" ]; then
+			table_workflow "$work/init.screen" "$work/steps-wanted" >"$yml"
+			how="$how and the steps check names ($(paste -s -d ';' "$work/steps-wanted"))"
+			committed "$folder" steps
+			git -C "$folder" branch -f base
+		fi
+		;;
+	esac
+	cat "$yml"
+	good go-steps "$folder" "" "$how"
 }
 
 try_go() (
 	set -e
 	local made
-	set_up "$work/go" go all
-	good go-good "$work/go"
-	made=$(git -C "$work/go" rev-parse base)
+	# not $work/go: more_programs puts the Go toolchain there.
+	set_up "$work/go-plain" go all
+	good go-good "$work/go-plain"
+	made=$(git -C "$work/go-plain" rev-parse base)
 	row go-record go_record
-	git -C "$work/go" reset -q --hard "$made"
-	git -C "$work/go" clean -q -f -d
-	git -C "$work/go" branch -f base
+	git -C "$work/go-plain" reset -q --hard "$made"
+	git -C "$work/go-plain" clean -q -f -d
+	git -C "$work/go-plain" branch -f base
 	row go-steps go_steps
-	bad go-bad "$work/go" go.errors.1 internal/ledger/ledger.go \
+	bad go-bad "$work/go-plain" go.errors.1 internal/ledger/ledger.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}'
-	linted go-tool "$work/go" "$work/home-go" internal/ledger/ledger.go \
+	linted go-tool "$work/go-plain" "$work/home-go-plain" internal/ledger/ledger.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
-	bad go-config "$work/go" tool-config .golangci.yml \
-		"$(yq '.linters.disable += ["errcheck"]' "$work/go/.gragas/presets/golangci-lint/.golangci.yml")"
-	bad go-project "$work/go" go.errors.1 .gragas/presets/golangci-lint/project.yml \
+	bad go-config "$work/go-plain" tool-config .golangci.yml \
+		"$(yq '.linters.disable += ["errcheck"]' "$work/go-plain/.gragas/presets/golangci-lint/.golangci.yml")"
+	bad go-project "$work/go-plain" go.errors.1 .gragas/presets/golangci-lint/project.yml \
 		$'linters:\n  disable:\n    - errcheck'
 )
 
@@ -234,6 +284,8 @@ folders_open() {
 	set_up "$work/gates" gates all
 	: >"$work/gates-ready"
 	judged "$work/gates"
+	left
+	[ -z "$(absent)" ] || code="$code, no program of $(absent)"
 	got folders-open "$code" "$(ended_by "gragas uncalled-scripts" check-folders "not judged: gates.shared.8")" "$red"
 }
 
@@ -269,6 +321,8 @@ file_list() {
 	[ -f "$work/gates/notes.txt" ] || { echo "the file past 8 MiB was not written"; return 1; }
 	(umask 077 && echo quillfeather >"$names_file")
 	judged "$work/gates"
+	left
+	[ -z "$(absent)" ] || code="$code, no program of $(absent)"
 	got file-list "$code" "$(ended_by "gragas names" file "not judged: supply.secrets.4")" "$red"
 }
 
@@ -301,7 +355,7 @@ row() {
 timed() {
 	local code red took said
 	judged "$2"
-	said="$took ms, check ended $code"
+	said="$took ms, check ended $code; a check after others of this project, not a cold one"
 	if [ -n "$red" ]; then code="$code, not judged" said="$said; $red"; fi
 	got "$1" "$code" - "$said"
 }
@@ -322,9 +376,10 @@ ignoring() {
 
 page_as_is() {
 	set_up "$work/page" ts eslint
-	add_plugins "$work/page" ast-grep golangci-lint markdownlint-cli2 tsc
+	add_plugins "$work/page" ast-grep dependency-cruiser golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	committed "$work/page" plugins
 	git -C "$work/page" branch -f base
+	wire "$work/page"
 	: >"$work/page-ready"
 	timed page "$work/page"
 }
@@ -347,7 +402,7 @@ page_src() {
 	committed "$work/page" page-src
 	judged "$work/page"
 	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
-	key=$(jq -r 'first(.findings[] | select(.fails == true and .kind == "tool-config" and (tostring | contains("**/src/**"))) | "src") // "-"' "$work/check.json" 2>/dev/null) || key=-
+	key=$(jq -r 'first(.findings[] | select(.fails == true and .kind == "tool-config" and (tostring | contains("**/src/**") or contains("src/answer.ts"))) | "src") // "-"' "$work/check.json" 2>/dev/null) || key=-
 	if [ -n "$red" ]; then code="$code, not judged"; fi
 	got page-src "$code" "$key" "$red"
 }
@@ -378,16 +433,19 @@ page_pattern() {
 # A project of its own, so it is approved anew. The config is the page's, word for word.
 page_react() {
 	set_up "$work/react" react eslint
-	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
-	name_places "$work/react"
+	add_plugins "$work/react" ast-grep dependency-cruiser golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"
+	# check ends not ready where a named place takes in no file.
+	mkdir "$work/react/src/views" "$work/react/src/routes"
+	printf "export const size = 1;\n" | tee "$work/react/src/views/size.ts" >"$work/react/src/routes/size.ts"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' 'import { View } from "./view.js";' '' \
 		'export function Shown({ count }: { count: number }): ReactElement {' \
 		'  return <section>{count > 0 && <View count={count} />}</section>;' '}' >"$work/react/src/view.test.tsx"
 	committed "$work/react" good
 	git -C "$work/react" branch -f base
+	wire "$work/react"
 	: >"$work/react-ready"
 	good page-react "$work/react"
 }
@@ -425,10 +483,16 @@ try_page() (
 	row page-react-tool page_react_tool
 )
 
-for block in try_ts try_go try_unjudged try_page; do
+# base_ref_rows are no rows of the table, since they say "not run" until they are switched on: a red one ends the
+# try red by its own end code.
+base_ref=0
+for block in try_ts try_go try_unjudged base_ref_rows try_page; do
 	echo "--- $block"
 	set +e
 	"$block"
-	echo "$block ended $?"
+	ended=$?
+	echo "$block ended $ended"
 	set -e
+	[ "$block" != base_ref_rows ] || base_ref=$ended
 done
+[ "$base_ref" = 0 ] || exit 1

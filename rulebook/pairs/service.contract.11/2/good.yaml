@@ -1,0 +1,21 @@
+openapi: 3.1.0
+info:
+  title: Orders
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      security:
+        - AWS_IAM: []
+      responses:
+        "200":
+          description: The orders.
+  /refunds:
+    get:
+      operationId: listRefunds
+      security:
+        - AWS_IAM: []
+      responses:
+        "200":
+          description: The refunds.

@@ -3,8 +3,9 @@
 //	go build -o go-analyzers ./cmd/go-analyzers
 //	go-analyzers ./...
 //
-// Called with package patterns it starts go vet with itself as the tool and the
-// flags of the go-analyzers.json beside go.mod in the folder it is run from.
+// Called with package patterns it starts go vet with itself as the tool, and
+// runs the analyzers that go-analyzers.json names, with its flags: the file
+// beside go.mod in the folder it is run from, or the one --config names.
 // Each analyzer holds one rule, and its message names the rule and what to
 // use instead. As go vet's tool it reads the package go vet hands it, and
 // nothing else: no network and no file outside that package's folder.
@@ -35,7 +36,9 @@ import (
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/selfexpect"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/sharedexport"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/statewriter"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/terminalquery"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/testenv"
+	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/versionfield"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/wallclock"
 	"github.com/birdtable/rulebook/checkers/go-analyzers/v3/internal/writehandle"
 )
@@ -59,9 +62,11 @@ var analyzers = []*analysis.Analyzer{
 	sharedexport.Analyzer,     // arch.shared.15
 	registrycall.Analyzer,     // arch.ports.16
 	promptflag.Analyzer,       // cli.environment.14
+	terminalquery.Analyzer,    // cli.environment.3
 	statewriter.Analyzer,      // daemon.units.4
 	moveflush.Analyzer,        // store.state-files.4
 	writehandle.Analyzer,      // arch.ports.14
+	versionfield.Analyzer,     // store.schemas.2
 	selectinsert.Analyzer,     // postgres.schema.3
 	bodycap.Analyzer,          // daemon.resilience.1
 }

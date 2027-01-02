@@ -1,0 +1,46 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/new-exemption",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/exemptions.json",
+    "options": {
+      "places": {
+        "exemptions": null,
+        "changes": null
+      }
+    },
+    "fills": {
+      "/places/exemptions": "exemptions-file",
+      "/places/changes": "gate-changes-file"
+    },
+    "unbound": "Needs the places exemptions, changes, which the rulebook-checks plugin does not write yet.",
+    "misses": "A row of the exemptions file without a gate-change record; an exception written elsewhere is not read."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/widened-exemption",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "gate/exemptions.json",
+    "options": {
+      "places": {
+        "exemptions": null,
+        "changes": null
+      }
+    },
+    "fills": {
+      "/places/exemptions": "exemptions-file",
+      "/places/changes": "gate-changes-file"
+    },
+    "unbound": "Needs the places exemptions, changes, which the rulebook-checks plugin does not write yet.",
+    "misses": "A changed rule or path without a record; a narrowed row passes."
+  }
+]

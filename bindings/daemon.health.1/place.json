@@ -1,0 +1,1 @@
+{"example":["internal/health/**"],"line":"The Go files that hold the daemon's health document.","place_id":"health-document","shape":"paths"}

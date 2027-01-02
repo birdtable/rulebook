@@ -25,6 +25,8 @@ function read(dir) {
 
 // Where each rule's files lie in its pair.
 const places = {
+	dataFiles: ["data/**"],
+	dataSchemas: "schemas.json",
 	doors: "doors.json",
 	generatedFiles: "generated.json",
 	lists: "lists.json",
@@ -34,12 +36,33 @@ const places = {
 	parameters: "project.json",
 	parts: ["parts/*"],
 	catalogue: "catalogue.md",
+	readerNames: "test/readers.txt",
 	records: "docs/decisions/",
 	registries: ["rules.jsonl"],
 	shared: "shared.json",
+	shipped: ["internal/**"],
 	stack: "stack.json",
 	tables: ["layers.json"],
 	template: "template.json",
+	foreignNames: "foreign.txt",
+	platformWords: "platform.txt",
+	fakes: ["internal/port/fake/**"],
+	productWords: "product.txt",
+	sharedSources: ["shared/**"],
+	sharedParts: ["shared/*"],
+	listing: "catalogue.md",
+	ownerFile: "owner.json",
+	binaries: ["cmd/*"],
+	closures: "closures.json",
+	programNames: "program.txt",
+	infraSources: ["infra/**"],
+	programNameHome: "infra/app.ts",
+	brandNames: "brand.txt",
+	brandedSources: ["src/**"],
+	brandConfig: "src/brand.ts",
+	slots: ["internal/backends"],
+	entryPoints: ["cmd/**"],
+	raceRuns: ["Makefile"],
 };
 
 // A pair with before/ and after/ is a change against its base.
@@ -98,6 +121,13 @@ test("a generated table keeps its prose", () => {
 	const row = JSON.stringify([{ package: "internal/a", why: "one two three four five six seven" }]);
 	const got = over("arch-structure-10", { "docs.json": row, "generated.json": '["docs.json"]' }, undefined, { tables: ["docs.json"] });
 	assert.deepEqual(got, { findings: [], notJudged: [] });
+});
+
+test("a file at the root stands in no folder", () => {
+	const shared = over("arch-shared-10", { "notes.txt": "", "a/x.ts": "", "a/README.md": "x", "catalogue.md": "a" }, undefined, { sharedParts: ["*"] });
+	assert.deepEqual(shared, { findings: [], notJudged: [] });
+	const built = over("supply-intake-2", { "main.go": "", "a/main.go": "", "closures.json": '{"a":"allow.txt"}', "allow.txt": "x" }, undefined, { binaries: ["*"] });
+	assert.deepEqual(built, { findings: [], notJudged: [] });
 });
 
 test("a test-only folder and a listed generated file are no new module", () => {
@@ -190,4 +220,94 @@ test("one manifest of the list is enough, none is named", () => {
 	assert.ok(!one.notJudged.some((n) => n.reason.includes("go.mod")), JSON.stringify(one));
 	const none = run({ "a.txt": "" });
 	assert.ok(none.notJudged.some((n) => n.reason.endsWith("no manifest to read")), JSON.stringify(none));
+});
+
+test("service-contract-18: whole words only, tests passed over, and nothing to judge is not a pass", () => {
+	const run = (files, set = places) => check({ entries: [{ entry: "service-contract-18", places: set }], files });
+	const names = { "test/readers.txt": "home-panel\n" };
+	assert.deepEqual(run({ ...names, "internal/a.go": "// xhome-panels\n" }), { findings: [], notJudged: [] });
+	assert.deepEqual(run({ ...names, "internal/a.go": "a\n", "internal/a_test.go": "// home-panel\n" }).findings, []);
+	const hit = run({ ...names, "internal/a.go": "a\n// for Home-Panel_url\n" }).findings;
+	assert.deepEqual(hit.map((f) => [f.path, f.line]), [["internal/a.go", 2]]);
+	assert.equal(run({ "test/readers.txt": "# none\n", "internal/a.go": "a\n" }).notJudged.length, 1);
+	assert.equal(run(names).notJudged.length > 0, true);
+	assert.match(run({ ...names, "internal/a.go": null }).notJudged[0].reason, /there without text/);
+	assert.equal(run(names, {}).notJudged.length, 1);
+});
+
+test("go-concurrency-6: the leak check and the race run are each asked for", () => {
+	const app = "package app\n\nfunc Start() {\n\tgo serve()\n}\n";
+	const files = { "internal/app/run.go": app, "internal/app/run_test.go": "package app\n\nfunc TestMain() { goleak.VerifyTestMain(m) }\n", Makefile: "test:\n\tgo test\n" };
+	const { findings } = check({ entries: [{ entry: "go-concurrency-6", places }], files });
+	assert.deepEqual(findings.map((f) => f.path), ["Makefile"]);
+});
+
+const embed = (pattern, more, pages = ["web/dist"]) =>
+	check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": pages } }], files: { "web/embed.go": `package web\n\n//go:embed ${pattern}\nvar Page embed.FS\n`, ...more } });
+
+test("an all: embed of a page folder that holds a placeholder is red", () => {
+	for (const pattern of ["all:dist", 'other "all:dist"', "all:dist/assets"]) {
+		const file = pattern.endsWith("assets") ? "web/dist/assets/.gitkeep" : "web/dist/.gitkeep";
+		assert.deepEqual(embed(pattern, { [file]: "" }).findings.map((f) => f.path), [file], pattern);
+	}
+	const above = check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }], files: { "embed.go": "//go:embed all:web\n", "web/dist/_keep": "" } });
+	assert.equal(above.findings.length, 1);
+});
+
+test("an embed that takes no placeholder, or is no page, is clean", () => {
+	const clean = { findings: [], notJudged: [] };
+	assert.deepEqual(embed("dist", { "web/dist/.gitkeep": "" }), clean);
+	assert.deepEqual(embed("all:dist", { "web/dist/index.html": "" }), clean);
+	assert.deepEqual(embed("dist\n//go:embed all:sql", { "web/sql/.keep": "" }), clean);
+});
+
+test("a pattern that matches the placeholder itself is red without all:", () => {
+	for (const pattern of ["dist/*", "dist/.gitkeep"]) assert.deepEqual(embed(pattern, { "web/dist/.gitkeep": "" }).findings.map((f) => f.path), ["web/dist/.gitkeep"], pattern);
+	assert.deepEqual(embed("dist/*", { "web/dist/assets/.gitkeep": "" }), { findings: [], notJudged: [] });
+});
+
+test("a page folder that no go:embed line covers is not judged by its name", () => {
+	const got = embed("dist", {}, ["web/dsit"]);
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	assert.match(got.notJudged[0].reason, /web\/dsit/);
+});
+
+test("a wildcard over a page folder, no Go file and no place are not judged", () => {
+	for (const got of [embed("all:dist/*", { "web/dist/.gitkeep": "" }), check({ entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }], files: { "web/dist/.gitkeep": "" } }), check({ entries: [{ entry: "daemon-lifecycle-4", places: {} }], files: { "a.go": "package a\n" } })]) {
+		assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	}
+});
+
+test("a wildcard in a folder does not cover a page folder it matches no file of", () => {
+	const got = embed("*.html", { "web/index.html": "" }, ["web/dsit"]);
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+	assert.match(got.notJudged[0].reason, /web\/dsit/);
+	for (const pattern of ["*", "dist/*.html"]) assert.deepEqual(embed(pattern, { "web/dist/index.html": "" }), { findings: [], notJudged: [] }, pattern);
+});
+
+test("a wildcard at the root does not cover every page folder", () => {
+	const got = check({
+		entries: [{ entry: "daemon-lifecycle-4", places: { "embedded-pages": ["web/dist"] } }],
+		files: { "embed.go": "//go:embed *.txt\n", "a.txt": "", "web/dist/index.html": "" },
+	});
+	assert.deepEqual([got.findings.length, got.notJudged.length], [0, 1]);
+});
+
+test("a data file with no schema, an open schema and a logic delimiter are each found", () => {
+	const files = {
+		"schemas.json": '{"data/a.json":"schema.json"}',
+		"schema.json": '{"type":"object","additionalProperties":false,"properties":{"rows":{"type":"array","items":{"type":"object"}}}}',
+		"data/a.json": '{"rows":[{"text":"Hello {name}"},{"text":"${x}"}]}',
+		"data/b.jsonl": '{"text":"a < b"}\n{"text":"<br/>"}\n',
+	};
+	const out = check({ entries: [{ entry: "store-schemas-1", places, options: { placeholders: ["{name}", ""] } }], files });
+	assert.deepEqual(out.findings.map((f) => f.path), ["schema.json", "data/a.json", "data/b.jsonl", "data/b.jsonl"]);
+	assert.deepEqual(out.notJudged, []);
+});
+
+test("a data file or a schema that is not JSON is not judged", () => {
+	const files = { "schemas.json": '{"data/*":"schema.json"}', "schema.json": "{", "data/a.yaml": "a: 1\n" };
+	const out = check({ entries: [{ entry: "store-schemas-1", places }], files });
+	assert.deepEqual(out.findings, []);
+	assert.deepEqual(out.notJudged.map((n) => n.reason), ["schema.json is not JSON", "data/a.yaml is not JSON"]);
 });

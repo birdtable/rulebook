@@ -7,6 +7,11 @@ const use = (name: string) => ({ messageId: "use", data: { name } });
 
 tester.run("one-network-module", oneNetworkModule, {
   valid: [
+    // Other names taken off a host, and a host held whole.
+    { code: `const { fetch: load } = client;`, filename, options },
+    { code: `const { ...rest } = window;`, filename, options },
+    { code: `const { location } = window;`, filename, options },
+    { code: `host = window;`, filename, options },
     { code: `const open = socket.readyState === WebSocket.OPEN;`, filename, options },
     { code: `if (x instanceof XMLHttpRequest) stop();`, filename, options },
     { code: `await fetch("/basket");`, filename: "src/gateway/client.ts", options },
@@ -22,6 +27,7 @@ tester.run("one-network-module", oneNetworkModule, {
     { code: `const view = <WebSocket />;`, filename: "src/views/basket.tsx", options },
   ],
   invalid: [
+    { code: `({ fetch: get } = window);`, filename, options, errors: [use("fetch")] },
     { code: `fetch("/basket");`, filename, options, errors: [use("fetch")] },
     { code: `fetch("/basket");`, filename: "src/gateway-old/client.ts", options, errors: [use("fetch")] },
     { code: `window.fetch("/basket");`, filename, options, errors: [use("fetch")] },

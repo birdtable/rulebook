@@ -1,0 +1,19 @@
+{
+  "all": [
+    "sh",
+    "all.sh"
+  ],
+  "tiers": {
+    "fast": {
+      "choose": [
+        "sh",
+        "choose.sh"
+      ],
+      "run": [
+        "sh",
+        "run.sh"
+      ],
+      "ran": "ran.txt"
+    }
+  }
+}

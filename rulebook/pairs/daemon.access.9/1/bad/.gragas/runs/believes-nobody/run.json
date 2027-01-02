@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"believes-nobody","version":"1.0.0","args":["trust.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":647,"sha256":"a7f164da45e412cced139d6d8ccc2f0c39fabfd73ed87efeaceb6f4fb23045e1"}]}]}

@@ -1,0 +1,46 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-links-2-decision",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "price/price.go",
+    "options": {
+      "places": {
+        "decisions": null,
+        "rule-list": null
+      }
+    },
+    "fills": {
+      "/places/decisions": "decisions",
+      "/places/rule-list": "rule-list"
+    },
+    "unbound": "Needs the places decisions, rule-list, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only ids of a kind the records already use are looked for. Ticket ids are held by agents.tickets.8."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-links-2-rule",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "price/price.go",
+    "options": {
+      "places": {
+        "decisions": null,
+        "rule-list": null
+      }
+    },
+    "fills": {
+      "/places/decisions": "decisions",
+      "/places/rule-list": "rule-list"
+    },
+    "unbound": "Needs the places decisions, rule-list, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only ids of a topic the list holds are looked for, so an id of a topic no listed rule has passes."
+  }
+]

@@ -1,0 +1,209 @@
+{
+ "id": "arch.ports.18",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-ports-18-platform-branch",
+   "value": {
+    "any": [
+     {
+      "kind": "binary_expression",
+      "regex": "(==|!=)",
+      "has": {
+       "any": [
+        {
+         "kind": "interpreted_string_literal"
+        },
+        {
+         "kind": "raw_string_literal"
+        }
+       ],
+       "regex": "^[\"`](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"`]$"
+      }
+     },
+     {
+      "kind": "expression_case",
+      "has": {
+       "kind": "expression_list",
+       "has": {
+        "any": [
+         {
+          "kind": "interpreted_string_literal"
+         },
+         {
+          "kind": "raw_string_literal"
+         }
+        ],
+        "regex": "^[\"`](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"`]$"
+       }
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/cli/menu.go",
+   "misses": "A comparison with, or a switch case of, a platform name written as a string (linux, darwin, windows, macos, win32, freebsd, android, ios). A name held in a constant, looked up in a table or tested by a method such as startsWith, and a .astro or .liquid file, are not checked. A value of your own that is one of these words, such as a layout called windows, is reported too.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "arch.ports.18: decide from the capability list the server publishes, not from a platform name (rulebook base/arch, ports)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-ports-18-platform-branch-ts",
+   "value": {
+    "any": [
+     {
+      "kind": "binary_expression",
+      "regex": "(==|!=)",
+      "has": {
+       "kind": "string",
+       "regex": "^[\"'](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"']$"
+      }
+     },
+     {
+      "kind": "switch_case",
+      "has": {
+       "field": "value",
+       "kind": "string",
+       "regex": "^[\"'](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"']$"
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "src/menu.ts",
+   "misses": "A comparison with, or a switch case of, a platform name written as a string (linux, darwin, windows, macos, win32, freebsd, android, ios). A name held in a constant, looked up in a table or tested by a method such as startsWith, and a .astro or .liquid file, are not checked. A value of your own that is one of these words, such as a layout called windows, is reported too.",
+   "options": {
+    "files": [
+     "**/*.ts",
+     "**/*.mts",
+     "**/*.cts"
+    ],
+    "ignores": [
+     "**/*.{test,spec}.{ts,mts,cts}",
+     "**/*.d.ts"
+    ],
+    "language": "typescript",
+    "message": "arch.ports.18: decide from the capability list the server publishes, not from a platform name (rulebook base/arch, ports)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-ports-18-platform-branch-tsx",
+   "value": {
+    "any": [
+     {
+      "kind": "binary_expression",
+      "regex": "(==|!=)",
+      "has": {
+       "kind": "string",
+       "regex": "^[\"'](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"']$"
+      }
+     },
+     {
+      "kind": "switch_case",
+      "has": {
+       "field": "value",
+       "kind": "string",
+       "regex": "^[\"'](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"']$"
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "src/menu.tsx",
+   "misses": "A comparison with, or a switch case of, a platform name written as a string (linux, darwin, windows, macos, win32, freebsd, android, ios). A name held in a constant, looked up in a table or tested by a method such as startsWith, and a .astro or .liquid file, are not checked. A value of your own that is one of these words, such as a layout called windows, is reported too.",
+   "options": {
+    "files": [
+     "**/*.tsx"
+    ],
+    "ignores": [
+     "**/*.{test,spec}.tsx"
+    ],
+    "language": "tsx",
+    "message": "arch.ports.18: decide from the capability list the server publishes, not from a platform name (rulebook base/arch, ports)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "arch-ports-18-platform-branch-js",
+   "value": {
+    "any": [
+     {
+      "kind": "binary_expression",
+      "regex": "(==|!=)",
+      "has": {
+       "kind": "string",
+       "regex": "^[\"'](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"']$"
+      }
+     },
+     {
+      "kind": "switch_case",
+      "has": {
+       "field": "value",
+       "kind": "string",
+       "regex": "^[\"'](linux|darwin|windows|macos|win32|freebsd|android|ios)[\"']$"
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "src/menu.js",
+   "misses": "A comparison with, or a switch case of, a platform name written as a string (linux, darwin, windows, macos, win32, freebsd, android, ios). A name held in a constant, looked up in a table or tested by a method such as startsWith, and a .astro or .liquid file, are not checked. A value of your own that is one of these words, such as a layout called windows, is reported too.",
+   "options": {
+    "files": [
+     "**/*.js",
+     "**/*.jsx",
+     "**/*.mjs",
+     "**/*.cjs"
+    ],
+    "ignores": [
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}"
+    ],
+    "language": "javascript",
+    "message": "arch.ports.18: decide from the capability list the server publishes, not from a platform name (rulebook base/arch, ports)"
+   }
+  }
+ ]
+}

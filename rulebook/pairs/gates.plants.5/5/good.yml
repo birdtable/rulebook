@@ -1,0 +1,8 @@
+pre-push:
+  jobs:
+    - name: check
+      run: gitleaks git
+    - name: scripts
+      # shellcheck is not on every machine: the hosted job reads the scripts
+      # ast-grep-ignore: gates-plants-5-skipped-run
+      run: command -v shellcheck >/dev/null || exit 0; shellcheck scripts/gate.sh

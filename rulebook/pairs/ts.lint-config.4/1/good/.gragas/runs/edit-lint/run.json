@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"edit-lint","version":"1.0.0","args":["edit-lint.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":414,"sha256":"23ba3ab4ba60ee7a4e44b86d4077af0e0e4690751c4aefef2511ada8b98d6902"}]}]}

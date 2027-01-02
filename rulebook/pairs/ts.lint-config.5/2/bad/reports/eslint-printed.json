@@ -1,0 +1,11 @@
+{
+ "languageOptions": {
+  "parserOptions": {}
+ },
+ "rules": {
+  "max-lines-per-function": [
+   2,
+   50
+  ]
+ }
+}

@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-tier-run",
+  "value": "tier-run",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/tier-run/record.jsonl",
+  "misses": "Which tests there are, what the planner chose and what ran are the project's word. Whether the planner chose from declared scope rules, and whether a full gate fits the push budget, are not seen."
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "example": "jargon.json",
+    "line": "The list of the words of the project's own that a reader does not know.",
+    "one": true,
+    "place_id": "jargon-list",
+    "shape": "paths"
+  },
+  {
+    "example": [
+      "docs/how-to/**"
+    ],
+    "line": "The how-to guides.",
+    "place_id": "howto",
+    "shape": "paths"
+  }
+]

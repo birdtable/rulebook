@@ -10,7 +10,7 @@ import (
 
 func TestThePlantIsReportedAndTheControlIsNot(t *testing.T) {
 	for name, value := range map[string]string{
-		"publish":  "bus.Client.Publish#1",
+		"publish":  "bus.Client.Publish:1",
 		"families": "order",
 	} {
 		if err := eventfamily.Analyzer.Flags.Set(name, value); err != nil {

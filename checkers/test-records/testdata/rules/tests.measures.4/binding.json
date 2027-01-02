@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-test-report",
+  "value": "test-report",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/test-report/record.jsonl",
+  "misses": "Which files are code, which are each level's tests and which tests are deletion candidates are the project's word. A deleted test is a deleted file: a test taken out of a file that stays is not seen."
+}

@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-ladder",
+  "value": "ladder",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/ladder/record.jsonl",
+  "misses": "Which tests are new or changed, and what each step's command does, are the project's word: that the break command breaks the asserted behaviour is not checked."
+}

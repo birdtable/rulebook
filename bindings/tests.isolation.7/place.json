@@ -1,0 +1,1 @@
+{"example":["internal/adapter/**"],"exempts":true,"line":"The test files that may read the machine; the list only shrinks.","place_id":"machine-read-tests","shape":"paths"}

@@ -6,6 +6,11 @@ Reads a project's `.sql` files at the place each entry's `files` names.
   <table>.<column>`, or `table <name>`) and who is alive during the deploy (`-- readers:`), and past that date a later
   migration has dropped it.
 - `schema`: every table of a SQLite schema is `STRICT`.
+- `append-only`: each table named in the file at the place `appendOnly` (one a line) is made with a trigger before
+  `UPDATE` and before `DELETE`. That the trigger raises, a later `DROP TRIGGER`, `TRUNCATE` and grants are not read.
+- `kept-schemas`: no statement names `<schema>.` for a schema listed in the file at the place `keptSchemas`, such as a
+  library's own or another service's. A table named with no schema passes.
+- `extensions`: no `CREATE EXTENSION`, `CREATE FOREIGN DATA WRAPPER`, `CREATE SERVER` or `dblink` call.
 
 Against the merge base:
 

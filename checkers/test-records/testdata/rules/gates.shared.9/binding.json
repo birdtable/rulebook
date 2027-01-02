@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-parity",
+  "value": "parity",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/parity/record.jsonl",
+  "misses": "The table and the plants are the project's: an old rule with no row and no plant is not seen. Whether the old check was removed before the replacement fired its plants is not checked."
+}

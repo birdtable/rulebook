@@ -1,0 +1,43 @@
+{
+ "id": "service.health.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-health-2-own-alarm",
+   "value": {
+    "kind": "new_expression",
+    "regex": "^new (sst\\.)?aws\\.(cloudwatch\\.)?MetricAlarm\\b"
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "infra/api.ts",
+   "misses": "A CloudWatch alarm made in infrastructure code outside the shared component. That a service has its alarms on errors, throttles and latency is not checked.",
+   "options": {
+    "files": [
+     "infra/**/*.ts",
+     "stacks/**/*.ts",
+     "sst.config.ts"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}",
+     null
+    ],
+    "language": "typescript",
+    "message": "service.health.2: alarms come from the one shared component (rulebook data/service, health)"
+   },
+   "fills": {
+    "/ignores/2": "alarm-component"
+   }
+  }
+ ]
+}

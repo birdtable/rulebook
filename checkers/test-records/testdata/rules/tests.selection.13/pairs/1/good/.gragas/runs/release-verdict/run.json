@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"release-verdict","version":"1.0.0","args":["release.json","verdict.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":404,"sha256":"a0ef500013be8388928310690f25ba71299b0224e62bfec198bb7b4d563f9153"}]}]}

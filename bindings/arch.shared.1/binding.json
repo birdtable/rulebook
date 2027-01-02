@@ -1,0 +1,32 @@
+{
+ "id": "arch.shared.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-shared-1",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "go.mod",
+   "misses": "A module under the project's own path that is shared and not in the named set, and a module with two owner lanes. Modules in other repositories are not scanned.",
+   "options": {
+    "places": {
+     "manifests": null,
+     "shared": null
+    }
+   },
+   "fills": {
+    "/places/manifests": "dependency-manifests",
+    "/places/shared": "shared-module-table"
+   }
+  }
+ ]
+}

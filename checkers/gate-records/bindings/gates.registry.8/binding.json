@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-pack-form",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/packs/web.json",
+    "options": {
+      "places": {
+        "registry": null,
+        "packs": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file",
+      "/places/packs": "rule-packs"
+    },
+    "unbound": "Needs the places registry and packs, which the rulebook-checks plugin does not write yet.",
+    "misses": "The closed list of fields stands for the schema: no schema file is read. A value holding a dollar and a brace is taken for an expression; logic written another way inside a value, or inside a reason, is not seen. That a check or a plant is there is not looked up."
+  }
+]

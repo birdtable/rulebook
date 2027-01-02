@@ -1,0 +1,14 @@
+[
+ {
+  "filePath": "/w/shop/src/a.ts",
+  "messages": [
+   {
+    "ruleId": null,
+    "fatal": false,
+    "severity": 1,
+    "line": 1,
+    "message": "Unused eslint-disable directive (no problems were reported)."
+   }
+  ]
+ }
+]

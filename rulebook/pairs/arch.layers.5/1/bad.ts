@@ -1,2 +1,3 @@
-import { total } from "../../../orders/ledger/total.js";
-export const sum = total;
+import { rows } from "../../domains/orders/store.js";
+
+export const list = rows;

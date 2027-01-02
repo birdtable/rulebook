@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-message",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/registry.json",
+    "options": {
+      "places": {
+        "registry": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file"
+    },
+    "unbound": "Needs the place registry, which the rulebook-checks plugin does not write yet.",
+    "misses": "Holds that a row with a check states the home and the fix of its message, not that the check prints them. The first screen of a failing test, which names the check, the expected and actual values and the line to rerun it, with the rest in a file, is not looked at: that is a review question."
+  }
+]

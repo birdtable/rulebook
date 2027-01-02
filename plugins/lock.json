@@ -2,49 +2,151 @@
   "contract": 4,
   "plugins": [
     {
-      "digest": "sha256:0f5e7f553124ec2af131fc0055eb8afd378bb40ad26bf3dd1ebc3c6467b03c1c",
+      "digest": "sha256:3ef59f09cf71bbee5694b2f00ddb49df6da783cf89d69d4949bc5fbccb4f9800",
       "name": "actionlint",
       "source": "local",
       "version": "6.1.0"
     },
     {
-      "digest": "sha256:6fa9a31c76f1933a3d32a6be8336ed172a43f8308d10cbe6c687de2bde716f54",
+      "digest": "sha256:989bfc5ba2cf7094e703d27343488b7955cc2797b8f3c486cc89c3a74c447d6b",
       "name": "agnix",
       "source": "local",
       "version": "5.0.2"
     },
     {
-      "digest": "sha256:410641c3eabd80dc2cb86a07c8cf1dd47dfed9a89065739bbfc7630bb5b482e7",
+      "digest": "sha256:12c64decaf47f5a9c7290680bc300da26739313a97c356de42334299e0f79704",
       "name": "ast-grep",
       "source": "local",
       "version": "5.0.1"
     },
     {
-      "digest": "sha256:d5f2a9380f08606fee38ab2b65aa05f0447b8392919d627dd005c1d88eeb6b83",
+      "digest": "sha256:816589a3325acf848eadf4020c5eaeb470b74f5983dc288a73babe13001d697c",
+      "name": "changie",
+      "source": "local",
+      "version": "1.0.0"
+    },
+    {
+      "digest": "sha256:36f0a1291fc8ce02abb35945a03e3a57c7c9d8e31b2496ba16320b5974b45aed",
+      "name": "claude-code",
+      "source": "local",
+      "version": "1.0.0"
+    },
+    {
+      "digest": "sha256:30344f67153ab3b4a863228c7989b492f330c0a193987dd93087dd9b83dcaea7",
+      "name": "commitlint",
+      "source": "local",
+      "version": "4.0.0"
+    },
+    {
+      "digest": "sha256:56270740fe473274ccfe8bda1180d2f162d817d58c5126ceeaf4954377ff2e16",
+      "name": "cspell",
+      "source": "local",
+      "version": "4.0.0"
+    },
+    {
+      "digest": "sha256:faa9ee258e3ad304b4486d50ef2acb448014ac909b82f834d303554b19f097eb",
+      "name": "dependency-cruiser",
+      "source": "local",
+      "version": "5.0.0"
+    },
+    {
+      "digest": "sha256:019fa7319db8b777dcf626d6c557dbcc851f5911d7951641bc55c7b444886a46",
       "name": "eslint",
       "source": "local",
       "version": "5.2.0"
     },
     {
-      "digest": "sha256:f2cda4a08141a836925edb30f0ca0b4aaccb3710f270ddfc8e8a7e7cd2f074aa",
+      "digest": "sha256:41fa70a82caeee410d41b1ffcd70acdfa079e30539a8cd7cb00e1e17a4a1bb66",
+      "name": "gitleaks",
+      "source": "local",
+      "version": "6.0.0"
+    },
+    {
+      "digest": "sha256:b76fa0389edc319ede4d36ff93217105c31402251e74d8d985acfd268b8363a7",
+      "name": "go",
+      "source": "local",
+      "version": "5.0.2"
+    },
+    {
+      "digest": "sha256:79209649cb77743d5b2f59701730aead82cd05b0181994a7717c756e5145a493",
       "name": "golangci-lint",
       "source": "local",
       "version": "8.0.0"
     },
     {
-      "digest": "sha256:180c43923e928ebcb19955664ee91e22f2475cc681708dc0ec55b6b9ba63b119",
+      "digest": "sha256:91f652e983f2dbe5260b00a0fd77ce74cea0278a0ba5bbb74cc8fb827f72f657",
+      "name": "goreleaser",
+      "source": "local",
+      "version": "1.0.0"
+    },
+    {
+      "digest": "sha256:5a6d735cda09606683e875e116f313c49f01067df8a0220b167318764c0cd4fa",
+      "name": "html-validate",
+      "source": "local",
+      "version": "4.0.1"
+    },
+    {
+      "digest": "sha256:8a95a5794749abb986e42d208824401f2735eeed33e41c7fbde6034512a10542",
+      "name": "jscpd",
+      "source": "local",
+      "version": "4.0.0"
+    },
+    {
+      "digest": "sha256:3883978199d037ccb5d9764789040279f9f8937868f6cb8c702a5981de62d4ec",
+      "name": "knip",
+      "source": "local",
+      "version": "4.0.0"
+    },
+    {
+      "digest": "sha256:81571bf04a241fab2820ad64dc732a37c48dae0089af4893869cc3f722d671ec",
+      "name": "lychee",
+      "source": "local",
+      "version": "5.0.0"
+    },
+    {
+      "digest": "sha256:78bffa66d9de6de8ae7dc6d20d4c236e2eda40b84e736ac25b595dba4c3012e3",
       "name": "markdownlint-cli2",
       "source": "local",
       "version": "4.0.1"
     },
     {
-      "digest": "sha256:5d8ca10d2119383d1b638d58707aef57c44f889344965325f48aed6d87c9e815",
-      "name": "tsc",
+      "digest": "sha256:6e1e43c7bd245213b38d4d9d582b7cef6ec8349c9c5bef539b175cf35714f1c1",
+      "name": "rulebook-checks",
       "source": "local",
-      "version": "5.0.1"
+      "version": "1.0.0"
     },
     {
-      "digest": "sha256:df644f6f1916a99b73938169fce0486fd5052eed6f4e560c5b7ade6d935576c9",
+      "digest": "sha256:ebefbc7ecb12602a07916f95e79538bdd6ac6dc5702b2806135721638fba520e",
+      "name": "spectral",
+      "source": "local",
+      "version": "4.0.0"
+    },
+    {
+      "digest": "sha256:4e3c47de5d3085e57324bafcc3e16219e328366f574cbcaa34f30a0031004edc",
+      "name": "squawk",
+      "source": "local",
+      "version": "5.0.0"
+    },
+    {
+      "digest": "sha256:39c29e16c76fe784ede1801e2252fb3e91b576cb8c1619cc39e5a6b890103228",
+      "name": "stylelint",
+      "source": "local",
+      "version": "4.1.0"
+    },
+    {
+      "digest": "sha256:c74f45e4ac489e37b1d8c25f0af27af1ff01b57949fd29d1454a1775e3d463bc",
+      "name": "syncpack",
+      "source": "local",
+      "version": "4.0.1"
+    },
+    {
+      "digest": "sha256:501aec4daee8a5ab6ad4f627be39f5ce42fcbe8cb7fbda1170b700251eec368a",
+      "name": "tsc",
+      "source": "local",
+      "version": "5.0.2"
+    },
+    {
+      "digest": "sha256:0b66a5960f69196f680e1970080bf477a14169c6387d27280c5f5837aaf13b26",
       "name": "zizmor",
       "source": "local",
       "version": "5.1.0"

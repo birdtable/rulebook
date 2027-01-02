@@ -1,0 +1,21 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "contracts/supply-bumps-4",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "CHANGELOG.md",
+    "options": {
+      "places": {
+        "changelog": null
+      }
+    },
+    "fills": {
+      "/places/changelog": "changelog"
+    },
+    "misses": "Only a release that raises the major is breaking here: a break under 0.x, or one in a smaller release, is not seen (supply.release.2 asks that a break is declared). That the list is complete, lockstep, codemods and that a new shared rule lands with its debt recorded are not checked."
+  }
+]

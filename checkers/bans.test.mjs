@@ -1,4 +1,5 @@
-// Every ban written by hand into the golangci-lint preset names, at the head of its text, a rule in force. A rule
+// Every ban written by hand, into the golangci-lint preset or into an option of a rule's golangci-lint binding,
+// names at the head of its text a rule in force. A rule
 // on trial counts as in force, and where a ban names several rules, one in force is enough.
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
@@ -43,6 +44,40 @@ function unexplained(settings) {
 		return !text?.[1].split(", ").some((id) => inForce.has(id));
 	});
 }
+
+// The items of every deny, forbid and blocked list in the options of the golangci-lint bindings.
+const optionBans = (value) => {
+	if (value === null || typeof value !== "object") return [];
+	return Object.entries(value).flatMap(([key, held]) => (/^(deny|forbid|blocked)$/.test(key) ? [held].flat() : optionBans(held)));
+};
+
+// Those whose text does not open with rule ids of which at least one is in force.
+const unexplainedOptions = (options) =>
+	optionBans(options).filter((ban) => {
+		const text = /^([a-z0-9., -]+):/.exec(ban.desc ?? ban.msg ?? ban.reason ?? "");
+		return !text?.[1].split(", ").some((id) => inForce.has(id));
+	});
+
+test("every ban in an option of a golangci-lint binding names a rule active or on trial", () => {
+	const options = book
+		.flatMap((rule) => rule.bindings ?? [])
+		.filter((binding) => binding.tool === "golangci-lint")
+		.map((binding) => binding.options ?? {});
+	assert.ok(options.flatMap(optionBans).length > 0, "no ban was read from the options");
+	assert.deepEqual(options.flatMap(unexplainedOptions), []);
+});
+
+test("a ban in an option that names no rule in force is found", () => {
+	const rule = [...inForce][0];
+	const deny = [
+		{ pkg: "a", desc: `${rule}: held` },
+		{ pkg: "b", desc: "none.such.1: not in the book" },
+	];
+	assert.deepEqual(
+		unexplainedOptions({ rules: { own: { deny } }, forbid: [{ pattern: "c" }] }).map((ban) => ban.pkg ?? ban.pattern),
+		["b", "c"],
+	);
+});
 
 test("every ban of the golangci-lint preset names a rule active or on trial, one of several being enough", () => {
 	assert.ok(bans(preset).length > 0, "no ban was read from the preset");

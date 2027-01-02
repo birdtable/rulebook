@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-declared-status",
+  "value": "declared-status",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/declared-status/record.jsonl",
+  "misses": "What the contract declares is read by the config's command, and only the calls listed are made."
+}

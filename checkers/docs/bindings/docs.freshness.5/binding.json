@@ -1,0 +1,42 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-5-edited",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/decisions/d-1.md",
+    "options": {
+      "places": {
+        "decisions": null
+      }
+    },
+    "fills": {
+      "/places/decisions": "decisions"
+    },
+    "unbound": "Needs the place decisions, which the rulebook-checks plugin does not write yet.",
+    "misses": "One file a decision: an accepted record is one whose status says accepted. An edit inside a file of many decisions is seen only where the file states one status."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-5-unmarked",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "docs/decisions/d-2.md",
+    "options": {
+      "places": {
+        "decisions": null
+      }
+    },
+    "fills": {
+      "/places/decisions": "decisions"
+    },
+    "unbound": "Needs the place decisions, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the words Supersedes and Status: superseded by are read; a reversal that says neither is not seen."
+  }
+]

@@ -29,6 +29,10 @@ Install [gragas](https://github.com/birdtable/gragas), which reads the rulebook:
 go install github.com/birdtable/gragas/cmd/gragas@v0.13.0
 ```
 
+A project with the part `ts` first installs the release by its commit, as
+[the ESLint page](docs/tools/eslint.md#the-release-itself) says, and keeps `--installed gragas-rules` in the lines below;
+a project without it leaves that flag out.
+
 Then run this in the project, naming in `--tags` the [parts](#parts) you follow and the [kinds](#kinds) of
 program it is. The line here is for a command-line program written in Go and TypeScript.
 Without `--apply`, as here, it only shows the plan. Tell gragas which git to run first: `programs.git` in its
@@ -37,7 +41,8 @@ settings file, or `GRAGAS_GIT`.
 ```sh
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli \
+  --installed gragas-rules
 ```
 
 Where the release's plugins are not approved on this machine yet, gragas writes nothing: the plan names them
@@ -58,7 +63,8 @@ gragas plugin approve --from https://github.com/birdtable/rulebook --version 7.0
   --content-hash t2:<hash> --digest sha256:<digest> --apply
 gragas init --kind project --rulebook gragas-rules \
   --from https://github.com/birdtable/rulebook --version 7.0.0 \
-  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli --publisher birdtable --apply
+  --tags part:code,part:tests,part:go,part:ts,part:cli,part:gates,part:supply,kind:cli \
+  --installed gragas-rules --publisher birdtable --apply
 gragas fetch --apply
 ```
 
@@ -87,6 +93,26 @@ gragas fetch --apply
   ]
 }
 ```
+
+### What `init` does not print
+
+A project adds these itself, where they apply to it:
+
+- A step of CI runs the rulebook's own checker from the `gragas-rules` package, so a project without the part `ts`
+  installs that package too, with [the command on the ESLint page](docs/tools/eslint.md#the-release-itself), and
+  keeps `node_modules/` out of git.
+- The place `installed-manifests` names a folder of plain copies that
+  [a step of CI makes after the install](checkers/project-config/README.md#the-installed-manifests).
+- With the part `supply`, [the licence rules](checkers/licence-exceptions/README.md) read the package manager's own
+  lists. A step of CI makes them after the install, as `all.json` and `prod.json` at the root and as
+  `.gragas/made/licences-all.json` and `.gragas/made/licences-prod.json`, all kept out of git. The dated exceptions
+  are in `licence-exceptions.json` at the root, `{"exceptions": []}` where there is none.
+- Those rules read `pnpm-lock.yaml`. A project on npm lowers each one it cannot be held to, with a line in the pin's
+  `level` list and then `gragas preset --apply`:
+  `{"for": "rule:supply.licences.1", "is": "report", "reason": "An npm project: no pnpm-lock.yaml."}`
+- A new Go project with no Taskfile yet holds a dated exemption of `gates.command.1` in `gate/exemptions.json`:
+  `{"exemptions": [{"id": "gates-command-1", "rule": "gates.command.1", "path": ".", "reason": "no tiers yet",
+  "exit": "go.mod", "owner": "<who>", "expires": "<date>"}]}`
 
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
 
@@ -153,10 +179,27 @@ Release 7.0.0 locks these plugins from
 | ast-grep | 5.0.1 |
 | golangci-lint | 8.0.0 |
 | markdownlint-cli2 | 4.0.1 |
-| tsc | 5.0.1 |
+| tsc | 5.0.2 |
 | actionlint | 6.1.0 |
 | agnix | 5.0.2 |
 | zizmor | 5.1.0 |
+| commitlint | 4.0.0 |
+| knip | 4.0.0 |
+| syncpack | 4.0.1 |
+| dependency-cruiser | 5.0.0 |
+| jscpd | 4.0.0 |
+| claude-code | 1.0.0 |
+| rulebook-checks | 1.0.0 |
+| changie | 1.0.0 |
+| cspell | 4.0.0 |
+| gitleaks | 6.0.0 |
+| go | 5.0.2 |
+| goreleaser | 1.0.0 |
+| html-validate | 4.0.1 |
+| lychee | 5.0.0 |
+| spectral | 4.0.0 |
+| squawk | 5.0.0 |
+| stylelint | 4.1.0 |
 
 ## What it holds
 
@@ -207,6 +250,9 @@ service, web app, pages), `framework` (Astro, Liquid, React), `data` (DynamoDB, 
 
 Some rules are bound only to a tool that none of the plugins above serves, so gragas does not check them:
 `gragas coverage` is the way to see which.
+
+<!-- no-cell -->
+<!-- /no-cell -->
 
 ## The Go analyzers
 

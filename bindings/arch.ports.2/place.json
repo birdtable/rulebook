@@ -1,0 +1,2 @@
+[{"example":["internal/**"],"line":"The files that ship in the product.","place_id":"shipped-code","shape":"paths"},
+ {"example":"foreign.txt","line":"The file of other products' names, one a line.","one":true,"place_id":"foreign-names","shape":"paths"}]

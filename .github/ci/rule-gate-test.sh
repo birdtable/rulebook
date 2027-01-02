@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tries rules_held of release-checks.sh with input it must accept and input it must refuse. It needs bash,
-# jq, no git and no network, and writes only below its own temporary folder. release-checks-test.sh starts
+# jq, git and no network, and writes only below its own temporary folder. release-checks-test.sh starts
 # it. Run from the repository's root.
 set -euo pipefail
 . .github/ci/release-checks.sh
@@ -19,6 +19,9 @@ expect() {
 	fi
 	echo "rule-gate: ok: $name"
 }
+
+# says <text>: the last case printed it.
+says() { grep -q -F -- "$1" "$work/said" || { cat "$work/said"; echo "::error::rule-gate: did not say '$1'"; exit 1; }; }
 
 # A book of two rules: one held by a check, one a person answers and the list excuses.
 tree=aaaa
@@ -130,11 +133,15 @@ held_case 1 compare "x.a.1: gone" "a missing id" rule x.a.1 '.id = "x.a.3"'
 held_case 0 compare "x.a.1: was" "files that reach less" rule x.a.1 '.files = ["cmd/**"]'
 held_case 0 compare "x.a.1: was" "exemptions that reach less" rule x.a.1 '.exemptions = [{scope: "s-1"}]'
 held_case 0 compare "x.a.1: was" "misses that grew" rule x.a.1 '.bindings[0].misses = "generated files and tests"'
+held_case 1 report "x.a.1: its check has no pair" "a release with a rule held before and not now" standing '.rules[0].pairs = "none"'
+edit "$before/standing.json" '.rules[0].pairs = "none"'
 held_case 0 report "unheld: x.a.1: its check has no pair" "report prints and passes" standing '.rules[0].pairs = "none"'
 cp "$work/said" "$work/report"
 # ends_with <file> <line>: the file's last line is that one.
 ends_with() { [ "$(tail -n 1 "$1")" = "$2" ]; }
-expect 0 "the report ends with the number unheld" ends_with "$work/report" "1 unheld of 2 active must rules"
+expect 0 "the report ends with the number unheld" ends_with "$work/report" \
+	"1 unheld of 2 active must rules. The release does not refuse them yet, only what got worse since the previous release."
+edit "$before/standing.json" '.rules[0].pairs = "ran"'
 held_case 0 compare "x.a.1: was" "a binding's files narrowed" rule x.a.1 '.bindings[0].options.files = ["cmd/**"]'
 new_rule() {
 	echo '{"id":"x.a.3","status":"active","strength":"must"}' >>base/x/rules/a.jsonl
@@ -202,6 +209,77 @@ before=$work/past
 lay "$before"
 (cd "$before" && line '.again_by = "2026-12-23"')
 held_case 0 compare "unheld: x.a.2: its line is past again_by" "past its date before and now is not red" line '.again_by = "2026-12-23"'
+# The release's refusal, on a repository made here: one must rule an ESLint pair holds, one a person answers.
+rel=$work/release
+git init -q "$rel"
+r() { git -C "$rel" -c user.name=tester -c user.email=tester@example.org "$@"; }
+mkdir -p "$rel/.github/ci" "$rel/rulebook"
+lay "$rel/rulebook"
+mv "$rel/rulebook/list.jsonl" "$rel/.github/ci/unheld-rules.jsonl"
+rm "$rel/rulebook/standing.json"
+printf '%s\n' \
+	'{"id":"x.a.1","status":"active","strength":"must","bindings":[{"tool":"eslint","rung":1,"pair":1}]}' \
+	'{"id":"x.a.2","status":"active","strength":"must","bindings":[{"tool":"review","rung":6,"pair":1}],"pairs":[{"number":1}]}' \
+	>"$rel/rulebook/base/x/rules/a.jsonl"
+mkdir -p "$rel/rulebook/pairs/x.a.1/1" "$rel/rulebook/pairs/x.a.2/1"
+: >"$rel/rulebook/pairs/x.a.1/1/bad.ts"
+: >"$rel/rulebook/pairs/x.a.2/1/bad.ts"
+r add -A
+r commit -q -m released
+r tag -a -m x v1.0.0 "$(r commit-tree "$(r rev-parse 'HEAD^{tree}')" -p HEAD -m release)"
+r commit -q --allow-empty -m next
+# released <0 or 1> <what it must say> <case> <tools whose pairs ran>
+released() {
+	rm -rf "$work/at"
+	expect "$1" "$3" rules_at_release "$rel" HEAD "$4" "$work/at" 2026-12-24
+	says "$2"
+}
+released 0 "0 of them unheld" "every must rule held or listed" eslint
+released 1 "x.a.1: the record of its pair is missing" "no tool named" ""
+released 1 "x.a.1: the record of its pair is missing" "the rule's tool missing from the record" tsc
+: >"$rel/.github/ci/unheld-rules.jsonl"
+r commit -q -am 'the line goes'
+released 1 "x.a.2: reviewed: no check that can fail a run" "a rule that was held and is not" eslint
+# A release that leaves x.a.2 unheld is the previous one now, so it stays as it was and only the count says it.
+r tag -a -m x v1.1.0 "$(r commit-tree "$(r rev-parse 'HEAD^{tree}')" -p HEAD -m release)"
+released 0 "1 unheld of 2 active must rules. The release does not refuse them yet" "as unheld as at the previous release" eslint
+new=$rel/rulebook/base/x/rules/a.jsonl
+echo '{"id":"x.a.3","status":"active","strength":"must"}' >>"$new"
+r commit -q -am 'a new rule'
+released 1 "x.a.3: planned: no check" "a new must rule with no check" eslint
+grep -v '"x.a.3"' "$new" | grep -v '"x.a.2"' >"$new.kept" && mv "$new.kept" "$new"
+r commit -q -am 'an id goes'
+released 1 "x.a.2: gone" "a missing id since the previous release" eslint
+
+# The record of the pairs: the newest run of pairs.yml dispatched on main at the commit has to be green, and it
+# names the tools that ran.
+a_run() { # <conclusion> [<sha> <event> <branch> <repository>]
+	printf '{"id":7,"head_sha":"%s","event":"%s","head_branch":"%s","head_repository":{"full_name":"%s"},"conclusion":%s}' \
+		"${2:-abc}" "${3:-workflow_dispatch}" "${4:-main}" "${5:-birdtable/rulebook}" "$1"
+}
+runs() { pairs_record abc <<<"{\"workflow_runs\":[$1]}"; }
+expect 0 "a green pairs run at the commit" runs "$(a_run '"success"')"
+expect 1 "a red pairs run" runs "$(a_run '"failure"')"
+expect 1 "a red run newer than a green one" runs "$(a_run '"failure"'),$(a_run '"success"')"
+expect 1 "a pairs run that has not ended" runs "$(a_run null)"
+expect 1 "a green pairs run at another commit" runs "$(a_run '"success"' def)"
+expect 1 "a run that was not dispatched" runs "$(a_run '"success"' abc push)"
+expect 1 "a dispatch on another branch at the same commit" runs "$(a_run '"success"' abc workflow_dispatch other)"
+expect 1 "a fork's run" runs "$(a_run '"success"' abc workflow_dispatch main someone/rulebook)"
+expect 1 "no pairs run" runs ''
+# names <what it must print> <artifact name>...
+names() {
+	local want=$1 got
+	shift
+	got=$(printf '%s\n' "$@" | jq -R '{name: ., expired: false}' | jq -s '{artifacts: .}' | pairs_names) && [ "$got" = "$want" ]
+}
+expect 0 "the record names its tools, and other artifacts are passed over" names "eslint tsc" pairs-ran-tsc release-out pairs-ran-eslint
+expect 0 "a record of nothing names none" names "" release-out
+named() { pairs_names <<<"{\"artifacts\":[{\"name\":\"$1\",\"expired\":false}]}"; }
+expect 1 "an unknown tool name" named pairs-ran-vale
+expect 1 "two names in one artifact" named "pairs-ran-eslint tsc"
+
+
 # The standing file, made from the rule lines: one small rule for each branch of the derivation.
 made=$work/made
 mkdir -p "$made/book/base/x/rules" "$made/pairs"
@@ -247,8 +325,14 @@ reads 12 "an ast-grep rule not proven did not run" '.pairs == "skipped"'
 reads 13 "a rule with no pair folder has no pair" '.pairs == "none"'
 reads 15 "a review binding that is off gives no review and no question" '.standing == "planned" and .question == false'
 expect 0 "a should rule has no row" jq -e '[.rules[].id] | index("x.b.14") == null' "$made/out.json"
-# says <text>: the last case printed it.
-says() { grep -q -F -- "$1" "$work/said" || { cat "$work/said"; echo "::error::rule-gate: did not say '$1'"; exit 1; }; }
+# A tool the record of the pairs names has run.
+standing_of aaaa "$made/pairs" "$made/proven" "$made/book" "eslint" >"$made/told.json"
+told() { expect 0 "$2" jq -e --arg id "x.b.$1" ".rules[] | select(.id == \$id) | $3" "$made/told.json"; }
+told 11 "a named tool's pair ran" '.pairs == "ran"'
+told 12 "ast-grep not named and not proven did not run" '.pairs == "skipped"'
+standing_of aaaa "$made/pairs" "$made/proven" "$made/book" "ast-grep eslint" >"$made/told.json"
+told 12 "ast-grep named by the record ran" '.pairs == "ran"'
+
 expect 0 "the count of a book with held rules" held_count "$made/out.json" "made"
 says 'made: 14 active must rules: 4 held, 7 planned, 1 reviewed, 2 with a check whose pair is missing or did not run' "$work/said"
 jq '.rules |= map(select(.standing != "enforced"))' "$made/out.json" >"$made/none-held.json"

@@ -1,0 +1,2 @@
+would remove app/shelf
+run: shelf uninstall --apply

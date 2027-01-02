@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { one, places } from "./run.mjs";
+import { one, pairsCheck, places } from "./run.mjs";
 
 const paths = (out) => out.findings.map((f) => f.path);
 
@@ -89,4 +89,80 @@ test("an empty list of storage clients is not judged", () => {
 
 test("one adapter a library, with no source file, is not judged", () => {
 	unjudgedOver("arch-ports-6", { "package.json": "{}" }, {}, places, /no source file/);
+});
+
+// Six modules, the count the graph binds from.
+const graphed = (graph, { edges = {}, before, records } = {}) => {
+	const manifests = Object.fromEntries([..."abcdef"].map((m) => [`src/modules/${m}/manifest.ts`, ""]));
+	const listed = Object.fromEntries(Object.keys(manifests).map((path) => [path, []]));
+	const files = { ...manifests, "graph.json": JSON.stringify(graph), ...(records ? { "changes.json": JSON.stringify({ changes: records }) } : {}) };
+	const base = before && { ...manifests, "graph.json": JSON.stringify(before), "changes.json": '{"changes":[]}' };
+	return one("arch-layers-8", files, { imports: { ...listed, ...edges }, before: base });
+};
+const messages = (out) => out.findings.map((f) => f.message);
+
+test("a cycle of the graph and a foundation edge to a business module are found", () => {
+	const graph = { foundation: ["a"], edges: [["a", "b"], ["b", "a"]] };
+	const out = graphed(graph, { before: graph });
+	assert.deepEqual(messages(out), ["the graph has a cycle: a -> b -> a", "a is foundation and has an edge to b, which is business"]);
+	assert.deepEqual(out.notJudged, []);
+});
+
+test("a new edge of the graph needs a record the change adds", () => {
+	const graph = { foundation: [], edges: [["a", "b"]] };
+	const before = { foundation: [], edges: [] };
+	assert.deepEqual(messages(graphed(graph, { before })), ["the edge a -> b is new and no gate-change record adds it"]);
+	assert.deepEqual(messages(graphed(graph, { before, records: [{ adds: "a -> b" }] })), []);
+});
+
+test("a graph with no list of edges, no foundation or no merge base is not judged", () => {
+	const reasons = (out) => out.notJudged.map((n) => n.reason);
+	assert.deepEqual(reasons(graphed({ modules: [] })), ["graph.json holds no list `edges` of [from, to] pairs"]);
+	assert.deepEqual(reasons(graphed({ edges: [] })), [
+		"graph.json holds no list `foundation` of module names",
+		"there is no merge base, so a new edge is not told",
+	]);
+});
+
+test("under six modules the graph does not bind", () => {
+	const out = one("arch-layers-8", { "src/modules/a/manifest.ts": "" }, { imports: {} });
+	assert.deepEqual([out.findings, out.notJudged], [[], []]);
+	assert.equal(out.notes.length, 1);
+});
+
+const manifestsOf = (...paths) => Object.fromEntries(paths.map((path) => [path, ""]));
+const six = manifestsOf(..."abcdef".split("").map((m) => `src/modules/${m}/manifest.ts`));
+const sixListed = Object.fromEntries(Object.keys(six).map((path) => [path, []]));
+const graphText = (edges) => JSON.stringify({ foundation: [], edges });
+const why = (out) => out.notJudged.map((n) => n.reason);
+
+test("two modules of one name, an edge of no module and a bad count are not judged", () => {
+	const twice = manifestsOf("src/modules/a/manifest.ts", "src/other/a/manifest.ts");
+	const placed = { ...places, "module-manifests": ["src/*/a/manifest.ts"] };
+	const files = { ...six, "graph.json": graphText([["a", "z"]]) };
+	const input = { entries: [{ entry: "arch-layers-8", places, options: { "graph-binds-from": "six" } }], files: six };
+	const got = [
+		why(one("arch-layers-8", twice, { imports: {}, placed })),
+		why(one("arch-layers-8", files, { imports: sixListed, before: files })),
+		why(pairsCheck(input)),
+	];
+	assert.deepEqual(got, [["two modules are named a"], ["graph.json has an edge of z, which no module is named"], ["the graph-binds-from option is no whole number"]]);
+});
+
+test("a graph or records file that may have moved is not judged, and a base with no edges is a note", () => {
+	const files = { ...six, "graph.json": graphText([["a", "b"]]), "changes.json": '{"changes":[]}' };
+	const run = (before) => one("arch-layers-8", files, { imports: sixListed, before: { ...six, ...before } });
+	const first = run({ "graph.json": '{"modules":[]}' });
+	const got = [
+		why(run({ "old.json": "{}" })),
+		why(run({ "graph.json": graphText([]), "old.json": "{}" })),
+		why(run({ "graph.json": '{"edges":1}' })),
+		[first.findings, first.notJudged, (first.notes ?? []).map((n) => n.message)],
+	];
+	assert.deepEqual(got, [
+		["graph.json is not at the merge base"],
+		["changes.json is not at the merge base"],
+		["graph.json at the merge base holds no list `edges` of [from, to] pairs"],
+		[[], [], ["graph.json declares no edges at the merge base: nothing to compare with"]],
+	]);
 });

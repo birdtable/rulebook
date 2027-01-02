@@ -19,6 +19,7 @@ tester.run("compares-contract", comparesContract, {
     { code: `draw(answer);`, filename },
   ],
   invalid: [
+    { code: `switch (answer.kind) { default: draw(answer); }`, filename, options, errors: never },
     { code: `if (answer?.other !== CONTRACT) reload();`, filename, options, errors: never },
     { code: `draw(answer);`, filename, options, errors: never },
     { code: `const seen = answer.contract; if (answer.contract > 1) draw(answer);`, filename, options, errors: never },

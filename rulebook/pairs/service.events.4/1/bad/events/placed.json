@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "total_cents": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "total_cents"
+  ],
+  "title": "order.placed"
+}

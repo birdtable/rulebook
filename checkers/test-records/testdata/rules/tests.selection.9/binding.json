@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-skips",
+  "value": "skips",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/skips/record.jsonl",
+  "misses": "Only the skips the runner wrote down are seen, and the inputs are its word: whether they were compared with the change is not checked."
+}
