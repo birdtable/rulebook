@@ -1,0 +1,37 @@
+--- a/internal/host/plugin/height.go	2027-01-02 11:09:30
++++ b/internal/host/plugin/height.go	2027-01-02 11:09:30
+@@ -197,6 +197,9 @@
+ 		t := s.funcs[s.imported+i]
+ 		if t >= len(s.types) {
+ 			return fmt.Errorf("function %d of the code section has no type", i)
++		}
++		if zzFunc != nil {
++			zzFunc(s.imported + i)
+ 		}
+ 		n, err := f.of(s, s.types[t], body, limit)
+ 		switch {
+@@ -217,6 +220,9 @@
+ 		if squares += int64(f.sum) * int64(f.sum); squares > ModuleSquareSumLimit {
+ 			return fmt.Errorf("%w: the squares of its functions' slots come to more than %d, a module's limit, by function %d of its code section", port.ErrModule, int64(ModuleSquareSumLimit), i)
+ 		}
++		if zzOwn != nil {
++			zzOwn(s.imported+i, size, f.bulk)
++		}
+ 		if f.bulk > BulkLimit {
+ 			return fmt.Errorf("%w: function %d of its code section has more than the %d instructions that fill, copy or lay memory or a table that a function may", port.ErrModule, i, BulkLimit)
+ 		}
+@@ -492,7 +498,14 @@
+ 
+ // call reads a call or a call_indirect, which pops the callee's parameters, and
+ // the table index for call_indirect, and pushes its results.
++var zzFunc func(int)
++var zzOwn func(i, size, bulk int)
++var zzCall func(op byte, at []byte)
++
+ func (f *frame) call(s *shape, op byte, r *reader) error {
++	if zzCall != nil {
++		zzCall(op, r.b)
++	}
+ 	const callOp = 0x10
+ 	i := r.index()
+ 	if op == callOp {

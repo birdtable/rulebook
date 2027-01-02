@@ -1,0 +1,21 @@
+# A trial, never landed, by a push of this trial branch alone: .github/ci/trial-host.sh on five runners, side by
+# side. It reads the repository, holds no secret and pushes nothing.
+name: trial-host
+on:
+  push:
+    branches: [trial/host-call-times]
+permissions:
+  contents: read
+jobs:
+  times:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/ci/trial-host.sh
