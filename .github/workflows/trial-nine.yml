@@ -1,0 +1,19 @@
+# The example pairs of nine rules that have just moved on: .github/ci/trial-nine.sh proves them. By a push of one
+# trial branch alone, never landed. It reads the repository, holds no secret and pushes nothing. It approves
+# plugins, so it runs on a hosted runner alone.
+name: trial-nine
+on:
+  push:
+    branches: [trial/nine-pairs-2]
+permissions:
+  contents: read
+jobs:
+  pairs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/ci/prepare.sh
+      - run: bash .github/ci/trial-nine.sh
