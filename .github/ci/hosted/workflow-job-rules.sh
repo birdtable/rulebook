@@ -1,8 +1,14 @@
 # Three workflow rules, and tests.flakes.1 to trial.
 # Run with bash from the root of the repository. "add" writes the three rules, proposed, with their pairs.
 # "promote" moves them and tests.flakes.1 to trial, and runs only after the hosted run has proved every pair.
-# It stops at the first thing that isn't as expected.
+# It stops at the first thing that isn't as expected. With FAULTS naming a file, as the trial's job runs it, a failed
+# step is written there and every step that can still run does.
 set -euo pipefail
+
+step() {
+  if [ -z "${FAULTS:-}" ]; then "$@"; return; fi
+  "$@" || printf 'failed with %s: %s\n' "$?" "$*" >>"$FAULTS"
+}
 
 timeout_rule='Give every workflow job that runs steps of its own a `timeout-minutes`.'
 hash_rule='Put no `#` inside a folded `if:` of a workflow.'
@@ -18,10 +24,30 @@ console.log(found[0].id);' "$1" "$2"
 command_file=rulebook/base/gates/rules/command.jsonl
 workflows_file=rulebook/base/supply/rules/workflows.jsonl
 
+take_id() {
+  local found
+  found=$(id_of "$2" "$3") || return 1
+  printf -v "$1" %s "$found"
+}
+
+# written holds the ids of the rules the book has.
 ids() {
-  id1=$(id_of "$command_file" "$timeout_rule")
-  id2=$(id_of "$workflows_file" "$hash_rule")
-  id3=$(id_of "$workflows_file" "$status_rule")
+  id1='' id2='' id3=''
+  step take_id id1 "$command_file" "$timeout_rule"
+  step take_id id2 "$workflows_file" "$hash_rule"
+  step take_id id3 "$workflows_file" "$status_rule"
+  written=()
+  local each
+  for each in "$id1" "$id2" "$id3"; do
+    if [ -n "$each" ]; then written+=("$each"); fi
+  done
+}
+
+# The folder of a rule's pair. A rule that was not written gets one outside the book, so the others go on.
+pair_folder() {
+  if [ -z "$1" ]; then mktemp -d; return; fi
+  mkdir -p "rulebook/pairs/$1/1"
+  echo "rulebook/pairs/$1/1"
 }
 
 add() {
@@ -29,15 +55,17 @@ for statement in "$timeout_rule" "$hash_rule" "$status_rule"; do
   if grep -qF "\"statement\":\"$statement\"" "$command_file" "$workflows_file"; then echo "written already: $statement" >&2; exit 1; fi
 done
 
-gragas rule new --concern gates.command --statement "$timeout_rule" --strength must --source own-book-rows-second --apply
-gragas rule new --concern supply.workflows --statement "$hash_rule" --strength must --source own-book-rows-second --apply
-gragas rule new --concern supply.workflows --statement "$status_rule" --strength should --source own-book-rows-second --apply
+step gragas rule new --concern gates.command --statement "$timeout_rule" --strength must --source own-book-rows-second --apply
+step gragas rule new --concern supply.workflows --statement "$hash_rule" --strength must --source own-book-rows-second --apply
+step gragas rule new --concern supply.workflows --statement "$status_rule" --strength should --source own-book-rows-second --apply
 ids
 echo "the rules: $id1 $id2 $id3"
 
 # The pairs
-for id in "$id1" "$id2" "$id3"; do mkdir -p "rulebook/pairs/$id/1"; done
-cat > "rulebook/pairs/$id1/1/bad.yml" <<'PAIR'
+dir1=$(pair_folder "$id1")
+dir2=$(pair_folder "$id2")
+dir3=$(pair_folder "$id3")
+cat > "$dir1/bad.yml" <<'PAIR'
 on: push
 jobs:
   build:
@@ -45,7 +73,7 @@ jobs:
     steps:
       - run: make
 PAIR
-cat > "rulebook/pairs/$id1/1/good.yml" <<'PAIR'
+cat > "$dir1/good.yml" <<'PAIR'
 on: push
 jobs:
   build:
@@ -56,7 +84,7 @@ jobs:
   shared:
     uses: ./.github/workflows/shared.yml
 PAIR
-cat > "rulebook/pairs/$id2/1/bad.yml" <<'PAIR'
+cat > "$dir2/bad.yml" <<'PAIR'
 on: push
 jobs:
   verdict:
@@ -66,7 +94,7 @@ jobs:
       # only after a build
     runs-on: ubuntu-24.04
 PAIR
-cat > "rulebook/pairs/$id2/1/good.yml" <<'PAIR'
+cat > "$dir2/good.yml" <<'PAIR'
 on: push
 jobs:
   verdict:
@@ -76,7 +104,7 @@ jobs:
       always() && needs.build.result == 'success'
     runs-on: ubuntu-24.04
 PAIR
-cat > "rulebook/pairs/$id3/1/bad.yml" <<'PAIR'
+cat > "$dir3/bad.yml" <<'PAIR'
 on: push
 jobs:
   verdict:
@@ -84,7 +112,7 @@ jobs:
     if: needs.build.result == 'success'
     runs-on: ubuntu-24.04
 PAIR
-cat > "rulebook/pairs/$id3/1/good.yml" <<'PAIR'
+cat > "$dir3/good.yml" <<'PAIR'
 on: push
 jobs:
   verdict:
@@ -94,7 +122,7 @@ jobs:
 PAIR
 
 # The fields of each line that the command does not write
-node - "$id1" "$id2" "$id3" <<'JS'
+step node - "$id1" "$id2" "$id3" <<'JS'
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const [id1, id2, id3] = process.argv.slice(2);
@@ -149,7 +177,7 @@ const rules = [
 ];
 
 const keys = 'id statement strength status origin files scopes tags reasoning sources relations pairs bindings'.split(' ');
-for (const want of rules) {
+for (const want of rules.filter((r) => r.id)) {
   const [layer, name] = want.concern;
   const path = `rulebook/${layer}/rules/${name}.jsonl`;
   const rows = fs.readFileSync(path, 'utf8').split('\n').filter(Boolean);
@@ -169,8 +197,8 @@ for (const want of rules) {
 }
 JS
 
-gragas validate --apply
-gragas validate
+step gragas validate --apply
+step gragas validate
 git status --short
 git diff --stat
 }
@@ -178,18 +206,18 @@ git diff --stat
 promote() {
 ids
 if grep -qF '"decision_id":"decide-trial-workflow-jobs-and-reruns"' rulebook/decisions.jsonl; then echo 'The decision is already written.' >&2; exit 1; fi
-node - "$id1" "$id2" "$id3" <<'JS'
+step node - ${written[@]+"${written[@]}"} <<'JS'
 const fs = require('node:fs');
 const row = {"cited_bindings":[],"cited_rules":[],"cited_sources":["own-book-rows-second"],"decided_on":"2027-01-02","decision_id":"decide-trial-workflow-jobs-and-reruns","position":null,"rejected":["Rewording gates.command.8: it is in force and speaks of the release test jobs alone."],"text":"Three rules read a workflow's jobs and conditions, and the rule against rerunning a test to green reads its entries. They go to trial once the hosted run has proved every pair.","title":"Workflow job rules and the rerun rule go to trial","who":"hand edit"};
 row.cited_rules = [...process.argv.slice(2), 'tests.flakes.1'];
 fs.appendFileSync('rulebook/decisions.jsonl', JSON.stringify(row) + '\n');
 JS
 # A rule is not promoted without a source, and this one has none.
-gragas rule edit tests.flakes.1 --source own-book-rows-second --apply
-for id in "$id1" "$id2" "$id3" tests.flakes.1; do
-  gragas rule promote "$id" --decision decide-trial-workflow-jobs-and-reruns --apply
+step gragas rule edit tests.flakes.1 --source own-book-rows-second --apply
+for id in ${written[@]+"${written[@]}"} tests.flakes.1; do
+  step gragas rule promote "$id" --decision decide-trial-workflow-jobs-and-reruns --apply
 done
-gragas validate
+step gragas validate
 git diff --stat
 }
 

@@ -17,7 +17,12 @@ jobs:
           # The whole history and the tags: rule promote counts a rule's trial from the release tags.
           fetch-depth: 0
           persist-credentials: false
-      - run: bash .github/ci/prepare.sh
+      # gragas at its main of 2 January, not the pin of this tree. The line is put back, so no patch holds it.
+      - run: |
+          sed -i -E 's/^gragas: \{commit: [0-9a-f]{40}\}$/gragas: {commit: 793969e73ce3b2ea74ebc32c6cc6079dd083c597}/' tools.yaml
+          grep -qx 'gragas: {commit: 793969e73ce3b2ea74ebc32c6cc6079dd083c597}' tools.yaml
+          bash .github/ci/prepare.sh
+          git checkout -q -- tools.yaml
       # gragas signs each history entry with git's identity, and a runner has none. The run's own.
       - run: |
           git config --global user.name 'github-actions[bot]'
