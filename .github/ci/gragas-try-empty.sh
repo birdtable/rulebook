@@ -107,6 +107,22 @@ where_time_goes() {
 		sort -rn
 }
 
+# unchecked_rows <end code>: what the timed check, its JSON in speed.out, says it did not check and why, so that a red
+# speed-check row names its cause. The log is public, so nothing else of the answer is printed: each not_checked row
+# with a cause; where the end isn't 0, the not-judged findings too; and for a check gragas refuses as a whole, how it
+# ended and gragas's sentence of why.
+unchecked_rows() {
+	local rows
+	rows=$(jq -c --argjson code "$1" '(.not_checked[]? | select(.cause != null)),
+		(select($code != 0) | .findings[]? | select(.kind == "not-judged")),
+		(select(.error != null) | {ended, msg: .error.msg})' "$work/speed.out" 2>/dev/null) || rows=""
+	if [ -n "$rows" ]; then
+		printf '%s\n' "$rows" | sed 's/^/timed check row: /'
+	else
+		echo "timed check: no such row; lines on stderr: $(wc -l <"$work/speed.err")"
+	fi
+}
+
 # speed: the released binary's whole check is timed as it is. The product reports no call time, so a second
 # build stamped with the report alone, no limit, times the calls for that row, which only records.
 speed() (
@@ -117,13 +133,14 @@ speed() (
 	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
 	echo "other kept folders taken out: $(forget_kept "$work/home-speed")"
 	began=$(date +%s%N)
-	gg "$work/speed" check >"$work/speed.out" 2>&1 || code=$?
+	gg "$work/speed" check --json >"$work/speed.out" 2>"$work/speed.err" || code=$?
 	ms=$((($(date +%s%N) - began) / 1000000))
 	[ "$ms" -le 60000 ] || said=over
 	# a check that stops early is fast and says nothing: the time counts only beside the end code 0.
 	[ "$code" = 0 ] || said="$said, ended $code"
 	got speed-check "$said" - "$ms ms, check ended $code"
 	echo "whole check: $ms ms (limit 60000), ended $code"
+	unchecked_rows "$code"
 
 	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
 	echo "other kept folders taken out: $(forget_kept "$work/home-speed")"
