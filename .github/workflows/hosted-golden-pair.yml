@@ -1,0 +1,18 @@
+# gragas check over the pairs of its own checks on the ts-server sample, which holds the golden-file pair of
+# tests.generated.5, with gragas at the commit this branch's tools.yaml pins. By a push of one trial branch alone,
+# never landed. It reads the repository, holds no secret and pushes nothing. It approves plugins, so it runs on a
+# hosted runner alone. The job is pairs.yml's gragas-pairs for one sample.
+name: hosted-golden-pair
+on:
+  push:
+    branches: [trial/golden-pair-1]
+permissions:
+  contents: read
+jobs:
+  gragas-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m .github/ci/prove-gragas.sh ts-server
+      validate-minutes: 30
+      links: false
+      secrets-range: false
