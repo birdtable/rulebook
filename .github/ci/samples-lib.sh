@@ -74,14 +74,19 @@ wire() {
 	committed "$1" configs
 	git -C "$1" branch -f base
 	judged "$1"
-	jq -r '.findings[] | select(.kind == "not-judged") | .msg' "$work/check.json" |
-		grep -o -E 'no CI step runs "[^"]+"' | sed -E 's/^no CI step runs "(.*)"$/\1/' | LC_ALL=C sort -u >"$work/steps-wanted" || true
+	steps_wanted >"$work/steps-wanted"
 	while read -r command; do
 		n=$((n + 1))
 		printf '  wired-%s:\n    runs-on: ubuntu-latest\n    steps:\n      - run: %s\n      - run: %s\n' "$n" "$(check_line)" "$command"
 	done <"$work/steps-wanted" >>"$1/.github/workflows/ci.yml"
 	committed "$1" steps
 	git -C "$1" branch -f base
+}
+
+# steps_wanted: the commands the last check says no step of CI runs.
+steps_wanted() {
+	jq -r '.findings[] | select(.kind == "not-judged") | .msg' "$work/check.json" |
+		grep -o -E 'no CI step runs "[^"]+"' | sed -E 's/^no CI step runs "(.*)"$/\1/' | LC_ALL=C sort -u || true
 }
 
 # sample_places <parts>: the places the ast-grep rules of those parts wait for, named as a project of those parts

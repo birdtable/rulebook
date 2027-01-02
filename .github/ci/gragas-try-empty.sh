@@ -113,6 +113,9 @@ speed() (
 	set -e
 	local began ms code=0 report=$work/call-report.json plugin="" op="" ns="" said=ok
 	set_up "$work/speed" ts all
+	# setting the project up ran check twice: the timed check asks every plugin and reads every config again.
+	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
+	echo "other kept folders taken out: $(forget_kept "$work/home-speed")"
 	began=$(date +%s%N)
 	gg "$work/speed" check >"$work/speed.out" 2>&1 || code=$?
 	ms=$((($(date +%s%N) - began) / 1000000))
@@ -123,6 +126,7 @@ speed() (
 	echo "whole check: $ms ms (limit 60000), ended $code"
 
 	echo "kept answers taken out: $(forget_answers "$work/home-speed")"
+	echo "other kept folders taken out: $(forget_kept "$work/home-speed")"
 	stamped "$work/timed/gragas" "-X main.callReport=$report"
 	gragas=$work/timed/gragas
 	code=0
@@ -193,7 +197,7 @@ ts_packages() {
 
 # A project an older gragas set up has no record of weaker lines, so the record is taken out.
 go_record() {
-	local folder=$work/go code red took before key=-
+	local folder=$work/go-plain code red took before key=-
 	records_weaker || { got go-record "not tried" - "this gragas keeps no record of weaker lines"; return 0; }
 	rm "$folder/.gragas/baseline.jsonl"
 	printf 'linters:\n  disable:\n    - errcheck\n' >"$folder/.gragas/presets/golangci-lint/project.yml"
@@ -218,33 +222,51 @@ go_steps() {
 		>"$folder/.github/workflows/build.yml"
 	set_up "$folder" go all
 	rm "$folder/.github/workflows/ci.yml"
-	screen_workflow "$work/init.screen" >"$folder/.github/workflows/gragas.yml"
-	[ -s "$folder/.github/workflows/gragas.yml" ] || { got go-steps "no workflow" - "init printed no whole workflow"; return 0; }
-	cat "$folder/.github/workflows/gragas.yml"
+	local yml=$folder/.github/workflows/gragas.yml took="init's whole workflow" command
+	screen_workflow "$work/init.screen" >"$yml"
+	if [ ! -s "$yml" ]; then
+		table_workflow "$work/init.screen" >"$yml"
+		took="init printed no whole workflow for a table's digest: written from its ci lines"
+	fi
+	[ -s "$yml" ] || { got go-steps "no workflow" - "init printed no whole workflow"; return 0; }
 	committed "$folder" good
 	git -C "$folder" branch -f base
-	good go-steps "$folder"
+	case $took in
+	*"its ci lines"*)
+		judged "$folder"
+		# the steps check still names, as its screen's last line says it will.
+		while read -r command; do
+			printf '      - run: %s\n' "$command" >>"$yml"
+			took="$took and the step check names ($command)"
+		done < <(steps_wanted)
+		committed "$folder" steps
+		git -C "$folder" branch -f base
+		;;
+	esac
+	cat "$yml"
+	good go-steps "$folder" "" "$took"
 }
 
 try_go() (
 	set -e
 	local made
-	set_up "$work/go" go all
-	good go-good "$work/go"
-	made=$(git -C "$work/go" rev-parse base)
+	# not $work/go: more_programs puts the Go toolchain there.
+	set_up "$work/go-plain" go all
+	good go-good "$work/go-plain"
+	made=$(git -C "$work/go-plain" rev-parse base)
 	row go-record go_record
-	git -C "$work/go" reset -q --hard "$made"
-	git -C "$work/go" clean -q -f -d
-	git -C "$work/go" branch -f base
+	git -C "$work/go-plain" reset -q --hard "$made"
+	git -C "$work/go-plain" clean -q -f -d
+	git -C "$work/go-plain" branch -f base
 	row go-steps go_steps
-	bad go-bad "$work/go" go.errors.1 internal/ledger/ledger.go \
+	bad go-bad "$work/go-plain" go.errors.1 internal/ledger/ledger.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path) //nolint:errcheck\n}'
-	linted go-tool "$work/go" "$work/home-go" internal/ledger/ledger.go \
+	linted go-tool "$work/go-plain" "$work/home-go-plain" internal/ledger/ledger.go \
 		$'package ledger\n\nimport "os"\n\nfunc Clear(path string) {\n\tos.Remove(path)\n}' \
 		'(errcheck)' golangci-lint run --config .gragas/presets/golangci-lint/.golangci.yml
-	bad go-config "$work/go" tool-config .golangci.yml \
-		"$(yq '.linters.disable += ["errcheck"]' "$work/go/.gragas/presets/golangci-lint/.golangci.yml")"
-	bad go-project "$work/go" go.errors.1 .gragas/presets/golangci-lint/project.yml \
+	bad go-config "$work/go-plain" tool-config .golangci.yml \
+		"$(yq '.linters.disable += ["errcheck"]' "$work/go-plain/.gragas/presets/golangci-lint/.golangci.yml")"
+	bad go-project "$work/go-plain" go.errors.1 .gragas/presets/golangci-lint/project.yml \
 		$'linters:\n  disable:\n    - errcheck'
 )
 
@@ -332,7 +354,7 @@ row() {
 timed() {
 	local code red took said
 	judged "$2"
-	said="$took ms, check ended $code"
+	said="$took ms, check ended $code; a check after others of this project, not a cold one"
 	if [ -n "$red" ]; then code="$code, not judged" said="$said; $red"; fi
 	got "$1" "$code" - "$said"
 }
@@ -379,7 +401,7 @@ page_src() {
 	committed "$work/page" page-src
 	judged "$work/page"
 	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
-	key=$(jq -r 'first(.findings[] | select(.fails == true and .kind == "tool-config" and (tostring | contains("**/src/**"))) | "src") // "-"' "$work/check.json" 2>/dev/null) || key=-
+	key=$(jq -r 'first(.findings[] | select(.fails == true and .kind == "tool-config" and (tostring | contains("**/src/**") or contains("src/answer.ts"))) | "src") // "-"' "$work/check.json" 2>/dev/null) || key=-
 	if [ -n "$red" ]; then code="$code, not judged"; fi
 	got page-src "$code" "$key" "$red"
 }

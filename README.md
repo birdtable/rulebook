@@ -94,6 +94,26 @@ gragas fetch --apply
 }
 ```
 
+### What `init` does not print
+
+A project adds these itself, where they apply to it:
+
+- A step of CI runs the rulebook's own checker from the `gragas-rules` package, so a project without the part `ts`
+  installs that package too, with [the command on the ESLint page](docs/tools/eslint.md#the-release-itself), and
+  keeps `node_modules/` out of git.
+- The place `installed-manifests` names a folder of plain copies that
+  [a step of CI makes after the install](checkers/project-config/README.md#the-installed-manifests).
+- With the part `supply`, [the licence rules](checkers/licence-exceptions/README.md) read the package manager's own
+  lists. A step of CI makes them after the install, as `all.json` and `prod.json` at the root and as
+  `.gragas/made/licences-all.json` and `.gragas/made/licences-prod.json`, all kept out of git. The dated exceptions
+  are in `licence-exceptions.json` at the root, `{"exceptions": []}` where there is none.
+- Those rules read `pnpm-lock.yaml`. A project on npm lowers each one it cannot be held to, with a line in the pin's
+  `level` list and then `gragas preset --apply`:
+  `{"for": "rule:supply.licences.1", "is": "report", "reason": "An npm project: no pnpm-lock.yaml."}`
+- A new Go project with no Taskfile yet holds a dated exemption of `gates.command.1` in `gate/exemptions.json`:
+  `{"exemptions": [{"id": "gates-command-1", "rule": "gates.command.1", "path": ".", "reason": "no tiers yet",
+  "exit": "go.mod", "owner": "<who>", "expires": "<date>"}]}`
+
 Each release is a tag, named `v` and the version in `rulebook/rulebook.json`. Pin a tag, not a branch.
 
 A project that an older gragas set up on release 2.0.0 moves with the upgrade steps in

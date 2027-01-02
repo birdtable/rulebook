@@ -114,6 +114,25 @@ same "the workflow of the screen" 'name: gragas
 printf '%s\n' '  ci golangci-lint  golangci-lint run' >"$work/screen"
 same "no whole workflow printed" '' "$(screen_workflow "$work/screen")"
 
+printf '%s\n' '  ci ast-grep            ast-grep scan' '    goes in a step' \
+	'  ci rulebook-checks     node run.mjs --table sha256:11' '    goes in a step' '  ci                     gragas check --ci' \
+	'no whole workflow: the line of rulebook-checks holds the digest of a table, and check asks for such a step first and alone' >"$work/screen"
+same "a workflow of init's ci lines, the table's directly after check" '      - run: gragas check --ci
+        env:
+          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
+      - run: node run.mjs --table sha256:11
+      - run: ast-grep scan' "$(table_workflow "$work/screen" | sed -n '/- run: gragas/,$p')"
+sed -i.bak 's/^no whole workflow: .*/no whole workflow: the project is in a folder below/' "$work/screen"
+same "no workflow from ci lines for another reason" '' "$(table_workflow "$work/screen")"
+sed -i.bak '/^no whole workflow/d' "$work/screen"
+same "no workflow from ci lines where none is given" '' "$(table_workflow "$work/screen")"
+
+mkdir -p "$work/cold/.cache/gragas/answers" "$work/cold/.cache/gragas/releases" "$work/cold/.cache/gragas/config/x"
+chmod a-w "$work/cold/.cache/gragas/config/x"
+same "the other kept folders named" 'config' "$(forget_kept "$work/cold")"
+same "releases and answers left" 'answers releases' "$(cd "$work/cold/.cache/gragas" && echo *)"
+same "nothing else kept" '' "$(forget_kept "$work/cold")"
+
 # Only a row that ends the run, of that tool and cause, answers with its words.
 echo '{"not_checked":[{"msg":"gragas names: a.txt is larger than 8 MiB"},{"tool":"gragas names","bindings":1,"cause":"file","msg":"b.txt is larger than 8 MiB"},{"tool":"eslint","cause":"tool","msg":"packages not installed"}]}' >"$work/check.json"
 same "the words of the row that ends the run" 'larger than 8 MiB' "$(ended_by "gragas names" file "larger than 8 MiB")"
