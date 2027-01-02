@@ -58,6 +58,18 @@ const plants: Record<string, string> = {
   "plant-env": `export const x = process.env.HOME;\n`,
   "plant-timer": `export const x = setTimeout(() => {}, 0);\n`,
   "plant-dependency": `import "plant-file";\nexport const x = 1;\n`,
+  "plant-promises": `import { readFile } from "node:fs/promises";\nawait readFile(new URL("./package.json", import.meta.url));\n`,
+  "plant-process": `import { execFileSync } from "node:child_process";\nexecFileSync(process.execPath, ["-e", ""]);\n`,
+  "plant-net": `import { createServer } from "node:net";\ncreateServer();\n`,
+  "plant-tls": `import { createServer } from "node:tls";\ncreateServer();\n`,
+  "plant-http": `import { createServer } from "node:http";\ncreateServer();\n`,
+  "plant-https": `import { createServer } from "node:https";\ncreateServer();\n`,
+  "plant-dgram": `import { createSocket } from "node:dgram";\ncreateSocket("udp4").close();\n`,
+  "plant-interval": `clearInterval(setInterval(() => {}, 1000));\n`,
+  "plant-immediate": `clearImmediate(setImmediate(() => {}));\n`,
+  "plant-fetch": `await fetch("data:,x");\n`,
+  "plant-env-asked": `export const asked = "HOME" in process.env;\n`,
+  "plant-env-listed": `export const listed = Object.keys(process.env);\n`,
 };
 
 describe("the read recorder", () => {
@@ -66,6 +78,18 @@ describe("the read recorder", () => {
     ["plant-env", "env.HOME"],
     ["plant-timer", "global.setTimeout"],
     ["plant-dependency", "fs.readFileSync"],
+    ["plant-promises", "fs.promises.readFile"],
+    ["plant-process", "child_process.execFileSync"],
+    ["plant-net", "net.createServer"],
+    ["plant-tls", "tls.createServer"],
+    ["plant-http", "http.createServer"],
+    ["plant-https", "https.createServer"],
+    ["plant-dgram", "dgram.createSocket"],
+    ["plant-interval", "global.setInterval"],
+    ["plant-immediate", "global.setImmediate"],
+    ["plant-fetch", "global.fetch"],
+    ["plant-env-asked", "env.HOME"],
+    ["plant-env-listed", "env.*"],
   ])("records what importing %s does: %s", (name, read) => {
     expect(importOnce(name).seen).toContain(read);
   });

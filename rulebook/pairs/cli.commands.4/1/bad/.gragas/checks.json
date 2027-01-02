@@ -1,0 +1,1 @@
+{"checks":[{"command":"shelf keep","recorded":{"folder":"work"},"rule":"cli.commands.4","wired":{"file":".husky/pre-push"}}],"format":1}

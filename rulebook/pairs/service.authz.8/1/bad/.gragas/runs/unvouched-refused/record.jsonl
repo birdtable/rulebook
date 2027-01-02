@@ -1,0 +1,6 @@
+{"form":1,"items":5,"kind":"test","id":"unvouched-refused","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:32Z","ended":"2026-12-30T15:28:32Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"catalogue","path":"access.json","digest":"sha256:9752ba2dd4df5240d2667d1dc003676b8eafd1c9d08d01401bbe1390f43a21c5","routes":["GET /health","GET /jobs"],"public":["GET /health"]}
+{"item":"refusals","statuses":["401","404"]}
+{"item":"unvouched","method":"GET","route":"/jobs","status":200}
+{"item":"uncatalogued","method":"GET","route":"/debug","status":404}
+{"item":"listener-request","method":"GET","route":"/jobs","listener":"own","identities":1,"status":200}

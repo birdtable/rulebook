@@ -1,0 +1,3 @@
+peerDependencyRules:
+  allowedVersions:
+    'lint-kit>typescript': '6'

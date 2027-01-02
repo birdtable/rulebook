@@ -1,0 +1,3 @@
+  failed     current is a link, and a restore makes its own folder
+
+    shelf restore --to back --apply

@@ -1,0 +1,22 @@
+{
+ "id": "arch.layers.14",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "layers/arch-layers-14",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/core/money/a.ts",
+   "misses": "A family written one row a package (src/pkg/a, src/pkg/b, no src/pkg/**) passes, and patterns of two rows that overlap are left to arch.layers.3."
+  }
+ ]
+}

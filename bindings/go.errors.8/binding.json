@@ -1,0 +1,57 @@
+{
+ "id": "go.errors.8",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "go-errors-8-message-compare",
+   "value": {
+    "any": [
+     {
+      "kind": "call_expression",
+      "all": [
+       {
+        "has": {
+         "field": "function",
+         "regex": "^strings\\.(Contains|HasPrefix|HasSuffix|EqualFold)$"
+        }
+       },
+       {
+        "has": {
+         "field": "arguments",
+         "regex": "\\.Error\\(\\)"
+        }
+       }
+      ]
+     },
+     {
+      "kind": "binary_expression",
+      "regex": "\\.Error\\(\\)\\s*[!=]=|[!=]=\\s*[\\w.]+\\.Error\\(\\)"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/api/client.go",
+   "misses": "A comparison of an Error() text outside tests. A message kept in a variable first is not seen, and the word and detail of the wire form are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "go.errors.8: compare errors with errors.Is or errors.As, never the message (rulebook lang/go, errors)"
+   }
+  }
+ ]
+}

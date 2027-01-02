@@ -11,7 +11,9 @@ const check = (input) => checkInput(asRunner(input));
 
 const pairs = fileURLToPath(new URL("pairs", import.meta.url));
 const OPTIONS = {};
-const PLACES = { "shared-packages": ["@acme/shared"], "package-families": ["@acme/ui-*"], "module-visibility": ["@acme/shared=private"], "gate-tiers": ["push", "land"], "instruction-limit": "200 bytes",
+const PLACES = {
+	gate: ["gate/**"],
+	"gate-exports": ["src/internal/**"], "shared-packages": ["@acme/shared"], "package-families": ["@acme/ui-*"], "module-visibility": ["@acme/shared=private"], "gate-tiers": ["push", "land"], "instruction-limit": "200 bytes",
 	"connection-limit": "infra/budget.json#/limit", "connection-users": ["infra/budget.json#/api/concurrency*infra/budget.json#/api/pool"], "session-tests": ["db/*.test.sql"],
 	"key-lifetime": "infra/queue.json#/keyLifetime", "return-times": ["infra/queue.json#/deadLetterRetention"], "go-versions": ["1.25", "1.26"],
 	"design-system": ["packages/design/package.json"] };
@@ -34,6 +36,11 @@ function run(entry, dir) {
 	const files = existsSync(join(dir, "after")) ? read(join(dir, "after")) : read(dir);
 	// For the licence entry, what a pair holds under node_modules/ is what CI made, not a tracked file.
 	const made = {};
+	if (entry === "ts-type-safety-8-types") {
+		const installed = Object.keys(files).filter((path) => path.startsWith("node_modules/"));
+		made.installed = { path: "node_modules/", files: installed.map((path) => ({ path, text: files[path] })) };
+		for (const path of installed) delete files[path];
+	}
 	if (entry === "supply-licences-5") {
 		const installed = Object.keys(files).filter((path) => path.startsWith("node_modules/"));
 		made["shared-modules"] = { path: "node_modules/", files: installed.map((path) => ({ path, text: files[path] })) };
@@ -133,6 +140,30 @@ test("agents-instructions-1: no stated limit, or a file with no text, is not jud
 	for (const [places, files] of [[{}, { "AGENTS.md": "x" }], [PLACES, { "AGENTS.md": null }]]) {
 		const got = check({ entries: [{ entry: "agents-instructions-1-size", places }], files });
 		assert.deepEqual([got.findings, got.notJudged.length], [[], 1]);
+	}
+});
+
+test("the words a place takes, without # * and =, say the same", () => {
+	const limit = { "infra/budget.json": '{"limit":100,"api":{"concurrency":20,"pool":10}}' };
+	const places = { "connection-limit": "infra/budget.json:/limit", "connection-users": ["infra/budget.json:/api/concurrency@infra/budget.json:/api/pool"] };
+	const got = check({ entries: [{ entry: "postgres-client-3-budget", places }], files: limit });
+	assert.deepEqual([got.findings.length, got.notJudged], [1, []]);
+	const shared = { "package.json": '{"dependencies":{"@acme/shared":"0.4.0"}}' };
+	const listed = { "shared-packages": ["@acme/shared"], "module-visibility": ["@acme/shared:private"] };
+	const made = { "shared-modules": { path: "node_modules/", files: [{ path: "node_modules/@acme/shared/LICENSE", text: "x" }] } };
+	assert.deepEqual(check({ entries: [{ entry: "supply-licences-5", places: listed, made }], files: shared }), { findings: [], notJudged: [] });
+});
+
+test("a path with a scope folder is not cut at its @", () => {
+	const files = { "packages/@acme/api/budget.json": '{"concurrency":20}', "infra/db.json": '{"limit":100,"pool":10}' };
+	const keyed = { "s.json": '{"@acme":{"concurrency":20},"pool":10}', "infra/db.json": '{"limit":100}' };
+	const at = { "connection-limit": "infra/db.json#/limit", "connection-users": ["s.json#/@acme/concurrency*s.json#/pool"] };
+	assert.equal(check({ entries: [{ entry: "postgres-client-3-budget", places: at }], files: keyed }).findings.length, 1);
+	assert.equal(check({ entries: [{ entry: "postgres-client-3-budget", places: { ...at, "connection-users": ["s.json#/@acme/concurrency@infra/pool.json#/pool"] } }], files: { ...keyed, "infra/pool.json": '{"pool":10}' } }).findings.length, 1);
+	for (const users of ["packages/@acme/api/budget.json#/concurrency*infra/db.json#/pool", "packages/@acme/api/budget.json:/concurrency@infra/db.json:/pool"]) {
+		const places = { "connection-limit": "infra/db.json#/limit", "connection-users": [users] };
+		const got = check({ entries: [{ entry: "postgres-client-3-budget", places }], files });
+		assert.deepEqual([got.findings.length, got.notJudged], [1, []], users);
 	}
 });
 
@@ -278,4 +309,97 @@ test("a url in a line hides no flag, and one reason beside two flags is named", 
 	assert.ok(url.findings.some((f) => f.message.startsWith("strict is off")), JSON.stringify(url));
 	const two = run('{"compilerOptions": {"strict": false, "noImplicitAny": false}} // off: a reason');
 	assert.ok(two.notJudged.some((n) => n.reason.includes("several flags")), JSON.stringify(two));
+});
+
+test("ts-lint-config-2-pruned: the flag that passes unpruned entries is refused where a command stands", () => {
+	const got = (files) => run1("ts-lint-config-2-pruned", files).findings.map((f) => `${f.path}:${f.line}`);
+	assert.deepEqual(got({ "package.json": '{"scripts":{"lint":"eslint --pass-on-unpruned-suppressions ."}}' }), ["package.json:1"]);
+	assert.deepEqual(got({ ".github/workflows/ci.yml": "steps:\n  - run: |\n      eslint . \\\n        --pass-on-unpruned-suppressions\n" }), [".github/workflows/ci.yml:3"]);
+	assert.deepEqual(got({ Makefile: "# never --pass-on-unpruned-suppressions\nlint:\n\teslint --prune-suppressions .\n" }), []);
+});
+
+test("ts-lint-config-3-cache: typed linting is read past globs, and only where it is on", () => {
+	const got = (config, line = "eslint --cache .") => run1("ts-lint-config-3-cache", { "eslint.config.mjs": config, Makefile: `lint:\n\t${line}\n` }).findings.length;
+	assert.equal(got('export default [{ files: ["**/*.ts"], languageOptions: { parserOptions: { projectService: true } } }, { files: ["**/*.js"] }];'), 1);
+	assert.equal(got('export default [{ languageOptions: { parserOptions: { ecmaFeatures: { jsx: true }, project: "./tsconfig.json" } } }];'), 1);
+	for (const off of ["parserOptions: { project: false }", "projectService: false", 'settings: { typescript: { project: "tsconfig.json" } }', "...tseslint.configs.disableTypeChecked", "// projectService: true"]) assert.equal(got(`export default [{\n${off}\n}];`), 0, off);
+	const typed = "export default [...tseslint.configs.strictTypeChecked];";
+	assert.equal(got(typed, "eslint --cache=false ."), 0);
+	assert.equal(got(typed, "eslint . \\\n\t\t--cache"), 1);
+});
+
+test("ts-packages-1-exports: a site is no library, and a null target closes a subpath", () => {
+	const got = (held) => run1("ts-packages-1-exports", { "package.json": JSON.stringify({ name: "kit", version: "1.0.0", ...held }) }).findings.length;
+	assert.equal(got({}), 0);
+	assert.equal(got({ main: "index.js" }), 1);
+	assert.equal(got({ exports: { "./a": "./a.js", "./internal/*": null } }), 0);
+});
+
+test("react-performance-2-splitting: the setting is read inside the plugin's own call", () => {
+	const got = (config) => run1("react-performance-2-splitting", { "vite.config.ts": config });
+	assert.equal(got("plugins: [tanstackRouter({ autoCodeSplitting: true }), react()]").findings.length, 0);
+	assert.equal(got("plugins: [tanstackRouter({ target: 'react' }), other({ autoCodeSplitting: true })]").findings.length, 1);
+	assert.equal(got("plugins: [TanStackRouterVite({ /* autoCodeSplitting: true */ })]").findings.length, 1);
+	assert.equal(got("plugins: [react()]").notJudged.length, 1);
+});
+
+function run1(entry, files) {
+	return check({ entries: [{ entry }], files });
+}
+
+test("a finding names the line it is on, after continued lines too", () => {
+	const got = check({ entries: [{ entry: "agents-instructions-1-cited" }], files: { "AGENTS.md": "1. one\n", "run.sh": "a \\\n\tb\n# AGENTS.md rule 9\n" } });
+	assert.deepEqual(got.findings.map((f) => f.line), [3]);
+});
+
+test("a family is named by a prefix or by names joined by a colon", () => {
+	const lock = "lockfileVersion: '9.0'\n\npackages:\n\n  '@acme/ui-core@1.2.0':\n\n  '@acme/ui-kit@1.2.0':\n";
+	const files = { "pnpm-lock.yaml": lock, "package.json": JSON.stringify({ dependencies: { "@acme/ui-core": "^1.2.0", "@acme/ui-kit": "1.2.0" } }) };
+	for (const word of ["@acme/ui-", "@acme/", "@acme/ui-core:@acme/ui-kit"]) {
+		const got = check({ entries: [{ entry: "supply-age-5-pins", places: { "package-families": [word] } }], files });
+		assert.equal(got.findings.length, 1, word);
+	}
+});
+
+test("tests-isolation-3-once: a Go package is one place, and an import of types alone starts nothing", () => {
+	const go = 'package db\n\nimport (\n\t"github.com/testcontainers/testcontainers-go/modules/postgres"\n)\n';
+	assert.deepEqual(run1("tests-isolation-3-once", { "testdb/a.go": go, "testdb/b.go": go }).findings, []);
+	assert.equal(run1("tests-isolation-3-once", { "testdb/a.go": go, "orders/b_test.go": go }).findings.length, 2);
+	const helper = 'import { GenericContainer } from "testcontainers";\n';
+	assert.deepEqual(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": 'import type { StartedTestContainer } from "testcontainers";\n' }).findings, []);
+	assert.deepEqual(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": '// import { GenericContainer } from "testcontainers";\n' }).findings, []);
+	assert.equal(run1("tests-isolation-3-once", { "h.py": "from testcontainers.postgres import PostgresContainer\n", "test_a.py": "import testcontainers\n" }).findings.length, 2);
+	assert.equal(run1("tests-isolation-3-once", { "h.ts": helper, "a.test.ts": 'const t = await import("@testcontainers/redis");\n' }).findings.length, 2);
+});
+
+test("service-outbox-1: one folder may hold several importers, and a name that only begins the same is another", () => {
+	const bus = 'import { Kafka } from "kafkajs";\n';
+	assert.deepEqual(run1("service-outbox-1", { "src/outbox/a.ts": bus, "src/outbox/b.ts": bus, "src/x.ts": 'import x from "nats-hemera";\n' }).findings, []);
+	const go = 'package x\n\nimport sns "github.com/aws/aws-sdk-go-v2/service/sns"\n';
+	assert.deepEqual(run1("service-outbox-1", { "outbox/a.go": go, "orders/b.go": go }).findings.map((f) => f.line), [3, 3]);
+});
+
+test("web-parts-18: each stack's check is looked for where a command stands", () => {
+	const got = (files) => run1("web-parts-18", files).findings.map((f) => f.path);
+	assert.deepEqual(got({ "a.astro": "", "b.tsx": "", "Makefile": "check:\n\tastro check\n" }), []);
+	assert.deepEqual(got({ "b.tsx": "", "Makefile": "check:\n\ttsc -b\n" }), []);
+	assert.deepEqual(got({ "b.tsx": "", "package.json": '{"devDependencies":{"tsc-alias":"1.0.0"}}' }), ["b.tsx"]);
+	assert.deepEqual(got({ "a.astro": "", "Makefile": "# astro check\n" }), ["a.astro"]);
+	assert.deepEqual(got({ "b.tsx": "", "package.json": '{"devDependencies":{"vue-tsc":"2.0.0"}}' }), ["b.tsx"]);
+});
+
+test("gates-own-rules-6-imports: a package's subpath is reached only when the gate exports declare it", () => {
+	const files = {
+		"packages/core/package.json": '{ "name": "@acme/core" }\n',
+		"gate/check.mjs": [
+			'import "@acme/core/internal/facts";',
+			'import "@acme/core/reports";',
+			'import "@acme/core/internal/other";',
+			'import "@acme/core/internal-anything";',
+			'import "@acme/core";',
+		].join("\n"),
+	};
+	const places = { gate: ["gate/**"], "gate-exports": ["packages/core/internal/facts.ts", "@acme/core/reports"] };
+	const got = check({ entries: [{ entry: "gates-own-rules-6-imports", places }], files });
+	assert.deepEqual(got.findings.map((f) => f.line), [3, 4, 5]);
 });

@@ -1,0 +1,3 @@
+{"form":1,"items":2,"kind":"test","id":"module-suite","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:28Z","ended":"2026-12-30T15:28:28Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"suite-module","module":"orders","allowed":["store"],"reached":["store"],"owns":["orders"],"writes":["orders"]}
+{"item":"suite-emptied","module":"orders","full":"pass","emptied":"fail"}

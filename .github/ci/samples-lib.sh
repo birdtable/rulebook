@@ -15,18 +15,110 @@ samples_setup() {
 	fetch_tools
 }
 
+# every_library <sample>: a library's rule is in a preset only where the pin has its library, so every one is chosen
+# and the files are placed again.
+every_library() {
+	jq -cS --slurpfile tags rulebook/tags.jsonl '.tags += [$tags[] | select(.tag_id | startswith("library.")) | "library:" + (.tag_id | ltrimstr("library."))]' \
+		"$work/$1/.gragas/pin.json" >"$work/$1.pin"
+	cp "$work/$1.pin" "$work/$1/.gragas/pin.json"
+	gg "$work/$1" preset --apply
+}
+
+# more_programs: changie and goreleaser at the releases tools.yaml pins, held to their sums, and in more_tools the
+# line of each program a sample needs beside those machine names. The npm ones are installed by their plugins' own
+# install lines, in add_plugins.
+more_programs() {
+	local tool line version sha url npm=$work/bin/npm/bin goversion goroot
+	for tool in changie goreleaser; do
+		line=$(sed -n -E "s#^$tool: \{version: ([0-9]+\.[0-9]+\.[0-9]+), linux_amd64: \"sha256:([0-9a-f]{64})\"\}\$#\1 \2#p" tools.yaml)
+		read -r version sha <<<"$line"
+		case $tool in
+		goreleaser) url="https://github.com/goreleaser/goreleaser/releases/download/v$version/goreleaser_Linux_x86_64.tar.gz" ;;
+		changie) url="https://github.com/miniscruff/changie/releases/download/v$version/changie_${version}_linux_amd64.tar.gz" ;;
+		esac
+		curl --fail --silent --show-error --location --retry 3 --output "$work/bin/$tool.tar.gz" "$url" || return 1
+		echo "$sha  $work/bin/$tool.tar.gz" | sha256sum --check --quiet || return 1
+		tar -xzf "$work/bin/$tool.tar.gz" -C "$work/bin" "$tool" || return 1
+		printf -v "${tool}_version" '%s' "$version"
+	done
+	goroot=$(go env GOROOT) goversion=$(go env GOVERSION)
+	more_tools=$(jq -n --arg bin "$work/bin" --arg npm "$npm" --arg go "$goroot/bin/go" --arg gov "${goversion#go}" \
+		--arg changie "$changie_version" --arg goreleaser "$goreleaser_version" '{
+		"go@\($gov)": $go,
+		"changie@\($changie)": "\($bin)/changie",
+		"goreleaser@\($goreleaser)": "\($bin)/goreleaser",
+		"dependency-cruiser@18.9.0": "\($npm)/depcruise",
+		"spectral@6.17.1": "\($npm)/spectral",
+		"html-validate@11.29.0": "\($npm)/html-validate",
+		"stylelint@18.2.0": "\($npm)/stylelint"}')
+}
+
+# wire <folder>: the lines check says are missing, taken from its own words: each config's extends line, and each CI
+# step, as the last step of a job of its own directly after check.
+wire() {
+	local config preset command n=0
+	judged "$1"
+	jq -r '.findings[] | select(.kind == "wiring-missing") | .msg' "$work/check.json" |
+		sed -n -E 's#.*; add ([^ ]+) to ([^ ]+) at /extends.*#\1 \2#p' >"$work/extends"
+	while read -r preset config; do
+		# A config that is there already is left as it is, and check says again what it lacks.
+		[ -e "$1/$config" ] || jq -n --arg preset "$preset" '{extends: $preset}' >"$1/$config"
+	done <"$work/extends"
+	committed "$1" configs
+	git -C "$1" branch -f base
+	judged "$1"
+	jq -r '.findings[] | select(.kind == "not-judged") | .msg' "$work/check.json" |
+		grep -o -E 'no CI step runs "[^"]+"' | sed -E 's/^no CI step runs "(.*)"$/\1/' | LC_ALL=C sort -u >"$work/steps-wanted" || true
+	while read -r command; do
+		n=$((n + 1))
+		printf '  wired-%s:\n    runs-on: ubuntu-latest\n    steps:\n      - run: %s\n      - run: %s\n' "$n" "$(check_line)" "$command"
+	done <"$work/steps-wanted" >>"$1/.github/workflows/ci.yml"
+	committed "$1" steps
+	git -C "$1" branch -f base
+}
+
+# sample_places <parts>: the places the ast-grep rules of those parts wait for, named as a project of those parts
+# would name them; nothing for parts that wait for none. Until each is named, check ends not ready.
+sample_places() {
+	# internal/core/ too: the pair of the rulebook's own ESLint checker sits there, and it is red only in a core.
+	local layers='"layers":{"core":["src/core/**","internal/core/**"],"domain":["src/domain/**"]}'
+	local manifests='"manifests":["package.json"],"installed-manifests":"node_modules/"'
+	case ,$1, in
+	*,react,*) echo '{"views":["src/views/**"],"routes":["src/routes/**"],'"$layers,$manifests"'}' ;;
+	*,astro,*) echo '{"views":["src/pages/**"],'"$layers,$manifests"'}' ;;
+	*,service,*) echo '{"event-readers":["src/consumers/**"],"outbound-consumers":["src/outbound/**"],'"$layers,$manifests"'}' ;;
+	*,cli,*) echo '{"rendering":["internal/ui/**"],"number-views":["internal/views/**"],"layers":{"core":["internal/core/**"],"domain":["internal/model/**"]}}' ;;
+	esac
+}
+
+# script_folders <folder>: the project's checks file names scripts as the folder of its scripts, so that
+# gates.shared.8 is judged. Whatever else the file holds is kept.
+script_folders() {
+	local file=$1/.gragas/checks.json had='{"checks":[],"format":1}'
+	[ ! -f "$file" ] || had=$(cat "$file")
+	# gragas reads its checks file as one canonical line of JSON.
+	jq -cS '.check_folders = ["scripts"]' <<<"$had" >"$file"
+}
+
 # sample <name> <ts|go> <parts> <kinds> [<sample>]: the sample of that name, or the fifth word's, copied out under the
 # name, set up as a user would, its good state marked base.
 sample() {
-	local folder=$work/$1 part=$2
+	local folder=$work/$1 part=$2 places
 	cp -r ".github/ci/samples/${5:-$1}" "$folder"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n' >"$folder/.gitignore"
 	committed "$folder" sample
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
 		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${3//,/,part:},kind:${4//,/,kind:}" --publisher birdtable)
+	if [ "$part" = ts ]; then
+		release_package "$folder"
+		words+=(--installed gragas-rules)
+	elif [ -n "${more_tools:-}" ]; then
+		# A Go project too installs the package: the rulebook's own checker is read from it, by its CI step.
+		release_package "$folder"
+	fi
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	gg "$folder" init "${words[@]}" --apply || { release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
 	case ,$3, in
@@ -35,8 +127,17 @@ sample() {
 	esac
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $locked
-	case ,$3, in *,react,*) name_places "$folder" ;; esac
+	# samples.sh judges a whole check, so it names every place; pairs-tools.sh takes the linter files as before.
+	if [ -n "${every_place:-}" ]; then
+		places=$(sample_places "$3")
+		[ -z "$places" ] || name_places "$folder" "$places"
+	else
+		# The two places React's ast-grep rules wait for, the core's folder, which the ESLint rule of the rulebook's
+		# own checker waits for (its pair sits under internal/core/), and the one of the cli's terminal questions.
+		case ,$3, in *,react,*) name_places "$folder" '{"views":["src/views/**"],"routes":["src/routes/**"],"layers":{"core":["internal/core/**"]},"rendering":["internal/ui/**"]}' ;; esac
+	fi
 	configure "$folder" "$part"
+	[ -z "${every_place:-}" ] || script_folders "$folder"
 	case ,$3, in *,react,*)
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
 		;;
@@ -44,4 +145,6 @@ sample() {
 	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good
 	git -C "$folder" branch -f base
+	# Where more_programs ran, as in samples.sh: the config lines and CI steps those programs' rules ask for.
+	[ -z "${more_tools:-}" ] || wire "$folder"
 }

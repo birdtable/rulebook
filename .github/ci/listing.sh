@@ -24,6 +24,7 @@ projects="service-jobs|code,go,service|service||$jobs|listed
 service-bare|code,go,service|service|no-jobs,anonymous-visitors|$jobs|lifted
 go-cli|code,go,cli|cli|no-json,no-terminal|$commands cli.output.2|listed
 daemon-bare|code,go,cli,daemon|cli,daemon|no-json,no-terminal|$commands|lifted
+daemon-cli|code,go,cli,daemon|cli,daemon||go.logging.1|listed
 react-library|code,ts,react|library||$lint|listed
 react-app|code,ts,react|web-app||$lint|listed
 go-library|code,go,arch,supply|library||arch.ports.1 arch.ports.7 supply.workflows.3|listed
@@ -38,16 +39,27 @@ done <<<"$projects"
 
 # A library's rule holds where the pin has the library's tag. check says the tag for a dependency on the
 # named library and for no other, and the pin then follows it; a person may also choose it with no dependency.
-library=react.client-state.2
-tag=library:tanstack-form
-# name | the dependencies | check says the tag | the pin then has it | listed or lifted
-libraries="named|@tanstack/react-form|said|follow|listed
-banned|react-hook-form|unsaid||lifted
-both|@tanstack/react-form react-hook-form|said|follow|listed
-chosen||unsaid|choose|listed
-neither||unsaid||lifted"
+# A React rule and a Go one: the language says which rule, tag, manifest and tags of the project.
+library_of() {
+	case $1 in
+	react) library=react.client-state.2 tag=library:tanstack-form made_of=part:code,part:ts,part:react,kind:web-app ;;
+	go) library=go.libraries.1 tag=library:yaml made_of=part:code,part:go,part:cli,kind:cli ;;
+	esac
+}
+# name | language | the dependencies | check says the tag | the pin then has it | listed or lifted
+libraries="named|react|@tanstack/react-form|said|follow|listed
+banned|react|react-hook-form|unsaid||lifted
+both|react|@tanstack/react-form react-hook-form|said|follow|listed
+chosen|react||unsaid|choose|listed
+neither|react||unsaid||lifted
+go-named|go|go.yaml.in/yaml/v3@v3.0.4|said|follow|listed
+go-banned|go|gopkg.in/yaml.v3@v3.0.1|unsaid||lifted
+go-both|go|go.yaml.in/yaml/v3@v3.0.4 gopkg.in/yaml.v3@v3.0.1|said|follow|listed
+go-chosen|go||unsaid|choose|listed
+go-neither|go||unsaid||lifted"
 
-while IFS='|' read -r name _ said _ want; do
+while IFS='|' read -r name language _ said _ want; do
+	library_of "$language"
 	step "library-$name-said" "$said" - "$name: check names $tag"
 	step "library-$name-$library" "$want" - "$name: $library"
 done <<<"$libraries"
@@ -61,6 +73,13 @@ engine=v$(jq -er .min_engine "$work/rulebook/rulebook.json")
 stamped "$work/stamped/gragas" ""
 gragas=$work/stamped/gragas
 fetch_tools
+
+# installed_release <folder>: a project with ESLint rules has a package.json and the release before init.
+installed_release() {
+	echo '{"name":"made-up","private":true}' >"$1/package.json"
+	echo 'node_modules/' >"$1/.gitignore"
+	release_package "$1"
+}
 
 # listed <folder> <out>: the ids of the rules in force for the project's files, one to a line.
 listed() {
@@ -87,8 +106,13 @@ project() (
 	committed "$folder" empty
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
 		${hash:+--content-hash} ${hash:+"$hash"} --tags "part:${2//,/,part:},kind:${3//,/,kind:}" --publisher birdtable)
+	case ,$2, in *,ts,*)
+		installed_release "$folder"
+		words+=(--installed gragas-rules)
+		;;
+	esac
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	gg "$folder" init "${words[@]}" --apply || { release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
 	if [ -n "$4" ]; then
 		listed "$folder" "$work/$1.kinds"
@@ -120,12 +144,26 @@ library_project() (
 	git -C "$folder" init -q -b main
 	committed "$folder" empty
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
-		${hash:+--content-hash} ${hash:+"$hash"} --tags part:code,part:ts,part:react,kind:web-app --publisher birdtable)
+		${hash:+--content-hash} ${hash:+"$hash"} --tags "$made_of" --publisher birdtable)
+	case ,$made_of, in *,part:ts,*)
+		installed_release "$folder"
+		words+=(--installed gragas-rules)
+		;;
+	esac
 	approve_release "$folder" "${words[@]}"
-	gg "$folder" init "${words[@]}" --apply
+	gg "$folder" init "${words[@]}" --apply || { release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
-	jq -n --arg deps "$2" '{name: "made-up", private: true,
-		dependencies: ($deps | split(" ") | map(select(. != "") | {(.): "1.0.0"}) | add // {})}' >"$folder/package.json"
+	if [ "$4" = go ]; then
+		{
+			printf 'module example.com/made-up\n\ngo 1.27\n'
+			for dependency in $2; do printf '\nrequire %s %s\n' "${dependency%@*}" "${dependency##*@}"; done
+		} >"$folder/go.mod"
+	else
+		# What the release's install wrote stays.
+		jq --arg deps "$2" '.dependencies = ($deps | split(" ") | map(select(. != "") | {(.): "1.0.0"}) | add // {})' \
+			"$folder/package.json" >"$work/package.json"
+		cp "$work/package.json" "$folder/package.json"
+	fi
 	committed "$folder" dependencies
 	# check ends 1 on findings that are no concern here: what it says of the tag is read, not its end
 	gg "$folder" check >"$work/library-$1.check" 2>&1 || true
@@ -140,10 +178,11 @@ library_project() (
 	asked "library-$1" "$work/library-$1.rules" "$library"
 )
 
-while IFS='|' read -r name deps _ add _; do
+while IFS='|' read -r name language deps _ add _; do
 	echo "--- library $name"
+	library_of "$language"
 	set +e
-	library_project "$name" "$deps" "$add" </dev/null
+	library_project "$name" "$deps" "$add" "$language" </dev/null
 	echo "library $name ended $?"
 	set -e
 done <<<"$libraries"

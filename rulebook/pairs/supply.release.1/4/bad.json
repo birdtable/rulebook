@@ -1,0 +1,7 @@
+{
+  "name": "@example/money",
+  "version": "1.0.0",
+  "scripts": {
+    "prepublishOnly": "npm run build"
+  }
+}

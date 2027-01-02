@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  unvouched:
+    runs-on: ubuntu-latest
+    steps:
+      - run: unvouched-refused unvouched.json

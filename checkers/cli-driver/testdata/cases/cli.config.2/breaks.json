@@ -6,10 +6,12 @@
     "settings-ignore-unknown"
   ],
   "seconds": 60,
+  "steps": "unknown-key",
+  "name": "../config/shelf/config",
   "files": [
     {
       "path": "config/shelf/config",
-      "content": "colour = never\nshelves = 3\n"
+      "content": "colour = never\nplanted_unknown = 3\n"
     }
   ]
 }

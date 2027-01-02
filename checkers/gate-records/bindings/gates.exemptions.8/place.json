@@ -1,0 +1,9 @@
+{
+  "example": [
+    "eslint.config.mjs",
+    ".golangci.yml"
+  ],
+  "line": "The lint configs the project's parts share.",
+  "place_id": "shared-lint-configs",
+  "shape": "paths"
+}

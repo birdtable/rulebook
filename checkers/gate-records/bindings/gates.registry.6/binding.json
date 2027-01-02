@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/registry-rung",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/registry.json",
+    "options": {
+      "places": {
+        "registry": null,
+        "changes": null
+      }
+    },
+    "fills": {
+      "/places/registry": "registry-file",
+      "/places/changes": "gate-changes-file"
+    },
+    "unbound": "Needs the places registry and changes, which the rulebook-checks plugin does not write yet.",
+    "misses": "A row with no check and no rung is passed. That the move was told to the projects that take the check is not seen beyond its record. A row that is removed, and a first rung, are no move. With no merge base the entry is not judged."
+  }
+]

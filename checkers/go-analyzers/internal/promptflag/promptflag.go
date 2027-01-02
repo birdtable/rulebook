@@ -125,5 +125,5 @@ func report(pass *analysis.Pass, at ast.Node, what string) {
 }
 
 func init() {
-	Analyzer.Flags.StringVar(&prompts, "prompts", "", "the prompt functions, import/path.Func#argument of the answering flag, comma separated")
+	Analyzer.Flags.StringVar(&prompts, "prompts", "", "the prompt functions, import/path.Func:argument of the answering flag, comma separated")
 }

@@ -1,0 +1,10 @@
+{
+  "cap": 2,
+  "journeys": [
+    {
+      "name": "add",
+      "risk": "a half write",
+      "owner": "maintainer"
+    }
+  ]
+}

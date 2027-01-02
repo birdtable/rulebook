@@ -4,4 +4,4 @@ go 1.27.4
 
 require github.com/go-shiori/go-epub v0.0.0
 
-replace github.com/go-shiori/go-epub => ./standin/epub
+replace github.com/go-shiori/go-epub => ./testdata/epub

@@ -1,0 +1,35 @@
+{
+ "id": "arch.structure.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-structure-1",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": ".gragas/made/message.txt",
+   "misses": "A project whose CI writes no message file is not judged. The door named is not checked against what the change does, and a new concern inside an old folder is not seen.",
+   "options": {
+    "made": {
+     "message": ".gragas/made/message.txt"
+    },
+    "made_by": "the CI step that writes the change's commit messages to .gragas/made/message.txt",
+    "places": {
+     "doors": null
+    }
+   },
+   "fills": {
+    "/places/doors": "door-table"
+   }
+  }
+ ],
+ "holds": "NOT TO BE LAID IN YET: needs a runner that reads made files and the plugin that writes `made`. When laid in, the rule's `files` must add .gragas/made/message.txt: the finding stands there, and with the code globs alone it is counted outside and is not red."
+}

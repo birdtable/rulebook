@@ -1,0 +1,6 @@
+{"form":1,"items":5,"kind":"test","id":"planner-cases","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:32Z","ended":"2026-12-30T15:28:32Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"planner-case","condition":"dirty","full":true,"why":"dirty"}
+{"item":"planner-case","condition":"global","full":true,"why":"global"}
+{"item":"planner-case","condition":"graph","full":true,"why":"graph"}
+{"item":"planner-case","condition":"range","full":true,"why":"range"}
+{"item":"planner-case","condition":"unplaced","full":false,"why":""}

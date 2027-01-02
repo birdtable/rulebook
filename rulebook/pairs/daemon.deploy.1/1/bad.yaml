@@ -1,0 +1,5 @@
+services:
+  app:
+    image: app:stable
+    ports:
+      - "8080:8080"

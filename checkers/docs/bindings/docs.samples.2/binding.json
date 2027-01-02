@@ -1,0 +1,50 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-samples-2-package",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "price/README.md",
+    "misses": "Only the second-level headings. Not read: the pointer to AGENTS.md, the import line against the import table, a folder with no README. A project with no package README is not judged.",
+    "options": {
+      "about": [
+        "*/**/README.md"
+      ]
+    }
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-samples-2-folder",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "scripts/README.md",
+    "misses": "Only the second-level headings. Not read: what a part says, the pointer to AGENTS.md, a folder with no README. A project with no such README is not judged.",
+    "options": {
+      "about": [
+        "*/**/README.md"
+      ]
+    }
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-samples-2-product-order",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 3,
+    "pair_path": "README.md",
+    "misses": "Only the second-level headings of the root README and their order, where there is a cmd folder. A generated commands table is not checked. Without cmd it is not judged. Documentation and Contributing are asked as two headings, so one heading naming both is reported.",
+    "options": {
+      "about": [
+        "cmd/**"
+      ]
+    }
+  }
+]

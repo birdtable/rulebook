@@ -387,7 +387,60 @@ function socket(x) {
 	});
 }
 
+// instructions lists a Dockerfile's instructions with their first lines: a continued line and a heredoc's body
+// belong to the line that opens them.
+function instructions(text) {
+	const out = [];
+	let open = false;
+	let ends = [];
+	text.split("\n").forEach((line, i) => {
+		if (ends.length) {
+			if (line.trim() === ends[0]) ends.shift();
+			return;
+		}
+		if (/^\s*#/.test(line)) return;
+		if (!open) out.push([i + 1, line]);
+		ends = [...line.matchAll(/(?<=^|\s)<<-?["']?([A-Za-z_]\w*)/g)].map((m) => m[1]);
+		open = /\\\s*$/.test(line);
+	});
+	return out;
+}
+
+// image: each base is pinned by digest, and the last stage runs as a user that is not root.
+function image({ files, places, at, skip }) {
+	const named = [places?.files ?? []].flat();
+	if (!named.length) throw new NotJudged("the place files is not filled");
+	const paths = under(files, named);
+	if (!paths.length) skip(`no file at ${named.join(", ")}`);
+	for (const path of paths) {
+		const stages = new Map();
+		let stage;
+		let user;
+		let last = 0;
+		for (const [n, line] of instructions(files[path])) {
+			const from = /^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/i.exec(line);
+			if (from) {
+				const [, base, name] = from;
+				const over = base.toLowerCase();
+				if (base !== "scratch" && !stages.has(over) && !base.includes("@sha256:")) at(path, n, `the base ${base} is not pinned by digest`);
+				user = stages.get(over);
+				stage = name?.toLowerCase();
+				if (stage) stages.set(stage, user);
+				last = n;
+			}
+			const set = /^\s*USER\s+([^\s:]+)/i.exec(line);
+			if (set) {
+				user = set[1];
+				if (stage) stages.set(stage, user);
+			}
+		}
+		if (!last) skip(`${path} has no FROM line`);
+		else if (user === undefined || user === "root" || user === "0") at(path, last, "the image runs as root: the last stage names no other USER");
+	}
+}
+
 export const ENTRIES = {
+	image: { run: image },
 	"well-formed": { run: wellFormed },
 	templated: { run: templated },
 	identity: { run: identity },

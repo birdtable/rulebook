@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "command-tree/docs-glossary-3",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/command-tree.json",
+    "options": {
+      "places": {
+        "tree": null
+      }
+    },
+    "fills": {
+      "/places/tree": "command-tree"
+    },
+    "unbound": "Needs the place tree, which the rulebook-checks plugin does not write yet.",
+    "misses": "Exit words and codes of the command tree only: other word sets two programs share, their generator and schema, and the documented table are not read."
+  }
+]

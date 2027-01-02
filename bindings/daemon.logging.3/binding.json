@@ -1,0 +1,37 @@
+{
+ "id": "daemon.logging.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-logging-3-audit-truncated",
+   "value": {
+    "kind": "call_expression",
+    "regex": "^os\\.(Create|WriteFile|Truncate)\\([^,)]*(?i:audit)"
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/audit/audit.go",
+   "misses": "A Go file made, written whole or truncated under a name with audit in it. An open without append, another name, the journal as the only record and the words a person gets are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "go",
+    "message": "daemon.logging.3: an audit record is append-only (rulebook program/daemon, logging)"
+   }
+  }
+ ]
+}

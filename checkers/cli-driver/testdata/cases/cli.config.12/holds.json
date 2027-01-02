@@ -6,11 +6,12 @@
     "settings"
   ],
   "seconds": 60,
+  "steps": "writable-config",
+  "name": "../config/shelf/config",
   "files": [
     {
       "path": "config/shelf/config",
-      "content": "colour = never\n",
-      "mode": "666"
+      "content": "colour = never\n"
     }
   ]
 }

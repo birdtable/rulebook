@@ -40,6 +40,7 @@ export function corePure(x) {
 
 export function oneAdapter(x) {
 	const adapters = x.set["library-adapters"];
+	x.widened("library-adapters");
 	const manifests = Object.keys(x.files).filter(matcher(x.set.manifests)).sort();
 	if (!manifests.length) throw new NotJudged("the tree holds no manifest");
 	const ownNames = declared(x, manifests);

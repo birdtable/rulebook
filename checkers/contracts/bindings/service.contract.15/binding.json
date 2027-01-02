@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "contracts/example-pins",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "pins/shop.json",
+    "options": {
+      "places": {
+        "consumer-pins": null
+      }
+    },
+    "fills": {
+      "/places/consumer-pins": "consumer-pins"
+    },
+    "unbound": "Needs the place consumer-pins, which the rulebook-checks plugin does not write yet.",
+    "misses": "The pin names a full commit and its folder holds an example. That the parsers run over each, and the pin against the provider's main branch, are not checked."
+  }
+]

@@ -1,0 +1,1 @@
+{"checks":[{"command":"release-verdict release.json verdict.json","rule":"tests.selection.13","wired":{"file":".github/workflows/ci.yml","name":"release"}}],"format":1}

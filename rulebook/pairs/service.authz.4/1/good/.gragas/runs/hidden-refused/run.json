@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"hidden-refused","version":"1.0.0","args":["actions.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":687,"sha256":"548ecf70e99eb05c1a8560245d5ade2fe5728adf8584c412a84c9acbac915f11"}]}]}

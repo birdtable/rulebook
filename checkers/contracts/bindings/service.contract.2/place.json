@@ -1,0 +1,9 @@
+[
+  {
+    "example": "api/readers.txt",
+    "line": "The file that says owned or independent: who reads the contract.",
+    "one": true,
+    "place_id": "contract-readers",
+    "shape": "paths"
+  }
+]

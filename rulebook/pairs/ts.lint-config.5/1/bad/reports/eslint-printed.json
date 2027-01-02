@@ -1,0 +1,8 @@
+{
+ "languageOptions": {
+  "parserOptions": {
+   "projectService": true
+  }
+ },
+ "rules": {}
+}

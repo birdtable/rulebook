@@ -1,0 +1,5 @@
+{"form":1,"items":4,"kind":"test","id":"declared-status","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:29Z","ended":"2026-12-30T15:28:29Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"contract","path":"openapi.json","digest":"sha256:590bed7d673240a9dbb5b066a8691b95d601c280697172ded30ff290a2a045f5"}
+{"item":"declared","operation":"getJob","statuses":["200","404"]}
+{"item":"answered","operation":"getJob","status":200}
+{"item":"answered","operation":"getJob","status":404}

@@ -1,0 +1,2 @@
+{"form":1,"items":1,"kind":"test","id":"oracle","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:29Z","ended":"2026-12-30T15:28:29Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"oracle","selector":"sha256:3ae76f9bf40b34f0e28a14413261cb4c16df3e7da0bc9e8037cf05a28c996848","judged":"sha256:3ae76f9bf40b34f0e28a14413261cb4c16df3e7da0bc9e8037cf05a28c996848","corpus":2,"misses":0}

@@ -4,11 +4,31 @@
 
 Text.
 
-## Use
+## Getting started
 
 Text.
 
 ## Install
+
+Text.
+
+## Commands
+
+Text.
+
+## Limits
+
+Text.
+
+## Where things live
+
+Text.
+
+## Documentation
+
+Text.
+
+## Contributing
 
 Text.
 

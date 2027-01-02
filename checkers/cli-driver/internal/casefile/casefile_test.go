@@ -101,3 +101,64 @@ func TestReadRefuses(t *testing.T) {
 		})
 	}
 }
+
+// Each sequence takes the name its steps add and no other, and the config file's path is one its steps can use.
+func TestReadHoldsASequenceToItsNameAndFiles(t *testing.T) {
+	const held = `"files":[{"path":"config/a"}]`
+	for name, tt := range map[string]struct{ keys, want string }{
+		"no sequence on the list":        {`"steps":"dry-run"`, "not one of"},
+		"a name with the seven steps":    {`"name":"a"`, "name is taken by no step"},
+		"a name no step takes":           {`"steps":"done-twice","name":"a"`, "name is taken by no step"},
+		"no name":                        {`"steps":"confirm-by-name"`, "needs a name"},
+		"a name that is a flag":          {`"steps":"confirm-by-name","name":"--yes"`, "needs a name"},
+		"a path out of the case":         {`"steps":"unread-config","name":"../../a"`, "clean path"},
+		"a path that is not clean":       {`"steps":"unread-config","name":"..//config/a"`, "clean path"},
+		"a path in no folder":            {`"steps":"unread-config","name":"../other/a"`, "clean path"},
+		"a file the case does not write": {`"steps":"unknown-key","name":"../config/a"`, "none of the case's files"},
+		"a mode of no file":              {`"steps":"writable-config","name":"../config/b",` + held, "none of the case's files"},
+		"a file that is there already":   {`"steps":"unread-config","name":"../config/a",` + held, "has to be free"},
+		"a file beneath the name":        {`"steps":"unread-config","name":"../config",` + held, "clean path"},
+		"a name a file is beneath":       {`"steps":"unread-config","name":"../config/a/b",` + held, "has to be free"},
+		"a name that confirms":           {`"steps":"confirm-by-name","name":"note"`, ""},
+		"a config file of the case":      {`"steps":"unknown-key","name":"../config/a",` + held, ""},
+		"a config file not there":        {`"steps":"unread-config","name":"../config/b",` + held, ""},
+		"a sequence without a name":      {`"steps":"asks-for-yes"`, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := casefile.Read([]byte(strings.Replace(good, `"seconds":30`, `"seconds":30,`+tt.keys, 1)))
+			switch {
+			case tt.want == "" && err != nil:
+				t.Errorf("Read = %v, want the case", err)
+			case tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)):
+				t.Errorf("Read = %v, want a refusal that says %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestReadHoldsTheArgsOfASequenceToARunsLimit(t *testing.T) {
+	for name, tt := range map[string]struct {
+		keys string
+		args int
+		want string
+	}{
+		"confirm-by-name at the limit":   {`"steps":"confirm-by-name","name":"note"`, 61, ""},
+		"confirm-by-name past the limit": {`"steps":"confirm-by-name","name":"note"`, 62, "more than 64"},
+		"explain-only at the limit":      {`"steps":"explain-only"`, 62, ""},
+		"explain-only past the limit":    {`"steps":"explain-only"`, 63, "more than 64"},
+		"asks-for-yes past the limit":    {`"steps":"asks-for-yes"`, 63, "more than 64"},
+		"done-twice with every arg":      {`"steps":"done-twice"`, 63, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			data := strings.Replace(good, `"seconds":30`, `"seconds":30,`+tt.keys, 1)
+			data = strings.Replace(data, `["keep"]`, `["keep"`+strings.Repeat(`,"k"`, tt.args-1)+`]`, 1)
+			_, err := casefile.Read([]byte(data))
+			switch {
+			case tt.want == "" && err != nil:
+				t.Errorf("Read = %v, want the case", err)
+			case tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)):
+				t.Errorf("Read = %v, want a refusal that says %q", err, tt.want)
+			}
+		})
+	}
+}

@@ -1,0 +1,3 @@
+  failed     notify.by at config.toml:4 is not one this build has: mail, ntfy
+
+    shelf keep --apply

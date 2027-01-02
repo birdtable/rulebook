@@ -8,7 +8,27 @@ Text.
 
 Text.
 
-## Use
+## Getting started
+
+Text.
+
+## Commands
+
+Text.
+
+## Limits
+
+Text.
+
+## Where things live
+
+Text.
+
+## Documentation
+
+Text.
+
+## Contributing
 
 Text.
 

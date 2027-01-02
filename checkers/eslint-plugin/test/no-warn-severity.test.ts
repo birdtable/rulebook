@@ -3,6 +3,9 @@ import { tester } from "./tester.ts";
 
 tester.run("no-warn-severity", noWarnSeverity, {
   valid: [
+    // A computed key names no rules object, and an empty entry no severity.
+    `export default [{ [rules]: { "no-console": "warn" } }];`,
+    `export default [{ rules: { eqeqeq: [] } }];`,
     // Every rule at error or off, and the linter options at error.
     `export const config = [{
       rules: { "no-console": "error", eqeqeq: ["error", "always"], "no-alert": "off", "no-debugger": 2, "no-var": 0, "no-eval": ["off"] },

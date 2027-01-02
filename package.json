@@ -1,0 +1,9 @@
+{
+  "name": "gragas-rules",
+  "private": true,
+  "description": "Links the rulebook to itself, so that gragas prove can load the rulebook's own checkers.",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "gragas-rules": "file:."
+  }
+}
