@@ -1,5 +1,6 @@
 // Fills in the three rules `gragas rule new` has just written, names their places and writes their example
-// pairs. Run by hosted-rules.sh, once. Prints the three ids, one a line.
+// pairs. Run by hosted-rules.sh, once. Prints a line for each of the three, in order: its id, or nothing where it
+// could not be filled, and ends 1 then.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -47,7 +48,7 @@ const testFolders = "**/{test,tests,__test__,__tests__,__mocks__,testdata}/**";
 
 const rules = [
 	{
-		statement: "Code in a folder that the project keeps to its import alias imports nothing by a relative path.",
+		statement: "Import nothing by a relative path in a folder that the project keeps to its import alias.",
 		file: arch,
 		files: js,
 		relates: ["arch.layers.5"],
@@ -81,7 +82,7 @@ const rules = [
 		],
 	},
 	{
-		statement: "A request handler that the project names takes no database client, and reads and writes through a repository.",
+		statement: "Take no database client in a request handler that the project names, and read and write through a repository.",
 		file: arch,
 		files: js,
 		relates: ["arch.layers.1"],
@@ -121,7 +122,7 @@ const rules = [
 		],
 	},
 	{
-		statement: "Nothing in a folder that the project names starts a container of its own.",
+		statement: "Start no container in a folder that the project names.",
 		file: tests,
 		files: ["**/*.ts", "**/*.mts", "**/*.cts", "**/*.js", "**/*.mjs", "**/*.cjs", "**/*.sh"],
 		relates: ["tests.isolation.3"],
@@ -165,7 +166,7 @@ const rules = [
 	},
 ];
 
-for (const spec of rules) {
+const fill = (spec) => {
 	const { lines, i, rule } = find(spec.file, (r) => r.statement === spec.statement);
 	const { id } = rule;
 	Object.assign(rule, {
@@ -187,5 +188,15 @@ for (const spec of rules) {
 	for (const [place_id, place] of Object.entries(spec.places)) {
 		fs.appendFileSync("rulebook/places.jsonl", `${JSON.stringify({ example: place.example, line: place.line, place_id, shape: "paths" })}\n`);
 	}
-	console.log(id);
+	return id;
+};
+
+for (const spec of rules) {
+	try {
+		console.log(fill(spec));
+	} catch (error) {
+		console.error(`::error::not filled: ${spec.statement} ${error.message}`);
+		console.log("");
+		process.exitCode = 1;
+	}
 }

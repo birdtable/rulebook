@@ -25,7 +25,8 @@ failed=0
 look() {
 	local when=$1 rule=$2 file=$3 bad=$4 wanted=$5 code=0 out=$work/scan.json count
 	mkdir -p "$folder/$(dirname "$file")"
-	cp "$root/rulebook/pairs/$rule/$bad" "$folder/$file"
+	cp "$root/rulebook/pairs/$rule/$bad" "$folder/$file" ||
+		{ echo "::error::$when, $file: not run, $rule has no pair $bad"; failed=1; return 0; }
 	in_project "$folder" "$home" ast-grep scan --json=compact "$file" >"$out" || code=$?
 	rm "$folder/$file"
 	echo "$when, $file: ast-grep ended $code: $(jq -r '[.[] | "\(.ruleId) \(.severity)"] | join(" | ")' "$out")"
@@ -35,30 +36,38 @@ look() {
 	some) [ "$count" -gt 0 ] && [ "$code" != 0 ] || { echo "::error::$when, $file: wanted an error of $rule"; failed=1; } ;;
 	esac
 }
+# A rule that was not written, or has no entry placed, is not looked at, and its name is empty here.
 all() { # when wanted
-	look "$1" "$relative" src/core/total.ts 1/bad.ts "$2"
-	look "$1" "$handler" src/handlers/orders.ts 1/bad.ts "$2"
-	look "$1" "$container" scripts/db.ts 1/bad.ts "$2"
-	look "$1" "$container" scripts/local-db.sh 3/bad.sh "$2"
+	[ -z "$relative" ] || look "$1" "$relative" src/core/total.ts 1/bad.ts "$2"
+	[ -z "$handler" ] || look "$1" "$handler" src/handlers/orders.ts 1/bad.ts "$2"
+	[ -z "$container" ] || look "$1" "$container" scripts/db.ts 1/bad.ts "$2"
+	[ -z "$container" ] || look "$1" "$container" scripts/local-db.sh 3/bad.sh "$2"
 }
 
 pin=$folder/.gragas/pin.json
 jq --arg a "rule:$relative" --arg b "rule:$handler" --arg c "rule:$container" \
-	'.level = ((.level // []) + [$a, $b, $c | {for: ., is: "error"}])' "$pin" >"$work/pin.level"
+	'.level = ((.level // []) + [$a, $b, $c | select(. != "rule:") | {for: ., is: "error"}])' "$pin" >"$work/pin.level"
 cp "$work/pin.level" "$pin"
 cp "$pin" "$work/pin.unnamed"
 jq '.rulebooks[0].places += {"alias-only-folders":["src/core/**"],"handler-folders":["src/handlers/**"],"container-free-folders":["scripts/**"]}' \
 	"$work/pin.unnamed" >"$pin"
-gg "$folder" preset --apply
-# The cases say nothing unless the three rules' entries are in the project once the folders are named.
-for rule in "$relative" "$handler" "$container"; do
-	grep -rqF "${rule//./-}-" "$folder/.gragas/presets/ast-grep" ||
-		{ echo "::error::no entry of $rule is placed with its folder named"; exit 1; }
+gg "$folder" preset --apply || { echo '::error::preset failed with the folders named'; failed=1; }
+# A case says nothing unless its rule's entry is in the project once the folders are named.
+for name in relative handler container; do
+	rule=${!name}
+	if [ -z "$rule" ]; then
+		echo "::error::not run: the cases of the $name rule, which was not written"
+		failed=1
+	elif ! grep -rqF "${rule//./-}-" "$folder/.gragas/presets/ast-grep"; then
+		echo "::error::not run: the cases of $rule, no entry of it is placed with its folder named"
+		failed=1
+		printf -v "$name" '%s' ''
+	fi
 done
 all "the folder named" some
 
 cp "$work/pin.unnamed" "$pin"
-gg "$folder" preset --apply
+gg "$folder" preset --apply || { echo '::error::preset failed with no folder named'; failed=1; }
 all "no folder named" 0
 
 exit "$failed"
