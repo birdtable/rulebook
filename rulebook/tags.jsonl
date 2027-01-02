@@ -280,3 +280,26 @@
 {"description":"A program whose dependencies name @tanstack/react-form, or that has chosen it.","dimension_id":"library","name":"tanstack-form","position":19,"tag_id":"library.tanstack-form"}
 {"description":"A library that wraps one thing and is itself the adapter for it, so the rule on ports and adapters does not bind it.","dimension_id":"mark","name":"own-adapter","position":33,"tag_id":"own-adapter"}
 {"description":"The package that owns the shared terminal look, so the rule that bans the terminal packages outside it does not bind it.","dimension_id":"mark","name":"shared-look-owner","position":34,"tag_id":"shared-look-owner"}
+{"description":"A program whose dependencies name vitest, or that has chosen it.","dimension_id":"library","name":"vitest","position":20,"tag_id":"library.vitest"}
+{"description":"A program whose dependencies name @playwright/test, or that has chosen it.","dimension_id":"library","name":"playwright","position":21,"tag_id":"library.playwright"}
+{"description":"A program that runs tests with node --test and writes their report, so the rule that reads it binds it.","dimension_id":"mark","name":"node-test","position":35,"tag_id":"node-test"}
+{"description":"A Go program that writes the report of its tests, so the rule that reads it binds it.","dimension_id":"mark","name":"go-test-report","position":36,"tag_id":"go-test-report"}
+{"description":"**/package.json","dimension_id":"path","tag_id":"path.s-82"}
+{"description":"**/package.json","dimension_id":"path","tag_id":"path.s-83"}
+{"description":"**/package.json","dimension_id":"path","tag_id":"path.s-84"}
+{"description":"**/go.mod","dimension_id":"path","tag_id":"path.s-85"}
+{"description":"A project that checks links with lychee and writes its report, so the rule that reads it binds it.","dimension_id":"mark","name":"lychee-report","position":37,"tag_id":"lychee-report"}
+{"description":"A project that runs dependency-cruiser and writes its report, so the rule that reads it binds it.","dimension_id":"mark","name":"dependency-cruiser-report","position":38,"tag_id":"dependency-cruiser-report"}
+{"description":"A project that runs agnix and writes its report, so the rule that reads it binds it.","dimension_id":"mark","name":"agnix-report","position":39,"tag_id":"agnix-report"}
+{"description":"**/.gragas/pin.json","dimension_id":"path","tag_id":"path.s-86"}
+{"description":"**/.gragas/pin.json","dimension_id":"path","tag_id":"path.s-87"}
+{"description":"**/.gragas/pin.json","dimension_id":"path","tag_id":"path.s-88"}
+{"description":"A project that lists the tests it skips in .github/ci/allowed-skips.txt, so the rule that reads the list binds it.","dimension_id":"mark","name":"skip-list","position":40,"tag_id":"skip-list"}
+{"description":"A project that keeps lists of exemptions or known failures in JSON files, so the rule that reads them binds it.","dimension_id":"mark","name":"exemption-lists","position":41,"tag_id":"exemption-lists"}
+{"description":"**/.github/ci/allowed-skips.txt **/.gragas/pin.json","dimension_id":"path","tag_id":"path.s-89"}
+{"description":"**/*exemptions*.json **/*known-failures*.json **/.gragas/pin.json","dimension_id":"path","tag_id":"path.s-90"}
+{"description":"A project that states a size limit for its instruction files, so the rule on that limit binds it.","dimension_id":"mark","name":"instruction-budget","position":42,"tag_id":"instruction-budget"}
+{"description":"**/AGENTS.md **/CLAUDE.md **/agents-instructions.json **/.gragas/pin.json","dimension_id":"path","tag_id":"path.s-91"}
+{"description":"A project that lists the headings its instruction files have, so the rule on those headings binds it.","dimension_id":"mark","name":"instruction-headings","position":43,"tag_id":"instruction-headings"}
+{"description":"**/AGENTS.md **/CLAUDE.md **/agents-instructions.json **/.gragas/pin.json","dimension_id":"path","tag_id":"path.s-92"}
+{"description":"**/.github/workflows/*.yml **/.github/workflows/*.yaml **/.gragas/presets/conftest/caps.json","dimension_id":"path","tag_id":"path.s-93"}

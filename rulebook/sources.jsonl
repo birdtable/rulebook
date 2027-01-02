@@ -394,3 +394,5 @@
 {"kind":"vendor-document","locator":"url:https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node","source_id":"module-node-types","title":"The module chosen for the node-types choice: its own page"}
 {"kind":"vendor-document","locator":"url:https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree","source_id":"module-estree-types","title":"The module chosen for the estree-types choice: its own page"}
 {"kind":"vendor-document","locator":"url:https://github.com/schoero/eslint-plugin-better-tailwindcss","source_id":"eslint-plugin-better-tailwindcss","title":"eslint-plugin-better-tailwindcss documentation"}
+{"kind":"vendor-document","locator":"url:https://docs.github.com/en/actions/reference/workflows-and-actions/expressions","source_id":"github-actions-expressions","title":"GitHub Actions: Evaluate expressions in workflows and actions","verified":"2027-01-01"}
+{"kind":"vendor-document","locator":"url:https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation","source_id":"github-actions-workflow-cancellation","title":"GitHub Actions: Workflow cancellation reference","verified":"2027-01-01"}

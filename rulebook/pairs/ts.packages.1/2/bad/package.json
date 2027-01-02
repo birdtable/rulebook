@@ -1,0 +1,12 @@
+{
+  "name": "kit",
+  "version": "1.0.0",
+  "type": "module",
+  "files": ["dist"],
+  "exports": {
+    "./button": {
+      "types": "./src/button/index.ts",
+      "default": "./dist/button/index.js"
+    }
+  }
+}

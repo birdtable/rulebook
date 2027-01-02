@@ -1,0 +1,8 @@
+{
+  "exemptions": {
+    "SHOW_TOTALS": {
+      "reason": "its off path has no test yet",
+      "expires": "2027-01-20"
+    }
+  }
+}

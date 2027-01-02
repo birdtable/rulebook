@@ -74,3 +74,15 @@
 {"description":"[] [] [\"library\" \"own-adapter\"]","scope_id":"s-79"}
 {"description":"[] [] [\"shared-look-owner\"]","scope_id":"s-80"}
 {"description":"[] [\"**/*.astro\"] [\"web-app\" \"site\"]","scope_id":"s-81"}
+{"description":"[] [\"**/package.json\"] [\"vitest\"]","scope_id":"s-82"}
+{"description":"[] [\"**/package.json\"] [\"playwright\"]","scope_id":"s-83"}
+{"description":"[] [\"**/package.json\"] [\"node-test\"]","scope_id":"s-84"}
+{"description":"[] [\"**/go.mod\"] [\"go-test-report\"]","scope_id":"s-85"}
+{"description":"[] [\"**/.gragas/pin.json\"] [\"lychee-report\"]","scope_id":"s-86"}
+{"description":"[] [\"**/.gragas/pin.json\"] [\"dependency-cruiser-report\"]","scope_id":"s-87"}
+{"description":"[] [\"**/.gragas/pin.json\"] [\"agnix-report\"]","scope_id":"s-88"}
+{"description":"[] [\"**/.github/ci/allowed-skips.txt\" \"**/.gragas/pin.json\"] [\"skip-list\"]","scope_id":"s-89"}
+{"description":"[] [\"**/*exemptions*.json\" \"**/*known-failures*.json\" \"**/.gragas/pin.json\"] [\"exemption-lists\"]","scope_id":"s-90"}
+{"description":"[] [\"**/AGENTS.md\" \"**/CLAUDE.md\" \"**/agents-instructions.json\" \"**/.gragas/pin.json\"] [\"instruction-budget\"]","scope_id":"s-91"}
+{"description":"[] [\"**/AGENTS.md\" \"**/CLAUDE.md\" \"**/agents-instructions.json\" \"**/.gragas/pin.json\"] [\"instruction-headings\"]","scope_id":"s-92"}
+{"description":"[] [\"**/.github/workflows/*.yml\" \"**/.github/workflows/*.yaml\" \"**/.gragas/presets/conftest/caps.json\"] []","scope_id":"s-93"}

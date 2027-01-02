@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="adds" time="0.001" classname="test" file="/work/tools/add.test.mjs"/>
+	<testcase name="tools/empty.test.mjs" time="0.001" classname="test" file="/work/tools/empty.test.mjs"/>
+</testsuites>

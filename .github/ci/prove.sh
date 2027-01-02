@@ -302,7 +302,7 @@ prove_tool() {
 other_pairs() {
   jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | .bindings[]?
     | select(.pair != null and .severity != "off" and .severity != "warn")
-    | select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
+    | select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie", "publint"))
     | "\($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl
 }
 

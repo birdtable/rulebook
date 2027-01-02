@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# The example pairs of the tools no plugin runs: knip, jscpd, syncpack, stylelint and commitlint from the lock file
-# in other-tools/, squawk, lychee, goreleaser and changie from their releases, checked against the sha256 tools.yaml
+# The example pairs of the tools no plugin runs: knip, jscpd, syncpack, stylelint, commitlint and publint from the lock
+# file in other-tools/, squawk, lychee, goreleaser and changie from their releases, checked against the sha256 tools.yaml
 # pins. Each side runs through the tool itself, held to the bound entry: the bad side must end non-zero or make
 # the thing the rule asks for go missing, and the good side must not. The bindings and pairs are read from the
 # rulebook, never listed here: those of active and trial must rules decide the job, and those of proposed must rules
 # are run and reported without deciding it. A tool of an active must rule that no job runs is red, and one of a trial
 # must rule is named. Run from the repository's root by ci.yml and pairs.yml, on the node tools.yaml pins. Nothing
-# from the event reaches this script.
+# from the event reaches this script. publint judges a pack through the file gragas builds for a project, so gragas is
+# built here too, and the pack is made here from the side's own files.
 set -eo pipefail
 . .github/ci/pins.sh
 . .github/ci/prove.sh
@@ -91,6 +92,17 @@ side() {
 		[ "$code" != 2 ] || found=yes
 		;;
 	goreleaser) goreleaser_side "$entry" ;;
+	publint)
+		# The side is tracked before the pack is made: the built file is red on a pack that git tracks.
+		git init -q -b main .
+		git add -A
+		mkdir -p .gragas/pack .gragas/presets/publint
+		cp "$root/presets/publint/run.mjs" .gragas/presets/publint/
+		{ npm pack --ignore-scripts --pack-destination .gragas/pack &&
+			ln -s "$work/npm/node_modules" node_modules &&
+			node .gragas/presets/publint/run.mjs; } >out.txt 2>&1 || code=$?
+		[ "$code" != 1 ] || ! grep -q -- "^publint: error $entry in " out.txt || found=yes
+		;;
 	changie)
 		# A change note stands where the rule says notes wait. A release folds it in only if it reads that folder.
 		mkdir -p .changes/unreleased
@@ -139,8 +151,19 @@ goreleaser_side() {
 
 list=$(jq -r 'select((.status | IN("active", "trial", "proposed")) and .strength == "must") | .status as $status | .id as $rule | .bindings[]?
 	| select(.pair != null and .severity != "off" and .severity != "warn")
-	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie"))
+	| select(.tool | IN("knip", "jscpd", "syncpack", "stylelint", "commitlint", "squawk", "lychee", "goreleaser", "changie", "publint"))
 	| "\($status) \($rule) \(.tool) \(.pair) \(.entry) \(.pair_path) \(.value | tojson)"' rulebook/*/*/rules/*.jsonl)
+
+# This rulebook keeps no generated preset, so this thrown-away checkout is told to keep them. Only now, so that the
+# list is read from the rulebook as committed.
+if grep -q -E '^[a-z]+ [^ ]+ publint ' <<<"$list"; then
+	bash .github/ci/prepare.sh now
+	jq '.presets_in_tree = true' rulebook/rulebook.json >"$work/rulebook.json"
+	cp "$work/rulebook.json" rulebook/rulebook.json
+	PATH="${RUNNER_TEMP:?}/gragas:$PATH"
+	gragas preset --apply
+	[ -s presets/publint/run.mjs ] || { echo "::error::gragas built no presets/publint/run.mjs"; exit 1; }
+fi
 
 failed=0 ran=0 decided=0 reported=0
 # On a descriptor of its own, so that no tool reads the rest of the list as its input.
@@ -174,7 +197,7 @@ done 3<<<"$list"
 while read -r status tool; do
 	case $tool in
 	ast-grep | eslint | go | golangci-lint | tsc | review | gragas | actionlint | agnix | conftest | zizmor | rulebook-checks | dependency-cruiser | spectral | html-validate) ;;
-	knip | jscpd | syncpack | stylelint | commitlint | squawk | lychee | goreleaser | changie) ;;
+	knip | jscpd | syncpack | stylelint | commitlint | squawk | lychee | goreleaser | changie | publint) ;;
 	*)
 		echo "NOT PROVEN: no job runs the pairs of $tool, bound to a must rule that is $status"
 		[ "$status" = trial ] || failed=1

@@ -2,4 +2,5 @@
 # holds this list to the plugins' manifests, exact both ways, and to the jobs that run those pairs.
 changie
 goreleaser
+publint
 rulebook-checks
