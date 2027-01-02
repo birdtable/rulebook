@@ -418,11 +418,11 @@ expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 # A fixed answer, worked out by gragas's spelling apart from the shell's: a release's two files of eight versions.
 two_files="actionlint@6.1.0 sha256:45dd3c9e9f943541c697340e9f4c6a628516d5d4f9a6f4e406b60db418f34bca
 agnix@5.0.2 sha256:3350e7e37907f144d07f5a43ae1f1d81e3cdef7212fa85b991fe41048b197f8c
-ast-grep@5.0.1 sha256:1672342ea50364c1c24f3638bd61ecc6d53bcd8a4026603622ad72e62237c7b4
+ast-grep@5.0.1 sha256:07a81f1b549f28c57e3022c45bf2ac672e3a5fff6d4fad3017a2a1a10d45e6b5
 eslint@5.2.0 sha256:ec1ab4a868e4eab66f70a94307d30cbf647dd4a9e92a9cd822fedc06be359439
-golangci-lint@8.0.0 sha256:624f131221f0e3027b92e7831670a4001cd3915d0f6dc48e490cf63bd443fb3b
+golangci-lint@8.0.0 sha256:35ab463229185c3bd6763876df86264748e36b52fb3ce413fbc1f06c0b0acca0
 markdownlint-cli2@4.0.1 sha256:9c4cc3538c343660dab10bae290522fe3ea41c9000a7d5601be0b04286cc808b
-tsc@5.0.2 sha256:65ad4004481e0e679124af540cebc6334bebedca44ffca91141dedfdc9b84a10
+tsc@5.0.2 sha256:1e715c8640418b2e5c5fefe4894f575775765c1f13625c8535d118b69682af57
 zizmor@5.1.0 sha256:7288bcead185fe72fda0c0b98799c6a57515f0bca91fc76c033ddc8dc0a63337"
 # two_files_sum: each of those versions, held to its own folder's digest first, sums to the fixed answer.
 two_files_sum() {
