@@ -30,7 +30,7 @@ same "JSON files alone" "$config/settings.json
 $config/tools.json
 project/gate/exemptions.json" "$(files)"
 same "the settings in JSON" '{"sandbox":"netblock","version":1}' "$(jq -cS . "$work/json/$config/settings.json")"
-same "the tools in JSON" "$(printf '%s\n' 1 "actionlint@1.7.12 $work/bin/actionlint" "zizmor@1.32.0 $work/bin/zizmor" \
+same "the tools in JSON" "$(printf '%s\n' 1 "actionlint@1.7.12 $work/bin/actionlint" "conftest@0.71.1 $work/bin/conftest" "zizmor@1.32.0 $work/bin/zizmor" \
 	"ast-grep@0.51.0 $work/bin/ast-grep" "eslint@10.16.0 $work/bin/npm/bin/eslint" "golangci-lint@2.0.0 $work/bin/golangci-lint" \
 	"markdownlint-cli2@0.24.0 $work/bin/npm/bin/markdownlint-cli2" "tsc@6.0.3 $work/bin/npm/bin/tsc" \
 	"jscpd@5.4.4 $work/bin/npm/bin/jscpd" "knip@6.56.0 $work/bin/npm/bin/knip" "syncpack@15.5.0 $work/bin/npm/bin/syncpack")" \
