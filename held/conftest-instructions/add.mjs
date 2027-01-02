@@ -14,15 +14,33 @@ const rows = jsonl(rulesFile).map((l) => JSON.parse(l))
 const rule = (n) => rows.find((r) => r.id === `agents.instructions.${n}`)
 if (rows.some((r) => r.bindings?.some((b) => b.tool === 'conftest'))) throw new Error('already added')
 
-// A conftest entry reads the files of its rule's path scope, and no rule's `files`.
-const paths = ['**/AGENTS.md', '**/CLAUDE.md', '**/agents-instructions.json']
-const ids = jsonl('rulebook/scopes.jsonl').map((l) => Number(JSON.parse(l).scope_id.slice(2)))
-const scope = `s-${Math.max(...ids) + 1}`
-const tag = `path.${scope}`
-append('rulebook/scopes.jsonl', { description: `[] [${paths.map((p) => JSON.stringify(p)).join(' ')}] []`, scope_id: scope })
-append('rulebook/scope_tags.jsonl', { is_excluded: false, scope_id: scope, tag_id: tag })
-append('rulebook/tags.jsonl', { description: paths.join(' '), dimension_id: 'path', tag_id: tag })
-append('rulebook/tag_matchers.jsonl', ...paths.map((pattern) => ({ matcher_kind: 'path', pattern, tag_id: tag })))
+// A project asks for each rule by its mark. A conftest entry reads the files of its rule's scope, and no rule's `files`.
+const paths = ['**/AGENTS.md', '**/CLAUDE.md', '**/agents-instructions.json', '**/.gragas/pin.json']
+const marks = [
+	{ rule: 8, name: 'instruction-budget', about: 'A project that states a size limit for its instruction files, so the rule on that limit binds it.' },
+	{ rule: 9, name: 'instruction-headings', about: 'A project that lists the headings its instruction files have, so the rule on those headings binds it.' },
+]
+const rowsOf = (file) => jsonl(`rulebook/${file}`).map((l) => JSON.parse(l))
+for (const { name } of marks) {
+	if (rowsOf('tags.jsonl').some((t) => t.tag_id === name)) throw new Error(`${name} is taken`)
+}
+// Each mark takes the next free place, each scope the next free id.
+const words = (a) => a.map((w) => JSON.stringify(w)).join(' ')
+for (const mark of marks) {
+	const place = Math.max(0, ...rowsOf('tags.jsonl').filter((t) => t.dimension_id === 'mark').map((t) => t.position)) + 1
+	const scope = `s-${Math.max(0, ...rowsOf('scopes.jsonl').map((r) => Number(r.scope_id.slice(2)))) + 1}`
+	const tag = `path.${scope}`
+	append(
+		'rulebook/tags.jsonl',
+		{ description: mark.about, dimension_id: 'mark', name: mark.name, position: place, tag_id: mark.name },
+		{ description: paths.join(' '), dimension_id: 'path', tag_id: tag },
+	)
+	append('rulebook/tag_matchers.jsonl', ...paths.map((pattern) => ({ matcher_kind: 'path', pattern, tag_id: tag })))
+	append('rulebook/scopes.jsonl', { description: `[] [${words(paths)}] [${words([mark.name])}]`, scope_id: scope })
+	append('rulebook/scope_tags.jsonl', ...[mark.name, tag].map((tag_id) => ({ is_excluded: false, scope_id: scope, tag_id })))
+	rule(mark.rule).scopes = [scope]
+	mark.scope = scope
+}
 
 // The examples. The limit is 60 characters, and each file of `half` is 35.
 const half = 'Keep it short, and say it once.\n\n\n\n'
@@ -46,7 +64,7 @@ const characters =
 	' Characters are counted, not UTF-16 units, so a file with emoji counts a little lower; a CLAUDE.md that is a link to AGENTS.md counts twice; that CLAUDE.md only imports AGENTS.md is said by agents.instructions.2 and held by no entry.'
 const utc = " The day is the run's own, in UTC."
 const headingMisses =
-	' Heading lines are compared whole, outside code fences; a line inside an HTML comment counts, and what a heading holds is not read.'
+	' Heading lines are compared whole, outside code fences; a line inside an HTML comment counts, and what a heading holds is not read. A line that opens and closes three backticks is taken for the start of a fence, so the headings below it are reported missing.'
 
 const entries = [
 	{
@@ -55,8 +73,9 @@ const entries = [
 		parts: ['_limit', 'no_limit'],
 		file: 'AGENTS.md',
 		misses: 'Fails where no one agents-instructions.json states a limit above 0.' + characters,
+		pairPath: '.gragas/pin.json',
 		good: size({ characters: 70 }),
-		bad: size({}),
+		bad: {},
 	},
 	{
 		rule: 8,
@@ -73,7 +92,7 @@ const entries = [
 		name: 'agents_instructions_exception_unwhole',
 		parts: ['_limit', '_day', 'exception_unwhole'],
 		file: 'agents-instructions.json',
-		misses: 'Fails on an exception without a higher limit, an owner, a reason or a real last day. The names are not checked against anyone.',
+		misses: 'Fails on an exception without a higher limit, an owner, a reason or a real last day. The names are not checked against anyone. Only the missing last day is shown by an example.',
 		good: size(excepted),
 		bad: size({ characters: 60, exceptions: { '.': { limit: 80, owner: 'docs', reason: 'split in progress' } } }),
 	},
@@ -102,8 +121,9 @@ const entries = [
 		parts: ['_headings', 'no_list'],
 		file: 'AGENTS.md',
 		misses: 'Fails where no one agents-instructions.json lists headings.',
+		pairPath: '.gragas/pin.json',
 		good: headings(list, both),
-		bad: headings({}, both),
+		bad: {},
 	},
 	{
 		rule: 9,
@@ -130,10 +150,12 @@ for (const e of entries) {
 	const number = Math.max(0, ...(r.pairs ?? []).map((p) => p.number)) + 1
 	for (const side of ['good', 'bad']) {
 		const dir = path.join('rulebook/pairs', r.id, String(number), side)
-		fs.mkdirSync(dir, { recursive: true })
-		for (const [name, text] of Object.entries(e[side])) fs.writeFileSync(path.join(dir, name), text)
+		// Every side holds a pin file, which only no_limit and no_list may judge.
+		for (const [name, text] of Object.entries({ ...e[side], '.gragas/pin.json': '{}\n' })) {
+			fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
+			fs.writeFileSync(path.join(dir, name), text)
+		}
 	}
-	r.scopes = [scope]
 	r.pairs = [...(r.pairs ?? []), { number, target: 'prose' }]
 	const rego = [`package gragas.${e.name}\n`, ...['_prelude', ...e.parts].map(part)].join('\n')
 	r.bindings = [
@@ -147,23 +169,25 @@ for (const e of entries) {
 			rung: 1,
 			run_point: 'commit',
 			pair: number,
-			pair_path: e.file,
-			misses: e.misses,
+			pair_path: e.pairPath ?? e.file,
+			misses: `${e.misses} A project without the mark ${marks.find((m) => m.rule === e.rule).name} isn't judged.`,
 		},
 	]
 }
-
-// A statement is prose, which no gragas command edits.
-rule(8).statement =
-	'Set a size limit for the AGENTS.md and CLAUDE.md of one folder together, and fail the gate when they pass it, unless a dated exception names a higher limit, an owner, a reason and a last day that has not passed.'
 
 // A rule with no source is not promoted.
 rule(8).sources ??= [{ ref: 'own-book-rows-second', backs: 'statement' }]
 rule(8).reasoning.cons = [
 	"agnix's entries hold its own fixed limits, not the project's; the project's limit and dated exceptions are held by conftest entries.",
 	"The agnix pairs haven't been run.",
+	"The mark narrows the agnix entries too: a project without instruction-budget isn't bound by them.",
 ]
-rule(9).reasoning.cons = ["The list is read from agents-instructions.json, a name the rulebook fixes."]
+rule(9).reasoning.cons = [
+	'The list is read from agents-instructions.json, a name the rulebook fixes.',
+	"A project without the mark instruction-headings isn't bound.",
+]
 
-fs.writeFileSync(rulesFile, rows.map((r) => JSON.stringify(r)).join('\n') + '\n')
-console.log(`added ${entries.length} entries, scope ${scope}`)
+const keys = 'id statement strength status origin files scopes tags reasoning sources relations pairs bindings'.split(' ')
+const ordered = (r) => Object.fromEntries([...keys, ...Object.keys(r).filter((k) => !keys.includes(k))].filter((k) => k in r).map((k) => [k, r[k]]))
+fs.writeFileSync(rulesFile, rows.map((r) => JSON.stringify(ordered(r))).join('\n') + '\n')
+console.log(`added ${entries.length} entries, scopes ${marks.map((m) => m.scope).join(' and ')}`)
