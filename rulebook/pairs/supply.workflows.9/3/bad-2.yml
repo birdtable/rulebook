@@ -1,0 +1,6 @@
+on: push
+jobs:
+  unit:
+    runs-on: ${{ vars.RUNNER }}
+    steps:
+      - run: make test

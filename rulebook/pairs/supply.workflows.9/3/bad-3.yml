@@ -1,0 +1,6 @@
+on: push
+jobs:
+  unit:
+    runs-on: [self-hosted, ubuntu-24.04]
+    steps:
+      - run: make test

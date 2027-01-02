@@ -221,6 +221,7 @@
 {"example":["example.com/project/store.Write:2"],"line":"The functions that write a value to a versioned file as it is given, each as import/path.Func:n, n the argument that is the value, from 1.","place_id":"versioned-writes","shape":"words"}
 {"example":["src/views/**"],"line":"The files that draw views.","place_id":"views","shape":"paths"}
 {"example":"dist/","line":"The one folder the web build writes its output to.","one":true,"place_id":"web-output","shape":"words"}
+{"example":["ubuntu-24.04"],"exempts":true,"line":"The runners a job of this project may take, each label or runner group by its whole name, where that is fewer than the rule allows.","place_id":"workflow-runners","shape":"words"}
 {"example":["workflow_dispatch"],"exempts":true,"line":"The events a workflow of this project may start on, where that is fewer than the rule allows; beside push also branches, tags or both.","place_id":"workflow-triggers","shape":"words"}
 {"example":".github/workflows","line":"The folder of the CI workflows.","one":true,"place_id":"workflows","shape":"paths"}
 {"example":["example.com/project/db.Open"],"line":"What opens storage for writing, and the write handle's type, each as import/path.Name or import/path.Type.Method.","place_id":"write-handle","shape":"words"}
