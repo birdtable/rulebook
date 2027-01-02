@@ -21,6 +21,8 @@ for script in prove-lint prove-others prove-other; do
   git checkout -q -- .
   git clean -fdqx
   echo "=== $script.sh"
-  timeout 20m bash ".github/ci/$script.sh" || failed+=("$script")
+  # In ci.yml and pairs.yml each runs in a job of its own. Some of them build gragas into $RUNNER_TEMP, which the
+  # job's first step has done already, so each gets a RUNNER_TEMP of its own here.
+  RUNNER_TEMP=$(mktemp -d "${RUNNER_TEMP:?}/$script.XXXXXX") timeout 20m bash ".github/ci/$script.sh" || failed+=("$script")
 done
 [ "${#failed[@]}" = 0 ] || { echo "::error::red: ${failed[*]}. The patch above is not to be taken."; exit 1; }
