@@ -11,8 +11,8 @@ set -euo pipefail
 
 # The proof of the repository's own scripts, over these two rules alone. It judges by the cells of the grid, so
 # an entry with no pair judges nothing.
-rules=(ts.lint.5 ts.lint.7)
-provable() { printf '%s\n' "${rules[@]}"; }
+promoted=(ts.lint.5 ts.lint.7)
+provable() { printf '%s\n' "${promoted[@]}"; }
 deal() { provable "$1"; }
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
@@ -27,7 +27,7 @@ work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 git checkout -q -- .
 git clean -fdqx
 RUN=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID sh .github/ci/hosted-active/ts-lint.sh
-for rule in "${rules[@]}"; do
+for rule in "${promoted[@]}"; do
   status=$(jq -r --arg id "$rule" 'select(.id == $id) | .status' rulebook/*/*/rules/*.jsonl)
   [ "$status" = active ] || { echo "::error::$rule is '$status', not active"; exit 1; }
 done
