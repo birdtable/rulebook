@@ -111,12 +111,20 @@ screen_workflow() {
 		END { if (whole) for (i = 1; i <= tools; i++) print "      - run: " tool[i] }' "$1"
 }
 
-# table_workflow <file of init's screen>: where init printed no whole workflow for the one reason that a tool's line
-# holds the digest of a table, a workflow of init's own ci lines at the place it names, /jobs/gragas/steps: check's,
-# the table's line directly after it and alone in its step, where check asks for it, and the other tools' after.
+# table_workflow <file of init's screen> [<file of the steps check still names>]: where init printed no whole workflow
+# for the one reason that a tool's line holds the digest of a table, a workflow of init's own ci lines at the place it
+# names, /jobs/gragas/steps: check's and the other tools'. Each table's line, and each step of the second file, has a
+# job of its own, as wire writes it: check, then the line, and nothing after it, which check asks of a table's line.
 # Nothing for a screen that gives another reason, or none.
 table_workflow() {
-	awk '
+	awk -v extra="${2:-/dev/null}" '
+		function job(name) {
+			print "  " name ":\n    runs-on: ubuntu-latest\n    steps:"
+			print "      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0"
+			print "        with:\n          fetch-depth: 0\n          persist-credentials: false"
+			print "      - run: " check
+			print "        env:\n          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}"
+		}
 		/^  ci [a-z0-9-]+  +/ { line = $0; sub(/^  ci [a-z0-9-]+  +/, "", line)
 			if (seen[line]++) next
 			if (line ~ / --table sha256:/) table[++tables] = line; else tool[++tools] = line; next }
@@ -124,13 +132,11 @@ table_workflow() {
 		/^no whole workflow: the line of [a-z0-9-]+ holds the digest of a table, and check asks for such a step first and alone$/ { said = 1 }
 		END {
 			if (!said || check == "" || !tables) exit
-			print "name: gragas\non:\n  push:\n  pull_request:\npermissions:\n  contents: read\njobs:\n  gragas:\n    runs-on: ubuntu-latest\n    steps:"
-			print "      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0"
-			print "        with:\n          fetch-depth: 0\n          persist-credentials: false"
-			print "      - run: " check
-			print "        env:\n          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}"
-			for (i = 1; i <= tables; i++) print "      - run: " table[i]
+			print "name: gragas\non:\n  push:\n  pull_request:\npermissions:\n  contents: read\njobs:"
+			job("gragas")
 			for (i = 1; i <= tools; i++) print "      - run: " tool[i]
+			for (i = 1; i <= tables; i++) { job("table-" i); print "      - run: " table[i] }
+			while ((getline line < extra) > 0) { job("wired-" ++wired); print "      - run: " line }
 		}' "$1"
 }
 

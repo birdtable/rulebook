@@ -117,11 +117,15 @@ same "no whole workflow printed" '' "$(screen_workflow "$work/screen")"
 printf '%s\n' '  ci ast-grep            ast-grep scan' '    goes in a step' \
 	'  ci rulebook-checks     node run.mjs --table sha256:11' '    goes in a step' '  ci                     gragas check --ci' \
 	'no whole workflow: the line of rulebook-checks holds the digest of a table, and check asks for such a step first and alone' >"$work/screen"
-same "a workflow of init's ci lines, the table's directly after check" '      - run: gragas check --ci
-        env:
-          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
-      - run: node run.mjs --table sha256:11
-      - run: ast-grep scan' "$(table_workflow "$work/screen" | sed -n '/- run: gragas/,$p')"
+# the jobs and their run lines, in order.
+jobs_of() { sed -n -E 's/^  ([a-z0-9-]+):$/\1/p; s/^      - run: /- /p' | sed -n '/^gragas$/,$p' | paste -s -d '|' -; }
+same "init's ci lines, the table's in a job of its own, last" \
+	'gragas|- gragas check --ci|- ast-grep scan|table-1|- gragas check --ci|- node run.mjs --table sha256:11' \
+	"$(table_workflow "$work/screen" | jobs_of)"
+echo 'golangci-lint run' >"$work/wanted"
+same "a step check names has a job of its own" \
+	'gragas|- gragas check --ci|- ast-grep scan|table-1|- gragas check --ci|- node run.mjs --table sha256:11|wired-1|- gragas check --ci|- golangci-lint run' \
+	"$(table_workflow "$work/screen" "$work/wanted" | jobs_of)"
 sed -i.bak 's/^no whole workflow: .*/no whole workflow: the project is in a folder below/' "$work/screen"
 same "no workflow from ci lines for another reason" '' "$(table_workflow "$work/screen")"
 sed -i.bak '/^no whole workflow/d' "$work/screen"

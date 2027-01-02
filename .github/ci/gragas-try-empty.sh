@@ -222,29 +222,30 @@ go_steps() {
 		>"$folder/.github/workflows/build.yml"
 	set_up "$folder" go all
 	rm "$folder/.github/workflows/ci.yml"
-	local yml=$folder/.github/workflows/gragas.yml took="init's whole workflow" command
+	local yml=$folder/.github/workflows/gragas.yml how="init's whole workflow"
 	screen_workflow "$work/init.screen" >"$yml"
 	if [ ! -s "$yml" ]; then
 		table_workflow "$work/init.screen" >"$yml"
-		took="init printed no whole workflow for a table's digest: written from its ci lines"
+		how="init printed no whole workflow for a table's digest: written from its ci lines"
 	fi
 	[ -s "$yml" ] || { got go-steps "no workflow" - "init printed no whole workflow"; return 0; }
 	committed "$folder" good
 	git -C "$folder" branch -f base
-	case $took in
+	case $how in
 	*"its ci lines"*)
 		judged "$folder"
 		# the steps check still names, as its screen's last line says it will.
-		while read -r command; do
-			printf '      - run: %s\n' "$command" >>"$yml"
-			took="$took and the step check names ($command)"
-		done < <(steps_wanted)
-		committed "$folder" steps
-		git -C "$folder" branch -f base
+		steps_wanted >"$work/steps-wanted"
+		if [ -s "$work/steps-wanted" ]; then
+			table_workflow "$work/init.screen" "$work/steps-wanted" >"$yml"
+			how="$how and the steps check names ($(paste -s -d ';' "$work/steps-wanted"))"
+			committed "$folder" steps
+			git -C "$folder" branch -f base
+		fi
 		;;
 	esac
 	cat "$yml"
-	good go-steps "$folder" "" "$took"
+	good go-steps "$folder" "" "$how"
 }
 
 try_go() (
