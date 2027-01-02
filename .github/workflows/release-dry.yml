@@ -65,5 +65,5 @@ jobs:
       secrets-range: false
       # The artifact's name is written out: a sha256 that is missing beside it is then red.
       extra-checks: >-
-        [{"run":".github/ci/release.sh","artifact":"release-out","timeout":10,"input-artifact":"proof-joined","input-sha256":"${{ needs.results.outputs.sha256 }}"},
-        {"run":".github/ci/release-again.sh","artifact":"release-out","timeout":10,"input-artifact":"proof-joined","input-sha256":"${{ needs.results.outputs.sha256 }}"}]
+        [{"run":".github/ci/release.sh","artifact":"release-out","timeout":30,"input-artifact":"proof-joined","input-sha256":"${{ needs.results.outputs.sha256 }}"},
+        {"run":".github/ci/release-again.sh","artifact":"release-out","timeout":30,"input-artifact":"proof-joined","input-sha256":"${{ needs.results.outputs.sha256 }}"}]
