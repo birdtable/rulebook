@@ -1,0 +1,59 @@
+# Trial only, never merged: the ast-grep pairs of five rules about test settings, and the try in empty
+# projects on this commit's rulebook, in two plain jobs with a read token. Plugins are approved on the runner.
+name: trial vitest pairs
+
+on:
+  push:
+    branches: [trial/vitest-pairs]
+
+permissions:
+  contents: read
+
+jobs:
+  pairs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - run: bash .github/ci/prepare.sh
+      - name: the pairs of the five rules
+        run: |
+          set -eo pipefail
+          . .github/ci/prove.sh
+          provable() { printf '%s\n' gates.measures.6 tests.admission.5 tests.measures.5 tests.runners.13 tests.selection.8; }
+          work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
+          cp .github/ci/prove-tools/package.json .github/ci/prove-tools/package-lock.json "$work/"
+          npm ci --prefix "$work" --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/
+          mkdir -p node_modules/@ast-grep
+          cp -R "$work/node_modules/@ast-grep/cli" node_modules/@ast-grep/
+          bin=$work/node_modules/@ast-grep/cli-linux-x64-gnu/ast-grep
+          read -r _ version < <("$bin" --version)
+          name_tool ast-grep "$version" "$bin"
+          prove_tool ast-grep
+  empty:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: the try
+        run: |
+          sha=$(sed -n -E 's/^gragas: \{commit: ([0-9a-f]{40})\}$/\1/p' tools.yaml)
+          bash .github/ci/gragas-try-empty.sh "$sha"
