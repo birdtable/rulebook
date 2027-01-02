@@ -863,7 +863,7 @@ grep -qxF supply.secrets.6 rulebook/ids.lock
 grep -qxF supply.secrets.7 rulebook/ids.lock
 rows rest
 
-# 2. The pairs. Each is a small project: its hook file, and the script the hook starts.
+# 2. The pairs. Each is a small project: its hook file, and the script the hook starts. ast-grep takes one file a side.
 mkdir -p rulebook/pairs/supply.secrets.1/2/bad \
   rulebook/pairs/supply.secrets.1/2/bad/packages/web \
   rulebook/pairs/supply.secrets.1/2/bad/scripts \
@@ -882,16 +882,14 @@ mkdir -p rulebook/pairs/supply.secrets.1/2/bad \
   rulebook/pairs/supply.secrets.1/5/bad/scripts \
   rulebook/pairs/supply.secrets.1/5/good \
   rulebook/pairs/supply.secrets.1/5/good/scripts \
-  rulebook/pairs/supply.secrets.1/6/bad/scripts \
-  rulebook/pairs/supply.secrets.1/6/good/scripts \
+  rulebook/pairs/supply.secrets.1/6 \
   rulebook/pairs/supply.secrets.6/1/bad \
   rulebook/pairs/supply.secrets.6/1/bad/scripts \
   rulebook/pairs/supply.secrets.6/1/good \
   rulebook/pairs/supply.secrets.6/1/good/scripts \
   rulebook/pairs/supply.secrets.6/2/bad \
   rulebook/pairs/supply.secrets.6/2/good \
-  rulebook/pairs/supply.secrets.6/3/bad/scripts \
-  rulebook/pairs/supply.secrets.6/3/good/scripts \
+  rulebook/pairs/supply.secrets.6/3 \
   rulebook/pairs/supply.secrets.7/1/bad/.github/workflows \
   rulebook/pairs/supply.secrets.7/1/bad/scripts \
   rulebook/pairs/supply.secrets.7/1/good/.github/workflows \
@@ -1040,14 +1038,14 @@ cat > rulebook/pairs/supply.secrets.1/5/bad/scripts/secrets.sh <<'PAIR'
 set -euo pipefail
 gitleaks git --no-banner --redact --ignore-gitleaks-allow --exit-code 0
 PAIR
-cat > rulebook/pairs/supply.secrets.1/6/good/scripts/secrets.mjs <<'PAIR'
+cat > rulebook/pairs/supply.secrets.1/6/good.mjs <<'PAIR'
 import { spawnSync } from 'node:child_process';
 
 const scan = ['git', '--no-banner', '--redact', '--ignore-gitleaks-allow'];
 const { status } = spawnSync('gitleaks', scan, { stdio: 'inherit' });
 process.exit(status ?? 1);
 PAIR
-cat > rulebook/pairs/supply.secrets.1/6/bad/scripts/secrets.mjs <<'PAIR'
+cat > rulebook/pairs/supply.secrets.1/6/bad.mjs <<'PAIR'
 import { spawnSync } from 'node:child_process';
 
 const scan = ['git', '--no-banner', '--ignore-gitleaks-allow'];
@@ -1093,14 +1091,14 @@ cat > rulebook/pairs/supply.secrets.6/2/bad/.gitleaksignore <<'PAIR'
 # The example in the guide is no secret.
 docs/guide.md:generic-api-key:12
 PAIR
-cat > rulebook/pairs/supply.secrets.6/3/good/scripts/secrets.mjs <<'PAIR'
+cat > rulebook/pairs/supply.secrets.6/3/good.mjs <<'PAIR'
 import { spawnSync } from 'node:child_process';
 
 const scan = ['git', '--no-banner', '--redact', '--ignore-gitleaks-allow'];
 const { status } = spawnSync('gitleaks', scan, { stdio: 'inherit' });
 process.exit(status ?? 1);
 PAIR
-cat > rulebook/pairs/supply.secrets.6/3/bad/scripts/secrets.mjs <<'PAIR'
+cat > rulebook/pairs/supply.secrets.6/3/bad.mjs <<'PAIR'
 import { spawnSync } from 'node:child_process';
 
 const scan = ['git', '--no-banner', '--redact'];
@@ -1169,16 +1167,16 @@ e85cc1ae4631f75681e0182c1f1e41169ce96f7b6617a4ef43fb0100ad9e8812  rulebook/pairs
 f18565b3af8dc22ac862c46100a337a5dfe76ac09450fcf99e40ca8e64e9ca8e  rulebook/pairs/supply.secrets.1/5/good/scripts/secrets.sh
 e85cc1ae4631f75681e0182c1f1e41169ce96f7b6617a4ef43fb0100ad9e8812  rulebook/pairs/supply.secrets.1/5/bad/lefthook.yml
 077ee0fe456509f0894fcd1e52e9255e9c06724712d0c7f306da676e03f988f2  rulebook/pairs/supply.secrets.1/5/bad/scripts/secrets.sh
-8cdd55aa45ba063158a4615cdfa77de7996967e0f4ba1c6b9e3a1e7a52ac99d5  rulebook/pairs/supply.secrets.1/6/good/scripts/secrets.mjs
-1621924861e3c580c7183a4703ad74e63f47930dd2574e154f61a8fabfa0eec8  rulebook/pairs/supply.secrets.1/6/bad/scripts/secrets.mjs
+8cdd55aa45ba063158a4615cdfa77de7996967e0f4ba1c6b9e3a1e7a52ac99d5  rulebook/pairs/supply.secrets.1/6/good.mjs
+1621924861e3c580c7183a4703ad74e63f47930dd2574e154f61a8fabfa0eec8  rulebook/pairs/supply.secrets.1/6/bad.mjs
 e85cc1ae4631f75681e0182c1f1e41169ce96f7b6617a4ef43fb0100ad9e8812  rulebook/pairs/supply.secrets.6/1/good/lefthook.yml
 f18565b3af8dc22ac862c46100a337a5dfe76ac09450fcf99e40ca8e64e9ca8e  rulebook/pairs/supply.secrets.6/1/good/scripts/secrets.sh
 e85cc1ae4631f75681e0182c1f1e41169ce96f7b6617a4ef43fb0100ad9e8812  rulebook/pairs/supply.secrets.6/1/bad/lefthook.yml
 5c9c6acd333933c9e005b2d86f7f5c3ec74c9bdf4ec1590c223257003834fed2  rulebook/pairs/supply.secrets.6/1/bad/scripts/secrets.sh
 24cba2e07070fdcfcc853b1e2da8a2adfa0a843945d4f12bb57edf1ec92ae211  rulebook/pairs/supply.secrets.6/2/good/.gitleaksignore
 cee3634a4cfd7a6352e3cf5696f69f6262e15fdc31621f5a4b88d02e29c8d61f  rulebook/pairs/supply.secrets.6/2/bad/.gitleaksignore
-8cdd55aa45ba063158a4615cdfa77de7996967e0f4ba1c6b9e3a1e7a52ac99d5  rulebook/pairs/supply.secrets.6/3/good/scripts/secrets.mjs
-567ea0a87bf81ce009da9a350090d08a35692dd3cdb3cde9c5a2af5f8cc47de0  rulebook/pairs/supply.secrets.6/3/bad/scripts/secrets.mjs
+8cdd55aa45ba063158a4615cdfa77de7996967e0f4ba1c6b9e3a1e7a52ac99d5  rulebook/pairs/supply.secrets.6/3/good.mjs
+567ea0a87bf81ce009da9a350090d08a35692dd3cdb3cde9c5a2af5f8cc47de0  rulebook/pairs/supply.secrets.6/3/bad.mjs
 bb37e068e85c4426c7137e4782051945ffcd18bba31d22109c17b72049f0d510  rulebook/pairs/supply.secrets.7/1/good/.github/workflows/secrets.yml
 f18565b3af8dc22ac862c46100a337a5dfe76ac09450fcf99e40ca8e64e9ca8e  rulebook/pairs/supply.secrets.7/1/good/scripts/secrets.sh
 c14665be5c80e92cfed6852d50e550dd8a2c7b34d75ccbadd33c2b905fb2af80  rulebook/pairs/supply.secrets.7/1/bad/.github/workflows/secrets.yml

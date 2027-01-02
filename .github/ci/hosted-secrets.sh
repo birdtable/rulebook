@@ -15,7 +15,7 @@ guard hosted-secrets.sh
 . .github/ci/release-checks.sh
 
 file=.github/ci/hosted/secrets.sh
-sum=d97541a5b309ddb09149352ef14449a9e602d04ee1b33007c83d23bdc8732073
+sum=a14ba35c31440bf42c128816b5b178ed9a67c5adf53eb10e1cf615555d1aad05
 new=(supply.secrets.6 supply.secrets.7)
 patch=${RUNNER_TEMP:?}/book.patch
 
@@ -29,7 +29,7 @@ deal() { provable "$1"; }
 passed=" " faults=() skipped=()
 # part <name> <function> [<part it needs>]...: runs the function in a shell of its own and notes how it ended.
 part() {
-	local name=$1 run=$2 need code
+	local name=$1 run=$2 need code line
 	shift 2
 	echo "=== $name"
 	for need; do
@@ -46,11 +46,19 @@ part() {
 	(
 		set -e
 		"$run"
-	)
-	code=$?
+	) 2>&1 | tee "$RUNNER_TEMP/part.log"
+	code=${PIPESTATUS[0]}
 	set -e
 	echo "=== $name ended $code, wanted 0"
-	if [ "$code" = 0 ]; then passed="$passed$name "; else faults+=("$name: ended $code, wanted 0"); fi
+	if [ "$code" = 0 ]; then
+		passed="$passed$name "
+		return 0
+	fi
+	faults+=("$name: ended $code, wanted 0")
+	# What the part itself called wrong, for the list at the end.
+	while IFS= read -r line; do
+		faults+=("$name: ${line#*::}")
+	done < <(sed -n -E 's/^::error[^:]*(::.*)$/\1/p; s/^(NOT PROVEN: .*)$/::\1/p' "$RUNNER_TEMP/part.log")
 }
 
 # clean: the book as it is committed, with nothing an earlier part left.

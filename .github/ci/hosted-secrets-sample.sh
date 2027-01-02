@@ -86,11 +86,13 @@ judge() {
 }
 
 bad() {
-	lay supply.secrets.6/1/bad supply.secrets.6/2/bad supply.secrets.6/3/bad
+	lay supply.secrets.6/1/bad supply.secrets.6/2/bad
+	cp "$pairs/supply.secrets.6/3/bad.mjs" "$folder/scripts/secrets.mjs"
 	cp "$pairs/supply.secrets.7/1/bad/.github/workflows/secrets.yml" "$folder/.github/workflows/secrets.yml"
 }
 good() {
-	lay supply.secrets.6/1/good supply.secrets.6/2/good supply.secrets.6/3/good
+	lay supply.secrets.6/1/good supply.secrets.6/2/good
+	cp "$pairs/supply.secrets.6/3/good.mjs" "$folder/scripts/secrets.mjs"
 	cp "$pairs/supply.secrets.7/1/good/.github/workflows/secrets.yml" "$folder/.github/workflows/secrets.yml"
 }
 policies() {
