@@ -177,7 +177,8 @@ for (const e of entries) {
 	for (const side of ['good', 'bad']) {
 		const dir = path.join('rulebook/pairs', r.id, String(number), side)
 		// Every side holds a pin file, which only no_limit and no_list may judge.
-		for (const [name, text] of Object.entries({ ...e[side], '.gragas/pin.json': '{}\n' })) {
+	// And a file that sorts before the plugin's own placed one, where a report policy puts its failure.
+		for (const [name, text] of Object.entries({ ...e[side], '.gragas/pin.json': '{}\n', '.github/dependabot.yml': 'version: 2\nupdates: []\n' })) {
 			fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
 			fs.writeFileSync(path.join(dir, name), text)
 		}
