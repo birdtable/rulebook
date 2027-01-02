@@ -79,7 +79,7 @@ steps_ts() {
 	step ts-bad 1 ts.type-safety.1 "TypeScript server, a new ignore comment (eslint)"
 	step ts-tool 1 @typescript-eslint/no-explicit-any "TypeScript server, bad line, eslint's own run"
 	pair_steps ts-server
-	rc_steps ts "TypeScript server" project-config/ts-modules-3-type
+	rc_steps ts "TypeScript server" project-config/ts-lint-config-2-pruned
 	step ts-pairs-eslint 0 - "ESLint pairs of the TypeScript sample's parts, on its built config"
 	step ts-pairs-tsc 0 - "tsc pairs, on the TypeScript sample's built preset"
 	step ts-modes 0 - "tsc's module mode files, over the TypeScript sample's built preset"
@@ -156,6 +156,11 @@ run_line() {
 # rc_rows <prefix> <sample> <check/entry> <file> <text> <tool of other parts>: the five rows rc_steps declares.
 rc_rows() {
 	local folder=$work/$2 code red key line built=.gragas/presets/rulebook-checks/checks.json
+	# The broken file's row stands on an entry that turns a run red: one that only warns would end the run with 0.
+	if ! jq -e --arg id "$3" '.checks[$id].level == "error"' "$folder/$built" >/dev/null; then
+		echo "::error::$2: $3 is not at error in $built, so a broken file could not turn its run line red"
+		return 1
+	fi
 	judged "$folder" "$6"
 	left
 	key=$(jq -r 'if any(.not_checked[]; .tool == "rulebook-checks") then "not-judged" else "judged" end' "$work/check.json" 2>/dev/null) || key=-
@@ -336,7 +341,7 @@ try_ts() (
 	linted ts-tool "$work/ts-server" "$work/home-ts-server" src/held.ts 'export const held: any = 1;' \
 		@typescript-eslint/no-explicit-any npx --no-install eslint src/held.ts
 	paired ts-server golangci-lint
-	rc_rows ts ts-server project-config/ts-modules-3-type package.json "$(cat rulebook/pairs/ts.modules.3/2/bad/package.json)" golangci-lint
+	rc_rows ts ts-server project-config/ts-lint-config-2-pruned package.json "$(cat rulebook/pairs/ts.lint-config.2/1/bad/package.json)" golangci-lint
 	eslint_pairs ts-server code,tests,ts,service,gates,supply service ts-pairs-eslint
 	tsc_pairs
 )
