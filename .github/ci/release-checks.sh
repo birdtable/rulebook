@@ -397,7 +397,7 @@ pairs_record() {
 }
 
 # The tools pairs.yml uploads a record for.
-pairs_tools="actionlint agnix ast-grep changie commitlint dependency-cruiser eslint golangci-lint goreleaser gragas jscpd knip lychee rulebook-checks squawk stylelint syncpack tsc zizmor"
+pairs_tools="actionlint agnix ast-grep changie commitlint conftest dependency-cruiser eslint golangci-lint goreleaser gragas jscpd knip lychee rulebook-checks squawk stylelint syncpack tsc zizmor"
 
 # pairs_names: of an answer to "the artifacts of a run" on stdin, the tools whose pairs ran, on one line. An
 # artifact pairs-ran-<name> of a name that is no tool of the list is red.
