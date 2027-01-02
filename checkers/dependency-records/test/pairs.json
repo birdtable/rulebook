@@ -1,0 +1,9 @@
+[
+	{"entry":"supply-age-3","pair":"supply.age.3/1","path":"pnpm-workspace.yaml","places":{"age-waivers":"age-waivers.json"}},
+	{"entry":"supply-health-2","pair":"supply.health.2/1","path":"go.mod","places":{"manifests":["go.mod","package.json"],"browser-manifests":["package.json"],"pilot-record":"pilots.json"}},
+	{"entry":"supply-install-5","pair":"supply.install.5/1","path":"pnpm-lock.yaml","places":{"override-record":"overrides.json"}},
+	{"entry":"supply-intake-7","pair":"supply.intake.7/1","path":"package.json","places":{"manifests":["package.json"],"banned-libraries":"banned.json"}},
+	{"entry":"supply-intake-10","pair":"supply.intake.10/1","path":"test-only.json","places":{"test-only":"test-only.json"},"made":"build.txt"},
+	{"entry":"supply-bumps-6","pair":"supply.bumps.6/1","path":"package.json","places":{"shared-manifests":["package.json"]}},
+	{"entry":"supply-bumps-7","named":["eslint","knip","prettier","typescript"],"pair":"supply.bumps.7/1","path":"package.json","places":{"shared-manifests":["package.json"]}}
+]

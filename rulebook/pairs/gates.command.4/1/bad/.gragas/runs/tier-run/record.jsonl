@@ -1,0 +1,2 @@
+{"form":1,"items":1,"kind":"test","id":"tier-run","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:32Z","ended":"2026-12-30T15:28:32Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"tier-run","tier":"fast","chosen":["a_test","b_test"],"all":["a_test","b_test","c_test"],"ran":["a_test"]}

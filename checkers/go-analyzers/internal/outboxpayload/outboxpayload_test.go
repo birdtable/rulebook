@@ -10,7 +10,7 @@ import (
 
 func TestThePlantIsReportedAndTheControlIsNot(t *testing.T) {
 	for name, value := range map[string]string{
-		"write":    "outbox.Write#1",
+		"write":    "outbox.Write:1",
 		"contract": "events",
 	} {
 		if err := outboxpayload.Analyzer.Flags.Set(name, value); err != nil {

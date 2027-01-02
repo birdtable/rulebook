@@ -1,0 +1,21 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "baselines/suppressed-file-lines",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "src/client.ts",
+    "options": {
+      "places": {
+        "suppressions": null
+      }
+    },
+    "fills": {
+      "/places/suppressions": "suppressions-file"
+    },
+    "misses": "Only the files the ESLint suppressions file lists; a file renamed and grown in one change is not seen."
+  }
+]

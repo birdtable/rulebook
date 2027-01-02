@@ -1,0 +1,296 @@
+{
+ "id": "tests.isolation.7",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-7-machine-read",
+   "value": {
+    "any": [
+     {
+      "pattern": {
+       "context": "func f() { exec.Command($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { exec.CommandContext($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { http.Get($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { http.Post($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { http.Head($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { net.Dial($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { net.DialTimeout($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { os.UserHomeDir($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { time.Now($$$) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { os.Getenv(\"HOME\") }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "any": [
+       {
+        "kind": "interpreted_string_literal"
+       },
+       {
+        "kind": "raw_string_literal"
+       }
+      ],
+      "regex": "^[\"`]/proc(/|[\"`])"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/age/age_test.go",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
+   "options": {
+    "files": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "tests.isolation.7: a test reads the machine only in a named place (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "machine-read-tests"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-7-machine-read-ts",
+   "value": {
+    "any": [
+     {
+      "kind": "import_statement",
+      "has": {
+       "field": "source",
+       "regex": "^[\"'](node:)?child_process[\"']$"
+      }
+     },
+     {
+      "pattern": "fetch($$$)"
+     },
+     {
+      "pattern": "homedir()"
+     },
+     {
+      "pattern": "os.homedir()"
+     },
+     {
+      "pattern": "Date.now()"
+     },
+     {
+      "pattern": "new Date()"
+     },
+     {
+      "pattern": "process.env.HOME"
+     },
+     {
+      "kind": "string",
+      "regex": "^[\"']/proc(/|[\"'])"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "src/age.test.ts",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{ts,mts,cts}",
+     "**/{test,tests}/**/*.{ts,mts,cts}"
+    ],
+    "language": "typescript",
+    "message": "tests.isolation.7: a test reads the machine only in a named place (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "machine-read-tests"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-7-machine-read-tsx",
+   "value": {
+    "any": [
+     {
+      "kind": "import_statement",
+      "has": {
+       "field": "source",
+       "regex": "^[\"'](node:)?child_process[\"']$"
+      }
+     },
+     {
+      "pattern": "fetch($$$)"
+     },
+     {
+      "pattern": "homedir()"
+     },
+     {
+      "pattern": "os.homedir()"
+     },
+     {
+      "pattern": "Date.now()"
+     },
+     {
+      "pattern": "new Date()"
+     },
+     {
+      "pattern": "process.env.HOME"
+     },
+     {
+      "kind": "string",
+      "regex": "^[\"']/proc(/|[\"'])"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "src/age.test.tsx",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.tsx",
+     "**/{test,tests}/**/*.tsx"
+    ],
+    "language": "tsx",
+    "message": "tests.isolation.7: a test reads the machine only in a named place (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "machine-read-tests"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-7-machine-read-js",
+   "value": {
+    "any": [
+     {
+      "kind": "import_statement",
+      "has": {
+       "field": "source",
+       "regex": "^[\"'](node:)?child_process[\"']$"
+      }
+     },
+     {
+      "pattern": "fetch($$$)"
+     },
+     {
+      "pattern": "homedir()"
+     },
+     {
+      "pattern": "os.homedir()"
+     },
+     {
+      "pattern": "Date.now()"
+     },
+     {
+      "pattern": "new Date()"
+     },
+     {
+      "pattern": "process.env.HOME"
+     },
+     {
+      "kind": "string",
+      "regex": "^[\"']/proc(/|[\"'])"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "src/age.test.js",
+   "misses": "In test files outside the named ones: a child process, a plain HTTP call or dial, the home folder, the clock and /proc by the usual calls. A read made by the code under test or a helper in another file, another client, and that the list of named files only shrinks are not checked. A call to a test's own local server and a clock under fake timers are reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}",
+     "**/{test,tests}/**/*.{js,jsx,mjs,cjs}"
+    ],
+    "language": "javascript",
+    "message": "tests.isolation.7: a test reads the machine only in a named place (rulebook base/tests, isolation)",
+    "ignores": [
+     null
+    ]
+   },
+   "fills": {
+    "/ignores/0": "machine-read-tests"
+   }
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "tool": "shelf",
+  "version": "1.0.0",
+  "args": [
+    "config",
+    "migrate"
+  ],
+  "seconds": 60,
+  "files": [
+    {
+      "path": "home/behaviour",
+      "content": "cli.config.8 breaks\n"
+    },
+    {
+      "path": "config/shelf/config.toml",
+      "content": "colour = \"never\"\n"
+    }
+  ]
+}

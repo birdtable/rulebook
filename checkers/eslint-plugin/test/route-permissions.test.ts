@@ -5,12 +5,14 @@ const differs = { messageId: "differs", data: { to: "/basket" } };
 
 tester.run("route-permissions", routePermissions, {
   valid: [
+    `define({ routes: {}, nav: [...shared, , null] });`,
     `export default { routes: { "/basket": { permission: "basket.read" }, "/help": {} },
       nav: [{ to: "/basket", permission: "basket.read" }, { to: "/help" }, { href: "https://example.com" }] };`,
     `define({ routes: { "/basket": { permission: Permission.read } }, nav: [{ to: "/basket", permission: Permission.read }] });`,
     `export default { nav: [{ to: "/basket" }] };`,
   ],
   invalid: [
+    { code: "define({ routes: { \"/basket\": { permission: \"a\" } }, nav: [{ to: `/basket` }] });", errors: [differs] },
     { code: `define({ routes: { "/basket": { permission: "a" } } as const, nav: [{ to: "/basket" }] });`, errors: [differs] },
     { code: `define({ routes: { "/basket": { permission: "a" } satisfies Page }, nav: [{ to: "/basket" }] satisfies Nav[] });`, errors: [differs] },
     { code: `define({ routes: { "/basket": { permission: "a" } }, nav: [{ to: "/basket" } as Nav]! });`, errors: [differs] },

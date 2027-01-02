@@ -1,0 +1,23 @@
+{
+ "id": "daemon.backups.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "gragas",
+   "target": "source",
+   "entry": "record-restore",
+   "value": "restore",
+   "severity": "error",
+   "rung": 0,
+   "run_point": "push",
+   "pair": 1,
+   "pair_path": ".gragas/runs/drill/record.jsonl",
+   "misses": "The schedule, the backup tool's interface and the list of data that can't be fetched again are not seen. A restore is held by its row count and its integrity check, not byte for byte."
+  }
+ ]
+}

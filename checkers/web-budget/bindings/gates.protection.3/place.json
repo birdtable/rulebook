@@ -1,0 +1,6 @@
+{
+  "example": ["allowed-console.json"],
+  "line": "The lists of allowed entries, as JSON arrays.",
+  "place_id": "allowed-lists",
+  "shape": "paths"
+}

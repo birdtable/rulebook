@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-notify-on-change",
+  "value": "notify-on-change",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/notify-on-change/record.jsonl",
+  "misses": "The passes are what the project's test of its notifier wrote: a send it does not write down, and a timer it does not count, are not seen."
+}

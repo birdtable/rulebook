@@ -7,6 +7,7 @@
 # - go-analyzers is a module a project takes by itself. Nothing of it is written here: gragas release takes its
 #   source by --go-analyzers.
 # - Any other Go program: its committed files, but no test.
+# - A shell program, which has a <checker>.sh: its committed files, but not the bindings and pairs under rules/.
 # - Any other checker is plain Node with no build: its README, check.mjs and the files listed for it below.
 # A file nobody listed stays out, so each plain checker's check.mjs is then loaded from the result, which lies
 # outside the checkout, and one that does not load fails the build. rulebook-checks, the program that runs
@@ -69,6 +70,11 @@ while IFS= read -r name; do
 		while IFS= read -r file; do
 			copy "${file#checkers/}"
 		done < <(git ls-files -- "$dir" | grep -v -e '_test\.go$' -e '/testdata/')
+	elif [ -f "$dir/$name.sh" ]; then
+		git ls-files --error-unmatch "$dir/$name.sh" "$dir/README.md" >/dev/null || fail "$dir$name.sh or its README.md is not committed"
+		while IFS= read -r file; do
+			copy "${file#checkers/}"
+		done < <(git ls-files -- "$dir" | grep -v -e "^${dir}rules/")
 	else
 		files=(README.md check.mjs)
 		# Every checker that takes check(input) reads it through input.mjs; the programs do not.
@@ -79,11 +85,15 @@ while IFS= read -r name; do
 		case $name in
 		rulebook-checks) files=(README.md run.mjs runner.mjs rules.mjs one.mjs) ;;
 		licence-exceptions) files+=(cli.mjs sonarjs-exceptions.json classes.json) ;;
-		change-records) files+=(bans.mjs budgets.mjs docs.mjs go-mod.mjs ids.mjs intake.mjs read.mjs refactor.mjs shared.mjs surfaces.mjs) ;;
-		layers) files+=(composition.mjs domains.mjs enforced.mjs exactly-one.mjs family.mjs go-mod.mjs imported.mjs modules.mjs new-ways.mjs report.mjs) ;;
-		gate-records | baselines | web-budget) files+=(read.mjs) ;;
+		change-records) files+=(bans.mjs budgets.mjs bumps.mjs docs.mjs go-mod.mjs ids.mjs intake.mjs read.mjs refactor.mjs shared.mjs surfaces.mjs) ;;
+		layers) files+=(composition.mjs domains.mjs enforced.mjs exactly-one.mjs family.mjs go-mod.mjs imported.mjs modules.mjs new-ways.mjs report.mjs graph.mjs) ;;
+		dependency-records) files+=(age.mjs health.mjs peers.mjs platform.mjs read.mjs shared-package.mjs shared.mjs yaml.mjs) ;;
+		lint-reports) files+=(fatal.mjs) ;;
+		gate-records) files+=(go-mod.mjs lint-off.mjs read.mjs) ;;
+		baselines | web-budget) files+=(read.mjs) ;;
 		sql-files | unit-files) files+=(places.mjs) ;;
 		structure) files+=(go-mod.mjs) ;;
+		gate-steps) files+=(own-scripts-gated.mjs runner-flags.mjs) ;;
 		esac
 		for file in "${files[@]}"; do
 			git ls-files --error-unmatch "checkers/$name/$file" >/dev/null || fail "checkers/$name/$file is not committed"

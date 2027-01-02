@@ -38,14 +38,14 @@ func caseOf(command string) casefile.Case {
 	return casefile.Case{Format: 1, Tool: "shelf", Version: "1.0.0", Args: []string{command}, Seconds: 60}
 }
 
-// take is the seven steps of a case, by their number: the first is at 1.
+// take is the steps of a case, by their number: the first is at 1.
 func take(t *testing.T, c casefile.Case) []steps.Step {
 	t.Helper()
 	taken, err := steps.Take(t.Context(), shelf(t), c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(taken) != 7 {
+	if c.Steps == "" && len(taken) != 7 {
 		t.Fatalf("%d steps, want 7", len(taken))
 	}
 	return append([]steps.Step{{}}, taken...)

@@ -10,6 +10,7 @@ export const places = {
 	"module-manifests": ["src/modules/*/manifest.ts"],
 	composition: "src/shell/compose.ts",
 	"module-graph": "graph.json",
+	changes: "changes.json",
 	"app-shell": ["src/shell/**"],
 	"app-router": ["src/shell/router.ts"],
 	"module-entries": ["src/modules/*/index.ts"],

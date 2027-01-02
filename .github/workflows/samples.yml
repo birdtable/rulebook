@@ -27,7 +27,8 @@ jobs:
         sample: [go, ts, react, astro]
     uses: birdtable/ci/.github/workflows/content.yml@main
     with:
-      validate: timeout 25m bash .github/ci/samples.sh ${{ matrix.sample }}
+      validate: timeout 45m bash .github/ci/samples.sh ${{ matrix.sample }}
+      validate-minutes: 50
       tools-file: tools.yaml
       links: false
       secrets-range: false

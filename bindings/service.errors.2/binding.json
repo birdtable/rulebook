@@ -1,0 +1,44 @@
+{
+ "id": "service.errors.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-errors-2-literal-code",
+   "value": {
+    "kind": "keyed_element",
+    "regex": "^Code:\\s*\"",
+    "inside": {
+     "kind": "composite_literal",
+     "stopBy": "end",
+     "has": {
+      "field": "type",
+      "regex": "(Error|Err)$"
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/api/errors.go",
+   "misses": "A string written as the field Code of a Go literal whose type's name ends in Error or Err. An error type of another name, a positional literal, other languages, the casing and the reuse of a code are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "service.errors.2: an error code is a value of the program's typed list (rulebook data/service, errors)"
+   }
+  }
+ ]
+}

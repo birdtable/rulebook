@@ -28,11 +28,15 @@ node --test checkers/layers/test/family.test.mjs
 node --test checkers/layers/test/imported.test.mjs
 node --test checkers/layers/test/new-ways.test.mjs
 node --test checkers/layers/test/report.test.mjs
+node --test checkers/layers/test/widened.test.mjs
 node --test checkers/change-records/test/check.test.mjs
+node --test checkers/dependency-records/test/check.test.mjs
+node --test checkers/measure-records/test/check.test.mjs
 node --test checkers/project-config/test/check.test.mjs
 node --test checkers/stylesheets/test/check.test.mjs
 node --test checkers/design-values/test/check.test.mjs
 node --test checkers/built-web/test/check.test.mjs
+node --test checkers/infra-plan/test/check.test.mjs
 node --test checkers/web-source/test/check.test.mjs
 node --test checkers/lint-reports/test/check.test.mjs
 # What every checker's folder imports, held over all of them at once.
@@ -44,6 +48,8 @@ node --test checkers/rulebook-checks/test/run.test.mjs
 node --test checkers/rulebook-checks/test/rules.test.mjs
 # Which entries it can judge from a project's files alone, held to each entry's own good and bad project.
 node --test checkers/rulebook-checks/test/files-alone.test.mjs
+# What the run of the rulebook's pairs calls red, on planted folders.
+node --test checkers/rulebook-checks/test/pairs-run.test.mjs
 node --test checkers/input.test.mjs
 node --test checkers/listed.test.mjs
 node --test checkers/bans.test.mjs
@@ -52,12 +58,16 @@ node --test checkers/baselines/test/check.test.mjs
 node --test checkers/web-budget/test/check.test.mjs
 node --test checkers/docs/test/check.test.mjs
 node --test checkers/command-tree/test/check.test.mjs
+node --test checkers/contracts/test/check.test.mjs
+node --test checkers/env-files/test/check.test.mjs
 node --test checkers/copied-files/test/check.test.mjs
 node --test checkers/fuzz-targets/test/check.test.mjs
 node --test checkers/structure/test/check.test.mjs
 node --test checkers/sql-files/test/check.test.mjs
 node --test checkers/unit-files/test/check.test.mjs
 node --test checkers/gate-steps/test/check.test.mjs
+node --test checkers/gate-steps/test/own-scripts-gated.test.mjs
+node --test checkers/gate-steps/test/runner-flags.test.mjs
 # The gitleaks preset is tested by gitleaks itself: the release archive content.yml scans with, refused
 # unless its sha256 is the pin.
 gitleaks_version=8.30.1

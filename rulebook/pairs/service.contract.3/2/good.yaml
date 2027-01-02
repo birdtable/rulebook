@@ -6,6 +6,14 @@ paths:
   /orders:
     get:
       operationId: listOrders
+      security:
+        - key: []
       responses:
         "200":
           description: The orders.
+        "400":
+          description: Refused.
+          content:
+            application/json:
+              schema:
+                type: object

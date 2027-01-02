@@ -1,0 +1,49 @@
+{
+ "id": "web.structure.10",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "web-structure-10-api-path",
+   "value": {
+    "any": [
+     {
+      "kind": "string",
+      "regex": "^[\"'`]/api(/|[\"'`])"
+     },
+     {
+      "kind": "template_string",
+      "regex": "^[\"'`]/api(/|[\"'`])"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/pages/disks.ts",
+   "misses": "A string that begins with /api in TypeScript outside the adapter. Other prefixes, header and field names, .astro files and a built path are not seen.",
+   "options": {
+    "files": [
+     "**/*.ts"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}",
+     null
+    ],
+    "language": "typescript",
+    "message": "web.structure.10: a service's paths are written in its adapter only (rulebook program/web, structure)"
+   },
+   "fills": {
+    "/ignores/2": "service-adapter"
+   }
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+  "serve": [
+    "python3",
+    "-I",
+    "daemon.py"
+  ],
+  "base": "http://127.0.0.1:18449",
+  "ready": "/ready",
+  "lists": [
+    {
+      "method": "GET",
+      "route": "/jobs",
+      "headers": {},
+      "allowed": [
+        "1"
+      ],
+      "hidden": [
+        "2"
+      ]
+    }
+  ],
+  "reads": [
+    {
+      "id": "1",
+      "method": "GET",
+      "route": "/jobs/{id}",
+      "path": "/jobs/1"
+    },
+    {
+      "id": "2",
+      "method": "GET",
+      "route": "/jobs/{id}",
+      "path": "/jobs/2"
+    }
+  ],
+  "refusals": [
+    {
+      "state": "hidden",
+      "method": "POST",
+      "route": "/jobs/{id}",
+      "path": "/jobs/2"
+    },
+    {
+      "state": "absent",
+      "method": "POST",
+      "route": "/jobs/{id}",
+      "path": "/jobs/3"
+    }
+  ]
+}

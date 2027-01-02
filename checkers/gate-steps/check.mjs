@@ -2,6 +2,8 @@
 // check(input) reads nothing but input: it starts no program and reads no disk.
 // Gate files are read line by line, not as YAML; what that cannot settle is notJudged.
 import { NotJudged, openInput, scanned } from "./input.mjs";
+import { ownScriptsGated } from "./own-scripts-gated.mjs";
+import { runnerFlagsOnce } from "./runner-flags.mjs";
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const basename = (path) => path.slice(path.lastIndexOf("/") + 1);
@@ -182,6 +184,13 @@ function started(words) {
 	return { file: bare(words[at] ?? ""), shell: false };
 }
 
+// goToolName is the tool `go tool` runs: the first word, from at, after its
+// flags. The value of -modfile may stand in its own word.
+function goToolName(words, at) {
+	while (words[at]?.startsWith("-")) at += /^--?modfile$/.test(words[at]) ? 2 : 1;
+	return words[at];
+}
+
 // unfollowed is a command that may run anything: a file of the tree, a program
 // built from it, or a script of a package manager.
 function unfollowed(files, words) {
@@ -192,7 +201,7 @@ function unfollowed(files, words) {
 	if (start.startsWith("./") || /[./]/.test(start) && own(files, start)) return true;
 	if (name === "go") {
 		if (words[at + 1] === "run") return words.slice(at + 2).some((w) => w === "." || w.startsWith("./"));
-		return words[at + 1] === "tool" && !words.includes("golangci-lint");
+		return words[at + 1] === "tool" && !words.includes("golangci-lint") && goToolName(words, at + 2) !== "go-analyzers";
 	}
 	return /^(npm|pnpm|yarn)$/.test(name) && !/^(ci|install|i)?$/.test(words[at + 1] ?? "");
 }
@@ -652,12 +661,508 @@ function raceRelease(x) {
 	x.at(files[0] ?? patterns[0], 1, "go.concurrency.6: the project starts goroutines and the release gate runs no go test -race");
 }
 
+// The flags that make a program pass over what it found, or over having had nothing to read.
+const SOFTENS = /^(--exit-zero|--issues-exit-code=0|--exit-code=0|--passWithNoTests|--pass-with-no-tests|--no-error-on-unmatched-pattern|--if-present)$/;
+const SOFTENS_NEXT = /^--(issues-)?exit-code$/;
+const FORGIVES = /^\s*(?:-\s+)?(continue-on-error|ignore_error):\s*["']?([^"'\s]+)/;
+
+// A command a recipe may let fail without a gate passing over anything: one that only clears up.
+const tidies = (words) =>
+	/^(rm|rmdir|mkdir|kill|pkill|killall)$/.test(program(words)) ||
+	/^(docker|podman)$/.test(program(words)) && /^(rm|rmi|stop|kill)$/.test(words[programAt(words) + 1] ?? "");
+
+// Whether a flag has nothing to read by design where it stands: the files a hook hands over, or one of many packages.
+const expected = (flag, words) =>
+	flag === "--no-error-on-unmatched-pattern"
+		? words.some((w) => /^\{(staged_|push_|all_)?files\}$/.test(w))
+		: flag === "--if-present" && words.some((w) => /^(-r|--recursive|-ws|--workspaces)$/.test(w));
+
+// softenedGate holds that no gate file switches off a failure of its own.
+function softenedGate(x) {
+	const files = x.scanned
+		.filter((p) => gateFile(p) || !passed(p) && /^(package\.json|Makefile|GNUmakefile|[^/]*\.mk)$/.test(basename(p)))
+		.sort();
+	if (!files.length) throw new NotJudged("there is no gate file to read");
+	let unsure;
+	let found = false;
+	const red = (path, line, what) => {
+		found = true;
+		x.at(path, line, `gates.plants.5: ${what} lets the gate pass over a failure`);
+	};
+	for (const path of files) {
+		const text = x.files[path];
+		const make = /(^|\/)(Makefile|GNUmakefile|[^/]*\.mk)$/.test(path);
+		if (/\.ya?ml$/.test(path)) {
+			for (const [number, line] of joined(text)) {
+				const [, key, value] = FORGIVES.exec(line) ?? [];
+				if (value === "true") red(path, number, `${key}: true`);
+				else if (value !== undefined && value !== "false") unsure = `${key} in ${path} is ${value}, which is not read`;
+			}
+		}
+		const list = make
+			? joined(text).flatMap(([number, line]) => {
+					const parts = segments(line.trim().replace(/^[@+-]+/, ""), number);
+					if (/^\t[@+]*-/.test(line) && !parts.every((p, i) => parts[i - 1]?.substituted || tidies(p.words))) red(path, number, "a recipe line that starts with -");
+					return parts;
+				})
+			: commands(path, text);
+		for (const { words, line } of list) {
+			if (printed(words)) continue;
+			const flag = words.find((w, i) => SOFTENS.test(w) || SOFTENS_NEXT.test(w) && words[i + 1] === "0");
+			if (flag && !expected(flag, words)) red(path, line, flag);
+		}
+	}
+	if (!found && unsure) throw new NotJudged(unsure);
+}
+
+// The words that stand before a tool a package manager starts.
+const LAUNCHERS = new Set(["npm", "npx", "pnpm", "yarn", "bunx", "exec", "dlx", "--"]);
+function launched(words) {
+	let at = programAt(words);
+	while (LAUNCHERS.has(basename(words[at] ?? "")) || words[at]?.startsWith("-")) at++;
+	return { name: basename(words[at] ?? "").replace(/@.*$/, ""), args: words.slice(at + 1) };
+}
+
+const TASK = /(^|[,:])(test|e2e)($|,)/;
+const PICKS = /^(--filter|-F|--projects|-p|--exclude)$/;
+
+// namesTest answers whether a turbo or nx command names a test task. A filter or a project of that name is no task,
+// and nx without run or run-many takes its task first.
+function namesTest(name, args) {
+	const flagged = args.some((w, i) => /^(--targets?|-t)$/.test(w) && TASK.test(args[i + 1] ?? "") || /^(--targets?|-t)=/.test(w) && TASK.test(w.slice(w.indexOf("=") + 1)));
+	if (flagged) return true;
+	if (name === "nx" && !/^(run|run-many|affected)$/.test(args[0] ?? "")) return TASK.test(args[0] ?? "");
+	return args.some((w, i) => !w.startsWith("-") && !PICKS.test(args[i - 1] ?? "") && TASK.test(w));
+}
+
+// testRun answers the runner a command runs tests with, and its arguments.
+function testRun(words) {
+	if (goCommand(words, ["test"])) {
+		const args = words.slice(words.indexOf("test", programAt(words)) + 1);
+		// -c builds the test binary and runs no test.
+		return args.some((w) => /^-c(=true)?$/.test(w)) ? undefined : { name: "go", args };
+	}
+	const { name, args } = launched(words);
+	if (/^(jest|vitest|ava|mocha)$/.test(name) && !/^(install|add)$/.test(args[0] ?? "")) return { name, args };
+	if (name === "playwright" && args[0] === "test") return { name, args };
+	if ((name === "turbo" || name === "nx") && namesTest(name, args)) return { name, args };
+}
+
+// followed answers what a command hands on to: targets of the root's Makefile or Taskfile, a script of the root's
+// package.json, or a shell script of the tree. undefined where there is nothing of these.
+function followed(x, words) {
+	const tool = program(words);
+	if (tool === "make" || tool === "task") {
+		const path = FILES[tool].find((p) => own(x.files, p));
+		const names = words.slice(programAt(words) + 1).filter((w) => !w.startsWith("-") && !w.includes("="));
+		if (!path || !names.length) return;
+		const targets = names.map((name) => ({ name, target: (tool === "make" ? makeTarget : taskTarget)(x.files[path], name) }));
+		if (targets.some(({ target }) => !target.there || target.unsure)) return;
+		return targets.map(({ name, target }) => ({ from: path, key: `${tool} ${name}`, forgiven: target.forgiven, commands: [...target.needs.map((need) => ({ words: [tool, need] })), ...target.commands] }));
+	}
+	const script = scriptRun(words);
+	if (script !== undefined && own(x.files, "package.json")) {
+		let scripts;
+		try {
+			scripts = JSON.parse(x.files["package.json"]).scripts ?? {};
+		} catch {
+			throw new NotJudged("package.json is not JSON");
+		}
+		if (own(scripts, script)) return [{ from: "package.json", key: script, commands: segments(String(scripts[script]), 1) }];
+	}
+	const { file, shell } = started(words);
+	if (own(x.files, file) && (shell || shellFirstLine(x.files[file]))) return [{ from: file, key: file, commands: commands(file, x.files[file]) }];
+}
+
+// The hooks that run at a commit and not at a push.
+const AT_COMMIT = /^(pre-commit|prepare-commit-msg|commit-msg)$/;
+
+// atPush answers a gate file's text without the hooks of a commit, the line numbers kept.
+function atPush(path, text) {
+	if (AT_COMMIT.test(basename(path))) return "";
+	if (!/^\.?lefthook/i.test(basename(path))) return text;
+	let commit = false;
+	return text
+		.split("\n")
+		.map((line) => {
+			const key = /^([^\s#][^:]*):/.exec(line);
+			if (key) commit = AT_COMMIT.test(key[1]);
+			return commit ? "" : line;
+		})
+		.join("\n");
+}
+
+// gateTests answers each test run the gate reaches, under the gate file's line, and whether something is run that is
+// not read. A Taskfile is read where it is called, and not by itself.
+function gateTests(x, cut) {
+	const gates = x.scanned.filter((p) => gateFile(p) && !/^Taskfile/i.test(basename(p))).sort();
+	if (!gates.length) throw new NotJudged("there is no gate file to read");
+	const tests = [];
+	const seen = new Set();
+	let opaque = false;
+	const walk = (list, from, at) => {
+		for (const { words, line } of list) {
+			if (printed(words)) continue;
+			const where = at ?? { path: from, line };
+			const test = testRun(words);
+			if (test) {
+				tests.push({ ...where, ...test, words, text: x.files[from] });
+				continue;
+			}
+			const next = followed(x, words);
+			if (!next) opaque ||= unfollowed(x.files, words) || /^(make|task|just)$/.test(program(words));
+			for (const handed of next ?? []) {
+				const key = `${where.path}:${where.line} ${handed.key}`;
+				if (seen.has(key)) continue;
+				seen.add(key);
+				walk(handed.commands, handed.from, where);
+			}
+		}
+	};
+	for (const path of gates) {
+		const text = cut(path, x.files[path]);
+		if (SHARED.test(text)) opaque = true;
+		walk(commands(path, text), path);
+	}
+	return { tests, opaque };
+}
+
+// judged reports each line once, and is not a pass where no run was seen or one was not read.
+function judged(x, { tests, opaque }, fault) {
+	const found = new Set();
+	for (const test of tests) {
+		const what = fault(test);
+		const key = `${test.path}:${test.line}`;
+		if (!what || found.has(key)) continue;
+		found.add(key);
+		x.at(test.path, test.line, what);
+	}
+	if (found.size) return;
+	if (opaque) throw new NotJudged("the gate runs a program, a script, a target or a shared workflow this check does not follow");
+	if (!tests.length) throw new NotJudged("no gate is seen to run tests");
+}
+
+const UPDATES_GO = /^--?update([-_]?goldens?)?(=(?!false$).*)?$/;
+const UPDATES_JS = /^(-u|--update|--updateSnapshot|--update-snapshots)(=(?!(false|none)$).*)?$/;
+const UPDATES_ENV = /^UPDATE_(GOLDENS?|SNAPSHOTS)=(?!(0|false)?$)/i;
+
+// goldenWritten holds that no test a gate runs writes the file it should compare with.
+function goldenWritten(x) {
+	judged(x, gateTests(x, (path, text) => text), ({ name, args, words }) => {
+		const flag = words.find((w) => UPDATES_ENV.test(w)) ?? args.find((w) => (name === "go" ? UPDATES_GO : UPDATES_JS).test(w) && !(name === "mocha" && /^-u(=|$)/.test(w)));
+		if (flag) return `tests.generated.5: ${flag} makes the gate write the golden files it should compare with`;
+	});
+}
+
+const SELECTS = /^(--changed|--onlyChanged|--only-changed|--findRelatedTests)(=.*)?$/;
+
+// The flag and the variable that make turbo or nx run a task anew.
+const UNCACHED = {
+	turbo: { flag: /^--force(=true)?$/, variable: "TURBO_FORCE" },
+	nx: { flag: /^--(skip-nx-cache|skipNxCache)(=true)?$/, variable: "NX_SKIP_NX_CACHE" },
+};
+const uncached = ({ flag, variable }, { args, words, text }) =>
+	args.some((w) => flag.test(w)) ||
+	words.some((w) => w === `${variable}=true`) ||
+	new RegExp(`^\\s*(export\\s+)?${variable}\\s*(:|=)\\s*["']?true\\b`, "m").test(text);
+
+// cachedTestRun holds that the tests a push runs are all run, and none is answered from a cache.
+function cachedTestRun(x) {
+	judged(x, gateTests(x, atPush), (test) => {
+		const { name, args, words, text } = test;
+		if (name === "go") {
+			if (args.some((w) => /^-(test\.)?(fuzz|bench|list)\b/.test(w))) return;
+			const counted = args.some((w, i) => /^--?count=[1-9]/.test(w) || /^--?count$/.test(w) && /^[1-9]/.test(args[i + 1] ?? ""));
+			if (counted || words.some((w) => /^GOFLAGS=.*-count=[1-9]/.test(w)) || /GOFLAGS\s*[:?]?=?\s*["']?[^\n]*-count=[1-9]/.test(text)) return;
+			return "tests.selection.1: go test without -count=1 may pass from the cache, for a run that did not happen";
+		}
+		if (args.some((w) => SELECTS.test(w)) || name === "jest" && args.includes("-o") || name === "nx" && args.includes("affected")) {
+			return "tests.selection.1: the run takes only the tests of what changed";
+		}
+		if (own(UNCACHED, name) && !uncached(UNCACHED[name], test)) {
+			return `tests.selection.1: ${name} may answer a test run from its cache`;
+		}
+	});
+}
+
+// The hooks of one stage: a hook file by its name, and in a lefthook file the block of that name.
+function hookOf(stage, path, text) {
+	if (basename(path) === stage) return text;
+	if (!/^\.?lefthook/i.test(basename(path))) return "";
+	let inside = false;
+	return text
+		.split("\n")
+		.map((line) => {
+			const key = /^([^\s#][^:]*):/.exec(line);
+			if (key) inside = key[1] === stage;
+			return inside ? line : "";
+		})
+		.join("\n");
+}
+
+const GITLEAKS = /(^|\/)gitleaks(\/v\d+)?(@\S+)?$/;
+// scannerArgs answers what a command hands gitleaks, or nothing where it starts something else.
+function scannerArgs(words) {
+	const at = programAt(words);
+	if (program(words) === "gitleaks") return words.slice(at + 1);
+	if (program(words) === "go" && /^(run|tool)$/.test(words[at + 1]) && GITLEAKS.test(words[at + 2] ?? "")) return words.slice(at + 3);
+}
+
+// scans answers each gitleaks call the hooks of a stage reach, and whether they run something that is not read.
+function scans(x, stage) {
+	const calls = [];
+	const seen = new Set();
+	let opaque = false;
+	let hook;
+	const walk = (list, at) => {
+		for (const command of list) {
+			const { words, line, swallowed } = command;
+			if (printed(words) || swallowed) continue;
+			const where = at ?? { path: hook, line };
+			const args = scannerArgs(words);
+			if (args) {
+				calls.push({ ...where, args });
+				continue;
+			}
+			const next = followed(x, words);
+			if (!next) opaque ||= unfollowed(x.files, words) || /^(make|task|just)$/.test(program(words));
+			for (const handed of next ?? []) {
+				if (seen.has(handed.key)) continue;
+				seen.add(handed.key);
+				walk(handed.commands, where);
+			}
+		}
+	};
+	let first;
+	for (const path of x.scanned.filter((p) => gateFile(p) && !/^Taskfile|^\.github\//i.test(p)).sort()) {
+		const text = hookOf(stage, path, x.files[path]);
+		if (/^\s*(remotes|extends):/m.test(x.files[path]) || hookScripts(path, text)) opaque = true;
+		if (!text.trim()) continue;
+		first ??= path;
+		hook = path;
+		walk(commands(path, text));
+	}
+	return { calls, opaque, first };
+}
+
+// Whether --log-opts hands git anything but every commit. A word that narrows may stand after --all, and the
+// words of a quoted value come apart, so it is looked for among all of them.
+const NARROWS = /^(-\d+|-n\d*|--(since|until|after|before|max-count|not|first-parent|no-merges|merges|skip|author|committer|grep)(=.*)?|--|\^.*|.*[^./]\.\.\.?[^./].*)$/;
+const partOfHistory = (args) =>
+	args.some((w, i) => {
+		if (!/^--log-opts(=|$)/.test(w)) return false;
+		const value = w === "--log-opts" ? args[i + 1] : w.slice("--log-opts=".length);
+		return value?.replace(/^["\x27]/, "") !== "--all" || args.some((other) => NARROWS.test(other));
+	});
+
+// Its name, wherever it stands: flags with their values may come before it.
+const SUBCOMMAND = /^(git|protect|detect|dir|directory|file|stdin)$/;
+
+const STAGES = {
+	"pre-commit": { wanted: "the staged changes", holds: (sub, args) => (sub === "git" || sub === "protect") && args.includes("--staged") },
+	"pre-push": {
+		wanted: "the whole history",
+		holds: (sub, args) => (sub === "git" || sub === "detect") && !args.some((w) => /^--(staged|pre-commit|no-git)(=|$)/.test(w)) && !partOfHistory(args),
+	},
+};
+
+// secretsScanned holds that the commit hook scans what is staged and the push hook the whole history, both redacted.
+function secretsScanned(x) {
+	const hookFiles = x.scanned.filter((p) => gateFile(p) && !/^Taskfile|^\.github\//i.test(p)).sort();
+	if (!hookFiles.length) throw new NotJudged("there is no hook to read");
+	const missing = [];
+	let opaque = false;
+	for (const [stage, { wanted, holds }] of Object.entries(STAGES)) {
+		const reached = scans(x, stage);
+		const fitting = reached.calls.filter(({ args }) => holds(args.find((w) => SUBCOMMAND.test(w)), args));
+		for (const { path, line, args } of fitting) {
+			if (!args.some((w) => /^--redact(=100)?$/.test(w))) x.at(path, line, "supply.secrets.1: gitleaks without --redact reports the secret's value");
+			if (args.some((w, i) => w === "--exit-code=0" || (w === "--exit-code" && args[i + 1] === "0"))) x.at(path, line, "supply.secrets.1: gitleaks told to exit 0 lets a found secret through");
+		}
+		if (fitting.length) continue;
+		opaque ||= reached.opaque;
+		missing.push({ path: reached.first ?? hookFiles[0], message: `supply.secrets.1: no ${stage} hook runs gitleaks over ${wanted}` });
+	}
+	if (missing.length && opaque) throw new NotJudged("a hook runs a program, a script, a target or a shared file this check does not follow");
+	for (const { path, message } of missing) x.at(path, 1, message);
+}
+// What the entries in files of their own read gate files with.
+const read = () => ({ NotJudged, SHARED, basename, commands, followed, gateFile, hookScripts, launched, passed, printed, program, programAt, shellFirstLine, shellcheckCall, started, testRun, uncommented, unfollowed });
+
+// jobsOf answers a workflow's jobs: each with its lines, the jobs it needs, whether it calls a shared workflow and
+// whether its condition lets it run after a needed job failed.
+function jobsOf(text) {
+	const all = text.split("\n").map(uncommented);
+	const top = all.findIndex((l) => /^jobs:\s*$/.test(l));
+	const jobs = new Map();
+	if (top < 0) return jobs;
+	let column;
+	let job;
+	let inner;
+	let listing = false;
+	for (let i = top + 1; i < all.length; i++) {
+		const line = all[i];
+		if (!line.trim()) continue;
+		const at = indent(line);
+		if (at === 0) break;
+		column ??= at;
+		if (at === column) {
+			const name = /^\s*["']?([\w-]+)["']?:/.exec(line)?.[1];
+			if (!name) return new Map();
+			jobs.set(name, (job = { from: i + 1, to: i + 1, needs: [], shared: false, regardless: false, torn: false }));
+			inner = undefined;
+			listing = false;
+			continue;
+		}
+		job.to = i + 1;
+		inner ??= at;
+		if (listing && /^\s*-\s/.test(line)) {
+			job.needs.push(unquoted(line.trim().slice(1)));
+			continue;
+		}
+		listing = false;
+		if (at !== inner) continue;
+		const [, key, value = ""] = /^\s*([\w-]+):\s*(.*?)\s*$/.exec(line) ?? [];
+		if (key === "uses") job.shared = true;
+		if (key === "if" && /\b(always|failure|cancelled)\s*\(/.test(value)) job.regardless = true;
+		if (key !== "needs") continue;
+		if (value.startsWith("[") && !value.endsWith("]")) job.torn = true;
+		else if (value) job.needs.push(...value.replace(/^\[|\]$/g, "").split(",").map(unquoted).filter(Boolean));
+		else listing = true;
+	}
+	return jobs;
+}
+
+// tagStarted answers whether a release, a pushed tag or a created ref starts the workflow.
+function tagStarted(text) {
+	const all = text.split("\n").map(uncommented);
+	const top = all.findIndex((l) => /^["']?on["']?:/.test(l));
+	if (top < 0) return false;
+	const inline = all[top].replace(/^[^:]*:/, "");
+	if (/\brelease\b|\bcreate\b|\btags(-ignore)?\b/.test(inline)) return true;
+	let column;
+	let event;
+	for (const line of all.slice(top + 1)) {
+		if (!line.trim()) continue;
+		const at = indent(line);
+		if (at === 0 && !line.startsWith("-")) break;
+		column ??= at;
+		if (at === column) {
+			event = /^\s*(?:-\s+)?["']?([\w-]+)/.exec(line)?.[1];
+			if (event === "release" || event === "create" || (event === "push" && /\btags(-ignore)?\b/.test(line))) return true;
+		} else if (event === "push" && /^\s*tags(-ignore)?:/.test(line)) return true;
+	}
+	return false;
+}
+
+// pushes answers what a command does with a tag: true where it pushes one, undefined where that cannot be told.
+function pushes({ words, substituted }) {
+	if (printed(words)) return false;
+	const rest = words.slice(programAt(words) + 1);
+	if (program(words) === "gh") {
+		// A draft makes no tag yet; publishing it does.
+		if (rest[0] !== "release") return false;
+		if (rest[1] === "edit") return rest.includes("--draft=false");
+		return rest[1] === "create" && !rest.some((a) => a === "--draft" || a === "-d" || a === "--draft=true");
+	}
+	const at = rest.indexOf("push");
+	if (program(words) !== "git" || at < 0) return false;
+	const args = rest.slice(at + 1);
+	if (args.some((a) => /^--(tags|follow-tags|mirror)$/.test(a) || a === "tag" || a.includes("refs/tags/") || /^\+?(v\d+$|v?\d+\.\d+)/.test(a))) return true;
+	return substituted || args.some((a) => a.includes("$") || a.includes("{{")) ? undefined : false;
+}
+
+// releaseCompare holds that no named release workflow pushes a tag before the project's API compare ran: earlier in
+// the same job, or in a job it needs. The workflows and the compare's command are the project's to name.
+function releaseCompare(x) {
+	const patterns = [x.places?.["release-workflows"] ?? []].flat();
+	// A place takes no space in a word, so a command may be written with colons between its words.
+	const compares = [x.places?.["api-compare"] ?? []].flat().flatMap((c) => {
+		const words = String(c).trim().split(/\s+/);
+		return words.length === 1 && words[0].includes(":") ? [words, words[0].split(":")] : [words];
+	});
+	if (!patterns.length) throw new NotJudged("the place release-workflows is not filled");
+	if (!compares.length || compares.some((c) => !c[0])) throw new NotJudged("the place api-compare is not filled: name the command that compares the API");
+	const compared = ({ words }) => !printed(words) && compares.some((c) => c.every((w, i) => (i ? words[programAt(words) + i] === w : program(words) === basename(w))));
+	let read = 0;
+	let late = false;
+	for (const pattern of patterns) {
+		const match = deepGlob(pattern);
+		const files = x.scanned.filter((p) => match.test(p)).sort();
+		if (!files.length) x.skip(`place release-workflows names ${pattern}, which is not tracked`);
+		for (const path of files) {
+			const text = x.files[path];
+			const jobs = jobsOf(text);
+			if (!jobs.size) {
+				x.skip(`${path}: its jobs cannot be read`);
+				continue;
+			}
+			const all = commands(path, text);
+			const started = tagStarted(text);
+			const inside = (job, c) => c.line >= job.from && c.line <= job.to;
+			const needed = (job, seen = new Set()) => {
+				for (const name of job.needs) {
+					const next = jobs.get(name);
+					if (next && !seen.has(next)) needed(next, seen.add(next));
+				}
+				return [...seen];
+			};
+			const lines = text.split("\n").map(uncommented);
+			const named = (line) => {
+				const action = /^\s*(?:-\s+)?uses:\s*(\S+)/.exec(line)?.[1];
+				return Boolean(action) && compares.some((c) => action.includes(basename(c[0])));
+			};
+			const behind = ({ words }) =>
+				!printed(words) &&
+				(unfollowed(x.files, words) || /^(make|task)$/.test(program(words)) || (/^(bash|sh|node)$/.test(program(words)) && words.some((w) => /\.(sh|bash|mjs|js)$/.test(w))));
+			const hidden = (job, i, earlier) =>
+				all.some((c, n) => behind(c) && ((n < i && inside(job, c)) || earlier.some((j) => inside(j, c)))) ||
+				[job, ...earlier].some((j) => lines.slice(j.from - 1, j === job ? all[i].line : j.to).some(named));
+			for (const job of jobs.values()) {
+				for (const [i, command] of all.entries()) {
+					if (!inside(job, command)) continue;
+					const tag = pushes(command);
+					if (tag === false) continue;
+					// The release's own tag is out already, so a compare here comes late, whatever is pushed.
+					if (started) {
+						late = true;
+						continue;
+					}
+					const at = `${path}:${command.line}`;
+					if (tag === undefined) {
+						x.skip(`${at}: whether this push carries a tag cannot be told from a variable: push the tag as refs/tags/<name>`);
+						continue;
+					}
+					read++;
+					const before = all.filter((c, n) => n < i && inside(job, c) && compared(c));
+					const earlier = job.regardless ? [] : needed(job);
+					const found = [...before, ...all.filter((c) => compared(c) && earlier.some((j) => inside(j, c)))];
+					if (found.some((c) => !c.swallowed)) continue;
+					if (found.length) x.skip(`${at}: the compare before this push can fail and stop nothing, or its file forgives a failure`);
+					else if ([job, ...needed(job)].some((j) => j.torn)) x.skip(`${at}: a needs list over several lines is not read: write it on one line`);
+					else if ([job, ...needed(job)].some((j) => j.shared)) x.skip(`${at}: a job before this push calls a shared workflow, which is not followed`);
+					else if (hidden(job, i, earlier)) x.skip(`${at}: an earlier step calls a make target, a task, a script or an action that may hold the compare: name it in api-compare`);
+					else x.at(path, command.line, `${path}: the tag is pushed before the API is compared`);
+				}
+			}
+		}
+	}
+	if (!read) x.skip(late ? "the tag starts this workflow, so its compare comes after the tag: name the workflow that pushes the tag" : "no tag push was read in the release workflows");
+}
+
 export const ENTRIES = {
+	"supply-release-2": releaseCompare,
+	"secrets-scanned": secretsScanned,
+	"softened-gate": softenedGate,
 	"shell-linted": shellLinted,
 	"line-ends": lineEnds,
 	"module-sums": moduleSums,
 	"vet-32-bit": vet32,
 	"go-race-release": raceRelease,
+	"golden-written": goldenWritten,
+	"cached-test-run": cachedTestRun,
+	"own-scripts-gated": (x) => ownScriptsGated(x, read()),
+	"runner-flags-once": (x) => runnerFlagsOnce(x, read()),
 };
 
 /** input: {entries: [{entry, places?}], files: {path: text}}. */
@@ -673,7 +1178,7 @@ export function check(input) {
 		const found = [];
 		try {
 			if (!Object.keys(input.files).length) throw new NotJudged("there is no file to judge");
-			ENTRIES[entry]({ places, files: input.files, scanned: scanned(input), at: (path, line, message) => found.push({ entry, path, line, message }) });
+			ENTRIES[entry]({ places, files: input.files, digest: input.digest, scanned: scanned(input), skip: (reason) => notJudged.push({ entry, reason }), at: (path, line, message) => found.push({ entry, path, line, message }) });
 			findings.push(...found);
 		} catch (e) {
 			notJudged.push({ entry, reason: e instanceof NotJudged ? e.message : `its files are not in the form it reads (${e.message})` });

@@ -1,0 +1,4 @@
+jobs:
+  deploy:
+    steps:
+      - run: npx sst deploy --stage prod

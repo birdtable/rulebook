@@ -1,0 +1,11 @@
+{
+  "allow": [
+    {
+      "entry": "a.go:os.Remove",
+      "reason": "it removes its own file",
+      "exit": "docs/a.md",
+      "owner": "web-team",
+      "expires": "2027-06-30"
+    }
+  ]
+}

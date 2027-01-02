@@ -1,0 +1,3 @@
+[{"example":["parts/*"],"line":"The folders that are each one part that can be added.","place_id":"extension-parts","shape":"paths"},
+ {"example":["rules.jsonl"],"line":"The tables of rules, a JSON line a rule.","place_id":"rule-registries","shape":"paths"},
+ {"example":"catalogue.md","line":"The file that lists the parts.","one":true,"place_id":"part-catalogue","shape":"paths"}]

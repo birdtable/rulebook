@@ -1,0 +1,7 @@
+[
+  {
+    "op": "update",
+    "urn": "urn:pulumi:prod::shop::sst:aws:Dynamo$aws:dynamodb/table:Table::Orders",
+    "type": "aws:dynamodb/table:Table"
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-steps/secrets-scanned",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "lefthook.yml",
+    "misses": "A part of the rule: that a commit hook runs gitleaks over the staged changes and a pre-push hook over the history, both with --redact. The scanner's pin, its config, the land tier and the working tree's untracked files are not checked; another scanner is found as missing."
+  }
+]

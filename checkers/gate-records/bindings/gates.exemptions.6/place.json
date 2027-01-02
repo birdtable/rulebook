@@ -1,0 +1,16 @@
+[
+  {
+    "example": "gate/exemptions.json",
+    "line": "The file of the gate's exemptions.",
+    "one": true,
+    "place_id": "exemptions-file",
+    "shape": "paths"
+  },
+  {
+    "example": "gate/changes.json",
+    "line": "The records of changes to the gate.",
+    "one": true,
+    "place_id": "gate-changes-file",
+    "shape": "paths"
+  }
+]

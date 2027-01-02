@@ -1,0 +1,11 @@
+{
+  "banned": [
+    {
+      "name": "leftpad",
+      "family": [
+        "leftpad",
+        "rightpad"
+      ]
+    }
+  ]
+}

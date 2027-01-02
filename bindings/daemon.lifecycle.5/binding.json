@@ -1,0 +1,32 @@
+{
+ "id": "daemon.lifecycle.5",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "unit-files/socket",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "deploy/appd.service",
+   "misses": "A daemon with no socket unit and no recorded decision that names it. The idle exit, timers of its own and the measured idle cost are not checked.",
+   "options": {
+    "places": {
+     "files": null,
+     "resident-decision": null
+    }
+   },
+   "fills": {
+    "/places/files": "service-unit-folders",
+    "/places/resident-decision": "resident-decisions"
+   }
+  }
+ ]
+}

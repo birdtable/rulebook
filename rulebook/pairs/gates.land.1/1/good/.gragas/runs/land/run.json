@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"appd","version":"1.0.0","args":["land"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":554,"sha256":"4af2e3eef5ad85702ef410020b5477ffa51ddafaad5911e750111ca0030bc104"}]}]}
