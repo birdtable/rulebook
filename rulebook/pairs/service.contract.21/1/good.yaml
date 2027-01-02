@@ -1,6 +1,23 @@
-post:
-  operationId: createOrder
-  parameters:
-    - name: Idempotency-Key
-      in: header
-      required: true
+openapi: 3.1.0
+info:
+  title: Orders
+  version: 1.0.0
+paths:
+  /orders:
+    post:
+      operationId: createOrder
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: created
+  /token:
+    post:
+      operationId: issueToken
+      responses:
+        "200":
+          description: ok

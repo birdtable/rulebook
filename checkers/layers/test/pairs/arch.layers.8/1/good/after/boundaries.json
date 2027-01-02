@@ -1,0 +1,1 @@
+{"layers": [], "files": {"src/modules/a/manifest.ts": [], "src/modules/b/manifest.ts": [], "src/modules/c/manifest.ts": [], "src/modules/d/manifest.ts": [], "src/modules/e/manifest.ts": [], "src/modules/f/manifest.ts": [], "src/modules/a/use.ts": ["src/modules/b/manifest.ts"]}}

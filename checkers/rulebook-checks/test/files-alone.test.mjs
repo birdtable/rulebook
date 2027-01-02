@@ -2,10 +2,11 @@
 // by their own good and bad projects, both ways. The runner fills no place, no made file and no base.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { join, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { asRunner } from "../../runner-input.mjs";
+import { read } from "./pairs-run.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const listed = JSON.parse(readFileSync(new URL("files-alone.json", import.meta.url), "utf8"));
@@ -17,35 +18,43 @@ const UNNAMED = ["coverage-floor", "name-lists", "package-pins", "tsconfig-overl
 const go = { "go.mod": "module example.com/m\n" };
 const hook = (...commands) => ({ ...go, "lefthook.yml": commands.map((run, n) => `j${n}:\n  run: ${run}\n`).join("") });
 const licences = { "package.json": "{}\n", "licence-exceptions.json": "[]\n" };
+const released = (...commands) => ({ ".github/workflows/release.yml": `on: [workflow_dispatch]\njobs:\n  release:\n    steps:\n${commands.map((run) => `      - run: ${run}\n`).join("")}` });
+const embedding = (pattern) => ({ ...go, "web/embed.go": `package web\n\n//go:embed ${pattern}\nvar page embed.FS\n`, "web/dist/.gitkeep": "" });
 const PLANTED = {
 	"fuzz-targets/tests-generated-1": [{ "p/p_test.go": "package p\n" }, { "p/p.go": "package p\n" }],
 	"gate-records/exit-fields": [{ "calls.json": '{"allow":[]}\n' }, { "calls.json": '{"allow":[{"path":"a.go"}]}\n' }],
+	"structure/daemon-lifecycle-4": [embedding("dist"), embedding("all:dist")],
+	"gate-steps/softened-gate": [hook("golangci-lint run"), hook("golangci-lint run --issues-exit-code=0")],
 	"gate-steps/shell-linted": [
 		{ ...hook("shellcheck scripts/a.sh"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },
 		{ ...hook("echo ok"), "scripts/a.sh": "#!/bin/sh\necho ok\n" },
 	],
 	"gate-steps/line-ends": [{ ".gitattributes": "* text=auto eol=lf\n" }, { ".gitattributes": "* text=auto\n" }],
+	"gate-steps/secrets-scanned": [
+		{ "lefthook.yml": "pre-commit:\n  jobs:\n    - run: gitleaks git --staged --redact\npre-push:\n  jobs:\n    - run: gitleaks git --redact\n" },
+		{ "lefthook.yml": "pre-commit:\n  jobs:\n    - run: gitleaks git --staged --redact\n" },
+	],
 	"gate-steps/module-sums": [hook("go mod verify"), hook("go mod download")],
 	"gate-steps/vet-32-bit": [hook("GOARCH=386 go build ./...", "GOARCH=386 go vet ./..."), hook("GOARCH=386 go build ./...", "go vet ./...")],
+	"gate-steps/golden-written": [hook("go test ./..."), hook("go test ./... -update")],
+	"gate-steps/cached-test-run": [hook("go test -count=1 ./..."), hook("go test ./...")],
 	"gate-steps/go-race-release": [
 		{ ...hook("go test -race ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
 		{ ...hook("go test ./..."), "a.go": "package a\n\nfunc f() {\n\tgo func() {}()\n}\n" },
 	],
+	"gate-steps/own-scripts-gated": [
+		{ "a.sh": "#!/bin/sh\necho ok\n", "hooks/pre-push": "#!/bin/sh\nshellcheck a.sh\nnode --test\n" },
+		{ "a.sh": "#!/bin/sh\necho ok\n", "hooks/pre-push": "#!/bin/sh\nsh a.sh\n" },
+	],
+	"gate-steps/runner-flags-once": [
+		{ "hooks/pre-push": "#!/bin/sh\ngo test -race ./a\n", ".github/workflows/t.yml": "jobs:\n  t:\n    steps:\n      - run: go test ./...\n" },
+		{ "hooks/pre-push": "#!/bin/sh\ngo test -race ./a\n", ".github/workflows/t.yml": "jobs:\n  t:\n    steps:\n      - run: go test -race ./a\n" },
+	],
+	"gate-steps/supply-release-2": [released("oasdiff breaking a b", "git push origin v2.0.0"), released("git push origin v2.0.0", "oasdiff breaking a b")],
 	"licence-exceptions/allowlist": [licences, licences],
 	"licence-exceptions/spdx": [licences, licences],
 	"licence-exceptions/exceptions": [licences, licences],
 };
-
-// A release takes no node_modules folder, so a pair keeps those files under installed/.
-function read(dir) {
-	const files = {};
-	for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-		if (!e.isFile()) continue;
-		const at = join(e.parentPath, e.name);
-		files[relative(dir, at).split(sep).join("/").replace(/^installed\//, "node_modules/")] = readFileSync(at, "utf8");
-	}
-	return files;
-}
 
 // A side with before/ and after/ is a change against its base, which the runner does not give.
 const side = (dir) => read(existsSync(join(dir, "after")) ? join(dir, "after") : dir);

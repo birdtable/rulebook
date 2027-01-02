@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"keyed-replay","version":"1.0.0","args":["replay.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":1379,"sha256":"90f580157efb1e1da1aaa152e11815bdf948806a1f991af81b73d56a80cbaeff"}]}]}

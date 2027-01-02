@@ -1,0 +1,5 @@
+{
+  "gen all": [
+    "internal/gen/**"
+  ]
+}

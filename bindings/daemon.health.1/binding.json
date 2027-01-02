@@ -1,0 +1,72 @@
+{
+ "id": "daemon.health.1",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "daemon-health-1-document-fields",
+   "value": {
+    "kind": "struct_type",
+    "has": {
+     "stopBy": "end",
+     "kind": "field_declaration",
+     "regex": "json:\"ready[\",]"
+    },
+    "any": [
+     {
+      "not": {
+       "has": {
+        "stopBy": "end",
+        "kind": "field_declaration",
+        "regex": "json:\"version[\",]"
+       }
+      }
+     },
+     {
+      "not": {
+       "has": {
+        "stopBy": "end",
+        "kind": "field_declaration",
+        "regex": "json:\"commit[\",]"
+       }
+      }
+     },
+     {
+      "not": {
+       "has": {
+        "stopBy": "end",
+        "kind": "field_declaration",
+        "regex": "json:\"(start|started|startedAt|started_at|start_time)[\",]"
+       }
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/health/doc.go",
+   "misses": "A struct with a ready field and without version, commit or start time, in the files of the health document. A daemon with no health document, the one shared handler, what liveness and readiness call and the alert are not checked.",
+   "options": {
+    "files": [
+     null
+    ],
+    "ignores": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "daemon.health.1: the health document holds ready, version, commit and start time (rulebook program/daemon, health)"
+   },
+   "fills": {
+    "/files/0": "health-document"
+   }
+  }
+ ]
+}

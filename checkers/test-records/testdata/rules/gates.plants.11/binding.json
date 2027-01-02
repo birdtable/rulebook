@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-setting-observed",
+  "value": "setting-observed",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/setting-observed/record.jsonl",
+  "misses": "Which settings there are, what is booted and what of it is printed are the config's word: a setting the config leaves out is not seen."
+}

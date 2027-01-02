@@ -1,0 +1,26 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "infra-plan/supply-licences-6",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "push",
+    "pair": 1,
+    "pair_path": "THIRD_PARTY_NOTICES.md",
+    "options": {
+      "made": {
+        "metafile": null
+      },
+      "places": {
+        "notices": null
+      }
+    },
+    "fills": {
+      "/made/metafile": "bundler-list",
+      "/places/notices": "notices-file"
+    },
+    "unbound": "Needs the places bundler-list and notices-file, which the rulebook-checks plugin does not write yet.",
+    "misses": "JavaScript bundles esbuild made alone: no Go binary, image or packed package. Names each package on a line of the form name@version and compares names, and versions where the bundler's paths tell them; not the licence texts. Nothing is judged where the metafile is not kept. Notices that cover several bundles need the metafiles in one folder; with one metafile named, the other bundles' packages show as not bundled."
+  }
+]

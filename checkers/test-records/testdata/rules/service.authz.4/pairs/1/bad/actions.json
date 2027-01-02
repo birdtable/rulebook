@@ -1,0 +1,31 @@
+{
+  "serve": [
+    "python3",
+    "-I",
+    "daemon.py"
+  ],
+  "base": "http://127.0.0.1:18441",
+  "ready": "/ready",
+  "catalogue": "access.json",
+  "list": [
+    "cat",
+    "access.json"
+  ],
+  "refusals": [
+    "403"
+  ],
+  "shown": {
+    "X-Role": "admin"
+  },
+  "hidden": {
+    "X-Role": "viewer"
+  },
+  "actions": [
+    {
+      "action": "delete",
+      "method": "POST",
+      "route": "/jobs/{id}",
+      "path": "/jobs/1"
+    }
+  ]
+}

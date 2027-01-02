@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fired where a.js holds a forbidden word.
+if grep -H -e TODO a.js; then exit 1; fi

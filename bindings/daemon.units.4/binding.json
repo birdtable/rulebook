@@ -1,0 +1,30 @@
+{
+ "id": "daemon.units.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "go",
+   "target": "source",
+   "entry": "statewriter",
+   "severity": "error",
+   "rung": 1,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "report/report.go",
+   "misses": "A path kept in a struct's field, os.Mkdir, os.CreateTemp, os.CopyFS, the methods of os.Root, a path handed to another function or package, a writer of the project's own and a second process are not seen. The folder's permissions, what a privileged process writes and what a daemon passes on for its callers are not judged. Test files are not read.",
+   "options": {
+    "flags": {
+     "writers": null
+    }
+   },
+   "fills": {
+    "/flags/writers": "state-writers"
+   }
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/lint-off-reason",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "eslint.config.mjs",
+    "options": {
+      "places": {
+        "lintConfigs": null
+      }
+    },
+    "fills": {
+      "/places/lintConfigs": "shared-lint-configs"
+    },
+    "unbound": "Needs the place lintConfigs, which the rulebook-checks plugin does not write yet.",
+    "misses": "Reads the text of ESLint, Biome, golangci-lint and Stylelint configs and runs none. It asks for a comment on the rule's line or alone on the line above, and cannot tell whether it gives a measure. A rule switched off through a variable, a spread of another config, a file pattern that is ignored, or a preset left out is not seen. A strict JSON file holds no comment, so an off rule in it is always found. A pack row's reason for narrowing a base row is registry-pack-form's."
+  }
+]

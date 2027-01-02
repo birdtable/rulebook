@@ -322,7 +322,7 @@ ignoring() {
 
 page_as_is() {
 	set_up "$work/page" ts eslint
-	add_plugins "$work/page" ast-grep golangci-lint markdownlint-cli2 tsc
+	add_plugins "$work/page" ast-grep golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	committed "$work/page" plugins
 	git -C "$work/page" branch -f base
 	: >"$work/page-ready"
@@ -378,11 +378,14 @@ page_pattern() {
 # A project of its own, so it is approved anew. The config is the page's, word for word.
 page_react() {
 	set_up "$work/react" react eslint
-	add_plugins "$work/react" ast-grep golangci-lint markdownlint-cli2 tsc
+	add_plugins "$work/react" ast-grep golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	name_places "$work/react"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"
+	# check ends not ready where a named place takes in no file.
+	mkdir "$work/react/src/views" "$work/react/src/routes"
+	printf "export const size = 1;\n" | tee "$work/react/src/views/size.ts" >"$work/react/src/routes/size.ts"
 	printf '%s\n' 'import type { ReactElement } from "react";' '' 'import { View } from "./view.js";' '' \
 		'export function Shown({ count }: { count: number }): ReactElement {' \
 		'  return <section>{count > 0 && <View count={count} />}</section>;' '}' >"$work/react/src/view.test.tsx"
@@ -425,10 +428,16 @@ try_page() (
 	row page-react-tool page_react_tool
 )
 
-for block in try_ts try_go try_unjudged try_page; do
+# base_ref_rows are no rows of the table, since they say "not run" until they are switched on: a red one ends the
+# try red by its own end code.
+base_ref=0
+for block in try_ts try_go try_unjudged base_ref_rows try_page; do
 	echo "--- $block"
 	set +e
 	"$block"
-	echo "$block ended $?"
+	ended=$?
+	echo "$block ended $ended"
 	set -e
+	[ "$block" != base_ref_rows ] || base_ref=$ended
 done
+[ "$base_ref" = 0 ] || exit 1

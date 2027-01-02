@@ -22,9 +22,11 @@ it, carries `//rulebook:allow <rule> <reason>`; a marker with no reason does not
 | `sharedexport` | arch.shared.15 | a package that lacks a name `-sharedexport.exports` lists for it (marker on the package clause) |
 | `registrycall` | arch.ports.16 | a use of a `-registrycall.register` function outside a main package at `cmd/<name>` |
 | `promptflag` | cli.environment.14 | a `-promptflag.prompts` call that leaves its flag out or gives no constant, and any other read of the terminal (marker) |
+| `terminalquery` | cli.environment.3 | a question to the terminal outside the `-terminalquery.rendering` packages; one asked in `init`, in `main` or in a package variable inside them; and one with no limit on the wait, in either (marker) |
 | `statewriter` | daemon.units.4 | an `os` write of a path made by a `-statewriter.writers` constructor, outside that file's one writer |
 | `moveflush` | store.state-files.4 | a source removed with no `Sync` of its copy and of a folder first (marker) |
 | `writehandle` | arch.ports.14 | a `-writehandle.handle` function, type or variable used outside the `-writehandle.writers` packages (marker) |
+| `versionfield` | store.schemas.2 | a struct with no version field, handed to a `-versionfield.write` function |
 | `selectinsert` | postgres.schema.3 | a select of a table and then, in the same function, an insert into it with no `on conflict` (marker) |
 | `leakcheck` | go.concurrency.6 | a `go` statement, `sync.WaitGroup.Go` or `errgroup.Group.Go`/`TryGo` in a package whose tests call neither `goleak.VerifyTestMain` nor `goleak.VerifyNone` |
 | `bodycap` | daemon.resilience.1 | a call that serves HTTP while a handler reads its request body with no cap |
@@ -55,6 +57,18 @@ prompt declared in the command package turns the rule off there; input a library
 `term.NewTerminal` do; that the named flag is registered on the command that asks, that a test walks every form, a terminal opened as a file,
 a form of another library, or a prompt taken as a function value. With `-promptflag.prompts` unset it judges nothing.
 
+`terminalquery` knows a question by the library function that asks it (`muesli/termenv`, `lipgloss`, `bubbletea` v2
+and `survey`'s cursor) and by its bytes in a constant text: the cursor's position, the device's attributes, the
+window's size and the colours. An item of `-terminalquery.rendering` is `import/path$` for that package alone and
+`import/path/` for all below it. A limit is a deadline set on a file or a context, a timer, a poll with a timeout,
+or a duration handed to a function, in the function that asks, in one of its package that it names, or in every
+caller of a function that only its package calls. It does not see that the limit guards this very read. A context
+handed in counts for none, and neither does a deadline that another package set: such a question is red and needs
+the marker. A question's text that is compared or taken out of a text, and not sent, is red too. Not seen: a library
+that asks by itself when it is loaded or when it draws; a question whose bytes are put together as the program runs;
+one that another package's function asks at start-up; and a render package that asks and then draws nothing. With
+the flag unset it judges nothing.
+
 `statewriter` takes each `-statewriter.writers` item as `import/path.Func@import/path`, the constructor and the package
 that writes the file. It follows the path through variables of one file, `filepath.Join`, `Clean` and `+`, and
 through `Dir` where the whole folder is removed or renamed. It does not see a path kept in a struct's field (the usual
@@ -84,6 +98,13 @@ handle reached under another name, as an interface or a value another package ha
 such as a file write, that every write is a registered operation, or that an outcome is a typed result. With
 `-writehandle.handle` unset it judges nothing.
 
+`versionfield` takes for a version an exported field whose name, or whose name in a `json`, `yaml`, `toml`, `xml`,
+`cbor` or `msgpack` tag, has the word version, or is `format`, `schema` or `v` whole. It may stand in the struct, in
+one it embeds or in one that a field holds, so a struct that names another thing's version passes. A type with a
+`Marshal` method of its own is not judged, and nor is a value typed `any`, `[]byte`, a map or a slice. It does not see
+what a reader does with an older or a newer file, or the numbered steps. A function that puts the version round the
+value itself does not belong in the flag. With `-versionfield.write` unset it judges nothing.
+
 With the flag of a rule unset, `go-analyzers ./...` says that the rule was not checked and does not pass, and
 `go vet -vettool=...` says nothing. A name in a flag that no package has, such as a typing error, is not seen: that
 run is clean, and nothing says so.
@@ -93,7 +114,7 @@ waits for its goroutine or stops it, or a function started by `time.AfterFunc` o
 
 All of these from `eventfamily` on, but `moveflush`, `selectinsert`, `leakcheck` and `bodycap`, judge a project's own
 names, which come by flag; with their flags unset they report nothing. A function is written `import/path.Func` or
-`import/path.Type.Method`, with the argument's position, where the flag takes one, counted from 1, after `#`; where
+`import/path.Type.Method`, with the argument's position, where the flag takes one, counted from 1, after `:`; where
 that is the variadic parameter, every argument from there on is judged. A position past the parameters is an error where
 a call of the function is read, and a call whose arguments are one call of several values is reported as not judged.
 A malformed flag is an error, and so is one of
@@ -147,13 +168,20 @@ go build -o go-analyzers ./cmd/go-analyzers
 ./go-analyzers ./...
 ```
 
-Called with package patterns, the program runs `go vet` with itself as the tool and the flags of `go-analyzers.json`,
-beside the `go.mod` of the folder it is run from. A project writes that file itself; a nested module has its own. No
-folder above is searched, a link is not followed and a file over 64 KiB is not read. The file holds `flags`, each
-`<analyzer>.<flag>` with its value, and may hold `build`, which the program does not use. A key or a flag it does not
-know, a key twice or anything after the value is an error, and so is no file: nothing is vetted without its flags.
-The run does not pass while a rule that needs a flag has none, nor with no package to vet or one that does not load.
-It starts no package driver.
+Called with package patterns, the program runs `go vet` with itself as the tool and what `go-analyzers.json` asks. The
+file is the one beside the `go.mod` of the folder it is run from, or the one `--config <file>` names before the
+patterns. A project writes it itself; a nested module has its own. No folder above is searched, a link is not followed
+and a file over 64 KiB is not read.
+
+```json
+{"on": ["noassert", "manageddouble"], "flags": {"manageddouble.managed": "example.com/project/store.Store"}}
+```
+
+`on` names the analyzers that run, and no other does: at least one, each once. `flags` holds each `<analyzer>.<flag>`
+of an analyzer in `on` with its value, and may be empty. The file may hold `build`, which the program does not use. A
+key, an analyzer or a flag it does not know, a name that is a flag of `go vet` itself, an empty flag value, a key or a name twice, or anything
+after the value is an error, and so is no file: nothing is vetted without it. The run does not pass while an analyzer in
+`on` that needs a flag has none, nor with no package to vet or one that does not load. It starts no package driver.
 `go vet -vettool="$PWD/go-analyzers" ./...` runs it too, with the flags you give.
 
 As `go vet`'s tool it reads the package go vet hands it and nothing else: no network, no file outside that package (`leakcheck` reads

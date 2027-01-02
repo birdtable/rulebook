@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"task","version":"1.0.0","args":["test"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":306,"sha256":"246e018be8d05f0701dad7801b507cab1f1970fff32ffeb8c3602d1920b5416d"}]}]}

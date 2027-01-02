@@ -1,0 +1,8 @@
+{
+ "plants": [
+  {
+   "rule": "eqeqeq",
+   "plant": "plants/eqeqeq.ts"
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "definitions": {
+    "pay.read": {
+      "status": "active"
+    },
+    "pay.old": {
+      "status": "retired"
+    }
+  },
+  "roles": {
+    "viewer": [
+      "pay.read"
+    ]
+  }
+}

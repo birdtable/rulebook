@@ -1,0 +1,14 @@
+[
+ {
+  "filePath": "/w/shop/src/a.ts",
+  "messages": [
+   {
+    "ruleId": null,
+    "fatal": true,
+    "severity": 2,
+    "line": 2,
+    "message": "Parsing error: ';' expected."
+   }
+  ]
+ }
+]

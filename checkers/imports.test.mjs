@@ -21,7 +21,7 @@ const RUNNER_IMPORTS = [
 	'import { tmpdir } from "node:os"',
 	'import { delimiter, dirname, extname, isAbsolute, join, relative, sep } from "node:path"',
 	'import { fileURLToPath } from "node:url"',
-	'import { Stop, inside, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs"',
+	'import { Stop, inside, isGlob, madeFault, matches, mayHaveRun, pinOf, placesFault, refFault, termsOf, weighed, wellFormed } from "./rules.mjs"',
 ];
 // The program that node is started on for each check. It takes these three modules and loads one file, a check
 // that the runner has written to the private folder.
@@ -35,6 +35,11 @@ const ONE_LOADS = "module = await import(at);";
 const PROGRAM_MODULES = ["node:fs", "node:path", "node:url", "node:util"];
 // The ESLint plugin, and what it is built with.
 const PLUGIN_MODULES = ["eslint", "estree", "node:path"];
+// One rule asks the disk one thing, whether a folder holds .git, to find the repository's root: this file alone may
+// take this one name.
+const PLUGIN_DISK = { file: "eslint-plugin/src/inline-directive/index.ts", statement: 'import { existsSync } from "node:fs"' };
+// Types alone, which the build erases: `import type` loads nothing.
+const PLUGIN_TYPES = /^\s*import\s+type\s+ts\s+from\s*["']typescript["']$/;
 // The only things a check(input) checker takes from Node, each by the whole statement: one name, no `as`,
 // no default or namespace import.
 const TAKEN = [
@@ -83,6 +88,8 @@ function refused(name, path, { statement, spec }) {
 	}
 	if (PROGRAMS.includes(`${name}/${path}`) && PROGRAM_MODULES.includes(spec)) return undefined;
 	if (name === "eslint-plugin" && PLUGIN_MODULES.includes(spec)) return undefined;
+	if (name === "eslint-plugin" && PLUGIN_TYPES.test(statement)) return undefined;
+	if (`${name}/${path}` === PLUGIN_DISK.file && statement.trim() === PLUGIN_DISK.statement) return undefined;
 	if (TAKEN.some((form) => form.test(statement))) return undefined;
 	return spec;
 }
@@ -97,6 +104,14 @@ test("no file of a checker imports what its folder does not hold", () => {
 		),
 	);
 	assert.deepEqual(bad, []);
+});
+
+test("the one disk import of the plugin is one name in one file", () => {
+	const said = (path, text) => imports(text).map((one) => refused("eslint-plugin", path, one));
+	const own = "src/inline-directive/index.ts";
+	assert.deepEqual(said(own, PLUGIN_DISK.statement), [undefined]);
+	assert.deepEqual(said(own, 'import { readFileSync } from "node:fs"'), ["node:fs"]);
+	assert.deepEqual(said("src/another-rule/index.ts", PLUGIN_DISK.statement), ["node:fs"]);
 });
 
 // A file's import and export-from statements, and how many import() and require() calls it holds.
@@ -154,21 +169,21 @@ test("a checker listed as a program still is one", () => {
 
 test("every copy of read.mjs is the same file", () => {
 	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("read.mjs"));
-	assert.deepEqual(copies, ["baselines", "change-records", "gate-records", "web-budget"]);
+	assert.deepEqual(copies, ["baselines", "change-records", "dependency-records", "gate-records", "web-budget"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "read.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
 });
 
 test("every copy of go-mod.mjs is the same file", () => {
 	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("go-mod.mjs"));
-	assert.deepEqual(copies, ["change-records", "layers", "structure"]);
+	assert.deepEqual(copies, ["change-records", "gate-records", "layers", "structure"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "go-mod.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
 });
 
 test("every copy of input.mjs is the same file", () => {
 	const copies = checkers.filter((name) => readdirSync(join(root, name)).includes("input.mjs"));
-	assert.deepEqual(copies, ["baselines", "built-web", "change-records", "command-tree", "copied-files", "design-values", "docs", "fuzz-targets", "gate-records", "gate-steps", "layers", "licence-exceptions", "lint-reports", "name-lists", "project-config", "sql-files", "structure", "stylesheets", "unit-files", "web-budget", "web-source"]);
+	assert.deepEqual(copies, ["baselines", "built-web", "change-records", "command-tree", "contracts", "copied-files", "dependency-records", "design-values", "docs", "env-files", "fuzz-targets", "gate-records", "gate-steps", "infra-plan", "layers", "licence-exceptions", "lint-reports", "measure-records", "name-lists", "project-config", "sql-files", "structure", "stylesheets", "unit-files", "web-budget", "web-source"]);
 	const [first, ...others] = copies.map((name) => readFileSync(join(root, name, "input.mjs"), "utf8"));
 	for (const other of others) assert.equal(other, first);
 });

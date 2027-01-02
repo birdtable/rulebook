@@ -1,0 +1,1 @@
+{"checks":[{"command":"journal-prefix sh say.sh","rule":"daemon.logging.2","wired":{"file":".github/workflows/ci.yml","name":"journal"}}],"format":1}

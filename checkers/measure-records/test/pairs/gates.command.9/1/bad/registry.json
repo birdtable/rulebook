@@ -1,0 +1,8 @@
+{
+	"rules": [
+		{
+			"id": "gates.command.9",
+			"tier": "stop"
+		}
+	]
+}

@@ -1,0 +1,37 @@
+{
+ "id": "store.seams.5",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "store-seams-5-help-probe",
+   "value": {
+    "kind": "call_expression",
+    "regex": "^exec\\.Command(Context)?\\([^)]*\"--help\""
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/host/other/probe.go",
+   "misses": "A call of a program with --help outside tests. A schema number written twice, the pinned number and the typed refusal of a newer one are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "go",
+    "message": "store.seams.5: read the other program's schema number; do not probe its help text (rulebook data/store, seams)"
+   }
+  }
+ ]
+}

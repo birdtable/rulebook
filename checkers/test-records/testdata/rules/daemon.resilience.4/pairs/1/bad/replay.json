@@ -1,0 +1,18 @@
+{
+  "routes": {
+    "orders.add": {
+      "call": [
+        "sh",
+        "call.sh"
+      ],
+      "state": [
+        "cat",
+        "orders.log"
+      ],
+      "requests": [
+        "a.json",
+        "b.json"
+      ]
+    }
+  }
+}

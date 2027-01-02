@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "baselines/escape-suppressions-shrink",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "eslint-suppressions.json",
+    "options": {
+      "places": {
+        "suppressions": null
+      }
+    },
+    "fills": {
+      "/places/suppressions": "suppressions-file"
+    },
+    "unbound": "Needs the place suppressions, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only the counts in the ESLint suppressions file for the listed rules; an escape that no rule reports is not counted."
+  }
+]

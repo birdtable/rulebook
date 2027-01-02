@@ -1,0 +1,42 @@
+{
+ "id": "tests.isolation.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-isolation-4-fixed-port",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal",
+      "regex": "^\"(127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|\\[::1\\])?:[1-9]\\d*\"$"
+     },
+     {
+      "kind": "raw_string_literal",
+      "regex": "^\"(127\\.0\\.0\\.1|localhost|0\\.0\\.0\\.0|\\[::1\\])?:[1-9]\\d*\"$"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/app/serve_test.go",
+   "misses": "A literal address with a fixed port in a Go test, also where it is dialled and not listened on. A port from a constant, a number or a built string, and other languages, are not seen.",
+   "options": {
+    "files": [
+     "**/*_test.go"
+    ],
+    "ignores": [],
+    "language": "go",
+    "message": "tests.isolation.4: a test listens on port zero (rulebook base/tests, isolation)"
+   }
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "id": "postgres.migrations.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "sql-files/migrations",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "migrations/0002_total.sql",
+   "misses": "A contract-by header with no readers line, in a wrong form, or past its date with no later drop. A migration that starts expand-and-contract and writes no contract-by is not seen.",
+   "options": {
+    "places": {
+     "files": null
+    }
+   },
+   "fills": {
+    "/places/files": "migration-folders"
+   }
+  }
+ ]
+}

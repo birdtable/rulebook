@@ -1,0 +1,9 @@
+[
+  {
+    "example": "docs/register.md",
+    "line": "The register of bugs and gaps.",
+    "one": true,
+    "place_id": "tickets",
+    "shape": "paths"
+  }
+]

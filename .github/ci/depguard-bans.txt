@@ -1,0 +1,26 @@
+$all	github.com/charmbracelet/glamour	cli.look.1: terminal styling belongs to the shared UI module
+$all	github.com/charmbracelet/lipgloss	cli.look.1: terminal styling belongs to the shared UI module
+$all	github.com/fatih/color	cli.look.1: terminal styling belongs to the shared UI module
+$all	github.com/gofrs/flock	arch.ports.24: an operating-system package belongs to the platform libraries, not to a product
+$all	github.com/golang/mock	tests.doubles.2: no mock library
+$all	github.com/google/wire	arch.ports.11: no dependency-injection framework
+$all	github.com/mattn/go-isatty	arch.shared.7: terminal detection belongs to the shared UI module
+$all	github.com/muesli/termenv	cli.look.1: terminal styling belongs to the shared UI module
+$all	github.com/samber/do	arch.ports.11: no dependency-injection framework
+$all	github.com/shirou/gopsutil	arch.ports.24: an operating-system package belongs to the platform libraries, not to a product
+$all	github.com/stretchr/testify/mock	tests.doubles.2: no mock library
+$all	github.com/vektra/mockery	tests.doubles.2: no mock library
+$all	go.uber.org/dig	arch.ports.11: no dependency-injection framework
+$all	go.uber.org/fx	arch.ports.11: no dependency-injection framework
+$all	go.uber.org/mock	tests.doubles.2: no mock library
+$all	golang.org/x/sys	arch.ports.24: an operating-system package belongs to the platform libraries, not to a product
+$all	golang.org/x/sys	arch.ports.24: no golang.org/x/sys: go-proc and go-files name what a system differs in
+$all	golang.org/x/term	arch.shared.7: terminal detection belongs to the shared UI module
+$all !$test !**/host/**	syscall	arch.ports.24: no syscall: the standard library, go-proc and go-files name what a system differs in
+$test	github.com/frankban/quicktest	go.style.5: a test uses the standard testing package only
+$test	github.com/matryer/is	go.style.5: a test uses the standard testing package only
+$test	github.com/onsi/ginkgo	go.style.5: a test uses the standard testing package only
+$test	github.com/onsi/gomega	go.style.5: a test uses the standard testing package only
+$test	github.com/stretchr/testify	go.style.5: a test uses the standard testing package only
+$test	gotest.tools	go.style.5: a test uses the standard testing package only
+$test !**/acceptance/**	github.com/rogpeppe/go-internal/testscript	tests.journeys.2: only the acceptance package and its sub-packages run the built binary

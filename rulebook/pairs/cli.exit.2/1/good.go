@@ -13,3 +13,9 @@ func main() {
 func stop() {
 	os.Exit(run())
 }
+
+const statusOK = 200
+
+func done() {
+	os.Exit(0)
+}

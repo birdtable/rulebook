@@ -1,0 +1,7 @@
+[
+  {
+    "entry": "public-env-names",
+    "pair": "public-env-names",
+    "path": ".env.production"
+  }
+]

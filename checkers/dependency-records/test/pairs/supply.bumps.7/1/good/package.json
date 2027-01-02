@@ -1,0 +1,13 @@
+{
+  "name": "@acme/lint-config",
+  "version": "1.4.0",
+  "dependencies": {
+    "knip": "5.0.0"
+  },
+  "peerDependencies": {
+    "eslint": "^9"
+  },
+  "devDependencies": {
+    "eslint": "9.0.0"
+  }
+}

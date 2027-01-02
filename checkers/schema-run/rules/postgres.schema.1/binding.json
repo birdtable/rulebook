@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-schema",
+  "value": "schema",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/schema/record.jsonl",
+  "misses": "The numbers are the run's own word: gragas checks that the project's migrations ran and that its seven query files are the ones that answered, not what a query looks for. A project's own queries set its naming and which columns it must hold. That a rule enforced in SQL is tested in SQL, and not written again in code, is not checked. The migrations are those the project's line lists."
+}

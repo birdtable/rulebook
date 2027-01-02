@@ -1,0 +1,36 @@
+{
+ "id": "arch.decisions.2",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-decisions-2",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/mail/send.go",
+   "misses": "A record is not read for what it decides: any changed record with the status ruled lets every new module and dependency in. An edge between old modules, a new element kind and a new gate tier are not seen.",
+   "options": {
+    "places": {
+     "manifests": null,
+     "modules": null,
+     "records": null,
+     "generatedFiles": null
+    }
+   },
+   "fills": {
+    "/places/manifests": "dependency-manifests",
+    "/places/modules": "module-folders",
+    "/places/records": "decision-records",
+    "/places/generatedFiles": "generated-list"
+   }
+  }
+ ]
+}
