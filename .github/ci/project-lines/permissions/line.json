@@ -1,0 +1,179 @@
+{
+  "change": [
+    {
+      "rule": "supply.workflows.3",
+      "tool": "ast-grep",
+      "key": "supply-workflows-3-top-level",
+      "value": {
+        "kind": "block_mapping_pair",
+        "inside": {
+          "kind": "block_mapping",
+          "inside": {
+            "kind": "block_node",
+            "inside": {
+              "kind": "document"
+            }
+          }
+        },
+        "any": [
+          {
+            "all": [
+              {
+                "has": {
+                  "field": "key",
+                  "regex": "^[\"']?(jobs)[\"']?$"
+                }
+              },
+              {
+                "not": {
+                  "precedes": {
+                    "kind": "block_mapping_pair",
+                    "has": {
+                      "field": "key",
+                      "regex": "^[\"']?(permissions)[\"']?$"
+                    },
+                    "stopBy": "end"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "follows": {
+                    "kind": "block_mapping_pair",
+                    "has": {
+                      "field": "key",
+                      "regex": "^[\"']?(permissions)[\"']?$"
+                    },
+                    "stopBy": "end"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "all": [
+              {
+                "has": {
+                  "field": "key",
+                  "regex": "^[\"']?permissions[\"']?$"
+                }
+              },
+              {
+                "not": {
+                  "has": {
+                    "field": "value",
+                    "any": [
+                      {
+                        "kind": "block_node",
+                        "has": {
+                          "kind": "block_mapping",
+                          "all": [
+                            {
+                              "has": {
+                                "kind": "block_mapping_pair",
+                                "all": [
+                                  {
+                                    "has": {
+                                      "field": "key",
+                                      "regex": "^[\"']?contents[\"']?$"
+                                    }
+                                  },
+                                  {
+                                    "has": {
+                                      "field": "value",
+                                      "regex": "^[\"']?read[\"']?$"
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "has": {
+                                  "kind": "block_mapping_pair",
+                                  "not": {
+                                    "kind": "block_mapping_pair",
+                                    "all": [
+                                      {
+                                        "has": {
+                                          "field": "key",
+                                          "regex": "^[\"']?contents[\"']?$"
+                                        }
+                                      },
+                                      {
+                                        "has": {
+                                          "field": "value",
+                                          "regex": "^[\"']?read[\"']?$"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "kind": "flow_node",
+                        "has": {
+                          "kind": "flow_mapping",
+                          "all": [
+                            {
+                              "has": {
+                                "kind": "flow_pair",
+                                "all": [
+                                  {
+                                    "has": {
+                                      "field": "key",
+                                      "regex": "^[\"']?contents[\"']?$"
+                                    }
+                                  },
+                                  {
+                                    "has": {
+                                      "field": "value",
+                                      "regex": "^[\"']?read[\"']?$"
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "not": {
+                                "has": {
+                                  "kind": "flow_pair",
+                                  "not": {
+                                    "kind": "flow_pair",
+                                    "all": [
+                                      {
+                                        "has": {
+                                          "field": "key",
+                                          "regex": "^[\"']?contents[\"']?$"
+                                        }
+                                      },
+                                      {
+                                        "has": {
+                                          "field": "value",
+                                          "regex": "^[\"']?read[\"']?$"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "A workflow here starts with contents: read and nothing else."
+    }
+  ]
+}

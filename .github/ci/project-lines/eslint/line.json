@@ -1,0 +1,17 @@
+{
+  "change": [
+    {
+      "rule": "supply.install.8",
+      "tool": "eslint",
+      "key": "import-x/no-extraneous-dependencies",
+      "value": {
+        "includeTypes": true,
+        "devDependencies": [
+          "**/*.test.ts",
+          "**/__test__/**"
+        ]
+      },
+      "reason": "A service lists what it imports under dependencies."
+    }
+  ]
+}

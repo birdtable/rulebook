@@ -1,0 +1,7 @@
+{
+  "places": {
+    "workflow-runners": [
+      "ubuntu-24.04"
+    ]
+  }
+}

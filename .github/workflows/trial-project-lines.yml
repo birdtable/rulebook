@@ -1,0 +1,16 @@
+# One trial of five lines a project can write in its own pin. By a push of one trial branch alone, never landed.
+# It reads the repository and holds no secret.
+name: trial-project-lines
+on:
+  push:
+    branches: [trial/project-lines]
+permissions:
+  contents: read
+jobs:
+  lines:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m bash .github/ci/project-lines.sh
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false

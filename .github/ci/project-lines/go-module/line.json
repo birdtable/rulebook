@@ -1,0 +1,8 @@
+{
+  "level": [
+    {
+      "for": "rule:supply.install.13",
+      "is": "error"
+    }
+  ]
+}

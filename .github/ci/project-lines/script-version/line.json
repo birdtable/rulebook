@@ -1,0 +1,45 @@
+{
+  "change": [
+    {
+      "rule": "supply.provenance.7",
+      "tool": "ast-grep",
+      "key": "supply-provenance-7-loose-version-script",
+      "value": {
+        "any": [
+          {
+            "kind": "variable_assignment",
+            "all": [
+              {
+                "has": {
+                  "field": "name",
+                  "regex": "(?i)(^|_)version$"
+                }
+              },
+              {
+                "has": {
+                  "field": "value",
+                  "regex": "^[\"']?(\\$\\{\\w+:?[-=][\"']?)?(latest|stable|lts/[^\"'}]*|[*^~<>=][^\"'}]*|v?[0-9]+(\\.[0-9]+)?(\\.[x*])?)[\"']?\\}?[\"']?$"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "command",
+            "all": [
+              {
+                "has": {
+                  "field": "name",
+                  "regex": "^go$"
+                }
+              },
+              {
+                "regex": "^([A-Za-z_]\\w*=\\S*\\s+)*go\\s+(install|run)\\s([^;|&]*\\s)?[\"']?[^\\s\"'=@]+\\.[^\\s\"'=@]+@(latest|upgrade|patch|main|master|v?[0-9]+(\\.[0-9]+)?)[\"']?(\\s|$)"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "Every tool our scripts take is released with three numbers."
+    }
+  ]
+}
