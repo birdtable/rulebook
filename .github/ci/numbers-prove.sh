@@ -19,9 +19,9 @@ deal() { provable "$1"; }
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
 pinned_node "$work"
 # node stands first on the PATH in a folder only this account and root can write.
-mkdir "$work/node"
-install -m 755 "$(node -p process.execPath)" "$work/node/node"
-export PATH="$work/node:$PATH"
+mkdir "$work/safe"
+install -m 755 "$(node -p process.execPath)" "$work/safe/node"
+export PATH="$work/safe:$PATH"
 mkdir "$work/npm"
 node_tools .github/ci/other-tools "$work/npm"
 dir=$work/npm/node_modules/knip
