@@ -1,4 +1,4 @@
-// Writes the three lockfile entries of supply.install.1 into the book: their example pairs and their Conftest
+// Writes the four lockfile entries of supply.install.1 into the book: their example pairs and their Conftest
 // bindings. Run from the repository root, on a tree whose lock holds Conftest.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -77,49 +77,12 @@ deny contains {"msg": sprintf("%s declares dependencies and no lockfile is track
 }
 `
 
+// What both "in step" policies share: a lockfile's reading gives recorded(l) and overridden(l, n).
 const inStep = `
 kinds := ["dependencies", "devDependencies", "optionalDependencies"]
 
 # Where a name stands under two kinds, dependencies beats devDependencies and optionalDependencies beats both.
 asked(m) := object.union_n([object.get(m, kind, {}) | some kind in ["devDependencies", "dependencies", "optionalDependencies"]])
-
-npm_lock(l) if base(l.path) in {"package-lock.json", "npm-shrinkwrap.json"}
-
-# pnpm 11 puts a document of its own tools first; the project's lockfile is the last one.
-parsed(l) := json.unmarshal(l.contents) if npm_lock(l)
-
-parsed(l) := yaml.unmarshal(docs[count(docs) - 1]) if {
-	base(l.path) == "pnpm-lock.yaml"
-	docs := [d | some d in regex.split(\`(?m)^---[ \\t\\r]*$\`, l.contents); trim_space(d) != ""]
-}
-
-compared contains l if {
-	some l in locks
-	npm_lock(l)
-}
-
-compared contains l if {
-	some l in locks
-	base(l.path) == "pnpm-lock.yaml"
-}
-
-# The folder under the lockfile's, "" for its own, and what the lockfile records as asked for there.
-recorded(l) := {rel: asked(e) | some rel, e in parsed(l).packages; not contains(rel, "node_modules")} if npm_lock(l)
-
-# A single project's lockfile of version 6 has no importers: its top-level maps are the root's.
-# Version 5 records what was asked for elsewhere, so it is not compared.
-recorded(l) := {rel: wanted |
-	some key, e in object.get(parsed(l), "importers", {".": parsed(l)})
-	rel := folder(key)
-	wanted := {n: v.specifier | some kind in kinds; some n, v in object.get(e, kind, {})}
-} if {
-	base(l.path) == "pnpm-lock.yaml"
-	regex.match("^[69]", sprintf("%v", [parsed(l).lockfileVersion]))
-}
-
-folder(".") := ""
-
-folder(key) := key if key != "."
 
 manifest_at(l, rel) := p if {
 	some p, _ in manifests
@@ -142,6 +105,7 @@ deny contains {"msg": sprintf("%s and %s disagree on %s (supply.install.1)", [p,
 	some rel, lock in recorded(l)
 	p := manifest_at(l, rel)
 	some n in differs(manifests[p], lock)
+	not overridden(l, n)
 }
 
 deny contains {"msg": sprintf("%s cannot be read (supply.install.1)", [l.path]), "file": l.path} if {
@@ -150,12 +114,65 @@ deny contains {"msg": sprintf("%s cannot be read (supply.install.1)", [l.path]),
 }
 `
 
+const pnpmRead = `
+compared contains l if {
+	some l in locks
+	base(l.path) == "pnpm-lock.yaml"
+}
+
+# pnpm 11 puts a document of its own tools first; the project's lockfile is the last one.
+parsed(l) := yaml.unmarshal(docs[count(docs) - 1]) if {
+	base(l.path) == "pnpm-lock.yaml"
+	docs := [d | some d in regex.split("(?m)^---[ \\t\\r]*$", l.contents); trim_space(d) != ""]
+}
+
+# A single project's lockfile of version 6 has no importers: its top-level maps are the root's.
+# Version 5 records what was asked for elsewhere, so it is not compared.
+recorded(l) := {rel: wanted |
+	some key, e in object.get(parsed(l), "importers", {".": parsed(l)})
+	rel := folder(key)
+	wanted := {n: v.specifier | some kind in kinds; some n, v in object.get(e, kind, {})}
+} if {
+	base(l.path) == "pnpm-lock.yaml"
+	regex.match("^[69]", sprintf("%v", [parsed(l).lockfileVersion]))
+}
+
+folder(".") := ""
+
+folder(key) := key if key != "."
+
+# A key of overrides is a name, with or without a range, and may stand under a parent and ">".
+overridden(l, n) if {
+	some key, _ in parsed(l).overrides
+	regex.match(sprintf("(^|>)%s(@|$)", [n]), key)
+}
+`
+
+const npmRead = `
+compared contains l if {
+	some l in locks
+	base(l.path) in {"package-lock.json", "npm-shrinkwrap.json"}
+}
+
+parsed(l) := json.unmarshal(l.contents) if base(l.path) in {"package-lock.json", "npm-shrinkwrap.json"}
+
+recorded(l) := {rel: wanted |
+	some rel, e in parsed(l).packages
+	not contains(rel, "node_modules")
+	wanted := asked(e)
+} if base(l.path) in {"package-lock.json", "npm-shrinkwrap.json"}
+
+# npm refuses an override of a direct dependency that differs from what is asked, so none is skipped.
+overridden(_, _) := false
+`
+
 const json = (v) => JSON.stringify(v, null, 2) + '\n'
 const manifest = (more) => json({ name: 'app', version: '1.0.0', ...more })
 const npmLock = (dependencies) =>
 	json({ name: 'app', version: '1.0.0', lockfileVersion: 3, requires: true, packages: { '': { name: 'app', version: '1.0.0', dependencies } } })
 const pnpmLock = (spec) =>
 	`lockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n      left-pad:\n        specifier: ${spec}\n        version: 1.3.0\n`
+const overridden = pnpmLock('1.2.0').replace('importers:', 'overrides:\n  left-pad: 1.2.0\n\nimporters:')
 const uses = { dependencies: { 'left-pad': '^1.3.0' } }
 
 const entries = [
@@ -178,13 +195,22 @@ const entries = [
 			'Fails on a package.json with dependencies, devDependencies or optionalDependencies and no lockfile in its folder or above, whether or not that lockfile covers it. Projects with no package.json are not judged.',
 	},
 	{
-		name: 'supply_install_1_out_of_step',
-		rego: inStep,
+		name: 'supply_install_1_pnpm_out_of_step',
+		rego: inStep + pnpmRead,
 		pairPath: 'package.json',
-		good: { 'package.json': manifest(uses), 'pnpm-lock.yaml': pnpmLock('^1.3.0') },
+		good: { 'package.json': manifest(uses), 'pnpm-lock.yaml': overridden },
 		bad: { 'package.json': manifest(uses), 'pnpm-lock.yaml': pnpmLock('^1.2.0') },
 		misses:
-			'Compares what a package-lock.json (version 2 or 3) or a pnpm-lock.yaml (version 6 or 9) records as asked for with each package.json it records. It is not an install: a locked version outside its range is not seen. A workspace the lockfile does not record, yarn.lock, bun.lock and older lockfiles are not compared. An override makes a finding. Only pnpm is shown by an example.',
+			"Compares what a pnpm-lock.yaml of version 6 or 9 records as asked for with each package.json it records. It is not an install: a locked version outside its range is not seen. A name the lockfile's own overrides changes is not compared. A workspace the lockfile does not record, and older lockfiles, are not compared.",
+	},
+	{
+		name: 'supply_install_1_npm_out_of_step',
+		rego: inStep + npmRead,
+		pairPath: 'package.json',
+		good: { 'package.json': manifest(uses), 'package-lock.json': npmLock(uses.dependencies) },
+		bad: { 'package.json': manifest(uses), 'package-lock.json': npmLock({ 'left-pad': '^1.2.0' }) },
+		misses:
+			'Compares what a package-lock.json or npm-shrinkwrap.json of version 2 or 3 records as asked for with each package.json it records. It is not an install: a locked version outside its range is not seen. A workspace the lockfile does not record, yarn.lock, bun.lock and version 1 are not compared.',
 	},
 ]
 
@@ -192,7 +218,7 @@ const rulesFile = 'rulebook/base/supply/rules/install.jsonl'
 const rows = fs.readFileSync(rulesFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
 const rule = rows.find((r) => r.id === 'supply.install.1')
 if (rule.bindings.some((b) => b.tool === 'conftest')) throw new Error('already added')
-const files = names.map((n) => `**/${n}`)
+const files = [...names, '.gragas/pin.json'].map((n) => `**/${n}`)
 
 for (const e of entries) {
 	const number = Math.max(0, ...rule.pairs.map((p) => p.number)) + 1
