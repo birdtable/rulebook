@@ -21,6 +21,7 @@ commit() { g add -A && g commit -q --allow-empty -m "$1"; }
 fresh() {
 	repo="$base/$1"
 	git init -q -b main "$repo"
+	git -C "$repo" config maintenance.auto false
 	echo base >"$repo/base.txt"
 	commit base
 	g update-ref refs/remotes/origin/main HEAD

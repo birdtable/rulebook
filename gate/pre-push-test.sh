@@ -28,6 +28,7 @@ bad=0
 
 repo="$base/repo"
 git init -q -b main "$repo"
+git -C "$repo" config maintenance.auto false
 mkdir "$repo/hooks" "$repo/gate" "$repo/tools"
 cp "$src/hooks/pre-push" "$repo/hooks/pre-push"
 cp "$src/gate/home-paths.sh" "$src/gate/home-paths.allow" "$repo/gate/"
