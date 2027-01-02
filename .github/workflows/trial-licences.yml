@@ -1,0 +1,25 @@
+# One command file over the book, its nineteen example pairs and a made-up project: .github/ci/hosted-licences.sh. By a
+# push of one trial branch alone, never landed. It reads the repository, holds no secret and pushes nothing. It approves
+# plugins, so it runs on a hosted runner alone.
+name: trial-licences
+on:
+  push:
+    branches: [trial/licence-policies]
+permissions:
+  contents: read
+jobs:
+  book:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # A promotion counts the releases' tags, and the sample's release is made after the newest one.
+          fetch-depth: 0
+      - run: bash .github/ci/prepare.sh
+      # gragas writes git's own name into the book's history.
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - run: bash .github/ci/hosted-licences.sh
