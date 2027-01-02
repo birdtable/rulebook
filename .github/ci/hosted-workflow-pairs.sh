@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Adds three workflow rules with the pinned gragas, prints that patch, promotes on this runner, and proves the
-# ast-grep pairs of the rules named below. The second patch, the one with the promotion, is printed only once
+# Adds three workflow rules and three lockfile entries with the pinned gragas, prints that patch, promotes on this
+# runner, and proves the ast-grep and Conftest pairs of the rules named below. The second patch, the one with the promotion, is printed only once
 # every pair has passed. By a push of one trial branch alone, never landed; it pushes nothing.
 # usage: bash .github/ci/hosted-workflow-pairs.sh, from the repository's root, after .github/ci/prepare.sh
 set -euo pipefail
@@ -20,6 +20,9 @@ print_patch() {
 
 echo '=== add'
 bash .github/ci/hosted/workflow-job-rules.sh add
+node .github/ci/hosted/lockfiles.mjs
+gragas validate --apply
+gragas validate
 print_patch 'the added rules, on this runner alone'
 
 echo '=== promoted on this runner'
@@ -46,9 +49,24 @@ mapfile -t added < <(jq -r 'select(any(.bindings[]?; .entry | startswith("workfl
   rulebook/base/gates/rules/command.jsonl rulebook/base/supply/rules/workflows.jsonl)
 [ "${#added[@]}" = 3 ] || { echo "::error::expected three added rules, found ${#added[@]}"; exit 1; }
 
-# The proof of the repository's own script, over these rules alone.
-provable() { printf '%s\n' tests.flakes.1 supply.install.1 supply.install.10 "${added[@]}" | LC_ALL=C sort; }
-prove_tool ast-grep 1 1
+release_tool "$work" conftest 'https://github.com/open-policy-agent/conftest/releases/download/v{v}/conftest_{v}_Linux_x86_64.tar.gz'
+
+# The proof of the repository's own script, over these rules alone. Every tool is run, and the job is red if one is.
+provable() {
+  case $1 in
+  conftest) echo supply.install.1 ;;
+  *) printf '%s\n' tests.flakes.1 supply.install.1 supply.install.10 "${added[@]}" | LC_ALL=C sort ;;
+  esac
+}
+failed=0
+for tool in ast-grep conftest; do
+  set +e
+  (set -e; prove_tool "$tool")
+  code=$?
+  set -e
+  [ "$code" = 0 ] || failed=1
+done
+[ "$failed" = 0 ]
 
 echo '=== the promotion, on top of the patch above'
 git checkout -q -- .
