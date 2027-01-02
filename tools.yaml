@@ -33,10 +33,10 @@ squawk: {version: 2.75.0, linux_amd64: "sha256:def514307e277cb4cd3a9de2c5c7b8eb1
 lychee: {version: 0.24.2, linux_amd64: "sha256:1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"}
 goreleaser: {version: 2.20.7, linux_amd64: "sha256:64e922d54505a8ac65e01b8d494833092c28310c49f4601a41a9d5bc7cda8553"}
 changie: {version: 1.27.0, linux_amd64: "sha256:c913a4147606a1a4e692ae232b99af5b8c539416f5110d7e94cff431d0b3d685"}
-gragas: {commit: e48fe78777e5ccf23e3ddf9999d6a8f6f9b12a67}
+gragas: {commit: 40bbc3fde72bd3d23209fa07f70bf99dd79e322c}
 # gragas-plugins: the commit of its main that plugins are added from. A plugin's line below, and
 #   plugins/lock.json, move with the run of gragas plugin add that prints its digest.
-gragas-plugins: {commit: aa6f86a3f41a53d95a4decaecefec247147aef2f}
+gragas-plugins: {commit: 29bd9a1e11d01511ae98e01b1abec0e0c151c13e}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
