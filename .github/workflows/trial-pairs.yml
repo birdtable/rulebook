@@ -1,0 +1,41 @@
+# One trial of the four sample jobs. By a push of this trial branch alone.
+# Never landed. It reads the repository and holds no secret.
+name: trial-pairs
+on:
+  push:
+    branches: [trial/reviewed-pairs-15]
+permissions:
+  contents: read
+jobs:
+  samples-go:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh go
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  samples-ts:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh ts
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  samples-react:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh react
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
+  samples-astro:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 45m bash .github/ci/samples.sh astro
+      validate-minutes: 50
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
