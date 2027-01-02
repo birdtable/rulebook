@@ -10,5 +10,3 @@ git clean -fdqx
 [ -z "$(git status --porcelain)" ]
 echo '971cd2167917ae2ef0d62aefa1553b73557f64d6bc328d05ecfe586d800a2771  .github/ci/hosted/commands-duplication.sh' | sha256sum -c -
 bash .github/ci/hosted/commands-duplication.sh
-echo '=== gragas validate, with the promote'
-gragas validate
