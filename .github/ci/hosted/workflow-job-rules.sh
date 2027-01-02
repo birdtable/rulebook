@@ -184,6 +184,8 @@ const row = {"cited_bindings":[],"cited_rules":[],"cited_sources":["own-book-row
 row.cited_rules = [...process.argv.slice(2), 'tests.flakes.1'];
 fs.appendFileSync('rulebook/decisions.jsonl', JSON.stringify(row) + '\n');
 JS
+# A rule is not promoted without a source, and this one has none.
+gragas rule edit tests.flakes.1 --source own-book-rows-second --apply
 for id in "$id1" "$id2" "$id3" tests.flakes.1; do
   gragas rule promote "$id" --decision decide-trial-workflow-jobs-and-reruns --apply
 done

@@ -34,6 +34,7 @@ git commit -q -m 'the promotion, on this runner alone'
 cat >>rulebook/decisions.jsonl <<'ROW'
 {"cited_bindings":[],"cited_rules":["supply.install.1"],"cited_sources":["own-book-rows-second"],"decided_on":"2027-01-02","decision_id":"decide-proof-only","position":null,"rejected":[],"text":"On the runner alone, so that the pairs of the rule can be proved.","title":"For one proof","who":"hand edit"}
 ROW
+gragas rule edit supply.install.1 --source own-book-rows-second --apply
 gragas rule promote supply.install.1 --decision decide-proof-only --apply
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/prove.XXXXXX")
