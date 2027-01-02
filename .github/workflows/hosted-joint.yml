@@ -1,0 +1,25 @@
+# Two command files run with the pinned gragas over the book, the touched rules' pairs proven and two made-up
+# projects linted: .github/ci/hosted-joint.sh. By a push of one trial branch alone, never landed. It reads the
+# repository, holds no secret and pushes nothing. It approves plugins, so it runs on a hosted runner alone.
+name: hosted-joint
+on:
+  push:
+    branches: [trial/joint-proof]
+permissions:
+  contents: read
+jobs:
+  book:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history and the tags: rule promote counts a rule's trial from the release tags.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/ci/prepare.sh
+      # gragas signs each history entry with git's identity, and a runner has none. The run's own.
+      - run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - run: bash .github/ci/hosted-joint.sh
