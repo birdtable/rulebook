@@ -1,0 +1,44 @@
+# One trial of five jobs, each with the line ci.yml gives it. By a push of this trial branch alone.
+# Never landed. It reads the repository and holds no secret.
+name: trial-pairs
+on:
+  push:
+    branches: [trial/reviewed-pairs-7]
+permissions:
+  contents: read
+jobs:
+  gragas-pairs:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/prove-gragas.sh
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  golangci-lint:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 25m .github/ci/pairs-tools.sh golangci-lint
+      validate-minutes: 30
+      links: false
+      secrets-range: false
+  eslint:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 20m .github/ci/pairs-tools.sh eslint
+      validate-minutes: 25
+      links: false
+      secrets-range: false
+  install-pnpm:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: rc=0; timeout 12m .github/ci/pairs-tools.sh install-pnpm || rc=1; timeout 2m bash .github/ci/trial-public-pack.sh pnpm || rc=1; exit $rc
+      validate-minutes: 15
+      links: false
+      secrets-range: false
+  install-npm-override:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 12m .github/ci/pairs-tools.sh install-npm-override
+      validate-minutes: 15
+      links: false
+      secrets-range: false

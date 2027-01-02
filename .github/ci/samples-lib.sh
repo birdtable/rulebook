@@ -47,6 +47,8 @@ script_folders() {
 
 # sample <name> <ts|go> <parts> <kinds> [<sample>]: the sample of that name, or the fifth word's, copied out under the
 # name, set up as a user would, its good state marked base.
+. .github/ci/trial-look.sh
+
 sample() {
 	local folder=$work/$1 part=$2 places
 	cp -r ".github/ci/samples/${5:-$1}" "$folder"
@@ -61,6 +63,7 @@ sample() {
 	fi
 	approve_release "$folder" "${words[@]}"
 	gg "$folder" init "${words[@]}" --apply || { release_differs "$folder" "$from" "v$version"; return 1; }
+	if [ "$part" = ts ]; then trial_look "$1" "after init"; fi
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
 	case ,$3, in
@@ -73,6 +76,7 @@ sample() {
 	if [ -n "${every_place:-}" ]; then
 		places=$(sample_places "$3")
 		[ -z "$places" ] || name_places "$folder" "$places"
+		if [ "$part" = ts ]; then trial_look "$1" "after name_places"; fi
 	else
 		# The two places React's ast-grep rules wait for, the core's folder, which the ESLint rule of the rulebook's
 		# own checker waits for (its pair sits under internal/core/), and the one of the cli's terminal questions.

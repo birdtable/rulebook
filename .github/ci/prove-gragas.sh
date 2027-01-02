@@ -34,6 +34,7 @@ jq -r 'select(.status == "active" and .strength == "must") | .id as $rule | (inp
 	| select(.tool == "gragas" and ((.entry // "") | startswith("record-") | not) and .pair != null and .severity != "off" and .severity != "warn") | "\($rule) \($part) \(.pair) \(.pair_path)"' \
 	rulebook/*/*/rules/*.jsonl >"$work/pairs"
 failed=0 ran=0
+trial_look ts-server "before the first ts-server side"
 # On a descriptor of its own, so that no tool reads the rest of the list as its input.
 while read -r rule part pair path <&3; do
 	ran=$((ran + 1))
