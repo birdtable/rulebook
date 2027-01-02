@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "peerDependencies": {
-    "zod": "catalog:"
+  "imports": {
+    "#rate": "./src/rate.ts"
   }
 }

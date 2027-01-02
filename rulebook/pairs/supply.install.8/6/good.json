@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "imports": {
-    "#total": "./src/total.ts",
-    "#rate": "./src/rate.ts"
+  "peerDependencies": {
+    "zod": "catalog:"
+  },
+  "catalog": {
+    "zod": "4.1.0"
   }
 }

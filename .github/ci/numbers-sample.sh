@@ -4,8 +4,7 @@
 # error; max-depth's number is ESLint's own, so the level alone holds it. Each limit has a bad file just over the
 # number and a good one at it, first without the project's lines and then with them. Then a component held to 150
 # lines; code.comments.3 raised to error, which ast-grep holds; code.duplication.4 raised to error, which knip holds;
-# and, printed and not judged, what gragas says of a line for a rule the project does not follow. It approves
-# plugins, so it runs on a hosted runner alone.
+# and the two pairs of code.deadcode.1 that need two files. It approves plugins, so it runs on a hosted runner alone.
 #
 # No part stops the next one: what cannot be judged is named, and every fault is listed at the end.
 #
@@ -297,26 +296,30 @@ else
 	skipped "code.duplication.4 with the line"
 fi
 
-echo "== printed, not judged: a line for go.style.5, a rule this project does not follow"
-# said <label>: preset --apply and check with the pin as it is, their exit codes and every word.
-said() {
-	local code=0
-	gg "$folder" preset --apply >"$work/said" 2>&1 || code=$?
-	echo "-- $1: preset --apply ended $code:"
-	cat "$work/said"
-	committed "$folder" "$1"
-	git -C "$folder" branch -q -f base HEAD
-	code=0
-	gg "$folder" check >"$work/said" 2>&1 || code=$?
-	echo "-- $1: check ended $code:"
-	cat "$work/said"
+echo "== code.deadcode.1: an enum member and a namespace member that nothing reads"
+# member <pair> <type> <bad|good> <wanted exit code> <name>: the rulebook's pair of two files in src, knip run as its
+# plugin wires it, narrowed to the type. The bad side has to name the member, the good one nothing.
+member() {
+	local code=0 side=$root/rulebook/pairs/code.deadcode.1/$1/$3
+	if lacks knip; then skipped "code.deadcode.1, $2, $3: it needs knip"; return; fi
+	cp "$side/src/index.ts" "$side/src/total.ts" "$folder/src/"
+	in_project "$folder" "$home" "$work/bin/npm/bin/knip" --config .gragas/presets/knip/knip.json --include "$2" --no-progress >"$work/knip.out" 2>&1 || code=$?
+	rm "$folder/src/index.ts" "$folder/src/total.ts"
+	echo "code.deadcode.1, $2, $3: knip ended $code:"
+	cat "$work/knip.out"
+	[ "$code" = "$4" ] || fault "code.deadcode.1, $2, $3: knip ended $code, wanted $4"
+	if [ "$3" = bad ]; then
+		grep -q -w -e "$5" "$work/knip.out" || fault "code.deadcode.1, $2, $3: $5 is not named"
+	fi
 }
 cp "$work/pin.before" "$pin"
-said "no line"
-jq '.change = [{"rule":"go.style.5","tool":"golangci-lint","key":"depguard","value":{"rules":{"no-assert":{"files":["$test"],"deny":[{"pkg":"github.com/stretchr/testify","desc":"ours"}]}}},"reason":"our list"}]' \
-	"$work/pin.before" >"$pin"
-said "a change line"
-jq '.level = [{"for":"rule:go.style.5","is":"error"}]' "$work/pin.before" >"$pin"
-said "a level line"
+if applied "the members of code.deadcode.1"; then
+	member 7 enumMembers bad 1 Right
+	member 7 enumMembers good 0 Right
+	member 8 namespaceMembers bad 1 unit
+	member 8 namespaceMembers good 0 unit
+else
+	skipped "the members of code.deadcode.1"
+fi
 
 finished=1
