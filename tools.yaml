@@ -33,10 +33,10 @@ squawk: {version: 2.75.0, linux_amd64: "sha256:def514307e277cb4cd3a9de2c5c7b8eb1
 lychee: {version: 0.24.2, linux_amd64: "sha256:1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"}
 goreleaser: {version: 2.20.7, linux_amd64: "sha256:64e922d54505a8ac65e01b8d494833092c28310c49f4601a41a9d5bc7cda8553"}
 changie: {version: 1.27.0, linux_amd64: "sha256:c913a4147606a1a4e692ae232b99af5b8c539416f5110d7e94cff431d0b3d685"}
-gragas: {commit: 166ba3eae54fb8d2457e84262f54caadb0c4ea98}
+gragas: {commit: 793969e73ce3b2ea74ebc32c6cc6079dd083c597}
 # gragas-plugins: the commit of its main that plugins are added from. A plugin's line below, and
 #   plugins/lock.json, move with the run of gragas plugin add that prints its digest.
-gragas-plugins: {commit: 61a08139212c9b3b38d13f499aa568205ac816fd}
+gragas-plugins: {commit: 854ef62e7c351baa87ac1ebc6f48d3c178c1a4e7}
 
 # The plugins plugins/lock.json holds. Each pin is a release of
 # birdtable/gragas-plugins: its tag, the tag's object and commit, and the
@@ -54,7 +54,7 @@ plugins:
   claude-code@1.0.0: {tag: claude-code/v1.0.0, object: untagged, commit: 26203324f39c0b350728fc79550e4ea6bb0f43c3, digest: "sha256:36f0a1291fc8ce02abb35945a03e3a57c7c9d8e31b2496ba16320b5974b45aed"}
   commitlint@4.0.0: {tag: commitlint/v4.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:30344f67153ab3b4a863228c7989b492f330c0a193987dd93087dd9b83dcaea7"}
   conftest@5.0.0: {tag: conftest/v5.0.0, object: untagged, commit: 29bd9a1e11d01511ae98e01b1abec0e0c151c13e, digest: "sha256:cdf5b46054a3ee45db04b8876143a1ee5a30676c2936e7589888aa68bfc733fc"}
-  cspell@4.0.0: {tag: cspell/v4.0.0, object: untagged, commit: 29bd9a1e11d01511ae98e01b1abec0e0c151c13e, digest: "sha256:4dced0aa5553293f45786e7421b74525c153eb512de62c789e2f63536096e4d8"}
+  cspell@4.0.0: {tag: cspell/v4.0.0, object: untagged, commit: 854ef62e7c351baa87ac1ebc6f48d3c178c1a4e7, digest: "sha256:379da6d6d31c81a08ff11dc7d34267f8956fce8a7be7691f91e97d35230f6eb9"}
   dependency-cruiser@5.0.0: {tag: dependency-cruiser/v5.0.0, object: untagged, commit: 29bd9a1e11d01511ae98e01b1abec0e0c151c13e, digest: "sha256:a0b58b79e9ca02e3184b00c07d31b430c614660fb468e1dbcee6e89603516d84"}
   eslint@5.2.0: {tag: eslint/v5.2.0, object: untagged, commit: da7b8dc53c3d50a6295725fd1a785b53126abe7f, digest: "sha256:019fa7319db8b777dcf626d6c557dbcc851f5911d7951641bc55c7b444886a46"}
   gitleaks@6.0.0: {tag: gitleaks/v6.0.0, object: untagged, commit: dac0206afcd07b8a3ab12ec07203fb384a39b099, digest: "sha256:41fa70a82caeee410d41b1ffcd70acdfa079e30539a8cd7cb00e1e17a4a1bb66"}

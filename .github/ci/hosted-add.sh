@@ -9,7 +9,6 @@ set -euo pipefail
 
 add_all
 print_patch
-added=$(git rev-parse HEAD)
 
 echo '=== promoted on this runner alone, for the proof'
 promote_all
@@ -26,10 +25,4 @@ for script in prove-lint prove-others prove-other; do
   # job's first step has done already, so each gets a RUNNER_TEMP of its own here.
   RUNNER_TEMP=$(mktemp -d "${RUNNER_TEMP:?}/$script.XXXXXX") timeout 20m bash ".github/ci/$script.sh" || failed+=("$script")
 done
-# hosted-promote.sh has never run. A try of it on this runner's own tree, after the proofs: its patch is not taken.
-echo '=== a try of hosted-promote.sh; the patch it prints is not to be taken'
-git checkout -q -- .
-git clean -fdqx
-git checkout -q "$added"
-timeout 10m bash .github/ci/hosted-promote.sh || failed+=(hosted-promote-try)
 [ "${#failed[@]}" = 0 ] || { echo "::error::red: ${failed[*]}. The patch above is not to be taken."; exit 1; }

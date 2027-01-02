@@ -17,8 +17,6 @@ jobs:
           # The whole history and the tags: rule promote counts a rule's trial from the release tags.
           fetch-depth: 0
           persist-credentials: false
-      # For this trial alone: the plugin lock of the pins in tools.yaml, written on this runner.
-      - run: bash .github/ci/hosted-try-lock.sh
       - run: bash .github/ci/prepare.sh
       # gragas signs each history entry with git's identity, and a runner has none. The run's own.
       - run: |
