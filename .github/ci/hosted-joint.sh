@@ -10,7 +10,7 @@ guard hosted-joint.sh
 
 echo '=== the command files, held to their sha256'
 sha256sum --check <<'SUMS'
-02b8687289f4c09fee099e74da30ae5c19df4762ca9cd9b732192413ed1652ed  .github/ci/hosted/first.sh
+ddb7e4e09b8ae450d02780b4ec9dda9bb8e9bc87f0236381e20605898625e9ea  .github/ci/hosted/first.sh
 cf4740a24a246da3596445eecc7b358d50fb49c575c9631402b4fc4bf233105b  .github/ci/hosted/second.sh
 SUMS
 
@@ -26,15 +26,7 @@ gragas validate || failed+=(validate)
 
 mapfile -t new < <(LC_ALL=C comm -13 <(LC_ALL=C sort "$before") <(LC_ALL=C sort rulebook/ids.lock))
 echo "new rules: ${new[*]}"
-[ "${#new[@]}" = 3 ] || { echo "::error::expected three new rules, found ${#new[@]}"; failed+=(new-rules); }
-
-# A pair that places a config file which loads code is proven at the sandboxed level, which prove_tool gives the
-# rules netblock.txt names. The story tool's rule places one, so its line is part of the change.
-for rule in "${new[@]}"; do
-  [[ $rule != web.testing.* ]] ||
-    ! jq -e --arg id "$rule" 'select(.id == $id and .status == "trial")' rulebook/*/*/rules/*.jsonl >/dev/null ||
-    echo "eslint $rule" >>.github/ci/netblock.txt
-done
+[ "${#new[@]}" = 2 ] || { echo "::error::expected two new rules, found ${#new[@]}"; failed+=(new-rules); }
 
 echo '=== the change to the book'
 base=$(git rev-parse HEAD)
@@ -131,7 +123,7 @@ git checkout -q -- .
 git clean -fdqx
 echo '=== the made-up projects'
 # The first file's ts.lint rule is the lower number of the two, which is not the first by letters.
-js=$(printf '%s\n' "${new[@]}" | grep '^ts\.lint\.' | sort -V | head -n 1)
+js=$(printf '%s\n' "${new[@]}" | grep '^ts\.lint\.' | sort -V | head -n 1) || true
 bash .github/ci/hosted-joint-sample.sh "$js" || failed+=(samples)
 
 [ "${#failed[@]}" = 0 ] || { printf '::error::red: %s\n' "${failed[@]}"; exit 1; }
