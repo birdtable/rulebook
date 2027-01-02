@@ -86,6 +86,32 @@ source_of() {
 	fi
 }
 
+# proofs_grid <joined file> <source sha> <out>: the grid of the file join-cells.sh wrote, where it is of that
+# commit. What that file says of itself is worth no more than the script that wrote it, so the commit is the
+# release's own. Messages go to stderr.
+proofs_grid() {
+	[ -f "$1" ] || { echo "::error::a release needs the proofs of its commit, and there is no file of them" >&2; return 1; }
+	jq -e --arg s "$2" '.source == $s' "$1" >/dev/null ||
+		{ echo "::error::the proofs are of $(jq -r .source "$1"), not of $2" >&2; return 1; }
+	jq -e '.grid.cells | type == "array" and length > 0' "$1" >/dev/null ||
+		{ echo "::error::the file of proofs holds no cell" >&2; return 1; }
+	jq .grid "$1" >"$3"
+}
+
+# proofs_carried <the release's proof.json> <grid>: the release holds every passing cell it was handed, and no
+# other. gragas leaves out a cell whose inputs are not the release's.
+proofs_carried() {
+	local passing='.cells[] | select(.result == "pass") | "\(.tool) \(.binding)"'
+	[ -f "$1" ] || { echo "::error::the release holds no proof.json" >&2; return 1; }
+	diff <(jq -r "$passing" "$2" | LC_ALL=C sort) <(jq -r "$passing" "$1" | LC_ALL=C sort) ||
+		{ echo "::error::the release does not hold the cells it was handed" >&2; return 1; }
+}
+
+# ages_compared <gragas release's plan>: gragas says of no tool that it could not compare the age of its cells.
+ages_compared() {
+	! grep -E "the age of .+'s proofs was not compared" <<<"$1" >&2
+}
+
 # main_ok <refuse or report> <what> <yes or no>: fails unless the answer is yes or the first word is report.
 main_ok() {
 	if [ "$3" != yes ] && [ "$1" != report ]; then
@@ -190,6 +216,57 @@ planned_number() {
 		return 1
 	fi
 	echo "${found##*/}"
+}
+
+# proved_rules <root>: "<rule id> <checker>" for each binding gragas release holds to a proof: its checker is one
+# of the rulebook's own, its rule isn't retired, and it is neither at off nor a review's (rung 6). go-analyzers is
+# Go source a project builds itself, and no proof loads it.
+proved_rules() {
+	local own
+	own=$(jq -cs '[.[] | select(.from == null and .name != "go-analyzers") | .name]' "$1/rulebook/checkers.jsonl") || return 1
+	jq -r --argjson own "$own" 'select(.status != "retired") | .id as $id | .bindings[]?
+		| select(.checker != null and (.checker | IN($own[])) and .severity != "off" and (.rung // 0) < 6)
+		| "\($id) \(.checker)"' "$1"/rulebook/*/*/rules/*.jsonl
+}
+
+# own_cells <rulebook folder> <grid> <file it writes>: each binding of proved_rules has its cell in the grid,
+# and each cell passes at isolated, the level our own checkers load at, or above. A cell does not say which
+# binding of its rule and tool it is of, so all of them are counted and all their cells judged.
+own_cells() {
+	local own want
+	own=$(jq -cs '[.[] | select(.from == null and .name != "go-analyzers") | .name]' "$1/rulebook/checkers.jsonl") || return 1
+	want=$(jq -cs --argjson own "$own" '[.[] | select(.status != "retired") | .id as $id | .bindings[]?
+		| select(.severity != "off" and (.rung // 0) < 6)
+		| {rule: $id, tool, own: (.checker != null and (.checker | IN($own[]))), pair} | select(.own or .pair != null)]
+		| group_by([.rule, .tool]) | map(select(any(.[]; .own)) | {rule: .[0].rule, tool: .[0].tool, n: length})' \
+		"$1"/rulebook/*/*/rules/*.jsonl) || return 1
+	jq -r --argjson want "$want" '. as $grid | if ($want | length) == 0 then empty else
+		$want[] | . as $w | [$grid.cells[] | select(.tool == $w.tool and (.binding | startswith($w.rule + "#")) and .reason != "no pair")]
+		| select(length < $w.n or (all(.result == "pass" and (.reached_level | IN("isolated", "sandboxed"))) | not))
+		| "\($w.rule) under \($w.tool) is not proven" end' "$2" >"$3" || return 1
+	[ ! -s "$3" ] || { sed 's/^/::error::/' "$3" >&2; return 1; }
+}
+
+# own_proven <rulebook folder> <prove's exit> <its --json report> <grid>: gragas prove ends on findings for every
+# binding with a checker, its cell being below the level governance names, so the grid's cells judge the proof.
+# Of the other ends only done goes on.
+own_proven() {
+	if [ "$2" != 0 ]; then
+		{ [ "$2" = 1 ] && jq -e '.ended == "findings"' "$3" >/dev/null; } ||
+			{ echo "::error::gragas prove ended $2, and not on its findings" >&2; return 1; }
+	fi
+	own_cells "$1" "$4" "$3.unproven"
+}
+
+# keep_proof_out <clone> <checker>...: the clone's own exclude file takes exactly what a proof of those checkers
+# leaves there, so records_only sees every other file as before. The files stay on disk, where gragas reads them.
+keep_proof_out() {
+	local clone=$1 name
+	shift
+	{
+		printf '/node_modules/\n/rulebook/proof/grid.json\n'
+		for name in "$@"; do printf '/checkers/%s/dist/\n' "$name"; done
+	} >>"$clone/.git/info/exclude"
 }
 
 # records_only <clone>: the changed files are history.jsonl and rulebook.json, no more and no fewer. The pull
@@ -310,10 +387,54 @@ def line_fault($b; $id; $is; $today):
 	else null end;
 '
 
-# pairs_green <sha>: of an answer to "the runs of pairs.yml" on stdin, newest first, the newest run at <sha>
-# ended success. No run, and a run that has not ended, are red.
-pairs_green() {
-	jq -e --arg s "$1" '[.workflow_runs[] | select(.head_sha == $s)] | first | .conclusion == "success"' >/dev/null
+# pairs_record <sha>: of an answer to "the runs of pairs.yml" on stdin, newest first, the id of the newest run of
+# the commit that was dispatched on main of this repository. Red unless that run ended success. A run of another
+# commit, branch, event or repository is no record.
+pairs_record() {
+	jq -er --arg s "$1" '[.workflow_runs[] | select(.head_sha == $s and .event == "workflow_dispatch"
+		and .head_branch == "main" and .head_repository.full_name == "birdtable/rulebook")] | first
+		| select(.conclusion == "success") | .id'
+}
+
+# The tools pairs.yml uploads a record for.
+pairs_tools="actionlint agnix ast-grep changie commitlint dependency-cruiser eslint golangci-lint goreleaser gragas jscpd knip lychee rulebook-checks squawk stylelint syncpack tsc zizmor"
+
+# pairs_names: of an answer to "the artifacts of a run" on stdin, the tools whose pairs ran, on one line. An
+# artifact pairs-ran-<name> of a name that is no tool of the list is red.
+pairs_names() {
+	local names name
+	names=$(jq -r '.artifacts[] | select(.expired == false) | .name | select(startswith("pairs-ran-")) | ltrimstr("pairs-ran-") | @json') || return 1
+	while IFS= read -r name; do
+		[ -n "$name" ] || continue
+		name=${name#\"} name=${name%\"}
+		if [[ " $pairs_tools " != *" $name "* ]] || [[ $name == *" "* ]]; then
+			echo "::error::the pairs record names '$name', which is no tool of the list" >&2
+			return 1
+		fi
+		echo "$name"
+	done <<<"$names" | sort -u | paste -sd ' ' -
+	return "${PIPESTATUS[0]}"
+}
+
+# rules_at_release <repository> <source sha> <tools whose pairs ran> <new folder> <today>: red for a rule that is
+# worse than at the previous release, and the whole count printed by name. The rules and the list are the source
+# commit's. The list and rules before are those of the only parent of the previous release's tag, whose own tree
+# holds no .github. That release's pairs are read as run.
+rules_at_release() {
+	local src=$1 sha=$2 ran=$3 at=$4 today=$5 tag parent tree list=.github/ci/unheld-rules.jsonl
+	tag=$(previous_tag "$src") || return 1
+	parent=$(git -C "$src" rev-parse "$tag^{commit}^") || return 1
+	tree=$(git -C "$src" rev-parse "$sha^{tree}") || return 1
+	mkdir -p "$at/before" "$at/now" || return 1
+	git -C "$src" archive "$parent" rulebook "$list" | tar -x -C "$at/before" || return 1
+	git -C "$src" archive "$sha" rulebook "$list" | tar -x -C "$at/now" || return 1
+	: >"$at/proven"
+	standing_of "$tree" "$at/now/rulebook/pairs" "$at/proven" "$at/now/rulebook" "$ran" >"$at/now.json" || return 1
+	held_count "$at/now.json" "the release" || return 1
+	standing_of before "$at/before/rulebook/pairs" "$at/proven" "$at/before/rulebook" "$pairs_tools" >"$at/before.json" || return 1
+	held_count "$at/before.json" "the previous release" || return 1
+	rules_held report "$today" "$tree" "$at/now/rulebook" "$at/now.json" "$at/now/$list" \
+		"$at/before/rulebook" "$at/before.json" "$at/before/$list"
 }
 
 # unheld <book_of's file> <standing> <list> <today> <tree> <mode>: every active must rule that no check holds and
@@ -407,7 +528,7 @@ reaches_less() {
 	| select(reach != ($r | reach)) | "\($r.id): was \($r | reach | tojson), is \(reach | tojson)"'
 }
 
-# standing_of <tree> <pairs folder> <proven ids> <rulebook folder>: the standing file rules_held reads, one row for
+# standing_of <tree> <pairs folder> <proven ids> <rulebook folder> [<tools whose pairs ran>]: the standing file rules_held reads, one row for
 # each active must rule, from its line alone. It is gragas's derivation (internal/core/link/derive.go at the pin),
 # with "has a pair" in place of "its pair passed", which only a proof grid can say:
 # - a binding that is off counts for nothing;
@@ -418,18 +539,19 @@ reaches_less() {
 # gragas check, which the ci job runs, and verdict needs that job.
 # <proven ids> holds, one a line, the rules whose ast-grep pairs all passed. A rule with no pair folder has no pair.
 # One enforced by ast-grep did not run unless it is in that file. Pairs of any other tool are not judged here, under
-# the tools' names.
+# the tools' names, unless the tool is one of <tools whose pairs ran>, ast-grep among them.
 standing_of() {
-	local tree=$1 pairs=$2 proven=$3 book=$4 with
+	local tree=$1 pairs=$2 proven=$3 book=$4 named=${5:-} with
 	with=$(cd "$pairs" && find . -mindepth 2 -maxdepth 2 -type d | cut -d/ -f2 | sort -u | jq -R . | jq -s .) || return 1
-	cat "$book"/*/*/rules/*.jsonl | jq -s --arg tree "$tree" --argjson with "$with" --rawfile proven "$proven" '
+	cat "$book"/*/*/rules/*.jsonl | jq -s --arg tree "$tree" --argjson with "$with" --rawfile proven "$proven" --arg named "$named" '
 		($proven | split("\n")) as $ran
+		| ($named | split(" ")) as $told
 		| {tree: $tree, knows_warns: true, rules: [.[] | select(.status == "active" and .strength == "must") | . as $r
 			| [$r.bindings[]? | select(.severity != "off")] as $on
 			| [$on[] | select(.rung < 6 and (.pair // 0) > 0)] as $checks
 			| [$checks[] | select((.severity // "") | . == "" or . == "error") | .tool] as $strong
 			| any($on[]; .rung == 6 and (.pair as $p | any($r.pairs[]?; .number == $p))) as $reviewed
-			| ($strong | unique) as $tools
+			| (($strong | unique) - $told) as $tools
 			| ($tools - ["ast-grep"]) as $others
 			| {id: $r.id, question: any($on[]; .tool == "review")}
 			+ if ($strong | length) > 0 then {standing: "enforced"}
@@ -452,8 +574,9 @@ held_count() {
 }
 # rules_held <compare|report|refuse> <today> <tree> <now folder> <now standing> <now list> <before folder>
 # <before standing> <before list>: compare is for a pull request, red only for what is worse than before;
-# report prints the whole count and is red only for what is worse; refuse is red for the whole count too.
-# No release calls report or refuse yet. report is a passing stage: it is taken out whole, never switched.
+# report, the release's (rules_at_release), prints the whole count and is red only for what is worse, a held rule
+# whose pair has no record among it; refuse is red for the whole count too. No release calls refuse yet. No switch or variable goes round
+# the gate. report is a passing stage: it is taken out whole, never switched.
 # At a release the list before is the one in the only parent of the previous release's tag (one_parent),
 # read by git: the tag's own tree holds no .github.
 rules_held() {
@@ -500,7 +623,7 @@ rules_held() {
 		fi
 		bad=$(worse "$tmp/before" "$tmp/now" "$list_before" "$list") || return 1
 		reaches_less "$tmp/before" "$tmp/now" || return 1
-		if [ "$mode" = compare ]; then
+		if [ "$mode" != refuse ]; then
 			# Only the rules unheld now and not before. The tree of "before" is its own.
 			was=$(unheld "$tmp/before" "$standing_before" "$list_before" "$today" "$(jq -r .tree "$standing_before")" compare) || return 1
 			bad+=$'\n'$(awk -F: 'NR == FNR { old[$1] = 1; next } !($1 in old)' <(echo "$was") <(echo "$refused"))
@@ -515,8 +638,6 @@ rules_held() {
 		echo "::error::cannot read the rules of $before"
 		return 1
 	fi
-	# report, which no release calls yet, takes every pair to have run: a missing record is red, the count is not.
-	[ "$mode" != report ] || bad+=$'\n'$(sed -n '/: the record of its pair is missing$/p' <<<"$refused")
 	[ "$mode" != refuse ] || bad+=$'\n'$refused
 	bad=$(sort -u <<<"$bad" | sed '/^$/d') || return 1
 	local status=0
@@ -525,7 +646,7 @@ rules_held() {
 		status=1
 	fi
 	# The number is report's last line, so that a passing step does not read as every rule being held.
-	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules"
+	[ "$mode" != report ] || echo "$(grep -c . <<<"$refused") unheld of $total active must rules. The release does not refuse them yet, only what got worse since the previous release."
 	return "$status"
 }
 
@@ -589,4 +710,27 @@ shipped_pins() {
 		two=$(printf 'plugin.json\nplugin.wasm\n' | bundle_sum "$folder") || return 1
 		printf '%s %s\n' "$ref" "$two"
 	done <<<"$2"
+}
+
+# release_differs <project> <repository> <tag>: what to say where init refuses the installed release. gragas names no
+# file, so this names each one the package adds, lacks or holds differently against the tag's tree. The package's own
+# node_modules at its root is left out. It prints nothing where the project names no release, and judges nothing.
+release_differs() {
+	local at=$1/node_modules/gragas-rules top lists listed
+	grep -q -F '"gragas-rules"' "$1/package.json" 2>/dev/null || return 0
+	[ -d "$at" ] || { echo "release_differs: no $at"; return 0; }
+	lists=$(mktemp -d "${TMPDIR:-/tmp}/differs.XXXXXX") || return 0
+	git -C "$2" -c core.quotePath=false ls-tree -r --full-tree "$3" |
+		awk -F'\t' '{ split($1, f, " "); print $2 "\t" f[3] }' >"$lists/tag"
+	# The project is a git repository of its own, where git reads a relative name from its root: each file is named whole.
+	top=$(cd "$at" && pwd) || return 0
+	(cd "$at" && find . -path ./node_modules -prune -o \( -type f -o -type l \) -print) | sed 's|^\./||' >"$lists/paths"
+	sed "s|^|$top/|" "$lists/paths" | git hash-object --no-filters --stdin-paths |
+		paste "$lists/paths" - >"$lists/package"
+	listed=$(awk -F'\t' 'NR == FNR { want[$1] = $2; next }
+		!($1 in want) { print "added: " $1; next }
+		{ if (want[$1] != $2) print "different: " $1; delete want[$1] }
+		END { for (path in want) print "missing: " path }' "$lists/tag" "$lists/package" | LC_ALL=C sort)
+	echo "release_differs: $at against $3:"
+	echo "${listed:-no file is missing, added or different}"
 }

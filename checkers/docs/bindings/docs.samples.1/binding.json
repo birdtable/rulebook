@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-samples-1-untested-step",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "guides/install.md",
+    "options": {
+      "places": {
+        "install-guides": null
+      }
+    },
+    "fills": {
+      "/places/install-guides": "install-guides"
+    },
+    "unbound": "Needs the place install-guides, which the rulebook-checks plugin does not write yet.",
+    "misses": "Only that a test file names the guide: not that it runs the blocks. Imports and compiling of code fences are not checked."
+  }
+]

@@ -1,0 +1,7 @@
+on: [push]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gen all
+      - run: git diff --exit-code

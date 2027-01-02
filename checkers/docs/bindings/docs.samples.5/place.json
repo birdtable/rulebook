@@ -1,0 +1,24 @@
+[
+  {
+    "example": [
+      "profiles/*.md"
+    ],
+    "line": "The profile pages of the projects.",
+    "place_id": "profiles",
+    "shape": "paths"
+  },
+  {
+    "example": "profile-headings.json",
+    "line": "The fixed headings of a profile page.",
+    "one": true,
+    "place_id": "profile-headings",
+    "shape": "paths"
+  },
+  {
+    "example": "projects.json",
+    "line": "The list of the projects.",
+    "one": true,
+    "place_id": "project-list",
+    "shape": "paths"
+  }
+]

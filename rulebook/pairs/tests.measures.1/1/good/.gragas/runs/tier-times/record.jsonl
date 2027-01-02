@@ -1,0 +1,4 @@
+{"form":1,"items":3,"kind":"test","id":"tier-times","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:29Z","ended":"2026-12-30T15:28:29Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"tier-time","tier":"fast","millis":0,"load":259,"cpu_millis":0,"by":"run"}
+{"item":"measured-release","tag":"v1.0.0","measured":true}
+{"item":"measured-release","tag":"v1.1.0","measured":true}

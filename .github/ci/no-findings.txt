@@ -1,0 +1,5 @@
+# The tools whose locked plugin gives gragas no findings, so that no cell is made for their pairs. join-cells.sh
+# holds this list to the plugins' manifests, exact both ways, and to the jobs that run those pairs.
+changie
+goreleaser
+rulebook-checks

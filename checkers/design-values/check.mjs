@@ -53,15 +53,49 @@ function luminance(value, name) {
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-// Every role of the given kinds against every ground it names, in every mode.
-function contrast(x, kinds, floor) {
+function tokenRoles(x) {
 	const path = place(x, "tokens");
 	const roles = json(x.files, path).roles;
 	if (!roles) throw new NotJudged(`${path} holds no roles`);
 	const odd = Object.entries(roles).filter(([, role]) => !KINDS.includes(role.kind));
 	if (odd.length) x.skip(`${odd.map(([name, role]) => `${name} (${role.kind ?? "no kind"})`).join(", ")}: not one of the kinds ${KINDS.join(", ")}`);
+	return { path, roles };
+}
+
+function modesOf(x) {
 	const { modes } = x.set;
 	if (!Array.isArray(modes) || !modes.length) throw new NotJudged("modes names no mode");
+	return modes;
+}
+
+// Every text and status role says which roles it may sit on: the list the contrast check reads.
+function grounds(x) {
+	const { path, roles } = tokenRoles(x);
+	const asked = Object.entries(roles).filter(([, role]) => ["status", "text"].includes(role.kind));
+	if (asked.length === 0) throw new NotJudged(`${path} holds no text or status role`);
+	for (const [name, role] of asked) {
+		const line = lineOf(x.files[path], `"${name}"`);
+		if (!Array.isArray(role.on) || role.on.length === 0) x.at(path, line, `${name} names no ground it may sit on`);
+		else for (const on of role.on.filter((on) => !own(roles, on))) x.at(path, line, `${name} is on ${on}, which is no role`);
+	}
+}
+
+// Every role has a value in every mode.
+function everyMode(x) {
+	const { path, roles } = tokenRoles(x);
+	if (Object.keys(roles).length === 0) throw new NotJudged(`${path} holds no role`);
+	const modes = modesOf(x);
+	for (const [name, role] of Object.entries(roles)) {
+		for (const mode of modes) {
+			if (typeof role[mode] !== "string" || role[mode] === "") x.at(path, lineOf(x.files[path], `"${name}"`), `${name} has no value for ${mode}`);
+		}
+	}
+}
+
+// Every role of the given kinds against every ground it names, in every mode.
+function contrast(x, kinds, floor) {
+	const { path, roles } = tokenRoles(x);
+	const modes = modesOf(x);
 	const asked = Object.entries(roles).filter(([, role]) => kinds.includes(role.kind) && role.on?.length);
 	if (asked.length === 0) throw new NotJudged(`${path} holds no ${kinds.join(" or ")} role with a ground`);
 	const loose = Object.entries(roles).filter(([, role]) => kinds.includes(role.kind) && !role.on?.length);
@@ -114,6 +148,8 @@ function hashes(x) {
 export const ENTRIES = {
 	"web-accessibility-15": (x) => contrast(x, ["border", "graphic", "ring"], () => 3),
 	"web-tokens-8": (x) => contrast(x, ["text", "status"], (role) => (role.large ? 3 : 4.5)),
+	"web-tokens-9": grounds,
+	"web-tokens-18": everyMode,
 	"web-content-8-colours": colours,
 	"web-content-8-hashes": hashes,
 };

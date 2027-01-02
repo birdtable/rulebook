@@ -1,0 +1,26 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/framework-packs",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/modules.json",
+    "options": {
+      "places": {
+        "manifests": null,
+        "moduleAllow": null,
+        "packs": null
+      }
+    },
+    "fills": {
+      "/places/manifests": "manifests",
+      "/places/moduleAllow": "module-allow",
+      "/places/packs": "rule-packs"
+    },
+    "unbound": "Needs the places manifests, moduleAllow and packs, which the rulebook-checks plugin does not write yet.",
+    "misses": "Every direct requirement of go.mod, and every name under dependencies of package.json, is asked for a pack: whether it is a framework is not told apart. devDependencies are not read. A pack that no allow record names is not found. That a pack's plants are run or turn red is not seen."
+  }
+]

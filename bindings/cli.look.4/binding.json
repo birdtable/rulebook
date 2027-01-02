@@ -1,0 +1,49 @@
+{
+ "id": "cli.look.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "cli-look-4-colour-literal",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal",
+      "regex": "\\\\(x1[bB]|033|u001[bB])|^\"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\"$"
+     },
+     {
+      "kind": "raw_string_literal",
+      "regex": "\\\\(x1[bB]|033|u001[bB])|^\"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\"$"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/cli/list/list.go",
+   "misses": "An escape or hex colour string in Go outside the look module and tests. Size and spacing literals are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}",
+     null
+    ],
+    "language": "go",
+    "message": "cli.look.4: colours and escape strings come from the shared look module (rulebook program/cli, look)"
+   },
+   "fills": {
+    "/ignores/2": "look-module"
+   }
+  }
+ ]
+}

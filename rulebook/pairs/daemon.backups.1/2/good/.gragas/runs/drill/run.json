@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"appd","version":"1.0.0","args":["restore-drill"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":310,"sha256":"4c043a2f90f9ad5b0f2bc79bbf4a3808f72f5e9ffed1fe99b084b5aa0d1c1830"}]}]}

@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-twice-delivered",
+  "value": "twice-delivered",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/twice-delivered/record.jsonl",
+  "misses": "One message is delivered twice; what counts as the consumer's state is the config's word."
+}

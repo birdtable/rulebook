@@ -10,6 +10,7 @@ tester.run("owned-events", ownedEvents, {
     { code: `other.publish("x.y"); bus.publish(name, data);`, options },
   ],
   invalid: [
+    { code: `this.bus.publish("shop.orders.made.v1", data);`, options: [{ families: ["shop.order"], calls: ["this.bus.publish"] }], errors: unknown },
     { code: `bus.publish("shop.orders.made.v1", data);`, options, errors: unknown },
     { code: `bus.publish("shop.orders.made.v1", data);`, errors: unknown },
   ],

@@ -1,9 +1,11 @@
 // The journey settings: two engines, at 1440 and 390 px, in light and dark. A
 // focused, skipped, expected-to-fail or retried test fails the run (no-skip.mjs).
-//
-//   // playwright.config.mjs
-//   import { journeys } from "./held/playwright/shared.mjs";
-//   export default journeys({ testDir: "journeys", webServer: { ... } });
+
+/*
+ *   // playwright.config.mjs
+ *   import { journeys } from "./held/playwright/shared.mjs";
+ *   export default journeys({ testDir: "journeys", webServer: { ... } });
+ */
 import { defineConfig } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 

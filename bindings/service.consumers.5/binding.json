@@ -1,0 +1,43 @@
+{
+ "id": "service.consumers.5",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-consumers-5-release-outside-finally",
+   "value": {
+    "kind": "call_expression",
+    "regex": "^[\\w.]+\\.release\\(\\)$",
+    "not": {
+     "inside": {
+      "stopBy": "end",
+      "kind": "finally_clause"
+     }
+    }
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "src/jobs.ts",
+   "misses": "A release() call that is not inside a finally block, in src/. A resource never released, end() and close(), and Go are not seen.",
+   "options": {
+    "files": [
+     "src/**/*.ts"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "typescript",
+    "message": "service.consumers.5: release a resource in finally (rulebook data/service, consumers)"
+   }
+  }
+ ]
+}

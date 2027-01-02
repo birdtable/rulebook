@@ -1,0 +1,7 @@
+{
+  "example": "gate/plants.json",
+  "line": "The list of the lint rules that have a planted violation, as JSON.",
+  "one": true,
+  "place_id": "lint-plants-list",
+  "shape": "paths"
+}

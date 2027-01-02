@@ -1,0 +1,7 @@
+{
+  "name": "app",
+  "private": true,
+  "devDependencies": {
+    "vitest": "4.0.0"
+  }
+}

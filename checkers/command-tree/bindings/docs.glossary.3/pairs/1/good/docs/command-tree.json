@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "path": "shop order add",
+      "state": "built",
+      "flags": [],
+      "exits": [
+        {
+          "code": 3,
+          "word": "not-found"
+        }
+      ]
+    },
+    {
+      "path": "shop order list",
+      "state": "built",
+      "flags": [],
+      "exits": [
+        {
+          "code": 3,
+          "word": "not-found"
+        }
+      ]
+    }
+  ]
+}

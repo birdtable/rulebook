@@ -1,0 +1,1 @@
+{"checks":[{"command":"revert revert.json","rule":"daemon.lifecycle.1","wired":{"file":".github/workflows/ci.yml","name":"revert"}}],"format":1}

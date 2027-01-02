@@ -1,0 +1,9 @@
+{"form":1,"items":8,"kind":"test","id":"ladder","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:33Z","ended":"2026-12-30T15:28:33Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"admission","tests":["adds"]}
+{"item":"ladder-step","test":"adds","step":"build","result":"pass"}
+{"item":"ladder-step","test":"adds","step":"file-order","result":"pass"}
+{"item":"ladder-step","test":"adds","step":"shuffle","seed":1,"result":"pass"}
+{"item":"ladder-step","test":"adds","step":"shuffle","seed":2,"result":"pass"}
+{"item":"ladder-step","test":"adds","step":"break","result":"pass"}
+{"item":"ladder-step","test":"adds","step":"budget","result":"pass"}
+{"item":"ladder-step","test":"adds","step":"repeat","result":"pass"}

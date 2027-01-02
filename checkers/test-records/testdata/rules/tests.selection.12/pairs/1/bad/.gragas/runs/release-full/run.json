@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"release-full","version":"1.0.0","args":["releases.jsonl"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":509,"sha256":"1fa24627e62ea30cb26cc9ef222ae72843a31a0d0a072713056660c5f7f7941d"}]}]}

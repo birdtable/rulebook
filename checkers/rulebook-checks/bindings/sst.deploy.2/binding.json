@@ -1,0 +1,22 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "infra-plan/sst-deploy-2-plan",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "push",
+    "pair": 1,
+    "pair_path": "sst-plan.json",
+    "options": {
+      "made": {
+        "plan": null
+      }
+    },
+    "fills": {
+      "/made/plan": "sst-plan"
+    },
+    "unbound": "Needs the place sst-plan, which the rulebook-checks plugin does not write yet.",
+    "misses": "Reads the plan a step before it wrote with sst diff --json; no step, no judgement. The kinds of state it knows are AWS and Cloudflare databases, buckets, queues, streams and identities; another kind passes. A recorded exit is a waiver. That sst diff lists a deletion is read from its source and not yet seen on a real run. The deploy guard is the rule's other half, bound apart."
+  }
+]

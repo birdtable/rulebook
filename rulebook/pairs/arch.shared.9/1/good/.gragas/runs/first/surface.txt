@@ -1,0 +1,2 @@
+func Send(Message) error stable
+func Peek() Message experimental

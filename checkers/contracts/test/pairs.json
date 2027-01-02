@@ -1,0 +1,12 @@
+[
+	{"entry":"event-envelope","pair":"service.events.4/1","path":"events/placed.json"},
+	{"entry":"event-one-definition","pair":"service.events.1/1","path":"events/placed-copy.json"},
+	{"entry":"place-words","pair":"service.contract.19/1","path":"api/openapi.json"},
+	{"entry":"unit-names","pair":"service.contract.20/1","path":"api/openapi.json"},
+	{"entry":"contract-break","pair":"service.contract.2/1","path":"api/openapi.json"},
+	{"entry":"contract-break","pair":"service.contract.1/1","path":"api/openapi.json"},
+	{"entry":"event-break","pair":"service.evolution.2/1","path":"events/placed.json"},
+	{"entry":"example-pins","pair":"service.contract.15/1","path":"pins/shop.json"},
+	{"entry":"route-callers","pair":"daemon.access.1/1","path":"api/openapi.json"},
+	{"entry":"supply-bumps-4","pair":"supply.bumps.4/1","path":"CHANGELOG.md"}
+]

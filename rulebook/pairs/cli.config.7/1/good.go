@@ -1,6 +1,6 @@
 package ledger
 
-// Check takes what the command package would give it.
-func Check(v int) int {
-	return v
+// Limit is the most entries a run reads.
+func Limit(configured int) int {
+	return configured
 }

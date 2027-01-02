@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+shellcheck tools/leak.sh
+node --check tools/count.mjs
+node --test tools/

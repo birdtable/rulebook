@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-hidden-stays-hidden",
+  "value": "hidden-stays-hidden",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/hidden-stays-hidden/record.jsonl",
+  "misses": "What each caller may see, and which state each refused request meets, are the config's word."
+}

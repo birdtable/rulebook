@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-edit-lint",
+  "value": "edit-lint",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/edit-lint/record.jsonl",
+  "misses": "The time is measured. Whether the engine was warm, whether the lint reads types and which command lints a file after an edit are the project's word."
+}

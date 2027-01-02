@@ -1,0 +1,10 @@
+[
+  {
+    "example": [
+      "docs/decisions/**"
+    ],
+    "line": "The files that hold the decision records.",
+    "place_id": "decisions",
+    "shape": "paths"
+  }
+]

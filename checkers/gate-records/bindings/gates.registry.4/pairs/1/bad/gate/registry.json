@@ -1,0 +1,14 @@
+{
+  "rules": [
+    {
+      "id": "shop.money.1",
+      "owner": [
+        "web",
+        "api"
+      ]
+    },
+    {
+      "id": "shop.money.2"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+ "id": "service.authz.13",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "service-authz-13-plain-secret-column",
+   "value": {
+    "any": [
+     {
+      "kind": "interpreted_string_literal",
+      "regex": "(?i)insert\\s+into\\s+[\\w.]+\\s*\\([^)]*\\b((plain|plaintext|raw|clear|cleartext)_(token|secret|password|api_key)|(token|secret|password|api_key)_(plain|plaintext|raw|clear|cleartext))\\b[^)]*\\)"
+     },
+     {
+      "kind": "raw_string_literal",
+      "regex": "(?i)insert\\s+into\\s+[\\w.]+\\s*\\([^)]*\\b((plain|plaintext|raw|clear|cleartext)_(token|secret|password|api_key)|(token|secret|password|api_key)_(plain|plaintext|raw|clear|cleartext))\\b[^)]*\\)"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/tokens.go",
+   "misses": "An insert in a Go string into a column whose name says the value is plain, such as plain_token or password_raw. A column named token, password or secret may hold a hash or an encrypted value and passes; updates, TypeScript, showing a token once and where the key comes from are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "go",
+    "message": "service.authz.13: a token is stored only as a hash, a kept secret encrypted (rulebook data/service, authz)"
+   }
+  }
+ ]
+}

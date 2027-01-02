@@ -1,0 +1,15 @@
+{
+  "ok": {
+    "ran": true,
+    "findings": [
+      {
+        "key": "planted-word",
+        "message": "A planted word",
+        "path": "long.txt",
+        "line": 3150,
+        "column": 2,
+        "severity": "error"
+      }
+    ]
+  }
+}

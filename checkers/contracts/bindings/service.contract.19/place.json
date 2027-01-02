@@ -1,0 +1,10 @@
+[
+  {
+    "example": [
+      "api/*.json"
+    ],
+    "line": "The API contract and the schema files of its answers, as JSON.",
+    "place_id": "answer-schemas",
+    "shape": "paths"
+  }
+]

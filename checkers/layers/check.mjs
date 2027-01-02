@@ -7,6 +7,7 @@ import { family } from "./family.mjs";
 import { enforced } from "./enforced.mjs";
 import { composition } from "./composition.mjs";
 import { domains } from "./domains.mjs";
+import { moduleGraph } from "./graph.mjs";
 import { newWays } from "./new-ways.mjs";
 import { corePure, oneAdapter, publicEntry, storeSeam } from "./imported.mjs";
 
@@ -15,6 +16,7 @@ export const DEFAULTS = {
 	skipped: ["generated", "node_modules", "testdata", "vendor"],
 	sources: [".astro", ".cjs", ".cts", ".go", ".js", ".jsx", ".mjs", ".mts", ".svelte", ".ts", ".tsx", ".vue"],
 	portsFolder: "ports",
+	"graph-binds-from": 6,
 	"core-layer": "core",
 	"entry-layer": "entry",
 	tests: ["**/*_test.go", "**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**"],
@@ -40,6 +42,7 @@ export const ENTRIES = {
 	"arch-ports-1": corePure,
 	"arch-ports-6": oneAdapter,
 	"arch-layers-5": publicEntry,
+	"arch-layers-8": moduleGraph,
 	"store-seams-1": storeSeam,
 };
 
@@ -47,6 +50,10 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 // The places and options that hold path patterns: tables of them, or lists of them.
 const PATTERNS = ["layers", "library-adapters", "domain-modules", "port-files", "module-manifests", "manifests", "app-shell"];
+
+// Whether every path of the pattern is one of the old pattern. Only what is plain is told: the same text, or
+// anything under a folder the old one took whole.
+const within = (pattern, old) => pattern === old || old === "**" || (old.endsWith("/**") && pattern.startsWith(old.slice(0, -2)));
 
 function context(input, options, places, made, found, unjudged, notes, entry, had) {
 	// A place the program has not filled leaves the entry unjudged.
@@ -80,6 +87,15 @@ function context(input, options, places, made, found, unjudged, notes, entry, ha
 		moved(...keys) {
 			const whys = keys.map((key) => renamed(had, key, written[key])).filter(Boolean);
 			for (const reason of new Set(whys)) unjudged.push({ entry, reason });
+		},
+		// In a table where taking in more is the weaker way, the rows the merge base had that take in more now.
+		widened(key) {
+			const reason = had === null ? renamed(had, key, written[key]) : undefined;
+			if (reason) unjudged.push({ entry, reason });
+			for (const [row, patterns] of Object.entries(had?.[key] ?? {})) {
+				const more = [written[key]?.[row] ?? []].flat().filter((p) => ![patterns].flat().some((old) => within(p, old)));
+				if (more.length) unjudged.push({ entry, reason: `the ${key} row of ${row} takes in ${more.join(" and ")}, which it did not at the merge base` });
+			}
 		},
 		files: input.files,
 		before: input.before,

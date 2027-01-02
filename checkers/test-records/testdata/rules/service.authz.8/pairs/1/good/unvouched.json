@@ -1,0 +1,37 @@
+{
+  "serve": [
+    "python3",
+    "-I",
+    "daemon.py"
+  ],
+  "base": "http://127.0.0.1:18442",
+  "ready": "/ready",
+  "catalogue": "access.json",
+  "list": [
+    "cat",
+    "access.json"
+  ],
+  "refusals": [
+    "401",
+    "404"
+  ],
+  "paths": {},
+  "uncatalogued": [
+    {
+      "method": "GET",
+      "route": "/debug"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "route": "/jobs",
+      "headers": {
+        "X-Person": "a"
+      },
+      "listener": "own",
+      "identities": 1
+    }
+  ],
+  "listeners": {}
+}

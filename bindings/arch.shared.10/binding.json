@@ -1,0 +1,32 @@
+{
+ "id": "arch.shared.10",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "rulebook-checks",
+   "target": "source",
+   "entry": "structure/arch-shared-10",
+   "severity": "error",
+   "rung": 3,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "shared/clock/README.md",
+   "misses": "A shared part with no README or no line in the listing. Two live consumers, one concern, and that the README names an owner are not checked.",
+   "options": {
+    "places": {
+     "sharedParts": null,
+     "listing": null
+    }
+   },
+   "fills": {
+    "/places/sharedParts": "shared-parts",
+    "/places/listing": "shared-listing"
+   }
+  }
+ ]
+}

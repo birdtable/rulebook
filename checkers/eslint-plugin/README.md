@@ -15,7 +15,10 @@ rule and what to write instead.
 | `rulebook/owned-events` | service.events.3 | a publish of an event family the service does not own |
 | `rulebook/registered-events` | service.outbox.6 | an outbox write of an event with no schema |
 | `rulebook/runtime-globals` | ts.lint-config.6 | a plain script linted without the runtime's globals |
+| `rulebook/inline-directive` | astro.lint.1 | `is:inline` in an `.astro` file that is not listed |
 | `rulebook/compares-contract` | daemon.lifecycle.3 | a page client that never compares the contract number |
+| `rulebook/parsed-signatures` | ts.type-safety.5 | an export whose signature names `any`, `unknown`, raw JSON or an untyped record |
+| `rulebook/terminal-question` | cli.environment.3 | a question to the terminal outside the render code, one asked as a module loads or straight in `main`, and one with no limit on the wait |
 
 Use it in a flat config:
 
@@ -84,13 +87,48 @@ write given as one object, nor a call written another way than `calls` lists it 
 nothing at `argument` is reported by `registered-events`.
 
 `runtime-globals` looks at `.js`, `.mjs` and `.cjs` files (or `named`) and asks for `globals` (`process` when unset),
-and for `window` under the folders in `browser`. Until `browser` is filled, a browser script is asked for `process`.
+and for `window` under the folders in `browser`. Until `browser` is filled, a script may run in either, and `window` passes it too.
+A global is one the config declares or a `/* global */` comment in the file names.
 `compares-contract` reads `field` (`contract`) and `client`, the one client file; with no `client` it reports nothing, and neither when `client` names a file that is not there, as a rule here sees one file and reads no disk. That is the file that reads the number: the rule counts a comparison, a switch or a call that takes it. It does not see whether the comparison runs again after a reconnect. Any call that takes the field counts, so a file that only logs it passes.
+
+`inline-directive` reads `exempt`, the globs of the `.astro` files where `is:inline` may stand; with none, every
+use is reported. A glob is matched from the repository's root, the nearest folder above the file that holds `.git`,
+so a project below the root writes `apps/site/src/layouts/Base.astro`, and a submodule counts from its own root.
+Where no folder above holds `.git`, it is matched from the folder ESLint runs in. It asks for the config to read
+`.astro` files with `astro-eslint-parser`. It does not see an `is:inline` in markup a script writes.
+
+`parsed-signatures` takes `core`, the globs of the core modules' files, from the folder ESLint runs in; with no
+`core`, every file the config gives the rule is judged. It needs type information
+(`parserOptions.projectService`). Without types it fails the run. It reads each export's type: parameters, results,
+properties and public members, through aliases and into the project's own types. It does not see:
+
+- A type parameter or its constraint.
+- The members of a type the language or a package declares. The language's type arguments are read, as in
+  `Promise<unknown>`; a package's are not.
+- A value inside a module that is not exported, and a `private`, `protected` or `#` member.
+
+It reports a function that takes `unknown` even where it is the parser: a parser stands in the adapter.
+
+`terminal-question` reads `rendering`, the files that draw the terminal's output, as globs from the working folder; with
+none, every question is reported. It knows a question by the library function that asks it (`terminal-kit`,
+`get-cursor-position` and `ansi-escapes`) and by its bytes, in a text, a template or a `const`. A limit is a
+`setTimeout`, an `AbortSignal.timeout` or a `timeout` option, in the function that asks, in one of its file that it
+calls, or in every caller of a function that only its file calls. Test files are not read. It does not see:
+
+- A library that asks by itself when it is loaded.
+- A question whose bytes are put together as the program runs, or whose text another file holds.
+- Whether the limit guards this very read: a `setTimeout` that only sleeps counts as one.
+- A render file that asks and then draws nothing.
 
 The package has one subpath per unit (`./plugin` and one per rule) and no root entry. Importing any of them reads
 nothing and starts nothing: the tests pack the package, install it into a scratch folder and import each subpath
 with every read of a file, the network, the environment, a child process and a timer recorded. ESLint is a peer
 dependency, `>=10.13.0 <11`.
+
+What these tests do not see: the recorder watches the file system, child processes, `net`, `tls`, `http`,
+`https`, `dgram`, the timers, `fetch` and the environment; it does not wrap other modules, such as `dns`, `http2`,
+worker threads or a native addon. `dist` is held by the shape of its imports alone: each rule's behaviour is
+tested from `src`.
 
 Build and test it on the node `tools.yaml` pins:
 
@@ -100,6 +138,9 @@ npm run typecheck
 npm run build
 npm test
 ```
+
+The tests run on Linux and macOS only as written: `test/package.test.ts` starts `npm` by name with no shell, which on
+Windows does not find `npm.cmd`.
 
 Every dependency is one exact release with its row in `test/releases.json`, past the 7-day window,
 and `test/register.test.ts` holds the two together.

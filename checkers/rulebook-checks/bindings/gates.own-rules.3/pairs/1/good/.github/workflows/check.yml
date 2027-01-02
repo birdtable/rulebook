@@ -1,0 +1,8 @@
+name: check
+on: pull_request
+jobs:
+  generated:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make gen
+      - run: git diff --exit-code

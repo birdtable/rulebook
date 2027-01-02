@@ -1,0 +1,8 @@
+{
+  "live": true,
+  "reads": [
+    "id",
+    "total"
+  ],
+  "schema": "api/pay.schema.json"
+}

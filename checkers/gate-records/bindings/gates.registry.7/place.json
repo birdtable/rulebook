@@ -1,0 +1,8 @@
+{
+  "example": [
+    "gate/packs/web.json"
+  ],
+  "line": "The rule packs of the project's kinds and frameworks, as JSON.",
+  "place_id": "rule-packs",
+  "shape": "paths"
+}

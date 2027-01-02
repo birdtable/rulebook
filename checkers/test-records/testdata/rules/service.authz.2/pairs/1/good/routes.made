@@ -1,0 +1,9 @@
+{
+  "routes": [
+    "GET /health",
+    "GET /jobs"
+  ],
+  "public": [
+    "GET /health"
+  ]
+}

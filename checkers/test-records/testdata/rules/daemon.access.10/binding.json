@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-unserved-route",
+  "value": "unserved-route",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/unserved-route/record.jsonl",
+  "misses": "Which routes this machine cannot serve, which methods are undeclared, and that the routes come from the contract are the config's word. A GET is seen to write only below the state folder."
+}

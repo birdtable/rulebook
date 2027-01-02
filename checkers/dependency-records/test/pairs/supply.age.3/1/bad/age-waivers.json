@@ -1,0 +1,13 @@
+{
+  "security": [],
+  "waivers": [
+    {
+      "packages": [
+        "@acme/kit"
+      ],
+      "reason": "the new major ships this week",
+      "owner": "web",
+      "clear": "2027-01-08"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 [
+	{"entry":"supply-bumps-1","pair":"supply.bumps.1/1","path":"package.json","places":{"manifests":["package.json"]}},
 	{"entry":"supply-intake-3","pair":"supply.intake.3/1","path":"package.json","places":{"manifests":["package.json"],"intake-record":"intake.json"},"options":{"today":"2026-12-24"}},
 	{"entry":"supply-intake-8","pair":"supply.intake.8/1","path":"banned.json","places":{"banned-libraries":"banned.json"}},
 	{"entry":"web-delivery-5","pair":"web.delivery.5/1","path":"app/shop/page.tsx","places":{"surfaces":["app/**/page.tsx"],"surface-signatures":"signed.json"}},
