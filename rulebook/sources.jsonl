@@ -394,3 +394,4 @@
 {"kind":"vendor-document","locator":"url:https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node","source_id":"module-node-types","title":"The module chosen for the node-types choice: its own page"}
 {"kind":"vendor-document","locator":"url:https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree","source_id":"module-estree-types","title":"The module chosen for the estree-types choice: its own page"}
 {"kind":"vendor-document","locator":"url:https://github.com/schoero/eslint-plugin-better-tailwindcss","source_id":"eslint-plugin-better-tailwindcss","title":"eslint-plugin-better-tailwindcss documentation"}
+{"kind":"vendor-document","locator":"url:https://squawkhq.com/docs/prefer-robust-stmts","source_id":"squawk-docs-robust-statements","title":"squawk documentation, prefer-robust-stmts","verified":"2027-01-02"}
