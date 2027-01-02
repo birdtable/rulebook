@@ -3,7 +3,8 @@
 # usage: bash .github/ci/numbers-prove.sh <rule>
 set -eo pipefail
 umask 022
-rule=${1:?the rule to prove}
+# Not named rule: prove_tool has a local of that name, which would hide this one from provable.
+one_rule=${1:?the rule to prove}
 . .github/ci/pins.sh
 . .github/ci/prove.sh
 . .github/ci/release-checks.sh
@@ -11,7 +12,7 @@ rule=${1:?the rule to prove}
 # In place of prove.sh's own two: this one rule.
 provable() {
 	case $1 in
-	knip) echo "$rule" ;;
+	knip) echo "$one_rule" ;;
 	esac
 }
 deal() { provable "$1"; }
