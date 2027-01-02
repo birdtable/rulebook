@@ -1,0 +1,17 @@
+# One trial of the walk through empty projects. By a push of this trial branch alone.
+# Never landed. It reads the repository and holds no secret.
+name: trial-pairs
+on:
+  push:
+    branches: [trial/try-empty-landing]
+permissions:
+  contents: read
+jobs:
+  try-empty:
+    uses: birdtable/ci/.github/workflows/content.yml@main
+    with:
+      validate: timeout 85m bash .github/ci/gragas-try-empty.sh 793969e73ce3b2ea74ebc32c6cc6079dd083c597
+      validate-minutes: 90
+      tools-file: tools.yaml
+      links: false
+      secrets-range: false
