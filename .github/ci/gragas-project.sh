@@ -482,7 +482,7 @@ configure() {
 			*:actionlint | *:zizmor | ts:eslint | ts:tsc | ts:jscpd | ts:knip | ts:syncpack | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
-		printf '      - run: node_modules/.bin/ast-grep scan\n'
+		printf '      - run: node_modules/.bin/ast-grep scan --no-ignore hidden\n'
 	} >"$folder/.github/workflows/ci.yml"
 	# ast-grep holds rules of both parts, so each project names the preset's folder and runs the scan.
 	printf 'ruleDirs:\n  - .gragas/presets/ast-grep\n' >"$folder/sgconfig.yml"
