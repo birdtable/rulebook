@@ -15,6 +15,8 @@
 # are not installed, and a Go project that also follows the parts gates and supply, with no check_folders named, and
 # with a file past the size check reads beside a list of names. Beside the last two stands the state without the reason.
 # Every end code and key is printed in one table; a step that did not run is red.
+# Each project is set up as the samples are, by the functions of samples-lib.sh. A row that is to end 4 for its own
+# cause is red where check says that a program is not there.
 #
 # usage, from the repository's root: bash .github/ci/gragas-try-empty.sh <full gragas sha>
 #        or: bash .github/ci/gragas-try-empty.sh <gragas binary> <its source checkout>
@@ -24,6 +26,8 @@ set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
 guard gragas-try-empty.sh
 . .github/ci/gragas-project.sh
+. .github/ci/samples-lib.sh
+. .github/ci/pins.sh
 
 work=$(mktemp -d "${RUNNER_TEMP:?}/try-empty.XXXXXX")
 root=$PWD
@@ -84,6 +88,24 @@ else
 	[[ $engine =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the binary's version is not vX.Y.Z"; exit 1; }
 fi
 fetch_tools
+# dependency-cruiser's rules are bound in every TypeScript project here; add_plugins installs it by its plugin's line.
+locked="$locked dependency-cruiser"
+more_programs
+
+# absent: the tools of the last answer whose program is not there, "" for none.
+absent() {
+	jq -r '[.not_checked[] | select(.msg | contains("is not ready on this machine")) | .tool // "?"] | join(" ")' "$work/check.json"
+}
+
+# where_time_goes <output of a timed build's check>: the time of each tool's finds and runs and of each plugin's calls.
+where_time_goes() {
+	echo "time by tool of the timed check, as ms, count, what; calls overlap, so the sum can pass the check's time:"
+	sed -n -E -e 's/^gragas: tool (.*) took=([0-9.]+)ms$/\1 \2/p' \
+		-e 's/^gragas: plugin call: ([^ ]+) ([^ ]+) .* took=([0-9.]+)ms$/plugin \1 \2 \3/p' "$1" |
+		sed -E 's/ (round|step|steps)=[0-9]+//g' |
+		awk '{ took = $NF; $NF = ""; sum[$0] += took; n[$0]++ } END { for (k in sum) printf "%9.0f %4d  %s\n", sum[k], n[k], k }' |
+		sort -rn
+}
 
 # speed: the released binary's whole check is timed as it is. The product reports no call time, so a second
 # build stamped with the report alone, no limit, times the calls for that row, which only records.
@@ -104,7 +126,10 @@ speed() (
 	stamped "$work/timed/gragas" "-X main.callReport=$report"
 	gragas=$work/timed/gragas
 	code=0
+	began=$(date +%s%N)
 	gg "$work/speed" check >"$work/timed.out" 2>&1 || code=$?
+	echo "timed check: $((($(date +%s%N) - began) / 1000000)) ms, ended $code"
+	where_time_goes "$work/timed.out"
 	said="none reported"
 	if [ -s "$report" ]; then
 		read -r plugin op ns <"$report" || [ -n "$ns" ]
@@ -161,6 +186,8 @@ ts_packages() {
 	mv "$work/ts/node_modules" "$work/ts-packages"
 	judged "$work/ts"
 	mv "$work/ts-packages" "$work/ts/node_modules"
+	left
+	[ -z "$(absent)" ] || code="$code, no program of $(absent)"
 	got ts-packages "$code" "$(ended_by eslint installed-build "install the project's packages; not judged")" "$red"
 }
 
@@ -234,6 +261,8 @@ folders_open() {
 	set_up "$work/gates" gates all
 	: >"$work/gates-ready"
 	judged "$work/gates"
+	left
+	[ -z "$(absent)" ] || code="$code, no program of $(absent)"
 	got folders-open "$code" "$(ended_by "gragas uncalled-scripts" check-folders "not judged: gates.shared.8")" "$red"
 }
 
@@ -269,6 +298,8 @@ file_list() {
 	[ -f "$work/gates/notes.txt" ] || { echo "the file past 8 MiB was not written"; return 1; }
 	(umask 077 && echo quillfeather >"$names_file")
 	judged "$work/gates"
+	left
+	[ -z "$(absent)" ] || code="$code, no program of $(absent)"
 	got file-list "$code" "$(ended_by "gragas names" file "not judged: supply.secrets.4")" "$red"
 }
 
@@ -322,9 +353,10 @@ ignoring() {
 
 page_as_is() {
 	set_up "$work/page" ts eslint
-	add_plugins "$work/page" ast-grep golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
+	add_plugins "$work/page" ast-grep dependency-cruiser golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	committed "$work/page" plugins
 	git -C "$work/page" branch -f base
+	wire "$work/page"
 	: >"$work/page-ready"
 	timed page "$work/page"
 }
@@ -378,8 +410,7 @@ page_pattern() {
 # A project of its own, so it is approved anew. The config is the page's, word for word.
 page_react() {
 	set_up "$work/react" react eslint
-	add_plugins "$work/react" ast-grep golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
-	name_places "$work/react"
+	add_plugins "$work/react" ast-grep dependency-cruiser golangci-lint jscpd knip markdownlint-cli2 syncpack tsc
 	printf '%s\n' 'import type { ReactElement } from "react";' '' \
 		'export function View({ count }: { count: number }): ReactElement {' '  return <output>{count}</output>;' '}' \
 		>"$work/react/src/view.tsx"
@@ -391,6 +422,7 @@ page_react() {
 		'  return <section>{count > 0 && <View count={count} />}</section>;' '}' >"$work/react/src/view.test.tsx"
 	committed "$work/react" good
 	git -C "$work/react" branch -f base
+	wire "$work/react"
 	: >"$work/react-ready"
 	good page-react "$work/react"
 }

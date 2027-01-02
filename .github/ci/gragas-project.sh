@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # A project set up as a user would, on a gragas and a rulebook the caller chose. The caller sets work, root,
 # gragas (the binary), source (the checkout it was built from), from (the rulebook's repository) and version.
-# Sourced after gragas-tries-lib.sh.
+# Sourced after gragas-tries-lib.sh. set_up also runs functions of samples-lib.sh, which its caller sources.
 
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
@@ -318,13 +318,18 @@ approve_release() {
 # TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
 # hold for that kind alone. gates is a Go project that follows the parts go, gates and supply. All but react are of
 # the kind cli.
+# It is set up as the samples are, by their functions: where the caller ran more_programs, a Go project too installs
+# the release's package; the installed manifests are made and, in a TypeScript project, their places named; gates has
+# the Go sample's hooks and licence exceptions, its levels lowered and its licence lists; and with all, wire adds what
+# check says is missing. A caller that gave eslint calls wire itself, once it has added its other plugins.
 set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
 	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
 	if [ "$part" = gates ]; then part=go parts=go,gates,supply; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
-	printf 'node_modules/\n' >"$folder/.gitignore"
+	printf 'node_modules/\n.gragas/made/\nall.json\nprod.json\n' >"$folder/.gitignore"
+	[ "$2" != gates ] || cp -r .github/ci/samples/go-cli/hooks .github/ci/samples/go-cli/licence-exceptions.json "$folder"
 	if [ "$part" = ts ]; then
 		echo '{"name":"try","private":true,"type":"module"}' >"$folder/package.json"
 		echo 'export const answer = 42;' >"$folder/src/answer.ts"
@@ -340,6 +345,9 @@ set_up() {
 	if [ "$part" = ts ]; then
 		release_package "$folder"
 		words+=(--installed gragas-rules)
+	elif [ -n "${more_tools:-}" ]; then
+		# The rulebook's own checker is read from the package, by its CI step.
+		release_package "$folder"
 	fi
 	approve_release "$folder" "${words[@]}"
 	# the screen is kept: one try takes its workflow from it.
@@ -351,14 +359,24 @@ set_up() {
 	[ "$which" != all ] || which=$locked
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $which
+	# check waits for the installed manifests' place to be named. react's places are the sample's without the
+	# layers, whose folders this project has not.
+	case $2 in
+	ts) name_places "$folder" "$(sample_places react | jq -c '{manifests, "installed-manifests"}')" ;;
+	react) name_places "$folder" "$(sample_places react | jq -c 'del(.layers)')" ;;
+	gates) let_down "$folder" "$part" ;;
+	esac
 	configure "$folder" "$part"
 	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
 	if [ "$2" = react ]; then
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
 	fi
+	[ ! -d "$folder/node_modules" ] || made_manifests "$folder"
+	[ "$2" != gates ] || licence_lists "$folder"
 	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good
 	git -C "$folder" branch -f base
+	if [ "$3" = all ] && [ -n "${more_tools:-}" ]; then wire "$folder"; fi
 }
 
 # exempt_tiers <folder>: a new Go project has no Taskfile, so it takes the exception the finding's own words
