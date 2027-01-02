@@ -218,9 +218,24 @@ const rulesFile = 'rulebook/base/supply/rules/install.jsonl'
 const rows = fs.readFileSync(rulesFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
 const rule = rows.find((r) => r.id === 'supply.install.1')
 if (rule.bindings.some((b) => b.tool === 'conftest')) throw new Error('already added')
-// A Conftest entry names no files of its own: a policy reads the rule's files. So the rule gets the ones it lacks,
-// and the pin, which keeps a project with none of the others green.
-rule.files = [...new Set([...rule.files, ...[...names, '.gragas/pin.json'].map((n) => `**/${n}`)])].sort()
+// A Conftest entry is run over the paths of its rule's scope, so the rule gets one. It has path tags alone, so the
+// rule stays in force in every project. The paths take in every file the rule names or a binding of it reads, the
+// lockfiles, and the pin, which keeps a project with none of the others green.
+if (rule.scopes) throw new Error('the rule has a scope already')
+const read = rule.bindings.flatMap((b) => b.options.files ?? []).flatMap((g) => g.replace('*.{yml,yaml}', '*.yml **/*.yaml').split(' '))
+const globs = [...new Set([...rule.files, ...read, ...[...names, '.gragas/pin.json'].map((n) => `**/${n}`)])].sort()
+if (globs.some((g) => !/^[A-Za-z0-9/._*-]+$/.test(g))) throw new Error('a path the Conftest plugin takes no pattern of: ' + globs.join(' '))
+const rowsOf = (name) => fs.readFileSync('rulebook/' + name, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+const append = (name, more) => fs.appendFileSync('rulebook/' + name, more.map((r) => JSON.stringify(r) + '\n').join(''))
+const scope = `s-${Math.max(0, ...rowsOf('scopes.jsonl').map((r) => Number(r.scope_id.slice(2)))) + 1}`
+append('tags.jsonl', [{ description: globs.join(' '), dimension_id: 'path', tag_id: 'path.' + scope }])
+append('tag_matchers.jsonl', globs.map((pattern) => ({ matcher_kind: 'path', pattern, tag_id: 'path.' + scope })))
+append('scopes.jsonl', [{ description: `[] [${globs.map((g) => JSON.stringify(g)).join(' ')}] []`, scope_id: scope }])
+append('scope_tags.jsonl', [{ is_excluded: false, scope_id: scope, tag_id: 'path.' + scope }])
+rule.scopes = [scope]
+const keys = 'id statement strength status origin files scopes tags reasoning sources relations pairs bindings'.split(' ')
+if (Object.keys(rule).some((k) => !keys.includes(k))) throw new Error('a member of the rule with no place: ' + Object.keys(rule))
+rows[rows.indexOf(rule)] = Object.fromEntries(keys.filter((k) => k in rule).map((k) => [k, rule[k]]))
 
 for (const e of entries) {
 	const number = Math.max(0, ...rule.pairs.map((p) => p.number)) + 1
