@@ -1,30 +1,37 @@
 # shellcheck shell=bash
 # A project set up as a user would, on a gragas and a rulebook the caller chose. The caller sets work, root,
 # gragas (the binary), source (the checkout it was built from), from (the rulebook's repository) and version.
-# Sourced after gragas-tries-lib.sh.
+# Sourced after gragas-tries-lib.sh. set_up also runs functions of samples-lib.sh, which its caller sources.
 
 export GIT_AUTHOR_NAME=try GIT_AUTHOR_EMAIL=try@example.invalid
 export GIT_COMMITTER_NAME=try GIT_COMMITTER_EMAIL=try@example.invalid
 
-# The plugins whose tool a sample project runs. agnix is locked too, and no sample's parts bind a rule of it.
-locked="actionlint ast-grep eslint golangci-lint markdownlint-cli2 tsc zizmor"
+# The plugins whose tool a sample project runs. agnix, commitlint and dependency-cruiser are locked too,
+# and none of them is run here: no sample's parts bind an active or trial rule of one.
+locked="actionlint ast-grep eslint golangci-lint jscpd knip markdownlint-cli2 syncpack tsc zizmor"
+# Those of them that are of TypeScript alone: in a Go project check says they are of other parts, which is right.
+ts_only="jscpd knip syncpack"
 
 # fetch_tools: each plugin's bundle from its public tag, held to tools.yaml's object and commit, or, where the
-# pin says untagged, from the pinned commit; and the golangci-lint release tools.yaml pins, first on PATH.
+# pin says untagged, from the pinned commit, downloaded once for all the plugins pinned to it; and the golangci-lint release tools.yaml pins, first on PATH.
 fetch_tools() {
 	local name version digest ref tag object commit
 	. .github/ci/release-checks.sh
 	pins=$(lock_pins "$root" folder) || return 1
-	mkdir -p "$work/bundles" "$work/bin"
+	mkdir -p "$work/bundles" "$work/commits" "$work/bin"
 	while read -r ref digest; do
 		name=${ref%@*} version=${ref#*@}
 		read -r tag object commit <<<"$(sed -n -E "s#^  ${ref//./\\.}: \{tag: ([^,]+), object: ([0-9a-f]{40}|untagged), commit: ([0-9a-f]{40}),.*#\1 \2 \3#p" tools.yaml)"
 		[ -n "$commit" ] || { echo "::error file=tools.yaml::no pin of $ref"; return 1; }
 		if [ "$object" = untagged ]; then
-			# No tag to take yet: the pinned commit alone is fetched.
-			git init -q "$work/bundles/$name" || return 1
-			git -C "$work/bundles/$name" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
-			git -C "$work/bundles/$name" checkout -q --detach "$commit" || return 1
+			# No tag to take yet: the pinned commit alone is fetched. Its tree is every plugin's, so a commit that
+			# several are pinned to is fetched once and each of their folders is that checkout.
+			if [ ! -d "$work/commits/$commit" ]; then
+				git init -q "$work/commits/$commit" || return 1
+				git -C "$work/commits/$commit" fetch -q --depth 1 --no-tags https://github.com/birdtable/gragas-plugins "$commit" || return 1
+				git -C "$work/commits/$commit" checkout -q --detach "$commit" || return 1
+			fi
+			ln -s "$work/commits/$commit" "$work/bundles/$name" || return 1
 		else
 			# That plugin's folder alone: the whole tree at a tag takes some twenty seconds, seven times over.
 			git clone -q --depth 1 --filter=blob:none --sparse --branch "$tag" https://github.com/birdtable/gragas-plugins "$work/bundles/$name" || return 1
@@ -68,11 +75,12 @@ records_weaker() { grep -q -r -F '.gragas/baseline.jsonl' "${source:?the checkou
 # ends_unjudged: a must rule whose own check could not run ends check not ready, with the cause in the row.
 ends_unjudged() { grep -q -F 'CauseFolders GateCause = "check-folders"' "${source:?the checkout of the gragas under test}/internal/model/gate.go"; }
 
-# name_places <folder>: names in a new project's pin the two places React's ast-grep rules wait for, and places the files
-# again. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
+# name_places <folder> [<places>]: names in a new project's pin the places its ast-grep rules wait for, and places the
+# files again. Without the second word they are the two React's rules wait for. A gragas that takes tags ends a check not ready until they are named; an older one is left as it is.
 name_places() {
 	reads_tags || return 0
-	jq '.rulebooks[0].places = {views: ["src/views/**"], routes: ["src/routes/**"]}' "$1/.gragas/pin.json" >"$work/named.json"
+	local places=${2:-'{"views":["src/views/**"],"routes":["src/routes/**"]}'}
+	jq --argjson places "$places" '.rulebooks[0].places = $places' "$1/.gragas/pin.json" >"$work/named.json"
 	cp "$work/named.json" "$1/.gragas/pin.json"
 	gg "$1" preset --apply
 }
@@ -103,6 +111,35 @@ screen_workflow() {
 		END { if (whole) for (i = 1; i <= tools; i++) print "      - run: " tool[i] }' "$1"
 }
 
+# table_workflow <file of init's screen> [<file of the steps check still names>]: where init printed no whole workflow
+# for the one reason that a tool's line holds the digest of a table, a workflow of init's own ci lines at the place it
+# names, /jobs/gragas/steps: check's and the other tools'. Each table's line, and each step of the second file, has a
+# job of its own, as wire writes it: check, then the line, and nothing after it, which check asks of a table's line.
+# Nothing for a screen that gives another reason, or none.
+table_workflow() {
+	awk -v extra="${2:-/dev/null}" '
+		function job(name) {
+			print "  " name ":\n    runs-on: ubuntu-latest\n    steps:"
+			print "      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0"
+			print "        with:\n          fetch-depth: 0\n          persist-credentials: false"
+			print "      - run: " check
+			print "        env:\n          GRAGAS_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}"
+		}
+		/^  ci [a-z0-9-]+  +/ { line = $0; sub(/^  ci [a-z0-9-]+  +/, "", line)
+			if (seen[line]++) next
+			if (line ~ / --table sha256:/) table[++tables] = line; else tool[++tools] = line; next }
+		/^  ci  +/ { check = $0; sub(/^  ci  +/, "", check) }
+		/^no whole workflow: the line of [a-z0-9-]+ holds the digest of a table, and check asks for such a step first and alone$/ { said = 1 }
+		END {
+			if (!said || check == "" || !tables) exit
+			print "name: gragas\non:\n  push:\n  pull_request:\npermissions:\n  contents: read\njobs:"
+			job("gragas")
+			for (i = 1; i <= tools; i++) print "      - run: " tool[i]
+			for (i = 1; i <= tables; i++) { job("table-" i); print "      - run: " table[i] }
+			while ((getline line < extra) > 0) { job("wired-" ++wired); print "      - run: " line }
+		}' "$1"
+}
+
 # machine <home>: what the gragas under test asks of a machine, written once: the network block on, which
 # eslint and tsc are read behind, and each tool's program outside the project, since none is started below it.
 machine() {
@@ -116,7 +153,11 @@ machine() {
 		"eslint@10.16.0": "\($npm)/eslint",
 		"golangci-lint@\($lint)": "\($bin)/golangci-lint",
 		"markdownlint-cli2@0.24.0": "\($npm)/markdownlint-cli2",
-		"tsc@6.0.3": "\($npm)/tsc"}}') || return 1
+		"tsc@6.0.3": "\($npm)/tsc",
+		"jscpd@5.4.4": "\($npm)/jscpd",
+		"knip@6.56.0": "\($npm)/knip",
+		"syncpack@15.5.0": "\($npm)/syncpack"}}') || return 1
+	[ -z "${more_tools:-}" ] || tools=$(jq --argjson more "$more_tools" '.tools += $more' <<<"$tools") || return 1
 	printf '%s\n' "$tools" >"$dir/tools.json"
 	printf '{"version": 1, "sandbox": "netblock"}\n' >"$dir/settings.json"
 }
@@ -136,15 +177,101 @@ forget_answers() {
 	rm -rf "${1:?the home whose answers go}/.cache/gragas/answers"
 }
 
+# forget_kept <home>: takes out every other folder a check there keeps for the next one (gragas's cache lists the
+# explain index, the tools' config, the tools' own caches, the speed copies and proof folders beside the answers) and
+# prints their names. The fetched releases stay, as a new machine has them after gragas fetch.
+forget_kept() {
+	local folder names=""
+	for folder in "${1:?the home whose kept files go}"/.cache/gragas/*/; do
+		folder=${folder%/}
+		case ${folder##*/} in releases | answers | '*') continue ;; esac
+		[ -d "$folder" ] || continue
+		names="$names ${folder##*/}"
+		# a module cache a tool keeps there is read-only.
+		chmod -R u+w "$folder"
+		rm -rf "$folder"
+	done
+	echo "${names# }"
+}
+
 # gg <folder> <gragas arguments>: the gragas under test, in that folder, with the branch base as the base ref.
-# names_file, where set, is the list of names it is given.
+# gg_base, where set, stands for that assignment: empty gives no base ref. names_file, where set, is the list of
+# names it is given.
 gg() {
 	local folder=$1
 	shift
 	machine "$work/home-$(basename "$folder")"
-	in_project "$folder" "$work/home-$(basename "$folder")" env GRAGAS_BASE_REF=base \
+	# shellcheck disable=SC2086 # one assignment of a plain ref name, or nothing.
+	in_project "$folder" "$work/home-$(basename "$folder")" env ${gg_base-GRAGAS_BASE_REF=base} \
 		${names_file:+"GRAGAS_NAMES_FILE=$names_file"} "$gragas" "$@" </dev/null
 }
+
+# named_base <file of init's screen>: the ref in the one line the screen prints for the shell that runs check.
+# Fails, printing what it read, where there is no such line, more than one, or anything else on the line.
+named_base() {
+	local line
+	line=$(grep -F 'export GRAGAS_BASE_REF' "$1" | sed -E 's/^[[:space:]]+//') || line=""
+	[ -n "$line" ] || { echo "init printed no line that sets GRAGAS_BASE_REF" >&2; return 1; }
+	if [[ ! $line =~ ^export\ GRAGAS_BASE_REF=([A-Za-z0-9][A-Za-z0-9._/-]*)$ ]]; then
+		printf 'not the one line ruled: %s\n' "$line" >&2
+		return 1
+	fi
+	printf '%s\n' "${BASH_REMATCH[1]}"
+}
+
+# base_ref_rows: a Go and a TypeScript project with no CI file, on the branch main alone. init prints the line that
+# names the base ref; check ends 0 with that line run, and 4 with it left out, its row naming the step. No pinned
+# gragas prints the line yet, so the rows say "not run" until BASE_REF_ROWS is on: the walk of the landing that
+# carries the line turns it on, and the switch goes when the pin has that gragas. Ends 1 where a row is red.
+base_ref_rows() {
+	local part code=0
+	for part in go ts; do
+		if [ "${BASE_REF_ROWS:-}" = on ]; then
+			base_ref_row "$part" || code=1
+		else
+			echo "base ref, $part, no CI file: not run"
+		fi
+	done
+	return "$code"
+}
+
+# base_ref_row <go|ts>: the rows of one such project. No ref but the printed one reaches gragas. The line is left
+# out in the Go project alone: package.json is one of the files check looks in, so a TypeScript project ends 0
+# without a base ref too.
+base_ref_row() (
+	unset GRAGAS_BASE_REF
+	gg_base=""
+	folder=$work/base-ref-$1
+	set_up "$folder" "$1" all
+	cp "$work/init.screen" "$folder.screen"
+	rm "$folder/.github/workflows/ci.yml"
+	committed "$folder" no-ci
+	git -C "$folder" branch -q -D base
+	ref=$(named_base "$folder.screen") || { echo "base ref, $1: init printed no one line to run"; exit 1; }
+	red_rows=0
+
+	gg_base="GRAGAS_BASE_REF=$ref"
+	judged "$folder"
+	# with no workflow, actionlint and zizmor have nothing to judge, and their rows are let through: no other is.
+	red="check printed nothing"
+	if grep -q . "$work/check.json"; then
+		jq '.not_checked |= map(select(((.tool == "actionlint" or .tool == "zizmor")
+			and (.msg | contains("it has nothing to judge here"))) | not))' "$work/check.json" >"$work/check.rows.json" &&
+			red=$(unchecked "$work/check.rows.json" "" "$folder") || red="check printed no JSON"
+	fi
+	echo "base ref, $1, the printed line run: ended $code${red:+, not judged: $red}"
+	[ "$code" = 0 ] && [ -z "$red" ] || red_rows=1
+	[ "$1" = go ] || exit "$red_rows"
+
+	gg_base=""
+	judged "$folder"
+	# the row that ends the run, of the placed config no file names.
+	named=yes
+	[ "$(ended_by golangci-lint placed "export GRAGAS_BASE_REF=$ref")" != - ] || named=no
+	echo "base ref, $1, the line left out: ended $code, golangci-lint's row names the step: $named"
+	[ "$code" = 4 ] && [ "$named" = yes ] || red_rows=1
+	exit "$red_rows"
+)
 
 # add_plugins <folder> <name>...: the project's lock approved, every plugin held to the digest of the files a release
 # ships of it, and each named plugin given the tool it runs. One approval covers every plugin, so a later call finds
@@ -237,13 +364,18 @@ approve_release() {
 # TypeScript project that follows the parts ts and react, of the kind web-app, since most of React's lint rules
 # hold for that kind alone. gates is a Go project that follows the parts go, gates and supply. All but react are of
 # the kind cli.
+# It is set up as the samples are, by their functions: where the caller ran more_programs, a Go project too installs
+# the release's package; the installed manifests are made and, in a TypeScript project, their places named; gates has
+# the Go sample's hooks and licence exceptions, its levels lowered and its licence lists; and with all, wire adds what
+# check says is missing. A caller that gave eslint calls wire itself, once it has added its other plugins.
 set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
 	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
 	if [ "$part" = gates ]; then part=go parts=go,gates,supply; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
-	printf 'node_modules/\n' >"$folder/.gitignore"
+	printf 'node_modules/\n.gragas/made/\nall.json\nprod.json\n' >"$folder/.gitignore"
+	[ "$2" != gates ] || cp -r .github/ci/samples/go-cli/hooks .github/ci/samples/go-cli/licence-exceptions.json "$folder"
 	if [ "$part" = ts ]; then
 		echo '{"name":"try","private":true,"type":"module"}' >"$folder/package.json"
 		echo 'export const answer = 42;' >"$folder/src/answer.ts"
@@ -256,23 +388,41 @@ set_up() {
 	read -r -a follows <<<"$(follow_words "$parts" "$kinds")"
 	local words=(--kind project --rulebook gragas-rules --from "$from" --version "$version"
 		${hash:+--content-hash} ${hash:+"$hash"} "${follows[@]}" --publisher birdtable)
+	if [ "$part" = ts ]; then
+		release_package "$folder"
+		words+=(--installed gragas-rules)
+	elif [ -n "${more_tools:-}" ]; then
+		# The rulebook's own checker is read from the package, by its CI step.
+		release_package "$folder"
+	fi
 	approve_release "$folder" "${words[@]}"
 	# the screen is kept: one try takes its workflow from it.
-	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen"
+	gg "$folder" init "${words[@]}" --apply | tee "$work/init.screen" ||
+		{ release_differs "$folder" "$from" "v$version"; return 1; }
 	gg "$folder" fetch --apply
 	if [ "$part" = ts ]; then eslint_package "$folder"; fi
 	if [ "$2" = react ]; then react_package "$folder"; fi
 	[ "$which" != all ] || which=$locked
 	# shellcheck disable=SC2086
 	add_plugins "$folder" $which
+	# check waits for the installed manifests' place to be named. react's places are the sample's without the
+	# layers, whose folders this project has not.
+	case $2 in
+	ts) name_places "$folder" "$(sample_places react | jq -c '{manifests, "installed-manifests"}')" ;;
+	react) name_places "$folder" "$(sample_places react | jq -c 'del(.layers)')" ;;
+	gates) let_down "$folder" "$part" ;;
+	esac
 	configure "$folder" "$part"
 	# React's JSX is compiled by the automatic runtime, as a new React project's own tsconfig says.
 	if [ "$2" = react ]; then
 		echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","compilerOptions":{"jsx":"react-jsx"},"include":["src"]}' >"$folder/tsconfig.json"
 	fi
+	[ ! -d "$folder/node_modules" ] || made_manifests "$folder"
+	[ "$2" != gates ] || licence_lists "$folder"
 	[ "$part" != go ] || exempt_tiers "$folder"
 	committed "$folder" good
 	git -C "$folder" branch -f base
+	if [ "$3" = all ] && [ -n "${more_tools:-}" ]; then wire "$folder"; fi
 }
 
 # exempt_tiers <folder>: a new Go project has no Taskfile, so it takes the exception the finding's own words
@@ -284,6 +434,17 @@ exempt_tiers() {
 		reason: "a new project with no tiers yet; retired when go.mod gets its Taskfile",
 		exit: "go.mod", owner: "try", expires: "2027-06-30"}') || return 1
 	jq '{exemptions: [.]}' <<<"$row" >"$1/gate/exemptions.json"
+}
+
+# release_package <folder>: the ESLint page's own npm command for the release, by the commit of the built tag, from
+# the repository that holds it. A project with ESLint rules has it before init, which is then told --installed gragas-rules.
+release_package() {
+	local line words
+	line=$(bash .github/ci/eslint-page.sh release npm)
+	[[ $line == *" gragas-rules@git+https://"* ]] || { echo "::error file=docs/tools/eslint.md::no npm command for the release"; return 1; }
+	line=${line%git+https://*}git+file://$from#$(git -C "$from" rev-parse "v$version^{commit}")
+	read -r -a words <<<"$line"
+	(cd "$1" && "${words[@]}" --ignore-scripts --no-audit --no-fund)
 }
 
 # eslint_package <folder>: the ESLint page's own npm command.
@@ -311,7 +472,7 @@ configure() {
 			read -r ref _ <<<"$(grep "^$name@" <<<"$pins")"
 			line=$(jq -r '.wiring.run_line // ""' "$work/bundles/$name/plugins/$name/${ref#*@}/plugin.json")
 			case $part:$name in
-			*:actionlint | *:zizmor | ts:eslint | ts:tsc | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
+			*:actionlint | *:zizmor | ts:eslint | ts:tsc | ts:jscpd | ts:knip | ts:syncpack | go:golangci-lint) [ -z "$line" ] || printf '      - run: %s\n' "$line" ;;
 			esac
 		done
 		printf '      - run: node_modules/.bin/ast-grep scan\n'
@@ -325,12 +486,16 @@ configure() {
 	echo '{"extends":"./.gragas/presets/tsc/tsconfig.json","include":["src"]}' >"$folder/tsconfig.json"
 }
 
-# unchecked <answer> <tool>: the words of each tool not checked that count. The one row let through is that of
-# <tool>, "" for none, where check says that the tool is of other parts than the project's.
+# unchecked <answer> <tool> [<folder>]: the words of each tool not checked that count. The rows let through are
+# those where check says that a tool is of other parts than the project's: the row of <tool>, "" for none, and,
+# where the folder is a Go project, the rows of the tools of TypeScript alone.
 unchecked() {
-	jq -r --arg locked "$locked" --arg other "$2" '($locked | split(" ")) as $held | [.not_checked[]
+	local other=$2
+	[ -z "${3:-}" ] || [ ! -f "$3/go.mod" ] || other="$other $ts_only"
+	jq -r --arg locked "$locked" --arg other "$other" '($locked | split(" ")) as $held | ($other | split(" ")) as $away
+		| [.not_checked[]
 		| select((.tool // "") as $t | ($held | index($t)) or (.msg | test("was not held to the lock|no installed build")))
-		| select((.tool == $other and .left.other_parts == true) | not)
+		| select((.left.other_parts == true and ((.tool // "") as $t | $away | index($t) != null)) | not)
 		| .msg] | join("; ")' "$1"
 }
 
@@ -346,7 +511,7 @@ judged() {
 	gg "$1" check ${ci:+"$ci"} ${run_point:+--run-point "$run_point"} --json >"$work/check.json" 2>"$work/check.err" || code=$?
 	took=$((($(date +%s%N) - began) / 1000000))
 	cat "$work/check.json" "$work/check.err"
-	red=$(unchecked "$work/check.json" "${2:-}" 2>/dev/null) || red="check printed no JSON"
+	red=$(unchecked "$work/check.json" "${2:-}" "$1" 2>/dev/null) || red="check printed no JSON"
 	grep -q . "$work/check.json" || red="check printed nothing"
 	echo "tools not checked: $(jq -r '[.not_checked[].tool // empty] | unique | join(" ")' "$work/check.json" 2>/dev/null)"
 }
@@ -361,14 +526,21 @@ ended_by() {
 	echo "${said:--}"
 }
 
-# good <step> <folder> [<tool of other parts>]: the good state, judged.
+# left: every finding that fails and every tool not ready in the last answer, one a line.
+left() {
+	jq -r '(.findings[] | select(.fails == true) | "left: finding \(.kind) \(.msg)"),
+		(.not_checked[] | select(.cause == "tool" or .cause == "installed-build") | "left: not ready \(.msg)")' "$work/check.json" 2>/dev/null || true
+}
+
+# good <step> <folder> [<tool of other parts>] [<note for the row>]: the good state, judged.
 good() {
 	local code red key=-
 	judged "$2" "${3:-}"
+	left
 	if [ -n "$red" ]; then
-		got "$1" "$code, not judged" "$key" "$red"
+		got "$1" "$code, not judged" "$key" "${4:+$4; }$red"
 	else
-		got "$1" "$code" "$key"
+		got "$1" "$code" "$key" "${4:-}"
 	fi
 }
 
@@ -381,6 +553,7 @@ bad() {
 	committed "$2" "$1"
 	judged "$2" "${6:-}"
 	jq -c '.findings[]?' "$work/check.json" 2>/dev/null || true
+	left
 	key=$(jq -r --arg k "$3" 'first(.findings[] | select(.fails == true and (.rule == $k or .kind == $k)) | $k) // "-"' "$work/check.json" 2>/dev/null) || key=-
 	if [ -n "$red" ]; then code="$code, not judged"; fi
 	got "$1" "$code" "$key" "$red"

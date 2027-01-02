@@ -323,13 +323,14 @@ function caretOnZero(x) {
 	}
 }
 
-// The families the project names, each one word: names, or name prefixes ending in *, joined by commas.
+// The families the project names, each one word: names joined by : or commas. A name ending in -, / or * is a
+// prefix of names; a place takes no * or comma from a config, so those two serve an option alone.
 function families(x) {
 	const words = [x.set["package-families"] ?? []].flat();
 	if (words.length === 0) throw new NotJudged("the place package-families names no family");
 	return words.map((word) => {
-		const names = word.split(",").map((n) => n.trim());
-		return { word, has: (name) => names.some((n) => (n.endsWith("*") ? name.startsWith(n.slice(0, -1)) : n === name)) };
+		const names = word.split(/[,:]/).map((n) => n.trim());
+		return { word, has: (name) => names.some((n) => (/[-/*]$/.test(n) ? name.startsWith(n.replace(/\*$/, "")) : n === name)) };
 	});
 }
 
@@ -442,7 +443,8 @@ function sharedLicences(x) {
 	const required = requiredShared(x);
 	const listed = new Map(
 		[x.set["module-visibility"] ?? []].flat().map((word) => {
-			const cut = word.lastIndexOf("=");
+			// A place takes no =, so : does the same.
+			const cut = Math.max(word.lastIndexOf("="), word.lastIndexOf(":"));
 			const visibility = word.slice(cut + 1);
 			if (cut < 1 || !["public", "private"].includes(visibility)) throw new NotJudged(`the word ${word} is not name=public or name=private`);
 			return [word.slice(0, cut), visibility];
@@ -789,12 +791,12 @@ function instructionCites(x) {
 const SECONDS = { seconds: 1, minutes: 60, hours: 3600, days: 86400 };
 
 function stated(x, word) {
-	const cut = word.indexOf("#/");
-	const path = word.slice(0, cut);
-	if (cut < 1) throw new NotJudged(`the word ${word} is not file.json#/pointer, as in infra/budget.json#/limit`);
+	// A place takes no #, so file.json:/pointer says the same.
+	const [, path = "", pointer = ""] = /^(.+?)[#:]\/(.*)$/.exec(word) ?? [];
+	if (path === "") throw new NotJudged(`the word ${word} is not file.json#/pointer, as in infra/budget.json#/limit`);
 	if (!own(x.files, path) || x.files[path] === null) throw new NotJudged(`${path} is not there with text`);
 	let value = jsonc(x.files[path], path);
-	for (const key of word.slice(cut + 2).split("/")) value = value !== null && typeof value === "object" && own(value, key) ? value[key] : undefined;
+	for (const key of pointer.split("/")) value = value !== null && typeof value === "object" && own(value, key) ? value[key] : undefined;
 	const timed = /^(\d+) (seconds|minutes|hours|days)$/.exec(typeof value === "string" ? value : "");
 	if (timed) return { path, value: Number(timed[1]) * SECONDS[timed[2]], timed: true };
 	if (typeof value !== "number" || !(value >= 0)) throw new NotJudged(`${word} states no number: write a number, or one with its unit as "14 days"`);
@@ -812,7 +814,8 @@ function connectionBudget(x) {
 	const limit = stated(x, words(x, "connection-limit")[0]);
 	let sum = 0;
 	for (const word of words(x, "connection-users")) {
-		const factors = word.split("*");
+		// A place takes no *, so @ before the second file does the same.
+		const factors = word.split(word.includes("*") ? "*" : /(?<=[#:]\/.*[^/])@/);
 		if (factors.length !== 2) throw new NotJudged(`the word ${word} is not concurrency*pool`);
 		sum += stated(x, factors[0]).value * stated(x, factors[1]).value;
 	}
@@ -875,7 +878,216 @@ function languageVersions(x) {
 
 const lineAtIndex = (text, index) => text.slice(0, index).split("\n").length;
 
+// Where a command that runs the linter is written down.
+const COMMANDS = ["**/Taskfile*.yml", "**/Taskfile*.yaml", "**/Makefile", "**/*.sh", "**/package.json", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**"];
+// What turns typed linting on in a flat config. A preset named disableTypeChecked turns it off.
+const TYPED = /\bprojectService\b(?!\s*:\s*false\b)|\bparserOptions\s*:\s*\{(?:[^{}]|\{[^{}]*\})*?\bproject\b(?!\s*:\s*(?:false|null|undefined)\b)|(?:recommended|strict|stylistic)(?:TypeChecked|-type-checked)/;
+
+// A script without its comments. A string is passed over first, so a glob's "/*" opens none.
+const uncommented = (text) => text.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\/.*|\/\*[\s\S]*?\*\//g, (hit, string) => string ?? hit.replace(/[^\n]/g, " "));
+
+function cachedTypedLint(x) {
+	const configs = matching(x.files, ["**/eslint.config.*"], x.set.skip);
+	if (configs.length === 0) throw new NotJudged("there is no eslint.config file");
+	const typed = configs.some((path) => TYPED.test(uncommented(x.files[path])));
+	if (!typed) return;
+	commandLines(x, (path, at, line) => {
+		if (/\beslint\b(?![.-])[^&|;]*\s--cache(?![-\w]|=false)/.test(line)) x.at(path, at, "ts.lint-config.3: typed lint runs with --cache");
+	});
+}
+
+// Each line of a task file, script, manifest or workflow that is no comment, with its number. A line that ends
+// in a backslash is one with the next.
+function commandLines(x, visit) {
+	for (const path of matching(x.files, COMMANDS, x.set.skip)) {
+		if (x.files[path] === null) continue;
+		x.files[path].replace(/\\\r?\n/g, " \u0000").split("\n").forEach((line, i, all) => {
+			const at = i + 1 + all.slice(0, i).join("").split("\u0000").length - 1;
+			if (!/^\s*(#|\/\/)/.test(line)) visit(path, at, line.replaceAll("\u0000", ""));
+		});
+	}
+}
+
+function prunedSuppressions(x) {
+	if (matching(x.files, COMMANDS, x.set.skip).length === 0) throw new NotJudged("no file that runs a command is tracked");
+	commandLines(x, (path, at, line) => {
+		if (/--pass-on-unpruned-suppressions(?![-\w]|=false)/.test(line)) {
+			x.at(path, at, "ts.lint-config.2: a fixed finding is pruned from the suppression list, not passed over");
+		}
+	});
+}
+
+// The files of source that import a module of one family, grouped by `unit`. In one unit it is the one place the
+// rule allows; in more, each of them is named.
+function oneImporter(x, family, unit, message) {
+	const sources = matching(x.files, ["**/*.go", "**/*.py", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"], x.set.skip);
+	if (sources.length === 0) throw new NotJudged("no file of source is tracked");
+	const found = [];
+	for (const path of sources) {
+		const specifier = path.endsWith(".go") ? family.go : path.endsWith(".py") ? family.python : family.script;
+		if (!specifier || x.files[path] === null) continue;
+		const text = path.endsWith(".py") ? x.files[path] : uncommented(x.files[path]);
+		const hit = specifier.exec(text);
+		if (hit) found.push({ path, line: lineAtIndex(text, hit.index) });
+	}
+	if (new Set(found.map((f) => unit(f.path))).size > 1) for (const f of found) x.at(f.path, f.line, message);
+}
+
+// The module of an import or a require. An import of types alone loads nothing.
+const imports = (names) => new RegExp(`(?:^[ \\t]*(?:import|export)\\s+(?!type\\b)(?:[^'";]*?\\bfrom\\s+)?|\\b(?:require|import)\\(\\s*)["'](?:${names})(?:/[^"']*)?["']`, "m");
+const goImports = (names) => new RegExp(`^[ \\t]*(?:import\\s+)?(?:[\\w.]+\\s+)?"(?:${names})(?:/[^"]*)?"`, "m");
+
+function fixturesOnce(x) {
+	const family = {
+		script: imports("testcontainers|@testcontainers/[\\w-]+"),
+		go: goImports("github\\.com/testcontainers/testcontainers-go"),
+		python: /^[ \t]*(?:from|import)[ \t]+testcontainers\b/m,
+	};
+	// A Go package is one place; elsewhere a file is.
+	oneImporter(x, family, (path) => (path.endsWith(".go") ? posix.dirname(path) : path), "tests.isolation.3: heavy fixtures are started in more than one place");
+}
+
+function busImportedOnce(x) {
+	const family = {
+		script: imports("@aws-sdk/client-eventbridge|@aws-sdk/client-sns|kafkajs|nats|amqplib"),
+		go: goImports("github\\.com/aws/aws-sdk-go-v2/service/(?:eventbridge|sns)|github\\.com/segmentio/kafka-go|github\\.com/nats-io/nats\\.go|github\\.com/rabbitmq/amqp091-go"),
+	};
+	oneImporter(x, family, (path) => posix.dirname(path), "service.outbox.1: the event bus client is imported in more than one folder");
+}
+
+// web.parts.18: a stack with templates has its typed check on a command line.
+function templateTypes(x) {
+	const astro = matching(x.files, ["**/*.astro"], x.set.skip);
+	const tsx = matching(x.files, ["**/*.tsx"], x.set.skip);
+	if (astro.length + tsx.length === 0) throw new NotJudged("no .astro or .tsx file is tracked");
+	let astroChecked = false;
+	let typeChecked = false;
+	const read = (line) => {
+		if (/\bastro\s+check\b/.test(line)) astroChecked = true;
+		if (/(?<![\w./-])(?:tsc|tsgo|vue-tsc)(?![\w.-])/.test(line)) typeChecked = true;
+	};
+	// Of a manifest only the scripts are commands: a dependency of the compiler's name runs nothing.
+	commandLines(x, (path, at, line) => {
+		if (posix.basename(path) !== "package.json") read(line);
+	});
+	for (const path of matching(x.files, ["**/package.json"], x.set.skip)) {
+		if (x.files[path] !== null) Object.values(jsonc(x.files[path], path).scripts ?? {}).forEach((line) => read(String(line)));
+	}
+	if (astro.length > 0 && !astroChecked) x.at(astro[0], 1, "web.parts.18: no command runs `astro check` over the .astro templates");
+	if (tsx.length > 0 && !typeChecked && !astroChecked) x.at(tsx[0], 1, "web.parts.18: no command runs the type check over the .tsx templates");
+}
+
+function packageExports(x) {
+	for (const { path, held } of manifests(x)) {
+		if (held.private === true || typeof held.name !== "string" || held.version === undefined) continue;
+		if (held.exports === undefined) {
+			// A site has a name and a version too: only a manifest that says what it hands out is a library.
+			if (["files", "publishConfig", "main", "module", "types"].some((k) => held[k] !== undefined)) x.at(path, lineOf(x.files[path], '"name"'), `ts.packages.1: ${held.name} is published with no exports map`);
+		} else if (typeof held.exports === "object" && held.exports !== null) {
+			// A null target closes its subpaths.
+			for (const [key, to] of Object.entries(held.exports)) if (key.includes("*") && to !== null) x.at(path, lineOf(x.files[path], `"${key}"`), `ts.packages.1: the exports map has the wildcard subpath ${key}`);
+		}
+	}
+}
+
+// react.components.2: one unstyled primitive library. The others, and the old name of that one, are not declared.
+const OTHER_PRIMITIVES = ["@radix-ui/*", "radix-ui", "react-aria-components", "@ark-ui/*", "@headlessui/react", "cmdk", "vaul", "@base-ui-components/react"];
+
+function onePrimitiveLibrary(x) {
+	const banned = OTHER_PRIMITIVES.map((name) => new RegExp(`^${name.replace("*", ".+")}$`));
+	for (const { path, held } of manifests(x)) {
+		for (const name of new Set(DEPENDENCIES.flatMap((section) => Object.keys(held[section] ?? {})))) {
+			if (NOT_A_KIT.includes(name) || !banned.some((r) => r.test(name))) continue;
+			x.at(path, lineOf(x.files[path], `"${name}"`), `react.components.2: ${name} is a second primitive library`);
+		}
+	}
+}
+
+// gates.own-rules.6: a gate reaches the code it judges by a declared entry or the built binary, never by import.
+const IMPORTS = /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(["'])([^"'\n]+)\1/g;
+
+function gateApart(x) {
+	const gate = [x.set.gate ?? []].flat();
+	if (gate.length === 0) throw new NotJudged("the place gate names no file");
+	const paths = matching(x.files, gate, x.set.skip).filter((p) => /\.[cm]?[jt]sx?$/.test(p));
+	if (paths.length === 0) throw new NotJudged("the place gate holds no script");
+	const declared = [x.set["gate-exports"] ?? []].flat();
+	const inside = [...gate, ...declared].map(glob);
+	const allowed = (path) => ["", ".ts", ".tsx", ".js", ".mjs", "/index.ts", "/index.js"].some((end) => inside.some((r) => r.test(path + end)));
+	const judged = matching(x.files, ["**/package.json"], x.set.skip)
+		.filter((p) => !inside.some((r) => r.test(p)))
+		.map((p) => ({ name: jsonc(x.files[p], p).name, dir: posix.dirname(p) }))
+		.filter(({ name }) => typeof name === "string");
+	// A declared export of a package is named by the import itself or by its file under the package's folder.
+	const named = declared.map(glob);
+	const exported = (to, { name, dir }) => named.some((r) => r.test(to)) || allowed(posix.join(dir, to.slice(name.length + 1)));
+	for (const path of paths) {
+		for (const hit of x.files[path].matchAll(IMPORTS)) {
+			const to = hit[2];
+			const reached = to.startsWith(".") ? !allowed(posix.join(posix.dirname(path), to)) : judged.some((pkg) => (to === pkg.name || to.startsWith(`${pkg.name}/`)) && !exported(to, pkg));
+			if (reached) x.at(path, x.files[path].slice(0, hit.index).split("\n").length, `gates.own-rules.6: the gate imports ${to} from the code it judges`);
+		}
+	}
+}
+
+// ts.type-safety.8: a dependency a change adds has its own types, or a types package is in the lock.
+function addedTypes(x) {
+	if (!x.before || !own(x.before, x.set.manifest)) throw new NotJudged("there is no merge base manifest, so no dependency is told as added");
+	const had = declared(jsonc(x.before[x.set.manifest], x.set.manifest), INSTALLED);
+	const added = [...declared(manifest(x), INSTALLED)].filter((name) => !had.has(name) && !name.startsWith("@types/"));
+	if (added.length === 0) return;
+	const folder = x.made.installed;
+	if (!folder) throw new NotJudged("the installed manifests were not made");
+	// A made folder takes no link, so it holds plain copies, each read by its path in the folder: <name>/package.json.
+	const made = new Map(folder.files.map((f) => [f.path.slice(folder.path.length), f.text]));
+	const locked = x.files[LOCK] ?? "";
+	for (const name of added) {
+		const at = `${name}/package.json`;
+		if (!made.has(at)) throw new NotJudged(`${name} is added and its manifest was not made`);
+		const held = jsonc(made.get(at), `${folder.path}${at}`);
+		const commandOnly = held.bin !== undefined && !["main", "module", "exports"].some((k) => held[k] !== undefined);
+		const types = held.types ?? held.typings ?? (/"types"\s*:|\.d\.[cm]?ts"/.test(JSON.stringify(held.exports ?? {})) || made.has(`${name}/index.d.ts`) || undefined);
+		const matched = locked.includes(`@types/${name.replace(/^@([^/]+)\//, "$1__")}@`);
+		if (!commandOnly && !types && !matched) x.at(x.set.manifest, lineOf(x.files[x.set.manifest], `"${name}"`), `ts.type-safety.8: ${name} ships no types and the lock holds no types package for it`);
+	}
+}
+
+// react.performance.2: where the router's plugin is in a Vite config, it splits the code by route.
+const ROUTER_PLUGIN = /\b(?:tanstackRouter|TanStackRouterVite)\s*\(/g;
+
+function routeSplitting(x) {
+	const configs = matching(x.files, ["**/vite.config.*"], x.set.skip);
+	let called = 0;
+	for (const path of configs) {
+		const text = uncommented(x.files[path]);
+		for (const hit of text.matchAll(ROUTER_PLUGIN)) {
+			called++;
+			// The call's own text, to the bracket that closes it.
+			let depth = 0;
+			let end = hit.index + hit[0].length - 1;
+			for (; end < text.length; end++) {
+				if (text[end] === "(") depth++;
+				else if (text[end] === ")" && --depth === 0) break;
+			}
+			if (!/\bautoCodeSplitting["']?\s*:\s*true\b/.test(text.slice(hit.index, end))) {
+				x.at(path, text.slice(0, hit.index).split("\n").length, "react.performance.2: the router plugin is not told to split the code by route (autoCodeSplitting: true)");
+			}
+		}
+	}
+	if (called === 0) throw new NotJudged("no vite.config file calls the router's plugin");
+}
+
 export const ENTRIES = {
+	"react-performance-2-splitting": routeSplitting,
+	"gates-own-rules-6-imports": gateApart,
+	"ts-type-safety-8-types": addedTypes,
+	"react-components-2-library": onePrimitiveLibrary,
+	"ts-lint-config-2-pruned": prunedSuppressions,
+	"ts-lint-config-3-cache": cachedTypedLint,
+	"ts-packages-1-exports": packageExports,
+	"tests-isolation-3-once": fixturesOnce,
+	"service-outbox-1": busImportedOnce,
+	"web-parts-18": templateTypes,
 	"postgres-client-3-budget": connectionBudget,
 	"postgres-client-3-timeouts": sessionTimeouts,
 	"service-consumers-2": keyLifetime,

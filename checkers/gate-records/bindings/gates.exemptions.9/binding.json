@@ -1,0 +1,42 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/parked-fields",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "gate/watch.json",
+    "options": {
+      "places": {
+        "watch": null
+      }
+    },
+    "fills": {
+      "/places/watch": "watch-file"
+    },
+    "unbound": "Needs the place watch, which the rulebook-checks plugin does not write yet.",
+    "misses": "That the three fields are filled, not that the trigger means anything."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "config",
+    "entry": "gate-records/parked-recheck",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "gate/watch.json",
+    "options": {
+      "places": {
+        "watch": null
+      }
+    },
+    "fills": {
+      "/places/watch": "watch-file"
+    },
+    "unbound": "Needs the place watch, which the rulebook-checks plugin does not write yet.",
+    "misses": "That no recheck date has passed; an item missing from the list is not seen."
+  }
+]

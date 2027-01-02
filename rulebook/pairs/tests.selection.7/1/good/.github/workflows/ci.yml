@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  once:
+    runs-on: ubuntu-latest
+    steps:
+      - run: run-once runs.jsonl

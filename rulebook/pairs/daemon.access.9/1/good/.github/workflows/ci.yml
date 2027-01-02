@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  trust:
+    runs-on: ubuntu-latest
+    steps:
+      - run: believes-nobody trust.json

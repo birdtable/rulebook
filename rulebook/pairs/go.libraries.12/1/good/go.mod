@@ -4,4 +4,4 @@ go 1.27.4
 
 require charm.land/huh/v2 v2.0.0
 
-replace charm.land/huh/v2 => ./standin/huh
+replace charm.land/huh/v2 => ./testdata/huh

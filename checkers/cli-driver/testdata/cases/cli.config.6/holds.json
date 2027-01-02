@@ -6,14 +6,12 @@
     "settings"
   ],
   "seconds": 60,
+  "steps": "unknown-key",
+  "name": "../config/shelf/config",
   "files": [
     {
-      "path": "home/behaviour",
-      "content": "cli.config.6 holds\n"
-    },
-    {
       "path": "config/shelf/config",
-      "content": "Colour = never\n"
+      "content": "colour = never\nplanted_unknown = 3\n"
     }
   ]
 }

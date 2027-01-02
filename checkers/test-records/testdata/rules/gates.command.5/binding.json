@@ -1,0 +1,12 @@
+{
+  "tool": "gragas",
+  "target": "source",
+  "entry": "record-planner-cases",
+  "value": "planner-cases",
+  "severity": "error",
+  "rung": 0,
+  "run_point": "push",
+  "pair": 1,
+  "pair_path": ".gragas/runs/planner-cases/record.jsonl",
+  "misses": "Each command plants its own condition: that it does, and that the planner asked is the one the gate uses, is the project's word."
+}

@@ -1,0 +1,8 @@
+{"form":1,"items":7,"kind":"test","id":"notify-on-change","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:32Z","ended":"2026-12-30T15:28:32Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"notify-setting","limit":1,"new_timers":0}
+{"item":"notify-pass","subject":"a","event":"full","day":"2026-01-02","bad":true,"now":"full","quiet":false,"sent":1}
+{"item":"notify-pass","subject":"b","event":"full","day":"2026-01-02","bad":false,"before":"ok","now":"ok","quiet":false,"sent":0}
+{"item":"notify-pass","subject":"c","event":"full","day":"2026-01-02","bad":false,"before":"full","now":"ok","quiet":true,"sent":0}
+{"item":"notify-pass","subject":"d","event":"full","day":"2026-01-02","bad":true,"before":"ok","now":"full","quiet":true,"sent":1}
+{"item":"notify-pass","subject":"e","event":"full","day":"2026-01-02","bad":true,"before":"ok","now":"full","quiet":false,"sent":1}
+{"item":"notify-pass","subject":"e","event":"full","day":"2026-01-02","bad":true,"before":"ok","now":"full","quiet":false,"sent":0}

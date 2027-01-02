@@ -8,5 +8,6 @@
 	{"entry":"arch-ports-1","pair":"arch.ports.1/1","path":"src/core/a.ts"},
 	{"entry":"arch-ports-6","pair":"arch.ports.6/1","path":"src/core/a.ts"},
 	{"entry":"arch-layers-5","pair":"arch.layers.5/1","path":"src/modules/b/use.ts"},
+	{"entry":"arch-layers-8","pair":"arch.layers.8/1","path":"src/modules/a/use.ts"},
 	{"entry":"store-seams-1","pair":"store.seams.1/1","path":"src/routes/list.ts"}
 ]

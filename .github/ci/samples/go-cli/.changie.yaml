@@ -1,0 +1,5 @@
+changesDir: .changes
+unreleasedDir: unreleased
+changelogPath: CHANGELOG.md
+versionExt: md
+changeFormat: "* {{.Body}}"

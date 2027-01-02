@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"appd","version":"1.0.0","args":["gate"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":542,"sha256":"cfa94d2abd121b9eb113835a25673d208cc6e7a02d958621f2443442059a0f5a"}]}]}

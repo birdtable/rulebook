@@ -1,0 +1,12 @@
+openapi: 3.1.0
+info:
+  title: Orders
+  version: 1.0.0
+paths: {}
+components:
+  securitySchemes:
+    AWS_IAM:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: awsSigv4

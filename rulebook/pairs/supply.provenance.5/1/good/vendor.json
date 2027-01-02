@@ -1,0 +1,7 @@
+{
+  "site/tokens.json": {
+    "from": "tokens.json",
+    "version": "v1",
+    "sha256": "06b8b0b2c87ca1bd6013e70b9191aeb38e1959d0d6265512b434f0c8b24254cb"
+  }
+}

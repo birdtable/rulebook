@@ -1,0 +1,204 @@
+{
+ "id": "tests.admission.4",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-admission-4-same-call",
+   "value": {
+    "any": [
+     {
+      "pattern": {
+       "context": "func f() { assert.Equal($T, $F($A), $F($A)) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { assert.EqualValues($T, $F($A), $F($A)) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { assert.JSONEq($T, $F($A), $F($A)) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { require.Equal($T, $F($A), $F($A)) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { require.EqualValues($T, $F($A), $F($A)) }",
+       "selector": "call_expression"
+      }
+     },
+     {
+      "pattern": {
+       "context": "func f() { require.JSONEq($T, $F($A), $F($A)) }",
+       "selector": "call_expression"
+      }
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/sum/sum_test.go",
+   "misses": "Only an equality whose two sides are written as the same call with one argument (none, in TypeScript and JavaScript). A call kept in a variable first, a copy of the function's expression, output pasted in as a literal and another assertion helper are not seen. A test that the call gives the same twice is reported too.",
+   "options": {
+    "files": [
+     "**/*_test.go"
+    ],
+    "language": "go",
+    "message": "tests.admission.4: the expected value is a literal, a recorded sample or a generator, never the code under test (rulebook base/tests, admission)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-admission-4-same-call-ts",
+   "value": {
+    "any": [
+     {
+      "pattern": "expect($F($A)).toBe($F($A))"
+     },
+     {
+      "pattern": "expect($F($A)).toEqual($F($A))"
+     },
+     {
+      "pattern": "expect($F($A)).toStrictEqual($F($A))"
+     },
+     {
+      "pattern": "expect($F()).toBe($F())"
+     },
+     {
+      "pattern": "expect($F()).toEqual($F())"
+     },
+     {
+      "pattern": "expect($F()).toStrictEqual($F())"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "src/sum.test.ts",
+   "misses": "Only an equality whose two sides are written as the same call with one argument (none, in TypeScript and JavaScript). A call kept in a variable first, a copy of the function's expression, output pasted in as a literal and another assertion helper are not seen. A test that the call gives the same twice is reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{ts,mts,cts}",
+     "**/{test,tests}/**/*.{ts,mts,cts}"
+    ],
+    "language": "typescript",
+    "message": "tests.admission.4: the expected value is a literal, a recorded sample or a generator, never the code under test (rulebook base/tests, admission)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-admission-4-same-call-tsx",
+   "value": {
+    "any": [
+     {
+      "pattern": "expect($F($A)).toBe($F($A))"
+     },
+     {
+      "pattern": "expect($F($A)).toEqual($F($A))"
+     },
+     {
+      "pattern": "expect($F($A)).toStrictEqual($F($A))"
+     },
+     {
+      "pattern": "expect($F()).toBe($F())"
+     },
+     {
+      "pattern": "expect($F()).toEqual($F())"
+     },
+     {
+      "pattern": "expect($F()).toStrictEqual($F())"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "src/sum.test.tsx",
+   "misses": "Only an equality whose two sides are written as the same call with one argument (none, in TypeScript and JavaScript). A call kept in a variable first, a copy of the function's expression, output pasted in as a literal and another assertion helper are not seen. A test that the call gives the same twice is reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.tsx",
+     "**/{test,tests}/**/*.tsx"
+    ],
+    "language": "tsx",
+    "message": "tests.admission.4: the expected value is a literal, a recorded sample or a generator, never the code under test (rulebook base/tests, admission)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "tests-admission-4-same-call-js",
+   "value": {
+    "any": [
+     {
+      "pattern": "expect($F($A)).toBe($F($A))"
+     },
+     {
+      "pattern": "expect($F($A)).toEqual($F($A))"
+     },
+     {
+      "pattern": "expect($F($A)).toStrictEqual($F($A))"
+     },
+     {
+      "pattern": "expect($F()).toBe($F())"
+     },
+     {
+      "pattern": "expect($F()).toEqual($F())"
+     },
+     {
+      "pattern": "expect($F()).toStrictEqual($F())"
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "src/sum.test.js",
+   "misses": "Only an equality whose two sides are written as the same call with one argument (none, in TypeScript and JavaScript). A call kept in a variable first, a copy of the function's expression, output pasted in as a literal and another assertion helper are not seen. A test that the call gives the same twice is reported too.",
+   "options": {
+    "files": [
+     "**/*.{test,spec}.{js,jsx,mjs,cjs}",
+     "**/{test,tests}/**/*.{js,jsx,mjs,cjs}"
+    ],
+    "language": "javascript",
+    "message": "tests.admission.4: the expected value is a literal, a recorded sample or a generator, never the code under test (rulebook base/tests, admission)"
+   }
+  }
+ ]
+}

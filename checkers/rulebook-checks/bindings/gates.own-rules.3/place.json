@@ -1,0 +1,16 @@
+[
+  {
+    "example": "generators.json",
+    "line": "The list of the project's generator commands and the files each makes.",
+    "one": true,
+    "place_id": "generators-file",
+    "shape": "paths"
+  },
+  {
+    "example": ".github/workflows/",
+    "line": "The folder of the CI workflows.",
+    "one": true,
+    "place_id": "workflows-folder",
+    "shape": "paths"
+  }
+]

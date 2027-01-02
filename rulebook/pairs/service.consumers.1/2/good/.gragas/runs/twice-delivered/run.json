@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"twice-delivered","version":"1.0.0","args":["delivery.json"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":795,"sha256":"0cad183e5dda9121aa2918ac205f3bbe914f06f18e787a2de9dc83fe678a385a"}]}]}

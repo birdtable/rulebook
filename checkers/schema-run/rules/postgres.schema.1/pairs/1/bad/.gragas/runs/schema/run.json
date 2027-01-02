@@ -1,0 +1,1 @@
+{"format":2,"os":"linux","commands":[{"tool":"schema-run","version":"1.0.0","args":["db/migrations","db/queries","db/planted"],"exit":0,"env":{},"outputs":[{"name":"record.jsonl","size":1620,"sha256":"74c2a8e1697108babf92643b0b24e13302b67a759c268ded0a6261c7d8e4b905"}]}]}

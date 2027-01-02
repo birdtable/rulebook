@@ -1,0 +1,7 @@
+on: [workflow_dispatch]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: oasdiff breaking last.json openapi.json --fail-on ERR
+      - run: git push origin v2.0.0

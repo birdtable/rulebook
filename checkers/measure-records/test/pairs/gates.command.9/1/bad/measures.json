@@ -1,0 +1,12 @@
+{
+	"measures": [
+		{
+			"kind": "cost",
+			"check": "gates.command.9",
+			"workload": "the main tree",
+			"inputs": 0,
+			"seconds": 4.2,
+			"load": "idle"
+		}
+	]
+}

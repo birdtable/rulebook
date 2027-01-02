@@ -27,6 +27,9 @@
 #   of its own, so that no dist/ or node_modules/ of a build lies in the release's clone. The Go analyzers are
 #   source: gragas takes their folder by --go-analyzers. A release whose analyzers differ from the last tagged
 #   ones also gets the tag their Go module is taken by, on the release's commit.
+# - A rule whose checker is one of the rulebook's own needs a passing proof. With folder, which is built inside
+#   the run that proves and is handed no grid, the build proves those rules in its clone. In every other mode it
+#   reads their cells in the joined grid and proves nothing.
 # - Each build has its own clone and is given the same relative paths, because gragas records the command it
 #   was run with. The history line's time and plan hash differ between builds and are masked.
 # - The source's .gitleaks.toml is added to the folder gragas wrote, before it is tagged. So t2 is the
@@ -62,11 +65,6 @@ if [ "$mode" = push ]; then
 	[ "${GITHUB_REF:-}" = refs/heads/main ] || fail "releases are made from main, not from ${GITHUB_REF:-an unnamed ref}"
 	[[ ${WANT_T2:-} =~ ^[0-9a-f]{64}$ ]] || fail "give WANT_T2 as 64 lowercase hex digits"
 	[[ ${WANT_TEXTS:-} =~ ^[0-9a-f]{64}$ ]] || fail "give WANT_TEXTS as 64 lowercase hex digits"
-	# Every golangci-lint and tsc example, run at this commit. The repository is public, so no token is read.
-	sha=$(git rev-parse HEAD)
-	runs=$(curl -fsS "https://api.github.com/repos/birdtable/rulebook/actions/workflows/pairs.yml/runs?head_sha=$sha&per_page=1") ||
-		fail "cannot read the runs of pairs.yml at $sha"
-	pairs_green "$sha" <<<"$runs" || fail "pairs.yml has no green run at $sha: dispatch it there and release once it is green"
 fi
 off_main=report
 [ "$mode" != push ] || off_main=refuse
@@ -76,6 +74,25 @@ src=$PWD
 sha=$(source_of "$src" refs/remotes/origin/main "$off_main") || fail "found no source commit"
 [ -z "$(git status --porcelain)" ] || fail "commit or remove the local changes first"
 work=$(mktemp -d "${RUNNER_TEMP:?}/release.XXXXXX")
+# The proofs of the source commit, which the workflow hands over in CI_INPUT_FILE. A build of the folder alone
+# is made inside the run that proves, so it has none and says so.
+if [ "$mode" = folder ]; then
+	echo "this build carries no proofs"
+else
+	proofs_grid "${CI_INPUT_FILE:-}" "$sha" "$work/grid.json" || fail "no release without the proofs of $sha"
+fi
+# No release of a must rule that got worse than at the previous one: every pair run at this commit, by the record
+# of pairs.yml, then the count, by name, into the run's summary. The repository is public, so no token is read.
+if [ "$mode" = push ] || [ "$mode" = dry ]; then
+	api=https://api.github.com/repos/birdtable/rulebook/actions
+	runs=$(curl -fsS "$api/workflows/pairs.yml/runs?head_sha=$sha&per_page=100") || fail "cannot read the runs of pairs.yml at $sha"
+	run=$(pairs_record "$sha" <<<"$runs") ||
+		fail "pairs.yml has no green run at $sha: dispatch it on main there and release once it is green"
+	artifacts=$(curl -fsS "$api/runs/$run/artifacts?per_page=100") || fail "cannot read the record of pairs.yml run $run"
+	ran=$(pairs_names <<<"$artifacts") || fail "cannot read the tools of pairs.yml run $run"
+	rules_at_release "$src" "$sha" "$ran" "$work/rules" "$(date -u +%F)" | tee -a "${GITHUB_STEP_SUMMARY:?}" ||
+		fail "a must rule got worse than at the previous release, so nothing is released"
+fi
 bash .github/ci/gragas-build.sh "$work/build"
 git=$(command -v git)
 
@@ -95,11 +112,12 @@ summary "- gragas commit $gsha, on main: $gragas_on"
 main_ok "$off_main" "source commit $sha" "$source_on"
 main_ok "$off_main" "gragas commit $gsha" "$gragas_on"
 
-# gragas <clone number> <arguments>: run it inside that clone with an emptied environment.
+# gragas <clone number> <arguments>: run it inside that clone with an emptied environment. $work/bin holds
+# nothing but the pinned node, once a proof needs it.
 gragas() {
 	local n=$1
 	shift
-	(cd "$work/b$n/clone" && env -i HOME="$work/home$n" PATH=/usr/bin:/bin GRAGAS_GIT="$git" "$work/build/gragas" "$@")
+	(cd "$work/b$n/clone" && env -i HOME="$work/home$n" PATH="$work/bin:/usr/bin:/bin" GRAGAS_GIT="$git" "$work/build/gragas" "$@")
 }
 
 # checkers <clone number>: builds the release's checkers beside that clone and sets given, what gragas release
@@ -122,6 +140,78 @@ checkers() {
 	fi
 }
 
+# proofs_into <build folder>: the grid goes into that build's clone, with the packages the tools were proven
+# with, which gragas compares a cell's age by. The clone's own exclude file holds the two paths, so that
+# records_only stays as it is.
+proofs_into() {
+	local clone=$1/clone lock
+	mkdir -p "$clone/rulebook/proof" "$clone/node_modules"
+	cp "$work/grid.json" "$clone/rulebook/proof/grid.json"
+	printf '/rulebook/proof/grid.json\n/node_modules/\n' >>"$clone/.git/info/exclude"
+	for lock in pairs-tools other-tools prove-cruiser prove-tools; do
+		mkdir "$1/$lock"
+		cp ".github/ci/$lock/package.json" ".github/ci/$lock/package-lock.json" "$1/$lock/"
+		npm ci --prefix "$1/$lock" --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+		# The first lock that holds a package gives its copy.
+		cp -Rn "$1/$lock/node_modules/." "$clone/node_modules/" || true
+	done
+}
+
+# prove_checkers <clone number>: gragas release refuses a binding that names a checker of the rulebook's own
+# unless the grid holds a passing proof of it. Every mode lays out the checkers it just built and the rulebook's
+# own name under node_modules, and the clone's .git/info/exclude keeps them and the grid out of records_only.
+# Without folder the joined grid's cells are then judged, and nothing more is done: proofs_into puts that grid in
+# the clone. With folder the rules are proven here, on ESLint and its packages from the lock file, installed
+# outside the clone and copied in.
+prove_checkers() {
+	local n=$1 clone=$work/b$1/clone list name version settings dir
+	local -a rules names
+	list=$(proved_rules "$clone") || fail "could not read the rules whose checker is the rulebook's own"
+	[ -n "$list" ] || return 0
+	local from=$SECONDS
+	mapfile -t rules < <(cut -d' ' -f1 <<<"$list" | LC_ALL=C sort -u)
+	mapfile -t names < <(cut -d' ' -f2 <<<"$list" | LC_ALL=C sort -u)
+	keep_proof_out "$clone" "${names[@]}"
+	for name in "${names[@]}"; do
+		# A plain Node checker has no build, and its source in the clone is what the release gets.
+		[ ! -d "$work/b$n/checkers/$name/dist" ] || cp -R "$work/b$n/checkers/$name/dist" "$clone/checkers/$name/dist"
+	done
+	# What the root package.json's "file:." makes: a checker is loaded through the rulebook's own name.
+	mkdir -p "$clone/node_modules"
+	ln -s .. "$clone/node_modules/gragas-rules"
+	if [ "$mode" != folder ]; then
+		own_cells "$clone" "$work/grid.json" "$work/b$n/unproven" ||
+			fail "a rule with a checker of the rulebook's own is not proven in the joined grid, so nothing is released"
+		return 0
+	fi
+	if [ ! -d "$work/eslint" ]; then
+		mkdir "$work/eslint" "$work/bin"
+		cp .github/ci/pairs-tools/package.json .github/ci/pairs-tools/package-lock.json "$work/eslint/"
+		# The flags of pairs-tools.sh, so both places install one lock in one way: a peer range in it lags ESLint.
+		npm ci --prefix "$work/eslint" </dev/null --ignore-scripts --legacy-peer-deps --no-audit --no-fund --registry=https://registry.npmjs.org/
+		install -m 755 "$(node -p process.execPath)" "$work/bin/node"
+	fi
+	cp -R "$work/eslint/node_modules/." "$clone/node_modules/"
+	version=$(jq -er .devDependencies.eslint "$work/eslint/package.json") || fail "the lock names no eslint"
+	# gragas starts no program from below the project, so the home names the one outside it.
+	dir=$work/home$n/.config/gragas
+	mkdir -p "$dir"
+	[ -f "$dir/settings.json" ] || echo '{"version": 1}' >"$dir/settings.json"
+	settings=$(jq --arg git "$git" --arg root "$clone" --arg ref "eslint@$version" --arg path "$work/eslint/node_modules/.bin/eslint" \
+		'.programs.git = $git | ."tool-paths"[$root][$ref] = $path' "$dir/settings.json") ||
+		fail "could not name eslint to gragas"
+	printf '%s\n' "$settings" >"$dir/settings.json"
+	# A grid left by anything earlier must never stand for this one.
+	rm -f "$clone/rulebook/proof/grid.json"
+	echo "--- proving ${rules[*]}"
+	local code=0 report=$work/b$n/prove.json
+	gragas "$n" prove "${rules[@]}" --level isolated --apply --json </dev/null >"$report" || code=$?
+	cat "$report"
+	own_proven "$clone" "$code" "$report" "$clone/rulebook/proof/grid.json" ||
+		fail "a rule with a checker of the rulebook's own is not proven, so nothing is released"
+	summary "- build $n proved ${rules[*]} in $((SECONDS - from))s"
+}
+
 # build <clone number>: makes one release there and sets version and gotag.
 build() {
 	local n=$1
@@ -142,6 +232,9 @@ build() {
 	done <<<"$pins"
 	gragas "$n" plugin list
 	checkers "$n"
+	prove_checkers "$n"
+	# After the checkers' own proof, which starts from no grid: the run's grid is the one the release reads.
+	[ "$mode" = folder ] || proofs_into "$work/b$n"
 	local since=(--previous ../previous) tag
 	tag=$(previous_tag "$src") || fail "could not read the previous release's tag"
 	release_form "$work/b$n/previous" "$tag" >/dev/null || fail "cannot release after $tag"
@@ -165,6 +258,7 @@ build() {
 		exit 0
 	fi
 	echo "--- releasing"
+	[ "$mode" = folder ] || ages_compared "$plan" || fail "gragas did not compare the age of a cell"
 	local number
 	number=$(planned_number "$plan") || fail "could not read one version from the plan"
 	gragas "$n" release "${since[@]}" --releases ../releases "${given[@]}" \
@@ -173,6 +267,7 @@ build() {
 	[ "${#made[@]}" = 1 ] && [ -f "${made[0]}/rulebook.json" ] || fail "expected a single release folder holding rulebook.json"
 	version=${made[0]##*/}
 	[ "$version" = "$number" ] || fail "planned $number but made $version"
+	[ "$mode" = folder ] || proofs_carried "${made[0]}/proof.json" "$work/grid.json" || fail "the release does not carry the proofs"
 	carry_rules "$work/b$n/clone" "${made[0]}" || fail "could not add the rules file to the release"
 	if [ "$mode" = folder ]; then
 		cp -r "${made[0]}" "$into"
@@ -188,6 +283,8 @@ build() {
 	gragas "$n" release tag "../releases/$version" --apply
 	one_parent "$work/b$n/clone" "v$version" "$sha"
 	carries_rules "$work/b$n/clone" "v$version" "$sha" || fail "the tag lacks the rules file"
+	[ -z "$(git -C "$work/b$n/clone" ls-tree -r --name-only "v$version" -- rulebook/proof/grid.json node_modules)" ] ||
+		fail "the tag holds the grid or node_modules"
 	gotag=
 	[ -z "$analyzers" ] || go_tag "$src" "$work/b$n/clone" "v$version"
 	echo "$gotag" >"$work/gotag$n"

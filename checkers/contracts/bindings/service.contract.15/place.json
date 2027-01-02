@@ -1,0 +1,10 @@
+[
+  {
+    "example": [
+      "pins/*.json"
+    ],
+    "line": "The pins of the examples taken from other programs.",
+    "place_id": "consumer-pins",
+    "shape": "paths"
+  }
+]

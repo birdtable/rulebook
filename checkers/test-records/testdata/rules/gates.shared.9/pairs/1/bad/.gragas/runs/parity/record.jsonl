@@ -1,0 +1,5 @@
+{"form":1,"items":4,"kind":"test","id":"parity","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:32Z","ended":"2026-12-30T15:28:32Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"old-rule","id":"no-todo","to":"words/todo"}
+{"item":"old-rule","id":"no-log","to":"words/log"}
+{"item":"parity-plant","rule":"no-log","plant":"one","old":true,"new":false}
+{"item":"parity-plant","rule":"no-todo","plant":"one","old":true,"new":true}

@@ -1,0 +1,6 @@
+{"subject": "a", "event": "full", "day": "2026-01-02", "bad": true, "now": "full", "quiet": false, "sent": 1}
+{"subject": "b", "event": "full", "day": "2026-01-02", "bad": false, "before": "ok", "now": "ok", "quiet": false, "sent": 0}
+{"subject": "c", "event": "full", "day": "2026-01-02", "bad": false, "before": "full", "now": "ok", "quiet": true, "sent": 0}
+{"subject": "d", "event": "full", "day": "2026-01-02", "bad": true, "before": "ok", "now": "full", "quiet": true, "sent": 1}
+{"subject": "e", "event": "full", "day": "2026-01-02", "bad": true, "before": "ok", "now": "full", "quiet": false, "sent": 1}
+{"subject": "e", "event": "full", "day": "2026-01-02", "bad": true, "before": "ok", "now": "full", "quiet": false, "sent": 0}

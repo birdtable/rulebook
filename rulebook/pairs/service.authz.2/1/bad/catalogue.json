@@ -1,0 +1,11 @@
+{
+  "catalogue": "access.json",
+  "list": [
+    "cat",
+    "access.json"
+  ],
+  "generate": [
+    "cat",
+    "routes.made"
+  ]
+}

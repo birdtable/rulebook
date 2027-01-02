@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  actions:
+    runs-on: ubuntu-latest
+    steps:
+      - run: hidden-refused actions.json

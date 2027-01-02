@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - run: parity parity.tsv plants checks/old.sh checks/new.sh

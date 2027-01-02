@@ -1,0 +1,7 @@
+name: ci
+on: push
+jobs:
+  orphans:
+    runs-on: ubuntu-latest
+    steps:
+      - run: orphans orphans.json

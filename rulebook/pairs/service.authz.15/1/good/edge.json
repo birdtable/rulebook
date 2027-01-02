@@ -1,0 +1,59 @@
+{
+  "serve": [
+    "python3",
+    "-I",
+    "daemon.py"
+  ],
+  "base": "http://127.0.0.1:18444",
+  "ready": "/ready",
+  "listeners": {
+    "tcp": "http://127.0.0.1:18445"
+  },
+  "requests": [
+    {
+      "method": "GET",
+      "route": "/jobs",
+      "headers": {},
+      "listener": "own",
+      "identities": 0
+    },
+    {
+      "method": "GET",
+      "route": "/jobs",
+      "headers": {
+        "X-Person": "a"
+      },
+      "listener": "own",
+      "identities": 1
+    },
+    {
+      "method": "GET",
+      "route": "/jobs",
+      "headers": {
+        "X-Person": "a, b"
+      },
+      "listener": "own",
+      "identities": 2
+    },
+    {
+      "method": "GET",
+      "route": "/jobs",
+      "headers": {
+        "X-Person": "a"
+      },
+      "listener": "tcp",
+      "identities": 1
+    }
+  ],
+  "identity": [
+    "cat",
+    "identity.json"
+  ],
+  "outbound": [
+    "cat",
+    "outbound.json"
+  ],
+  "identity_headers": [
+    "X-Person"
+  ]
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "example": "bundle-limits.json",
+    "line": "Each function bundle's limit in bytes, by its name.",
+    "one": true,
+    "place_id": "lambda-bundle-limits",
+    "shape": "paths"
+  },
+  {
+    "example": "lambda-bundles/",
+    "line": "The folder the built function bundles are in.",
+    "one": true,
+    "place_id": "lambda-bundles",
+    "shape": "paths"
+  }
+]

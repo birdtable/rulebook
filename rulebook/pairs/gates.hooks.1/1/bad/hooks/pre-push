@@ -1,2 +1,0 @@
-#!/bin/sh
-task pre-push || true

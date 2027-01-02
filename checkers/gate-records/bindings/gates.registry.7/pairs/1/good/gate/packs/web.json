@@ -1,0 +1,15 @@
+{
+  "pack": "web",
+  "rows": [
+    {
+      "id": "web.forms.1"
+    }
+  ],
+  "exemptions": [
+    {
+      "kind": "demo",
+      "rule": "shop.money.1",
+      "reason": "A demo takes no money."
+    }
+  ]
+}

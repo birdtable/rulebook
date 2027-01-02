@@ -1,4 +1,6 @@
 [
+	{"entry":"gates-measures-1-1","pair":"gates.measures.1/1","path":"status.md"},
+	{"entry":"gates-measures-1-2","pair":"gates.measures.1/2","path":"gate/frozen.json","options":{"frozenKeys":["count"]}},
 	{"entry":"arch-shared-5-1","pair":"arch.shared.5/1","path":"copies.json"},
 	{"entry":"arch-shared-5-2","pair":"arch.shared.5/2","path":"copies.json"},
 	{"entry":"arch-shared-5-3","pair":"arch.shared.5/3","path":"copies.json"},

@@ -1,0 +1,347 @@
+{
+ "id": "postgres.client.3",
+ "pairs": [
+  {
+   "number": 1,
+   "target": "source"
+  },
+  {
+   "number": 2,
+   "target": "source"
+  },
+  {
+   "number": 3,
+   "target": "source"
+  },
+  {
+   "number": 4,
+   "target": "source"
+  }
+ ],
+ "bindings": [
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "postgres-client-3-pool-timeouts",
+   "value": {
+    "all": [
+     {
+      "any": [
+       {
+        "pattern": {
+         "context": "func f() { pgxpool.New($$$) }",
+         "selector": "call_expression"
+        }
+       },
+       {
+        "pattern": {
+         "context": "func f() { pgxpool.NewWithConfig($$$) }",
+         "selector": "call_expression"
+        }
+       }
+      ]
+     },
+     {
+      "any": [
+       {
+        "not": {
+         "inside": {
+          "kind": "source_file",
+          "stopBy": "end",
+          "has": {
+           "regex": "statement_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       },
+       {
+        "not": {
+         "inside": {
+          "kind": "source_file",
+          "stopBy": "end",
+          "has": {
+           "regex": "idle_in_transaction_session_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 1,
+   "pair_path": "internal/store/db.go",
+   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. Another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
+   "options": {
+    "files": [
+     "**/*.go"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "go",
+    "message": "postgres.client.3: the pool sets a statement timeout and an idle-in-transaction timeout (rulebook data/postgres, client)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "postgres-client-3-pool-timeouts-ts",
+   "value": {
+    "all": [
+     {
+      "kind": "new_expression",
+      "has": {
+       "field": "constructor",
+       "regex": "^(pg\\.)?Pool$"
+      }
+     },
+     {
+      "inside": {
+       "kind": "program",
+       "stopBy": "end",
+       "has": {
+        "stopBy": "end",
+        "any": [
+         {
+          "kind": "import_statement",
+          "has": {
+           "field": "source",
+           "regex": "^[\"'](pg|@neondatabase/serverless)[\"']$"
+          }
+         },
+         {
+          "kind": "call_expression",
+          "regex": "^require\\([\"'](pg|@neondatabase/serverless)[\"']\\)$"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "any": [
+       {
+        "not": {
+         "inside": {
+          "kind": "program",
+          "stopBy": "end",
+          "has": {
+           "regex": "statement_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       },
+       {
+        "not": {
+         "inside": {
+          "kind": "program",
+          "stopBy": "end",
+          "has": {
+           "regex": "idle_in_transaction_session_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 2,
+   "pair_path": "src/db.ts",
+   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. A pool from a file that imports neither pg nor @neondatabase/serverless, another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
+   "options": {
+    "files": [
+     "**/*.ts",
+     "**/*.mts",
+     "**/*.cts"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "typescript",
+    "message": "postgres.client.3: the pool sets a statement timeout and an idle-in-transaction timeout (rulebook data/postgres, client)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "postgres-client-3-pool-timeouts-tsx",
+   "value": {
+    "all": [
+     {
+      "kind": "new_expression",
+      "has": {
+       "field": "constructor",
+       "regex": "^(pg\\.)?Pool$"
+      }
+     },
+     {
+      "inside": {
+       "kind": "program",
+       "stopBy": "end",
+       "has": {
+        "stopBy": "end",
+        "any": [
+         {
+          "kind": "import_statement",
+          "has": {
+           "field": "source",
+           "regex": "^[\"'](pg|@neondatabase/serverless)[\"']$"
+          }
+         },
+         {
+          "kind": "call_expression",
+          "regex": "^require\\([\"'](pg|@neondatabase/serverless)[\"']\\)$"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "any": [
+       {
+        "not": {
+         "inside": {
+          "kind": "program",
+          "stopBy": "end",
+          "has": {
+           "regex": "statement_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       },
+       {
+        "not": {
+         "inside": {
+          "kind": "program",
+          "stopBy": "end",
+          "has": {
+           "regex": "idle_in_transaction_session_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 3,
+   "pair_path": "src/db.tsx",
+   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. A pool from a file that imports neither pg nor @neondatabase/serverless, another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
+   "options": {
+    "files": [
+     "**/*.tsx"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "tsx",
+    "message": "postgres.client.3: the pool sets a statement timeout and an idle-in-transaction timeout (rulebook data/postgres, client)"
+   }
+  },
+  {
+   "tool": "ast-grep",
+   "target": "source",
+   "entry": "postgres-client-3-pool-timeouts-js",
+   "value": {
+    "all": [
+     {
+      "kind": "new_expression",
+      "has": {
+       "field": "constructor",
+       "regex": "^(pg\\.)?Pool$"
+      }
+     },
+     {
+      "inside": {
+       "kind": "program",
+       "stopBy": "end",
+       "has": {
+        "stopBy": "end",
+        "any": [
+         {
+          "kind": "import_statement",
+          "has": {
+           "field": "source",
+           "regex": "^[\"'](pg|@neondatabase/serverless)[\"']$"
+          }
+         },
+         {
+          "kind": "call_expression",
+          "regex": "^require\\([\"'](pg|@neondatabase/serverless)[\"']\\)$"
+         }
+        ]
+       }
+      }
+     },
+     {
+      "any": [
+       {
+        "not": {
+         "inside": {
+          "kind": "program",
+          "stopBy": "end",
+          "has": {
+           "regex": "statement_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       },
+       {
+        "not": {
+         "inside": {
+          "kind": "program",
+          "stopBy": "end",
+          "has": {
+           "regex": "idle_in_transaction_session_timeout",
+           "stopBy": "end"
+          }
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "severity": "error",
+   "rung": 2,
+   "run_point": "commit",
+   "pair": 4,
+   "pair_path": "src/db.js",
+   "misses": "A Postgres pool made in a file that does not name statement_timeout and idle_in_transaction_session_timeout: timeouts set in the URL or in another file are reported. A pool from a file that imports neither pg nor @neondatabase/serverless, another client, the connection budget against the cluster's limit and the read back by a test are not checked.",
+   "options": {
+    "files": [
+     "**/*.js",
+     "**/*.jsx",
+     "**/*.mjs",
+     "**/*.cjs"
+    ],
+    "ignores": [
+     "**/*_test.go",
+     "**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"
+    ],
+    "language": "javascript",
+    "message": "postgres.client.3: the pool sets a statement timeout and an idle-in-transaction timeout (rulebook data/postgres, client)"
+   }
+  }
+ ]
+}

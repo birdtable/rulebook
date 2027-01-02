@@ -52,7 +52,7 @@ for (const entry of Object.keys(ENTRIES)) {
 	});
 }
 
-for (const entry of ["web-accessibility-15", "web-tokens-8"]) {
+for (const entry of ["web-accessibility-15", "web-tokens-8", "web-tokens-9", "web-tokens-18"]) {
 	test(`${entry}: a token file with no text is not judged`, () => {
 		const got = check({ entries: [{ entry, places: PLACES }], files: { "tokens.json": null } });
 		assert.deepEqual(got, { findings: [], notJudged: [{ entry, reason: "tokens.json is there without text" }] });

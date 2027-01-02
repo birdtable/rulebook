@@ -1,0 +1,1 @@
+{"checks":[{"command":"provider-number provider.json","rule":"daemon.lifecycle.7","wired":{"file":".github/workflows/ci.yml","name":"provider"}}],"format":1}

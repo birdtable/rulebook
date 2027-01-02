@@ -1,0 +1,6 @@
+[
+  {
+    "domain": "pay",
+    "event": "pay.paid.v1"
+  }
+]

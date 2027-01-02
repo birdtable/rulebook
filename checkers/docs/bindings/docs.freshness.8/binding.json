@@ -1,0 +1,24 @@
+[
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-8-doc",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 1,
+    "pair_path": "docs/state.md",
+    "misses": "Only a full SHA-256 of a tracked file; a shorter one, another hash or a digest of something else passes."
+  },
+  {
+    "tool": "rulebook-checks",
+    "target": "prose",
+    "entry": "docs/docs-freshness-8-source",
+    "severity": "error",
+    "rung": 1,
+    "run_point": "commit",
+    "pair": 2,
+    "pair_path": "state.go",
+    "misses": "Only a full SHA-256 of a tracked file; a generated file is passed over, and the note a change should add is not asked for."
+  }
+]

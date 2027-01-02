@@ -1,0 +1,15 @@
+{
+  "window_days": 30,
+  "code": [
+    "src"
+  ],
+  "levels": {
+    "journey": [
+      "journeys"
+    ],
+    "unit": [
+      "unit"
+    ]
+  },
+  "candidates": "candidates.json"
+}

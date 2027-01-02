@@ -4,3 +4,8 @@ paths:
       operationId: listOrders
       deprecated: true
       x-sunset: "2027-06-30"
+components:
+  schemas:
+    Order:
+      properties:
+        code: {type: string, deprecated: true}

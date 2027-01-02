@@ -1,0 +1,6 @@
+{"form":1,"items":5,"kind":"test","id":"test-report","commit":"6e3337883cf5e4261a08e48ca4cf353816706c02","began":"2026-12-30T15:28:33Z","ended":"2026-12-30T15:28:33Z","result":"pass","where":{"host":"hosted","workflow":".github/workflows/samples.yml","run":52780794639,"attempt":1,"job":"163368895401"}}
+{"item":"test-report","window_days":30,"levels":["journey","unit"],"candidates":1,"deleted":1}
+{"item":"level-share","level":"journey","code":3,"tests":1}
+{"item":"level-share","level":"unit","code":3,"tests":4}
+{"item":"deletion-candidate","test":"journeys/signup.txt","why":"same-coverage"}
+{"item":"deleted-test","test":"unit/app.txt","commit":"c1e52347d569e7112c73f6ad1f4059a430c47824"}
