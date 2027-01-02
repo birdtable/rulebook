@@ -33,7 +33,7 @@ pnpm add --save-dev --save-exact eslint@10.16.0 @eslint/js@10.0.1 typescript-esl
   eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
   eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
   eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
-  globals@17.15.0
+  astro-eslint-parser@1.4.0 globals@17.15.0
 ```
 
 With npm:
@@ -48,7 +48,7 @@ npm install --save-dev --save-exact --legacy-peer-deps \
   eslint-plugin-react-you-might-not-need-an-effect@1.4.0 eslint-plugin-zod@5.4.0 @vitest/eslint-plugin@1.6.28 \
   eslint-plugin-check-file@3.3.2 eslint-plugin-i18next@6.1.5 eslint-plugin-react-refresh@0.5.8 \
   eslint-plugin-storybook@11.0.6 @typescript-eslint/scope-manager@8.74.0 @typescript-eslint/utils@8.74.0 \
-  globals@17.15.0
+  astro-eslint-parser@1.4.0 globals@17.15.0
 ```
 
 npm needs `--legacy-peer-deps` because `eslint-plugin-react` 7.37.5 declares ESLint 9.7 as the newest it works
@@ -66,6 +66,19 @@ its `package.json` before it installs, and then installs without `--legacy-peer-
 With `hoist: false` or the global virtual store, the preset does not load: use pnpm's default layout.
 
 None of these packages needs its install script for the preset, so you can add `--ignore-scripts`.
+
+A project that follows the part `arch` and names the places `layers.core` and `layers.domain` installs one package
+more, since its preset then imports it, and `gragas preset --apply` says so. With pnpm:
+
+```sh
+pnpm add --save-dev --save-exact eslint-import-resolver-typescript@4.4.6
+```
+
+With npm:
+
+```sh
+npm install --save-dev --save-exact --legacy-peer-deps eslint-import-resolver-typescript@4.4.6
+```
 
 The React plugins are installed in a project without React as well. `@vitest/eslint-plugin` needs Node 22 or
 later.
@@ -154,13 +167,19 @@ git commit -m gragas
 gragas check
 ```
 
-With these steps alone, `gragas check` ends 4, not ready: it names `eslint`, `tsc` and `ast-grep` as not judged.
-gragas starts no program below the project, so the ESLint in `node_modules` is for your own runs. For gragas to
-judge them, install the three outside the project and name them in your tools file or under `tool-paths` in your
-gragas settings file, and in that settings file turn gragas's network block on with `sandbox: netblock` (the
-default is `none`). Both files are your own, not the project's. The plugins stay installed in the project. gragas's
+With these steps alone, `gragas check` ends 4, not ready: it names `eslint`, `tsc`, `ast-grep`,
+`dependency-cruiser` and `rulebook-checks` as not judged. gragas starts no program below the project, so the ESLint
+in `node_modules` is for your own runs. For gragas to judge the first four, install them outside the project and
+name them in your tools file or under `tool-paths` in your gragas settings file, and in that settings file turn
+gragas's network block on with `sandbox: netblock` (the default is `none`). `rulebook-checks`, which the release
+ships, also runs only behind that block. Both files are your own, not the project's. The plugins stay installed in
+the project. gragas's
 [A node tool, with ESLint as the example](https://github.com/birdtable/gragas/blob/main/docs/settings.md#a-node-tool-with-eslint-as-the-example)
 has the steps.
+
+The rules placed for `ast-grep`, `tsc` and `dependency-cruiser` are in force only once the project's `sgconfig.yml`,
+`tsconfig.json` and `.dependency-cruiser.json` load them: add the lines that `gragas init` prints for these three
+files, which it does not write.
 
 ## The recommended sets
 

@@ -419,7 +419,7 @@ expect 1 "a pin that its folder does not sum to" shipped_pins . "${locked%?}x"
 two_files="actionlint@6.1.0 sha256:45dd3c9e9f943541c697340e9f4c6a628516d5d4f9a6f4e406b60db418f34bca
 agnix@5.0.2 sha256:3350e7e37907f144d07f5a43ae1f1d81e3cdef7212fa85b991fe41048b197f8c
 ast-grep@5.0.1 sha256:1672342ea50364c1c24f3638bd61ecc6d53bcd8a4026603622ad72e62237c7b4
-eslint@5.2.0 sha256:505552b7de366194761780c2ad0d6a852ddb0462997c7bec833ac953e10f7c1b
+eslint@5.2.0 sha256:ec1ab4a868e4eab66f70a94307d30cbf647dd4a9e92a9cd822fedc06be359439
 golangci-lint@8.0.0 sha256:624f131221f0e3027b92e7831670a4001cd3915d0f6dc48e490cf63bd443fb3b
 markdownlint-cli2@4.0.1 sha256:9c4cc3538c343660dab10bae290522fe3ea41c9000a7d5601be0b04286cc808b
 tsc@5.0.2 sha256:65ad4004481e0e679124af540cebc6334bebedca44ffca91141dedfdc9b84a10
@@ -453,6 +453,7 @@ expect 1 "a pairs record that names go" go_named
 tagged=$work/differs-tag placed=$work/differs-app/node_modules/gragas-rules
 mkdir -p "$tagged/a" "$placed/a" "$placed/node_modules/other"
 echo '{"devDependencies":{"gragas-rules":"x"}}' >"$work/differs-app/package.json"
+git init -q "$work/differs-app"
 echo one >"$tagged/kept" && echo two >"$tagged/a/changed" && echo three >"$tagged/a/gone"
 git init -q "$tagged" && git -C "$tagged" add . && git -C "$tagged" -c user.name=tester -c user.email=tester@example.org commit -q -m one
 git -C "$tagged" tag v1.0.0

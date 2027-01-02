@@ -716,14 +716,17 @@ shipped_pins() {
 # file, so this names each one the package adds, lacks or holds differently against the tag's tree. The package's own
 # node_modules at its root is left out. It prints nothing where the project names no release, and judges nothing.
 release_differs() {
-	local at=$1/node_modules/gragas-rules lists listed
+	local at=$1/node_modules/gragas-rules top lists listed
 	grep -q -F '"gragas-rules"' "$1/package.json" 2>/dev/null || return 0
 	[ -d "$at" ] || { echo "release_differs: no $at"; return 0; }
 	lists=$(mktemp -d "${TMPDIR:-/tmp}/differs.XXXXXX") || return 0
 	git -C "$2" -c core.quotePath=false ls-tree -r --full-tree "$3" |
 		awk -F'\t' '{ split($1, f, " "); print $2 "\t" f[3] }' >"$lists/tag"
-	(cd "$at" && find . -path ./node_modules -prune -o \( -type f -o -type l \) -print | sed 's|^\./||' >"$lists/paths" &&
-		git hash-object --no-filters --stdin-paths <"$lists/paths" | paste "$lists/paths" - >"$lists/package")
+	# The project is a git repository of its own, where git reads a relative name from its root: each file is named whole.
+	top=$(cd "$at" && pwd) || return 0
+	(cd "$at" && find . -path ./node_modules -prune -o \( -type f -o -type l \) -print) | sed 's|^\./||' >"$lists/paths"
+	sed "s|^|$top/|" "$lists/paths" | git hash-object --no-filters --stdin-paths |
+		paste "$lists/paths" - >"$lists/package"
 	listed=$(awk -F'\t' 'NR == FNR { want[$1] = $2; next }
 		!($1 in want) { print "added: " $1; next }
 		{ if (want[$1] != $2) print "different: " $1; delete want[$1] }

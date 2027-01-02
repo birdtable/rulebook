@@ -50,7 +50,7 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:9a4ab1e9c7c288139cb0f2f47390e1434c79606ddcc5d6d23621e92a443bec1f",
+      "digest": "sha256:019fa7319db8b777dcf626d6c557dbcc851f5911d7951641bc55c7b444886a46",
       "name": "eslint",
       "source": "local",
       "version": "5.2.0"
@@ -86,7 +86,7 @@
       "version": "4.0.1"
     },
     {
-      "digest": "sha256:92f4f6148bb019356d6ab95a9e223680419b23726d16e1af038220a3cb0d99ae",
+      "digest": "sha256:8a95a5794749abb986e42d208824401f2735eeed33e41c7fbde6034512a10542",
       "name": "jscpd",
       "source": "local",
       "version": "4.0.0"

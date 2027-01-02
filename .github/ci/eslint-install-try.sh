@@ -142,8 +142,9 @@ linted() {
 }
 
 # ended <row> <check's exit> <check's screen> <folder>: what the page promises of its steps alone. gragas built the
-# preset, check ends 4, not ready, for eslint, ast-grep and tsc and no other tool (gragas starts no program below the
-# project, and the page installs none outside it), and it says nothing of an installed build.
+# preset, check ends 4, not ready, for eslint, ast-grep, tsc, dependency-cruiser and rulebook-checks and no other
+# tool (gragas starts no program below the project, the page installs none outside it and sets no network block), and
+# it says nothing of an installed build.
 ended() {
 	local row=$1 code=$2 joined bad tools
 	# gragas breaks its screen at a width, piped too, so the words are joined before they are searched.
@@ -152,8 +153,8 @@ ended() {
 	[ "$code" = 4 ] || { echo "::error::$row: gragas check ended $code, not 4"; return 1; }
 	tools=$(grep -o -e '[a-z0-9_-]*: [0-9]* bindings\{0,1\} not judged' <<<"$joined" | sed 's/:.*//' | LC_ALL=C sort |
 		tr '\n' ' ') || tools=""
-	[ "$tools" = "ast-grep eslint tsc " ] ||
-		{ echo "::error::$row: gragas check did not judge '$tools', not 'ast-grep eslint tsc '"; return 1; }
+	[ "$tools" = "ast-grep dependency-cruiser eslint rulebook-checks tsc " ] ||
+		{ echo "::error::$row: gragas check did not judge '$tools', not 'ast-grep dependency-cruiser eslint rulebook-checks tsc '"; return 1; }
 	[ -f "$4/.gragas/presets/eslint/eslint.config.mjs" ] ||
 		{ echo "::error::$row: init built no .gragas/presets/eslint/eslint.config.mjs"; return 1; }
 	for bad in 'no installed build of release' 'was not held to the lock'; do
