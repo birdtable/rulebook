@@ -378,7 +378,7 @@ approve_release() {
 # check says is missing. A caller that gave eslint calls wire itself, once it has added its other plugins.
 set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
-	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
+	if [ "$part" = react ]; then part=ts parts=${react_parts:-ts,react} kinds=web-app; fi
 	if [ "$part" = gates ]; then part=go parts=go,gates,supply; fi
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main

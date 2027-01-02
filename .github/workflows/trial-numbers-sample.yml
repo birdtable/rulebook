@@ -1,0 +1,38 @@
+# A made-up project holding limits of its own (.github/ci/numbers-sample.sh), and the book's part beside it
+# (.github/ci/numbers-book.sh). By a push of one trial branch alone, never landed. It reads the repository, holds
+# no secret and pushes nothing. It approves plugins, so it runs on a hosted runner alone.
+name: trial-numbers-sample
+on:
+  push:
+    branches: [trial/project-numbers-2]
+permissions:
+  contents: read
+jobs:
+  book:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history and the tags: rule promote counts a rule's trial from the release tags.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/ci/prepare.sh
+      # gragas signs each history entry with git's identity, and a runner has none. The run's own.
+      - run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - run: bash .github/ci/numbers-book.sh
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/ci/prepare.sh
+      - run: |
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - run: timeout 30m bash .github/ci/numbers-sample.sh
