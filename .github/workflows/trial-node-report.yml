@@ -30,6 +30,10 @@ jobs:
         with:
           node-version: 24.23.0
           package-manager-cache: false
+      # Node stands in a folder only this job's account and root can write, first on PATH.
+      - run: |
+          install -D -m 755 "$(node -p process.execPath)" "$RUNNER_TEMP/safe/node"
+          echo "$RUNNER_TEMP/safe" >>"$GITHUB_PATH"
       - run: bash .github/ci/prepare.sh
       - name: the four rules, written and committed in this job alone
         env:
@@ -67,6 +71,10 @@ jobs:
         with:
           go-version: 1.27.5
           cache: false
+      # Node stands in a folder only this job's account and root can write, first on PATH.
+      - run: |
+          install -D -m 755 "$(node -p process.execPath)" "$RUNNER_TEMP/safe/node"
+          echo "$RUNNER_TEMP/safe" >>"$GITHUB_PATH"
       - run: bash .github/ci/prepare.sh
       - name: the rules and their entries, written and committed in this job alone
         env:

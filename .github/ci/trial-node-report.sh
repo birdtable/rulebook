@@ -15,10 +15,6 @@ root=$PWD
 : >"$work/got"
 . .github/ci/pins.sh
 pinned_node "$work"
-# Node stands in a folder this job's account alone writes, first on PATH.
-mkdir -m 755 "$work/safe"
-install -m 755 "$(node -p process.execPath)" "$work/safe/node"
-export PATH="$work/safe:$PATH"
 
 step good 0 - "a fresh report, every test passed"
 step absent 1 "is not there as a file" "the report is absent"
