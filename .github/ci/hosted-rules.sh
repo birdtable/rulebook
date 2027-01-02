@@ -7,18 +7,15 @@ set -euo pipefail
 . .github/ci/gragas-tries-lib.sh
 guard hosted-rules.sh
 
-decision() { echo "A check that projects hold by their own scripts becomes a rule of the book on trial, judging only what a project names: $1."; }
-new() { # concern strength-title statement
-	gragas rule new --concern "$1" --statement "$3" --strength should --own --decision-title "$2" \
-		--decision-text "$(decision "$2")" --apply
+# The source of all four: the book's own decision on rules with a check and no public page that states them.
+source='own-book-rows-third'
+new() { # concern statement
+	gragas rule new --concern "$1" --statement "$2" --strength should --source "$source" --apply
 }
 echo '=== the three rules'
-new arch.layers "Relative imports in folders a project names" \
-	"Code in a folder that the project keeps to its import alias imports nothing by a relative path."
-new arch.layers "Database clients in handlers a project names" \
-	"A request handler that the project names takes no database client, and reads and writes through a repository."
-new tests.isolation "Containers in folders a project names" \
-	"Nothing in a folder that the project names starts a container of its own."
+new arch.layers "Code in a folder that the project keeps to its import alias imports nothing by a relative path."
+new arch.layers "A request handler that the project names takes no database client, and reads and writes through a repository."
+new tests.isolation "Nothing in a folder that the project names starts a container of its own."
 mapfile -t new_ids < <(node .github/ci/hosted-rules.mjs)
 [ "${#new_ids[@]}" = 3 ] || { echo "::error::expected three new rules, found ${#new_ids[@]}"; exit 1; }
 echo "new rules: ${new_ids[*]}"
@@ -26,8 +23,13 @@ gragas validate --apply
 
 echo '=== to trial'
 for id in "${new_ids[@]}" tests.isolation.3; do
-	gragas rule promote "$id" --decision-slug "decide-trial-${id//./-}" --decision-title "Trial of $id" \
-		--decision-text "$id is held on trial, so that projects meet it as a warning before it is in force." --apply
+	slug="decide-trial-${id//./-}"
+	# The row of the decision the promotion names, in the form the book's other rows have.
+	jq -cnS --arg id "$id" --arg slug "$slug" --arg source "$source" '{cited_bindings: [], cited_rules: [$id],
+		cited_sources: [$source], decided_on: "2027-01-02", decision_id: $slug, position: null, rejected: [],
+		text: "\($id) is held on trial, so that projects meet it as a warning before it is in force.",
+		title: "\($id) enters trial", who: "hand edit"}' >>rulebook/decisions.jsonl
+	gragas rule promote "$id" --decision "$slug" --apply
 done
 echo '=== gragas validate'
 gragas validate

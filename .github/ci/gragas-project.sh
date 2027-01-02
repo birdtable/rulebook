@@ -380,6 +380,8 @@ set_up() {
 	local folder=$1 part=$2 which=$3 parts=$2 kinds=cli
 	if [ "$part" = react ]; then part=ts parts=ts,react kinds=web-app; fi
 	if [ "$part" = gates ]; then part=go parts=go,gates,supply; fi
+	# A caller may say which parts the project follows.
+	parts=${set_up_parts:-$parts}
 	mkdir -p "$folder/src"
 	git -C "$folder" init -q -b main
 	printf 'node_modules/\n.gragas/made/\nall.json\nprod.json\n' >"$folder/.gitignore"

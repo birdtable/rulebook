@@ -16,7 +16,8 @@ root=$PWD
 pinned_node "$work"
 samples_setup
 folder=$work/project
-set_up "$folder" ts "ast-grep"
+# The three rules are in arch and tests, so the project follows those parts too.
+set_up_parts=ts,arch,tests set_up "$folder" ts "ast-grep"
 home=$work/home-project
 failed=0
 
@@ -25,7 +26,7 @@ look() {
 	local when=$1 rule=$2 file=$3 bad=$4 wanted=$5 code=0 out=$work/scan.json count
 	mkdir -p "$folder/$(dirname "$file")"
 	cp "$root/rulebook/pairs/$rule/$bad" "$folder/$file"
-	in_project "$folder" "$home" node_modules/.bin/ast-grep scan --json=compact "$file" >"$out" || code=$?
+	in_project "$folder" "$home" ast-grep scan --json=compact "$file" >"$out" || code=$?
 	rm "$folder/$file"
 	echo "$when, $file: ast-grep ended $code: $(jq -r '[.[] | "\(.ruleId) \(.severity)"] | join(" | ")' "$out")"
 	count=$(jq --arg prefix "${rule//./-}-" '[.[] | select((.ruleId | startswith($prefix)) and .severity == "error")] | length' "$out")
@@ -45,13 +46,19 @@ pin=$folder/.gragas/pin.json
 jq --arg a "rule:$relative" --arg b "rule:$handler" --arg c "rule:$container" \
 	'.level = ((.level // []) + [$a, $b, $c | {for: ., is: "error"}])' "$pin" >"$work/pin.level"
 cp "$work/pin.level" "$pin"
+cp "$pin" "$work/pin.unnamed"
+jq '.rulebooks[0].places += {"alias-only-folders":["src/core/**"],"handler-folders":["src/handlers/**"],"container-free-folders":["scripts/**"]}' \
+	"$work/pin.unnamed" >"$pin"
+gg "$folder" preset --apply
+# The cases say nothing unless the three rules' entries are in the project once the folders are named.
+for rule in "$relative" "$handler" "$container"; do
+	grep -rqF "${rule//./-}-" "$folder/.gragas/presets/ast-grep" ||
+		{ echo "::error::no entry of $rule is placed with its folder named"; exit 1; }
+done
+all "the folder named" some
+
+cp "$work/pin.unnamed" "$pin"
 gg "$folder" preset --apply
 all "no folder named" 0
-
-jq '.rulebooks[0].places += {"alias-only-folders":["src/core/**"],"handler-folders":["src/handlers/**"],"container-free-folders":["scripts/**"]}' \
-	"$pin" >"$work/pin.named"
-cp "$work/pin.named" "$pin"
-gg "$folder" preset --apply
-all "the folder named" some
 
 exit "$failed"
