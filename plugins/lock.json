@@ -14,7 +14,7 @@
       "version": "5.0.2"
     },
     {
-      "digest": "sha256:12c64decaf47f5a9c7290680bc300da26739313a97c356de42334299e0f79704",
+      "digest": "sha256:7baa5cd490cd897dc672d6afee25c13f979faa04c4b73a1191d70927bf5cf5be",
       "name": "ast-grep",
       "source": "local",
       "version": "5.0.1"
@@ -38,13 +38,19 @@
       "version": "4.0.0"
     },
     {
-      "digest": "sha256:56270740fe473274ccfe8bda1180d2f162d817d58c5126ceeaf4954377ff2e16",
+      "digest": "sha256:cdf5b46054a3ee45db04b8876143a1ee5a30676c2936e7589888aa68bfc733fc",
+      "name": "conftest",
+      "source": "local",
+      "version": "5.0.0"
+    },
+    {
+      "digest": "sha256:4dced0aa5553293f45786e7421b74525c153eb512de62c789e2f63536096e4d8",
       "name": "cspell",
       "source": "local",
       "version": "4.0.0"
     },
     {
-      "digest": "sha256:faa9ee258e3ad304b4486d50ef2acb448014ac909b82f834d303554b19f097eb",
+      "digest": "sha256:a0b58b79e9ca02e3184b00c07d31b430c614660fb468e1dbcee6e89603516d84",
       "name": "dependency-cruiser",
       "source": "local",
       "version": "5.0.0"
@@ -68,7 +74,7 @@
       "version": "5.0.2"
     },
     {
-      "digest": "sha256:79209649cb77743d5b2f59701730aead82cd05b0181994a7717c756e5145a493",
+      "digest": "sha256:7603b935bb6db3fc306980783674fa8758d295a3ec68f73c77c82519ac2bb572",
       "name": "golangci-lint",
       "source": "local",
       "version": "8.0.0"
@@ -80,7 +86,7 @@
       "version": "1.0.0"
     },
     {
-      "digest": "sha256:5a6d735cda09606683e875e116f313c49f01067df8a0220b167318764c0cd4fa",
+      "digest": "sha256:0749579333ea6b3f79971724a548ca5eed8f0cdff9c0b39f88ea9c923e3238bc",
       "name": "html-validate",
       "source": "local",
       "version": "4.0.1"
@@ -92,13 +98,13 @@
       "version": "4.0.0"
     },
     {
-      "digest": "sha256:3883978199d037ccb5d9764789040279f9f8937868f6cb8c702a5981de62d4ec",
+      "digest": "sha256:d38c93f006951eb4b494d46fbf7852c7e88f17bb9ceb524b4a06b7b0346c1ae2",
       "name": "knip",
       "source": "local",
       "version": "4.0.0"
     },
     {
-      "digest": "sha256:81571bf04a241fab2820ad64dc732a37c48dae0089af4893869cc3f722d671ec",
+      "digest": "sha256:06bcd45bc56970c354d40e33e074198db79190627e2b08a4d180ef22e1162c69",
       "name": "lychee",
       "source": "local",
       "version": "5.0.0"
@@ -110,13 +116,25 @@
       "version": "4.0.1"
     },
     {
+      "digest": "sha256:57857fd0b34eef3c1e98a906365272b0711c7316f9a58c3cca9c6ec04f8dbbec",
+      "name": "publint",
+      "source": "local",
+      "version": "1.0.0"
+    },
+    {
       "digest": "sha256:6e1e43c7bd245213b38d4d9d582b7cef6ec8349c9c5bef539b175cf35714f1c1",
       "name": "rulebook-checks",
       "source": "local",
       "version": "1.0.0"
     },
     {
-      "digest": "sha256:ebefbc7ecb12602a07916f95e79538bdd6ac6dc5702b2806135721638fba520e",
+      "digest": "sha256:a9c91fb14e545c16bad5953145e6e10b9a1ee4b27cd414d81725a1318dfd187f",
+      "name": "shellcheck",
+      "source": "local",
+      "version": "1.0.0"
+    },
+    {
+      "digest": "sha256:2370f259f2e69efd623bf3088142f3efbbb81435aff38b90085c7a50e3067b08",
       "name": "spectral",
       "source": "local",
       "version": "4.0.0"
@@ -128,7 +146,7 @@
       "version": "5.0.0"
     },
     {
-      "digest": "sha256:39c29e16c76fe784ede1801e2252fb3e91b576cb8c1619cc39e5a6b890103228",
+      "digest": "sha256:6040bf16f4e35551ca1e24cfe835d8c55aeadaf4023049436acfd778fc119e57",
       "name": "stylelint",
       "source": "local",
       "version": "4.1.0"
@@ -140,7 +158,7 @@
       "version": "4.0.1"
     },
     {
-      "digest": "sha256:501aec4daee8a5ab6ad4f627be39f5ce42fcbe8cb7fbda1170b700251eec368a",
+      "digest": "sha256:d83197fae14f75367bab6519c5d7bad752709f4c668cae4d96af953e8c649634",
       "name": "tsc",
       "source": "local",
       "version": "5.0.2"
